@@ -7,6 +7,7 @@
 #include "th095/bullet_pool.h"
 #include "th095/buttons.h"
 #include "th095/game_time.h"
+#include "th095/item_pool.h"
 #include "th095/player.h"
 #include "th095/render.h"
 
@@ -39,10 +40,12 @@ static void M_Setup(const char *const case_name)
     CHECK(Result_Log(Player_Load(), LOG_LEVEL_ERROR));
     CHECK(Result_Log(Player_Register(), LOG_LEVEL_ERROR));
     CHECK(Result_Log(BulletPool_Register(), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(ItemPool_Register(), LOG_LEVEL_ERROR));
 }
 
 static void M_Teardown(void)
 {
+    ItemPool_Remove();
     BulletPool_Remove();
     Player_Remove();
     Chain_Shutdown();
@@ -245,7 +248,7 @@ TEST(a_full_pool_fires_no_more)
     M_Teardown();
 }
 
-TEST(a_photo_clears_the_bullets_that_touch_its_frame)
+TEST(a_photo_captures_and_clears_the_bullets_that_touch_its_frame)
 {
     M_Setup("capture");
     BULLET_SHOOTER shooter = M_Shooter(0.0f, 100.0f);
@@ -255,13 +258,42 @@ TEST(a_photo_clears_the_bullets_that_touch_its_frame)
     // The frame reaches x 25, as does the box of the bullet at 27.
     shooter.pos.x = 27.0f;
     BulletPool_FirePattern(&shooter);
-    BulletPool_SetClearRect(
-        (VEC3) { 0.0f, 100.0f, 0.0f }, (VEC3) { 50.0f, 50.0f, 0.0f });
-    BulletPool_ClearRect();
     const BULLET *const bullets = g_BulletPool->bullets;
+    const VEC3 center = { 0.0f, 100.0f, 0.0f };
+    const VEC3 size = { 50.0f, 50.0f, 0.0f };
+    const BULLET *const first = BulletPool_CaptureRect(center, size);
+    CHECK(first == &bullets[0]);
+    CHECK(first->next_captured == &bullets[2]);
+    CHECK(bullets[2].next_captured == nullptr);
+    BulletPool_SetClearRect(center, size);
+    BulletPool_ClearRect();
     CHECK_EQ_INT(bullets[0].state, BULLET_FREE);
     CHECK_EQ_INT(bullets[1].state, BULLET_FLYING);
     CHECK_EQ_INT(bullets[2].state, BULLET_FREE);
+    // Each cleared bullet drops a charge item where it was.
+    CHECK(g_ItemPool->items[0].active);
+    CHECK(g_ItemPool->items[1].active);
+    CHECK(!g_ItemPool->items[2].active);
+    CHECK(g_ItemPool->items[1].pos.x == bullets[2].pos.x);
+    M_Teardown();
+}
+
+TEST(a_bullet_with_a_corner_near_aya_counts_by_its_width)
+{
+    M_Setup("near");
+    BULLET_SHOOTER shooter = M_Shooter(0.0f, 100.0f);
+    BulletPool_FirePattern(&shooter);
+    const BULLET *const bullet = &g_BulletPool->bullets[0];
+    const VEC3 half = Vec3_Scale(bullet->hitbox_size, 0.5f);
+    const VEC3 corner = Vec3_Add(bullet->pos, half);
+    CHECK_EQ_INT(
+        BulletPool_CountNear(
+            Vec3_Add(corner, (VEC3) { 3.0f, 4.0f, 0.0f }), 5.0f),
+        1);
+    CHECK_EQ_INT(
+        BulletPool_CountNear(
+            Vec3_Add(corner, (VEC3) { 3.0f, 4.1f, 0.0f }), 5.0f),
+        0);
     M_Teardown();
 }
 

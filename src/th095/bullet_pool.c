@@ -2,6 +2,7 @@
 
 #include "th095/anm.h"
 #include "th095/game_time.h"
+#include "th095/item_pool.h"
 #include "th095/player.h"
 #include "th095/render.h"
 #include "th095/sound.h"
@@ -32,6 +33,12 @@
 // the 16 or the 8 color palette; wider ones take the 4 color one.
 #define M_SMALL_WIDTH 16.0f
 #define M_MEDIUM_WIDTH 32.0f
+// A bullet near Aya counts 1 up to 16 pixels wide, 4 up to 32 and 10 up
+// to 64; a wider one counts nothing.
+#define M_LARGE_WIDTH 64.0f
+#define M_NEAR_SMALL 1
+#define M_NEAR_MEDIUM 4
+#define M_NEAR_LARGE 10
 // The script of bullet.anm that bursts where a photo clears a bullet.
 #define M_SCRIPT_CLEARED 0x126
 #define M_TURNS                                                                \
@@ -114,11 +121,12 @@ static bool M_IsOutside(const VEC3 pos, const float width, const float height)
         || pos.y + height <= 0.0f || pos.y - height >= M_HEIGHT;
 }
 
-static bool M_TouchesClearRect(const BULLET *const bullet)
+static bool M_TouchesRect(
+    const BULLET *const bullet, const VEC3 center, const VEC3 size)
 {
-    const VEC3 half = Vec3_Scale(m_Pool.clear_size, 0.5f);
-    const VEC3 min = Vec3_Sub(m_Pool.clear_center, half);
-    const VEC3 max = Vec3_Add(m_Pool.clear_center, half);
+    const VEC3 half = Vec3_Scale(size, 0.5f);
+    const VEC3 min = Vec3_Sub(center, half);
+    const VEC3 max = Vec3_Add(center, half);
     const VEC3 box = Vec3_Scale(bullet->hitbox_size, 0.5f);
     const VEC3 bullet_min = Vec3_Sub(bullet->pos, box);
     const VEC3 bullet_max = Vec3_Add(bullet->pos, box);
@@ -716,28 +724,100 @@ void BulletPool_SetClearRect(const VEC3 center, const VEC3 size)
     m_Pool.clear_size = size;
 }
 
-void BulletPool_ClearRect(void)
+const BULLET *BulletPool_CaptureRect(const VEC3 center, const VEC3 size)
 {
+    BULLET *first = nullptr;
+    BULLET *last = nullptr;
     for (int32_t i = 0; i < BULLET_COUNT; i++) {
         BULLET *const bullet = &m_Pool.bullets[i];
         if (bullet->state == BULLET_FREE || bullet->state == BULLET_FADING
-            || bullet->unphotographed || !M_TouchesClearRect(bullet)) {
+            || bullet->unphotographed || !M_TouchesRect(bullet, center, size)) {
+            continue;
+        }
+        if (first == nullptr) {
+            first = bullet;
+        } else {
+            last->next_captured = bullet;
+        }
+        bullet->next_captured = nullptr;
+        last = bullet;
+    }
+    return first;
+}
+
+// Returns whether the point x, y is within the square root of
+// radius_squared of pos.
+static bool M_IsNear(
+    const VEC3 pos, const float x, const float y, const float radius_squared)
+{
+    const float dy = pos.y - y;
+    const float dx = pos.x - x;
+    return !(dy * dy + dx * dx > radius_squared);
+}
+
+int32_t BulletPool_CountNear(const VEC3 pos, const float radius)
+{
+    const float radius_squared = radius * radius;
+    int32_t count = 0;
+    for (int32_t i = 0; i < BULLET_COUNT; i++) {
+        const BULLET *const bullet = &m_Pool.bullets[i];
+        if (bullet->state == BULLET_FREE || bullet->state == BULLET_FADING) {
+            continue;
+        }
+        const VEC3 half = Vec3_Scale(bullet->hitbox_size, 0.5f);
+        const VEC3 min = Vec3_Sub(bullet->pos, half);
+        const VEC3 max = Vec3_Add(bullet->pos, half);
+        const float top = min.y + bullet->hitbox_size.y;
+        const float bottom = max.y - bullet->hitbox_size.y;
+        if (!M_IsNear(pos, min.x, min.y, radius_squared)
+            && !M_IsNear(pos, min.x, top, radius_squared)
+            && !M_IsNear(pos, max.x, max.y, radius_squared)
+            && !M_IsNear(pos, max.x, bottom, radius_squared)) {
+            continue;
+        }
+        const ANM_SPRITE *const sprite = bullet->vm.sprite_data;
+        if (sprite == nullptr) {
+            continue;
+        }
+        if (sprite->width <= M_SMALL_WIDTH) {
+            count += M_NEAR_SMALL;
+        } else if (sprite->width <= M_MEDIUM_WIDTH) {
+            count += M_NEAR_MEDIUM;
+        } else if (sprite->width <= M_LARGE_WIDTH) {
+            count += M_NEAR_LARGE;
+        }
+    }
+    return count;
+}
+
+void BulletPool_ClearRect(void)
+{
+    const VEC3 center = m_Pool.clear_center;
+    const VEC3 size = m_Pool.clear_size;
+    for (int32_t i = 0; i < BULLET_COUNT; i++) {
+        BULLET *const bullet = &m_Pool.bullets[i];
+        if (bullet->state == BULLET_FREE || bullet->state == BULLET_FADING
+            || bullet->unphotographed || !M_TouchesRect(bullet, center, size)) {
             continue;
         }
         M_Free(bullet);
         const ANM_ID id = Anm_SpawnAt(
             M_ANM_SLOT, M_SCRIPT_CLEARED, Player_ToScreen(bullet->pos));
         ANM_VM *const burst = Anm_Find(id);
-        const ANM_SPRITE *const sprite = bullet->vm.sprite_data;
-        if (burst == nullptr || sprite == nullptr) {
+        if (burst == nullptr) {
             continue;
         }
-        if (sprite->width <= M_SMALL_WIDTH) {
-            burst->color = m_Colors16[bullet->color];
-        } else if (sprite->width <= M_MEDIUM_WIDTH) {
-            burst->color = m_Colors8[bullet->color];
-        } else {
-            burst->color = m_Colors4[bullet->color];
+        const ANM_SPRITE *const sprite = bullet->vm.sprite_data;
+        if (sprite != nullptr) {
+            if (sprite->width <= M_SMALL_WIDTH) {
+                burst->color = m_Colors16[bullet->color];
+            } else if (sprite->width <= M_MEDIUM_WIDTH) {
+                burst->color = m_Colors8[bullet->color];
+            } else {
+                burst->color = m_Colors4[bullet->color];
+            }
         }
+        bullet->next_captured = nullptr;
+        ItemPool_Spawn(bullet->pos, burst->color);
     }
 }
