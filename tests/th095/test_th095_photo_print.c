@@ -14,10 +14,24 @@
 #include "th095/session.h"
 
 #include "core/base/memory.h"
+#include "core/gfx.h"
 #include "stg/chain.h"
+
+#include <math.h>
 
 static const TH095_DATA_FILE m_Version = { "th095_0102a.ver", "0102a" };
 static const BUTTONS_SAMPLE m_Still = {};
+
+#define M_MAX_QUADS 32
+
+// A quad of photo.anm's sprites: its sprite, from its cell of 8 by 8 in
+// the texture of 64, its middle and its color.
+typedef struct {
+    int32_t sprite;
+    float x;
+    float y;
+    GFX_COLOR color;
+} M_QUAD;
 
 static char *m_Directory;
 
@@ -86,6 +100,68 @@ static const ANM_VM *M_FindScript(const int32_t file, const int32_t script)
         }
     }
     return nullptr;
+}
+
+// Draws a frame and fills quads with the quads of photo.anm's sprites, in
+// the order they draw; returns how many.
+static int32_t M_DrawPhotoSprites(M_QUAD quads[M_MAX_QUADS])
+{
+    const int32_t texture = ANM_SLOT_TEXTURE(PHOTO_PRINT_ANM_SLOT, 0);
+    const GFX_TEXTURE *const sprites = Anm_GetTexture(texture);
+    Gfx_BeginTick((GFX_COLOR) {});
+    Chain_RunDraw();
+    Gfx_EndTick();
+    int32_t count = 0;
+    for (int32_t i = 0; i < GfxRecorder_QuadCount(); i++) {
+        const GFX_RECORDED_QUAD *const quad = GfxRecorder_Quad(i);
+        if (quad->texture != sprites || count >= M_MAX_QUADS) {
+            continue;
+        }
+        const GFX_VERTEX *const v = quad->vertices;
+        const int32_t column = (int32_t)(v[0].uv.x * 8.0f + 0.25f);
+        const int32_t row = (int32_t)(v[0].uv.y * 8.0f + 0.25f);
+        quads[count++] = (M_QUAD) {
+            .sprite = row * 8 + column,
+            .x = (v[0].position.x + v[1].position.x) / 2.0f,
+            .y = (v[0].position.y + v[2].position.y) / 2.0f,
+            .color = v[0].color,
+        };
+    }
+    return count;
+}
+
+// Returns whether quad shows sprite with its middle within half a pixel
+// of x and y.
+static bool M_Shows(
+    const M_QUAD *const quad, const int32_t sprite, const float x,
+    const float y)
+{
+    return quad->sprite == sprite && fabsf(quad->x - x) <= 0.5f
+        && fabsf(quad->y - y) <= 0.5f;
+}
+
+TEST(the_breakdown_lists_the_bonuses_and_the_rates_away_from_aya)
+{
+    M_Setup("breakdown");
+    M_Run(61);
+    const uint32_t flags =
+        PHOTO_SCORE_RED | PHOTO_SCORE_TARGET | PHOTO_SCORE_TWO_SHOT;
+    const PHOTO_SCORE photo = M_Photo(1000, flags);
+    PhotoPrint_Show(PHOTO_PRINT_UNNUMBERED, (VEC3) {}, 80, 60, &photo);
+    M_QUAD quads[M_MAX_QUADS];
+    CHECK_EQ_INT(M_DrawPhotoSprites(quads), 12);
+    // Aya stands low in the middle: the breakdown starts on the left, with
+    // Red Shot 300, then Boss Shot 1.7 and Two Shot 1.5.
+    CHECK(M_Shows(&quads[0], 0x25, 160.0f, 96.0f));
+    CHECK(M_Shows(&quads[1], 0x0f + 3, 160.0f + 90.0f + 9.0f, 96.0f));
+    CHECK(M_Shows(&quads[3], 0x0f + 0, 160.0f + 90.0f + 27.0f, 96.0f));
+    CHECK(M_Shows(&quads[4], 0x1f, 160.0f, 108.0f));
+    CHECK(M_Shows(&quads[5], 0x0f + 1, 160.0f + 99.0f, 108.0f));
+    CHECK(M_Shows(&quads[6], 0x1a, 160.0f + 108.0f, 108.0f));
+    CHECK(M_Shows(&quads[7], 0x0f + 7, 160.0f + 117.0f, 108.0f));
+    CHECK(M_Shows(&quads[8], 0x21, 160.0f, 120.0f));
+    CHECK(M_Shows(&quads[11], 0x0f + 5, 160.0f + 117.0f, 120.0f));
+    M_Teardown();
 }
 
 TEST(the_print_shows_on_the_first_frame_and_play_goes_on_after_the_last)
