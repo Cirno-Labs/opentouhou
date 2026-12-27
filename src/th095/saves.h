@@ -119,12 +119,15 @@ typedef struct {
 } BEST_SHOT;
 
 // Counts the numbered replays that the replay menus show,
-// replay/th95_01.rpy to replay/th95_20.rpy.
+// replay/th95_01.rpy to replay/th95_20.rpy, and the user replays after
+// them, replay/th95_ud????.rpy in byte order of their names.
 #define SAVED_REPLAY_SLOT_COUNT 20
+#define SAVED_REPLAY_USER_COUNT 60
+#define SAVED_REPLAY_COUNT (SAVED_REPLAY_SLOT_COUNT + SAVED_REPLAY_USER_COUNT)
 #define SAVED_REPLAY_PATH_SIZE 0x200
 
-// Holds a numbered replay as the replay menus show it. valid is false for
-// a missing or invalid file.
+// Holds a replay as the replay menus show it. valid is false for a
+// missing or invalid file.
 typedef struct {
     bool valid;
     // Holds the replay's path in Host_GetUserFiles, which Replay_Select
@@ -133,8 +136,8 @@ typedef struct {
     REPLAY_SUMMARY summary;
 } SAVED_REPLAY;
 
-// Reads scoreth095.dat, the best shots and the numbered replays into
-// memory, and keeps each valid replay in ReplayFiles.
+// Reads scoreth095.dat, the best shots, the numbered replays and the user
+// replays into memory, and keeps each valid replay in ReplayFiles.
 void Saves_Load(void);
 
 // Writes the files that the simulation saved since the last call. Reports
@@ -145,7 +148,8 @@ RESULT Saves_Write(void);
 // Releases the files in memory and drops the saves not written.
 void Saves_Free(void);
 
-// Returns numbered replay slot slot, from 0.
+// Returns replay slot slot, from 0: the numbered replays, then the user
+// replays. A user slot past the files found is not valid.
 const SAVED_REPLAY *Saves_GetSlot(int32_t slot);
 
 // Returns the path of numbered replay slot slot, from 0. Mem_Free
