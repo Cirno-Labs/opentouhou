@@ -46,12 +46,9 @@ typedef struct {
 
 extern const ASCII_TEXT *const g_AsciiText;
 
-// Adds the elements, which draw nothing until Ascii_Load.
+// Loads ascii.anm and capture.anm, sets the glyph up and adds the
+// elements.
 RESULT Ascii_Register(void);
-
-// Loads ascii.anm and capture.anm, as the original's start-up does once
-// the game data is open.
-RESULT Ascii_Load(void);
 
 // Sets update_count to 0.
 void Ascii_ResetUpdateCount(void);

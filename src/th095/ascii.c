@@ -115,6 +115,10 @@ static CHAIN_STATUS M_DrawFps(void *const arg)
 RESULT Ascii_Register(void)
 {
     memset(&m_Text, 0, sizeof(m_Text));
+    MUST(Anm_LoadCached(ASCII_SLOT, "ascii.anm"));
+    MUST(Anm_LoadCached(ASCII_CAPTURE_SLOT, "capture.anm"));
+    Anm_InitVm(&m_Text.glyph);
+    Anm_SetSpriteFrom(&m_Text.glyph, ASCII_SLOT, M_FIRST_GLYPH);
     m_Text.color = COLOR_WHITE;
     m_Text.scale_x = 1.0f;
     m_Text.scale_y = 1.0f;
@@ -127,15 +131,6 @@ RESULT Ascii_Register(void)
     MUST(Chain_AddDraw(&m_FpsDrawElem, M_FPS_DRAW_PRIORITY));
     Chain_InitElem(&m_DrawElem, M_Draw, nullptr);
     return Chain_AddDraw(&m_DrawElem, M_DRAW_PRIORITY);
-}
-
-RESULT Ascii_Load(void)
-{
-    MUST(Anm_LoadCached(ASCII_SLOT, "ascii.anm"));
-    MUST(Anm_LoadCached(ASCII_CAPTURE_SLOT, "capture.anm"));
-    Anm_InitVm(&m_Text.glyph);
-    Anm_SetSpriteFrom(&m_Text.glyph, ASCII_SLOT, M_FIRST_GLYPH);
-    return OK;
 }
 
 void Ascii_ResetUpdateCount(void)

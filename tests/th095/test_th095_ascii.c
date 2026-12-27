@@ -44,7 +44,6 @@ static void M_Setup(const char *const case_name)
     Render_Reset();
     CHECK(Result_Log(Render_Register(), LOG_LEVEL_ERROR));
     CHECK(Result_Log(Ascii_Register(), LOG_LEVEL_ERROR));
-    CHECK(Result_Log(Ascii_Load(), LOG_LEVEL_ERROR));
 }
 
 static void M_Teardown(void)
