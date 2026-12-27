@@ -23,6 +23,7 @@
 #define M_PIECE_STEP 12.0f
 #define M_PIECE_COUNT 256
 #define M_PIECE_SPEED 8.0f
+#define M_NEAR_COUNT 2 // what a laser near Aya counts
 #define M_FLOWN 0.01f // the distance a line laser spawned long has flown
 #define M_WAITING_WIDTH 2.0f
 #define M_HIT_MIN_LENGTH 16.0f
@@ -519,6 +520,58 @@ void LaserPool_SetClearRect(const VEC3 center, const VEC3 size)
 {
     m_Pool.clear_center = center;
     m_Pool.clear_size = size;
+}
+
+int32_t LaserPool_CountInRect(const VEC3 center, const VEC3 size)
+{
+    const VEC3 half = Vec3_Scale(size, 0.5f);
+    const VEC3 low = Vec3_Sub(center, half);
+    const VEC3 high = Vec3_Add(center, half);
+    int32_t count = 0;
+    for (LASER *laser = m_Pool.first; laser != nullptr; laser = laser->next) {
+        if (laser->state == LASER_REMOVED) {
+            continue;
+        }
+        VEC3 step = M_Polar(laser->angle, M_PIECE_STEP / 2.0f);
+        step.z = 0.0f;
+        VEC3 point = Vec3_Add(laser->pos, step);
+        step = Vec3_Add(step, step);
+        float done = M_PIECE_STEP / 2.0f;
+        while (done + M_PIECE_STEP / 2.0f < laser->length) {
+            if (!(point.x < low.x) && !(point.x > high.x) && !(point.y < low.y)
+                && !(point.y > high.y)) {
+                count++;
+            }
+            point = Vec3_Add(point, step);
+            done += M_PIECE_STEP;
+        }
+    }
+    return count;
+}
+
+int32_t LaserPool_CountNear(const VEC3 pos, const float radius)
+{
+    int32_t count = 0;
+    for (LASER *laser = m_Pool.first; laser != nullptr; laser = laser->next) {
+        if (laser->state == LASER_REMOVED) {
+            continue;
+        }
+        const VEC3 offset = Vec3_Sub(pos, laser->pos);
+        const float sine = X87_Sin(-laser->angle);
+        const float cosine = X87_Cos(-laser->angle);
+        // Rounds each sum once, as the x87 keeps the products.
+        const float x =
+            (float)((double)offset.x * cosine - (double)offset.y * sine);
+        const float y =
+            (float)((double)offset.y * cosine + (double)offset.x * sine);
+        const float half_width = laser->width / 2.0f;
+        if (x - radius > laser->length || half_width < y - radius
+            || x + radius < 0.0f || y + radius < -half_width) {
+            continue;
+        }
+        count += M_NEAR_COUNT;
+    }
+    return count;
 }
 
 int32_t LaserPool_ClearRect(void)
