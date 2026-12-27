@@ -166,25 +166,37 @@ TEST(the_scene_stops_30_frames_after_its_last_photo)
 {
     char *const directory = TestDir_Prepare("photos_done");
     Th095Data_WriteArchive(directory, &m_Version, 1);
+    M_WriteStd(directory);
+    M_WriteAnm(directory, "stage.anm", 1);
+    M_WriteAnm(directory, "front.anm", 1);
+    M_WriteAnm(directory, "pause.anm", 1);
+    M_WriteAnm(directory, "enm2.anm", 2);
+    ECL_BUILDER ecl;
+    EclBuilder_Init(&ecl);
+    EclBuilder_WriteFile(&ecl, directory, "ecl2_a.ecl");
     Th095PlayerData_Write(directory, TH095_PLAYER_SHT_SIZE);
     GfxRecorder_Start();
     CHECK(Result_Log(Th095Data_Mount(directory), LOG_LEVEL_ERROR));
     GameTime_Resume();
     Chain_Init();
     Anm_Init(&g_HeapAllocator);
-    CHECK(Result_Log(PlayerCamera_Load(), LOG_LEVEL_ERROR));
-    CHECK(Result_Log(Player_Load(), LOG_LEVEL_ERROR));
-    CHECK(Result_Log(PlayerCamera_Register(), LOG_LEVEL_ERROR));
-    CHECK(Result_Log(Player_Register(nullptr), LOG_LEVEL_ERROR));
-    CHECK(IS_OK(g_SceneGameplay.begin(SCENE_SELECT)));
-    for (int32_t i = 0; i < 61; i++) {
+    Session_Reset();
+    Session_SetScene(0, 1);
+    CHECK(Result_Log(Gameplay_Load(), LOG_LEVEL_ERROR));
+    // The load takes 5 calcs and Aya's entry ends in its 61st.
+    for (int32_t i = 0; i < 5 + 61; i++) {
         Chain_RunCalc();
     }
     Player_FinishPhotos();
-    for (int32_t i = 0; i <= 30; i++) {
+    // Aya's calc ends the scene at frame 30 of her state, after the
+    // gameplay update of that calc.
+    for (int32_t i = 0; i < 30; i++) {
         CHECK(g_SceneGameplay.update() == CHAIN_CONTINUE);
         Chain_RunCalc();
     }
+    CHECK(!g_Gameplay->photos_done);
+    CHECK(g_SceneGameplay.update() == CHAIN_CONTINUE);
+    Chain_RunCalc();
     CHECK(g_Gameplay->photos_done);
     CHECK(g_SceneGameplay.update() == CHAIN_STOP);
     g_SceneGameplay.end(SCENE_SELECT);

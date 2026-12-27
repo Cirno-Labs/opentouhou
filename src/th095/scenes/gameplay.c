@@ -52,15 +52,13 @@ static RESULT M_Begin(const SCENE from)
     return OK;
 }
 
-// Runs the steps after the scene's last photo: the enemies other than
-// the photo targets go and the targets restart on their photo limit
-// subroutines, then the bullets and lasers clear, then the scene ends.
-static void M_FinishPhotos(void)
+// Runs the steps after the scene's last photo, in Aya's calc: the enemies
+// other than the photo targets go and the targets restart on their photo
+// limit subroutines, then the bullets and lasers clear, then the scene
+// ends.
+static void M_FinishPhotos(const int32_t frame)
 {
-    if (Anm_IsPhotoHeld() || g_Player->state != PLAYER_PHOTOS_DONE) {
-        return;
-    }
-    switch (g_Player->state_timer.current) {
+    switch (frame) {
     case M_PHOTOS_DONE_CLEAR_ENEMIES:
         EnemyPool_ClearNonTargets();
         EnemyPool_RestartPhotoTargets(ECL_SLOT_PHOTO_LIMIT);
@@ -99,7 +97,6 @@ static CHAIN_STATUS M_Update(void)
         || g_Player->failed || m_Gameplay.photos_done) {
         return CHAIN_STOP;
     }
-    M_FinishPhotos();
     if (Session_CountDownTime()) {
         EnemyPool_RestartPhotoTargets(ECL_SLOT_TIMEOUT);
     }
@@ -144,7 +141,7 @@ static CHAIN_STATUS M_RunLoad(void *const arg)
     Result_Log(Gui_Register(), LOG_LEVEL_ERROR);
     Result_Log(PhotoPrint_Register(), LOG_LEVEL_ERROR);
     Result_Log(PlayerCamera_Register(), LOG_LEVEL_ERROR);
-    Result_Log(Player_Register(nullptr), LOG_LEVEL_ERROR);
+    Result_Log(Player_Register(M_FinishPhotos), LOG_LEVEL_ERROR);
     Result_Log(SpellCard_Register(), LOG_LEVEL_ERROR);
     Result_Log(EnemyPool_Register(), LOG_LEVEL_ERROR);
     Result_Log(BulletPool_Register(), LOG_LEVEL_ERROR);
