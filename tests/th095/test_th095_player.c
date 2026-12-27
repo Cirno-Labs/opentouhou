@@ -252,3 +252,12 @@ TEST(aya_stands_still_once_the_photos_are_taken)
     CHECK_EQ_INT(g_Player->state_timer.current, 3);
     M_Teardown();
 }
+
+TEST(failing_the_scene_marks_it_failed_without_a_hit)
+{
+    M_Setup("fail");
+    Player_Fail();
+    CHECK(g_Player->failed);
+    CHECK_EQ_INT(g_Player->state, PLAYER_ENTERING);
+    M_Teardown();
+}

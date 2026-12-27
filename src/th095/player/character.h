@@ -71,7 +71,8 @@ typedef struct {
     VEC3 item_box_size;
     FRAME_TIMER state_timer; // since the state began, at the game speed
     ANM_ID aim_vm; // the aim marker of bullet.anm, while aim is held
-    // Set once Aya has been dying for 30 frames: the scene failed.
+    // Set once Aya has been dying for 30 frames, or by Player_Fail: the
+    // scene failed.
     bool failed;
 } PLAYER;
 
@@ -124,3 +125,6 @@ void Player_ShowIdle(void);
 // Stops Aya once the scene's last photo is taken, from frame 0 of
 // PLAYER_PHOTOS_DONE.
 void Player_FinishPhotos(void);
+
+// Marks the scene failed, as Aya's death does 30 frames after her hit.
+void Player_Fail(void);
