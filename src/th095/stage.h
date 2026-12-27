@@ -175,6 +175,9 @@ void Stage_StartSpellBackground(int32_t slot, VEC3 at);
 // objects again.
 void Stage_StopSpellBackground(void);
 
+// Sends interrupt to both sprites of the spell card's background.
+void Stage_InterruptSpellBackground(int16_t interrupt);
+
 // Sets the photo area for the next update and draw: the rectangle at pos
 // of size, around which scripts 0x25 to 0x27 of the ANM file in slot dim
 // the play area and the ANM layer 0 draws darker. Starts the masks unless

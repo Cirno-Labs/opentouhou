@@ -483,6 +483,26 @@ TEST(a_spell_background_hides_the_objects_after_60_draws)
     M_Teardown();
 }
 
+// The test's overlay, script 1, ends at once: the base shows the
+// interrupt.
+TEST(an_interrupt_reaches_the_spell_background)
+{
+    // clang-format off
+    const M_INSTR script[] = {
+        { 0, STAGE_OP_STOP, 0, {} },
+    };
+    // clang-format on
+    M_Setup("spell_interrupt", script, 1);
+    Stage_StartSpellBackground(STAGE_ANM_SLOT, (VEC3) {});
+    const ANM_VM *const base = M_FindScript(0);
+    CHECK(base != nullptr);
+    Stage_InterruptSpellBackground(2);
+    CHECK_EQ_INT(base->pending_interrupt, 2);
+    Stage_StopSpellBackground();
+    Stage_InterruptSpellBackground(3);
+    M_Teardown();
+}
+
 // The photo color scales the object's colors; the masks draw in the four
 // bands around the photo area, for that draw only.
 TEST(the_photo_area_dims_the_play_area_around_it)
