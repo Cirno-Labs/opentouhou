@@ -42,9 +42,12 @@ SYNC_EXCLUDES = (
 SYNC_KEEP = r"^(\.git|\.claude|build|game|blob)/|\.log$|(^|/)__pycache__/"
 # Lists, in the remote tree, the files of the last sync.
 SYNC_LIST = ".oth-sync-files"
-# The file in each patch folder that tools/harness fetch-pinned installs
-# that keeps the version of the patch.
+# The file in each thcrap patch folder that tools/harness fetch-pinned
+# installs that keeps the version of the patch.
 STAMP_FILE = "stamp.txt"
+# The file beside each patch zip that tools/harness fetch-pinned installs
+# that keeps the version of the patch.
+STAMP_SUFFIX = ".stamp"
 REQUIRED_KEYS = (
     "ssh_host",
     "wsl_work_dir",
@@ -294,18 +297,19 @@ def case_src(cases_root: str, game: str, case: str) -> str:
 def stage_patches(dst: str, patches: str, pinned: str = "") -> str:
     """Returns the shell lines that merge the patches folders of patches,
     joined with ':', into the one folder dst that Windows reads: each
-    patch, <root>/<id>/ with a patch.ini, copied whole from the
-    first folder that has it, as shared/patches.py picks patches. dst is
+    patch, <root>/<game>/<id>.zip or a folder <root>/<game>/<id>/ with a
+    patch.ini, copied whole from the first folder that has it, as
+    shared/patches.py picks patches. dst is
     merged again when its list of folders changes, or a stamp of the
     patches folder pinned, which fetch-pinned installs. tar copies each
-    patch, as for thcrap: it merges names that differ only in case, such
-    as lang_en's thsd and thSD, where Windows sees one folder, and copes
-    with a read-only mirror."""
+    folder, as for thcrap: it merges names that differ only in case, such
+    as thsd and thSD, where Windows sees one folder, and copes with a
+    read-only mirror."""
     roots = [root.rstrip("/") for root in patches.split(":") if root]
     listed = "\\n".join(roots)
     copies = " ".join(f'"{root}"' for root in roots)
     tmp = f"{dst}.tmp"
-    stamps = f'"{pinned}"/*/{STAMP_FILE}'
+    stamps = f'"{pinned}"/*/*{STAMP_SUFFIX}'
     pin_hash = f"; {stamps_hash(stamps)}" if pinned else ""
     # The body runs under the caller's set -e: a failed copy stops it.
     return "\n".join(
@@ -315,10 +319,19 @@ def stage_patches(dst: str, patches: str, pinned: str = "") -> str:
             f'rm -rf "{tmp}"',
             f'mkdir -p "{tmp}"',
             f"for root in {copies}; do",
-            'for patch_ini in "$root"/*/patch.ini; do',
+            'for zip in "$root"/*/*.zip; do',
+            'rel="${zip#"$root"/}"',
+            f'[ -f "$zip" ] && [ ! -e "{tmp}/$rel" ] || continue',
+            f'[ ! -e "{tmp}/${{rel%.zip}}" ] || continue',
+            f'mkdir -p "{tmp}/${{rel%/*}}"',
+            f'cp "$zip" "{tmp}/$rel"',
+            f'chmod u+w "{tmp}/$rel"',
+            "done",
+            'for patch_ini in "$root"/*/*/patch.ini; do',
             'patch="${patch_ini%/patch.ini}"',
             'rel="${patch#"$root"/}"',
             f'[ -f "$patch_ini" ] && [ ! -e "{tmp}/$rel" ] || continue',
+            f'[ ! -e "{tmp}/$rel.zip" ] || continue',
             f'mkdir -p "{tmp}/$rel"',
             f'tar -C "$patch" -cf - . | tar -C "{tmp}/$rel" -xf - '
             "--no-same-permissions --no-same-owner",

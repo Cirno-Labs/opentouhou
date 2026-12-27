@@ -372,16 +372,19 @@ def store_key(args: argparse.Namespace, case: Path, cache: dict) -> dict[str, st
     manifest = case_manifest(case)
     mods = manifest.get("backend", "patches", fallback="").strip()
     mods = mods or manifest.get("backend", "mods", fallback="").strip()
-    if mods and mods not in cache:
+    game = manifest.get("case", "game", fallback="")
+    if mods and (game, mods) not in cache:
         files = []
-        dirs = patch_dirs(patch_roots(args.patches or ""))
+        dirs = patch_dirs(patch_roots(args.patches or ""), game)
         for mod in mods.split(","):
-            patch_dir = dirs.get(mod.strip())
-            if patch_dir is not None:
-                files += sorted(f for f in patch_dir.rglob("*") if f.is_file())
+            patch = dirs.get(mod.strip())
+            if patch is not None and patch.is_file():
+                files.append(patch)
+            elif patch is not None:
+                files += sorted(f for f in patch.rglob("*") if f.is_file())
         if args.thcrap is not None:
             files.append(args.thcrap / "bin" / "thcrap.dll")
-        cache[mods] = f"{mods}@{sha_of([f for f in files if f.is_file()])}"
+        cache[game, mods] = f"{mods}@{sha_of([f for f in files if f.is_file()])}"
     frames = args.frames or ""
     if frames.startswith("@"):
         frames = "sha1:" + hashlib.sha1(Path(frames[1:]).read_bytes()).hexdigest()
@@ -390,7 +393,7 @@ def store_key(args: argparse.Namespace, case: Path, cache: dict) -> dict[str, st
         "frames": frames,
         "exe_sha1": exe,
         "dxvk_sha1": dxvk,
-        "patches": cache[mods] if mods else "none",
+        "patches": cache[game, mods] if mods else "none",
     }
 
 

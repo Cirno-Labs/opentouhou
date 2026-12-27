@@ -263,27 +263,44 @@ class HarnessTest(unittest.TestCase):
     def write_patch(
         self, patch_id: str, needs: list[str], root: str = "patches"
     ) -> None:
-        patch = self.dir / root / patch_id
+        """Writes the folder <root>/th06/<patch_id> with a patch.ini."""
+        patch = self.dir / root / "th06" / patch_id
         patch.mkdir(parents=True)
         (patch / "patch.ini").write_text(
             f"title = {patch_id}\nneeds = {' '.join(needs)}\n"
         )
+
+    def write_patch_zip(
+        self, patch_id: str, needs: list[str], root: str = "patches"
+    ) -> None:
+        """Writes <root>/th06/<patch_id>.zip with a patch.ini."""
+        game_dir = self.dir / root / "th06"
+        game_dir.mkdir(parents=True, exist_ok=True)
+        with zipfile.ZipFile(game_dir / f"{patch_id}.zip", "w") as archive:
+            ini = f"title = {patch_id} zip\nneeds = {' '.join(needs)}\n"
+            archive.writestr("patch.ini", ini)
 
     def test_patches_load_after_what_they_need(self) -> None:
         self.write_patch("en", ["base_tsa", "script_latin"])
         self.write_patch("script_latin", ["base_tsa"])
         self.write_patch("base_tsa", [])
         self.write_patch("de", [])
-        (self.dir / "patches/notes").mkdir()
+        self.write_patch_zip("fr", ["base_tsa"])
+        (self.dir / "patches/th06/notes").mkdir()
+        (self.dir / "patches/th07/it").mkdir(parents=True)
+        (self.dir / "patches/th07/it/patch.ini").write_text("")
         patches = [self.dir / "patches"]
-        installed = harness.installed_patches(patches)
-        self.assertEqual(installed, ["base_tsa", "de", "en", "script_latin"])
+        installed = harness.installed_patches(patches, "th06")
+        self.assertEqual(installed, ["base_tsa", "de", "en", "fr", "script_latin"])
+        self.assertEqual(harness.installed_patches(patches, "th07"), ["it"])
         self.assertEqual(harness.resolve_patch(installed, "en"), "en")
         self.assertEqual(
-            harness.load_order(patches, "en"), ["base_tsa", "script_latin", "en"]
+            harness.load_order(patches, "th06", "en"),
+            ["base_tsa", "script_latin", "en"],
         )
+        self.assertEqual(harness.load_order(patches, "th06", "fr"), ["base_tsa", "fr"])
         with self.assertRaises(SystemExit):
-            harness.resolve_patch(installed, "fr")
+            harness.resolve_patch(installed, "it")
         with self.assertRaises(SystemExit) as raised:
             harness.resolve_patch(installed, "thpatch/lang_en")
         self.assertIn("thcrap", str(raised.exception))
@@ -291,38 +308,44 @@ class HarnessTest(unittest.TestCase):
     def test_patches_come_from_the_first_folder_that_has_them(self) -> None:
         self.write_patch("fix", ["base_tsa"], root="cases")
         self.write_patch("base_tsa", [], root="cases")
-        (self.dir / "cases/base_tsa/extra.js").write_text("{}")
+        (self.dir / "cases/th06/base_tsa/extra.js").write_text("{}")
         self.write_patch("base_tsa", [])
         self.write_patch("en", ["base_tsa"])
+        self.write_patch_zip("en", ["base_tsa"])
         roots = harness.patch_roots(
             os.pathsep.join([str(self.dir / "patches"), "", str(self.dir / "cases")])
         )
         self.assertEqual(roots, [self.dir / "patches", self.dir / "cases"])
-        dirs = harness.patch_dirs(roots)
-        self.assertEqual(dirs["base_tsa"], self.dir / "patches/base_tsa")
-        self.assertEqual(dirs["fix"], self.dir / "cases/fix")
-        self.assertEqual(harness.load_order(roots, "fix,en"), ["base_tsa", "en", "fix"])
-        self.assertEqual(harness.merged_patches(tuple(roots[:1])), roots[0])
-        merged = harness.merged_patches(tuple(roots))
-        self.assertEqual(harness.installed_patches([merged]), sorted(dirs))
-        for patch_id, patch_dir in dirs.items():
-            self.assertEqual((merged / patch_id).resolve(), patch_dir.resolve())
-        self.assertFalse((merged / "base_tsa/extra.js").exists())
-        self.assertIs(harness.merged_patches(tuple(roots)), merged)
+        dirs = harness.patch_dirs(roots, "th06")
+        self.assertEqual(dirs["base_tsa"], self.dir / "patches/th06/base_tsa")
+        self.assertEqual(dirs["en"], self.dir / "patches/th06/en.zip")
+        self.assertEqual(dirs["fix"], self.dir / "cases/th06/fix")
+        self.assertEqual(patch_ini(dirs["en"])["title"], "en zip")
+        order = harness.load_order(roots, "th06", "fix,en")
+        self.assertEqual(order, ["base_tsa", "en", "fix"])
+        self.assertEqual(harness.merged_patches(tuple(roots[:1]), "th06"), roots[0])
+        merged = harness.merged_patches(tuple(roots), "th06")
+        self.assertEqual(harness.installed_patches([merged], "th06"), sorted(dirs))
+        for patch in dirs.values():
+            self.assertEqual((merged / "th06" / patch.name).resolve(), patch.resolve())
+        self.assertFalse((merged / "th06/base_tsa/extra.js").exists())
+        self.assertIs(harness.merged_patches(tuple(roots), "th06"), merged)
         with mock.patch.object(Path, "symlink_to", side_effect=OSError):
-            copied = harness.merged_patches.__wrapped__(tuple(roots))
-        self.assertEqual(harness.installed_patches([copied]), sorted(dirs))
-        self.assertFalse((copied / "base_tsa").is_symlink())
-        self.assertFalse((copied / "base_tsa/extra.js").exists())
+            copied = harness.merged_patches.__wrapped__(tuple(roots), "th06")
+        self.assertEqual(harness.installed_patches([copied], "th06"), sorted(dirs))
+        self.assertFalse((copied / "th06/base_tsa").is_symlink())
+        self.assertTrue((copied / "th06/en.zip").is_file())
+        self.assertFalse((copied / "th06/base_tsa/extra.js").exists())
 
-    def write_zip(self, name: str, files: dict[str, str], pin: str = PIN) -> None:
-        """Writes the pinned copy's <name>.zip, which holds name/ with
-        files."""
-        pinned = self.dir / "server" / pin
-        pinned.mkdir(parents=True, exist_ok=True)
-        with zipfile.ZipFile(pinned / f"{name}.zip", "w") as archive:
+    def write_zip(
+        self, name: str, files: dict[str, str], pin: str = PIN, game: str = "th06"
+    ) -> None:
+        """Writes the pinned copy's <game>/<name>.zip, which holds files."""
+        game_dir = self.dir / "server" / pin / game
+        game_dir.mkdir(parents=True, exist_ok=True)
+        with zipfile.ZipFile(game_dir / f"{name}.zip", "w") as archive:
             for path, text in files.items():
-                archive.writestr(f"{name}/{path}", text)
+                archive.writestr(path, text)
 
     def write_thcrap(self, ref: str, dependencies: list[str], files_js: str) -> None:
         """Writes the pinned copy's thcrap patch ref, a <repo>/<patch>."""
@@ -334,14 +357,18 @@ class HarnessTest(unittest.TestCase):
 
     def write_server(self) -> None:
         """Writes a cases folder that names the pinned copy PIN, and a
-        server folder whose PIN holds en, which needs latin, de, and the
-        thcrap patches of their languages."""
+        server folder whose PIN holds, for th06, lang_en, which needs latin,
+        and lang_de, lang_en for th07, and the thcrap patches of their
+        languages."""
         (self.dir / "cases").mkdir(exist_ok=True)
         (self.dir / "cases/patches-pin.txt").write_text(f"{PIN}\n")
         en_ini = "title = English\nlanguage = en\nneeds = latin\n"
-        self.write_zip("en", {"patch.ini": en_ini, "th06/msg.toml": "one"})
+        self.write_zip("lang_en", {"patch.ini": en_ini, "th06/msg.toml": "one"})
         self.write_zip("latin", {"patch.ini": "title = Latin\n"})
-        self.write_zip("de", {"patch.ini": "title = Deutsch\nlanguage = de\n"})
+        de_ini = "title = Deutsch\nlanguage = de\n"
+        self.write_zip("lang_de", {"patch.ini": de_ini})
+        th07_ini = "title = English\nlanguage = en\n"
+        self.write_zip("lang_en", {"patch.ini": th07_ini}, game="th07")
         self.write_thcrap("thpatch/lang_en", ["base_tsa"], "{}")
         self.write_thcrap("thpatch/lang_de", ["nmlgc/base_tsa"], "{}")
         self.write_thcrap("nmlgc/base_tsa", [], "{}")
@@ -383,44 +410,53 @@ class HarnessTest(unittest.TestCase):
 
     def test_fetch_pinned_installs_a_language_once(self) -> None:
         self.write_server()
-        log = self.fetch("en")
+        log = self.fetch("lang_en")
         into = self.dir / "pinned"
-        self.assertIn("en: downloaded", log)
-        self.assertIn("latin: downloaded", log)
-        self.assertIn("8 files fetched", log)
-        self.assertEqual((into / "en/th06/msg.toml").read_text(), "one")
-        self.assertTrue((into / "latin/patch.ini").is_file())
-        self.assertFalse((into / "de").exists())
+        self.assertIn("th06/lang_en: downloaded", log)
+        self.assertIn("th06/latin: downloaded", log)
+        self.assertIn("th07/lang_en: downloaded", log)
+        self.assertIn("9 files fetched", log)
+        th06 = into / "th06"
+        with zipfile.ZipFile(th06 / "lang_en.zip") as archive:
+            self.assertEqual(archive.read("th06/msg.toml"), b"one")
+        self.assertTrue((th06 / "latin.stamp").is_file())
+        self.assertFalse((th06 / "lang_en.zip.part").exists())
+        self.assertFalse((th06 / "lang_de.zip").exists())
         repos = into / "thcrap/repos"
         self.assertTrue((repos / "thpatch/lang_en/th06/msg1.jdiff").is_file())
         self.assertTrue((repos / "nmlgc/base_tsa/patch.js").is_file())
         self.assertFalse((repos / "thpatch/lang_de").exists())
-        self.assertIn(", 0 files fetched", self.fetch("en"))
-        self.write_zip("en", {"patch.ini": "title = English\nlanguage = en\n"})
+        self.assertIn(", 0 files fetched", self.fetch("lang_en"))
+        en_ini = "title = English\nlanguage = en\n"
+        self.write_zip("lang_en", {"patch.ini": en_ini, "th06/a.toml": "two"})
         self.write_thcrap("nmlgc/base_tsa", [], "{} ")
-        log = self.fetch("en")
-        self.assertIn("en: downloaded", log)
+        log = self.fetch("lang_en")
+        self.assertIn("th06/lang_en: downloaded", log)
         self.assertNotIn("latin", log)
+        self.assertNotIn("th07", log)
         self.assertIn("thcrap nmlgc/base_tsa: 3 files", log)
-        self.assertNotIn("lang_en", log)
-        self.assertFalse((into / "en/th06").exists())
+        self.assertNotIn("lang_en: 3 files", log)
+        self.assertEqual(patch_ini(th06 / "lang_en.zip").get("needs"), None)
 
     def test_fetch_pinned_installs_every_patch_by_default(self) -> None:
         self.write_server()
         self.fetch()
         into = self.dir / "pinned"
-        self.assertEqual(harness.installed_patches([into]), ["de", "en", "latin"])
+        installed = harness.installed_patches([into], "th06")
+        self.assertEqual(installed, ["lang_de", "lang_en", "latin"])
+        self.assertEqual(harness.installed_patches([into], "th07"), ["lang_en"])
         self.assertTrue((into / "thcrap/repos/thpatch/lang_de/patch.js").is_file())
-        self.assertIn("no fr", self.fetch_error("fr"))
+        self.assertIn("no lang_fr", self.fetch_error("lang_fr"))
 
     def test_fetch_pinned_installs_the_pin_that_the_cases_name(self) -> None:
         self.write_server()
         other = "20261201-0b1c2d"
-        self.write_zip("en", {"patch.ini": "title = Other\n"}, other)
+        self.write_zip("lang_en", {"patch.ini": "title = Other\n"}, other)
         self.assertIn(f"patches {PIN} in", self.fetch("latin"))
-        self.assertIn(f"patches {other} in", self.fetch("--pin", other, "en"))
+        log = self.fetch("--pin", other, "lang_en")
+        self.assertIn(f"patches {other} in", log)
         into = self.dir / "pinned"
-        self.assertEqual(patch_ini(into / "en")["title"], "Other")
+        self.assertEqual(patch_ini(into / "th06/lang_en.zip")["title"], "Other")
         (self.dir / "cases/patches-pin.txt").write_text("20270101-ffffff\n")
         self.assertIn("the pin moved", self.fetch_error())
         self.assertIn("is not a pinned copy", self.fetch_error("--pin", "pinned"))
@@ -454,11 +490,11 @@ class HarnessTest(unittest.TestCase):
 
     def test_a_retail_replay_with_mods_gets_a_thcrap_configuration(self) -> None:
         self.write_patch("en", ["latin"])
-        with (self.dir / "patches/en/patch.ini").open("a") as ini:
+        with (self.dir / "patches/th06/en/patch.ini").open("a") as ini:
             ini.write("language = en\n")
-        self.write_patch("latin", [])
+        self.write_patch_zip("latin", [])
         self.write_patch("nofix", [])
-        (self.dir / "patches/nofix/patch.js").write_text("{}")
+        (self.dir / "patches/th06/nofix/patch.js").write_text("{}")
         repos = self.dir / "thcrap/repos"
         for ref, dependencies in (
             ("thpatch/lang_en", ["nmlgc/base_tsa"]),

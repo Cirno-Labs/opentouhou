@@ -18,15 +18,16 @@ emulated CPU at N fixed cycles per millisecond in place of 100000; the
 case keeps it too.
 --mods IDS, or a script's `backend patches IDS` line, loads patches, such
 as en, with what they need above the game's files, from the patches
-folders that --patches or $OPENTOUHOU_PATCHES gives (DIR/<id>/ with a
-patch.ini, as othpatch installs them, several folders joined as in PATH,
-the first that has a patch winning). The case keeps the ids in [backend]
-as patches, and every replay loads them and needs --patches: the native
-backend with its own mod loader, the retail backend by injecting thcrap
-from the folder that --thcrap gives, with thpatch's own patches of each
-language from its repos/ in place of ours. fetch-pinned installs the
-patch server's pinned copy, which the cases are captured against and
-name in their patches-pin.txt, as a patches folder and a thcrap tree.
+folders that --patches or $OPENTOUHOU_PATCHES gives (DIR/<game>/<id>.zip
+as othpatch installs them, or a folder DIR/<game>/<id>/ with a patch.ini,
+several folders joined as in PATH, the first that has a patch winning).
+The case keeps the ids in [backend] as patches, and every replay loads
+them and needs --patches: the native backend with its own mod loader,
+the retail backend by injecting thcrap from the folder that --thcrap
+gives, with thpatch's own patches of each language from its repos/ in
+place of ours. fetch-pinned installs the patch server's pinned copy,
+which the cases are captured against and name in their patches-pin.txt,
+as a patches folder, one zip per patch and game, and a thcrap tree.
 The exit status is 0 when the run matches, 1 when a state row or a
 compared screenshot differs and 2 on an error.
 attach adds or replaces attachments of a case, such as the recorder's
@@ -71,6 +72,7 @@ from shared.patches import (  # noqa: E402
     patch_ini,
     patch_needs,
     patch_roots,
+    read_patch_file,
     read_pin,
     thcrap_dir,
     thcrap_stack,
@@ -284,9 +286,9 @@ def start(
     return subprocess.run(command, env=env).returncode
 
 
-def installed_patches(roots: list[Path]) -> list[str]:
-    """Returns the ids of the patches in roots, in byte order."""
-    return sorted(patch_dirs(roots))
+def installed_patches(roots: list[Path], game: str) -> list[str]:
+    """Returns the ids of the patches of game in roots, in byte order."""
+    return sorted(patch_dirs(roots, game))
 
 
 def resolve_patch(installed: list[str], name: str) -> str:
@@ -300,20 +302,20 @@ def resolve_patch(installed: list[str], name: str) -> str:
     return name
 
 
-def resolve_mods(args: argparse.Namespace, mods: str) -> str:
+def resolve_mods(args: argparse.Namespace, game: str, mods: str) -> str:
     """Returns mods, patch ids separated by commas, checked against the
-    installed patches."""
+    installed patches of game."""
     if not args.patches:
         raise SystemExit(f"harness: the mods {mods} need --patches")
-    installed = installed_patches(args.patches)
+    installed = installed_patches(args.patches, game)
     return ",".join(resolve_patch(installed, name) for name in mods.split(","))
 
 
-def load_order(roots: list[Path], mods: str) -> list[str]:
-    """Returns the patches that mods load, with what they need, in the
-    order that they apply: each after what it needs, ties in byte order of
-    the ids, as patches/select.h orders one chosen language."""
-    dirs = patch_dirs(roots)
+def load_order(roots: list[Path], game: str, mods: str) -> list[str]:
+    """Returns the patches of game that mods load, with what they need, in
+    the order that they apply: each after what it needs, ties in byte
+    order of the ids, as patches/select.h orders one chosen language."""
+    dirs = patch_dirs(roots, game)
     installed = sorted(dirs)
     needs: dict[str, list[str]] = {}
     pending = mods.split(",")
@@ -356,34 +358,40 @@ def script_mods(script: Path | None) -> str | None:
 
 
 @functools.cache
-def merged_patches(roots: tuple[Path, ...]) -> Path:
-    """Returns one patches folder that holds the patches of roots: the only
-    root, or a new temporary folder that holds each patch, as a link to
-    the first root that has it or, where links are not allowed, a copy.
-    The backend programs take one folder; the harness makes it once and
-    removes it when it exits."""
+def merged_patches(roots: tuple[Path, ...], game: str) -> Path:
+    """Returns one patches folder that holds the patches of game in roots:
+    the only root, or a new temporary folder that holds each patch, as a
+    link to the first root that has it or, where links are not allowed, a
+    copy. The backend programs take one folder; the harness makes it once
+    and removes it when it exits."""
     if len(roots) == 1:
         return roots[0]
     merged = Path(tempfile.mkdtemp(prefix="harness-patches-"))
     atexit.register(shutil.rmtree, merged, True)
-    for patch_id, patch_dir in patch_dirs(list(roots)).items():
-        link = merged / patch_id
+    (merged / game).mkdir()
+    for patch in patch_dirs(list(roots), game).values():
+        link = merged / game / patch.name
         try:
-            link.symlink_to(patch_dir.resolve(), target_is_directory=True)
+            link.symlink_to(patch.resolve(), target_is_directory=patch.is_dir())
         except OSError:
             # Windows allows links only in developer mode or as admin.
-            shutil.copytree(patch_dir, link)
+            if patch.is_dir():
+                shutil.copytree(patch, link)
+            else:
+                shutil.copyfile(patch, link)
     return merged
 
 
-def retail_stack(roots: list[Path], thcrap: Path, order: list[str]) -> list[Path]:
-    """Returns the folders that thcrap loads for the patches of order, in
-    the order that they apply. A patch with a patch.js of its own, a
-    thcrap patch, loads as it is. One that names a language loads as
-    thcrap's stack of thpatch's patch of that language, from the thcrap
-    tree thcrap, in place of our import of it; another, such as latin,
-    has its part in that stack."""
-    dirs = patch_dirs(roots)
+def retail_stack(
+    roots: list[Path], game: str, thcrap: Path, order: list[str]
+) -> list[Path]:
+    """Returns the folders that thcrap loads for the patches of game in
+    order, in the order that they apply. A folder with a patch.js of its
+    own, a thcrap patch, loads as it is. A patch that names a language
+    loads as thcrap's stack of thpatch's patch of that language, from the
+    thcrap tree thcrap, in place of our import of it; another, such as
+    latin, has its part in that stack."""
+    dirs = patch_dirs(roots, game)
     folders: list[Path] = []
 
     def patch_js(ref: str) -> bytes:
@@ -395,6 +403,10 @@ def retail_stack(roots: list[Path], thcrap: Path, order: list[str]) -> list[Path
         if (dirs[patch_id] / "patch.js").is_file():
             folders.append(dirs[patch_id])
             continue
+        if read_patch_file(dirs[patch_id], "patch.js") is not None:
+            raise SystemExit(
+                f"harness: thcrap loads no zips; unpack {dirs[patch_id]} as a folder"
+            )
         language = patch_ini(dirs[patch_id]).get("language")
         if not language:
             continue
@@ -411,12 +423,14 @@ def retail_stack(roots: list[Path], thcrap: Path, order: list[str]) -> list[Path
     return folders
 
 
-def mods_argv(args: argparse.Namespace, mods: str | None, out: Path) -> list[str]:
-    """Returns the options of a run with mods, patch ids, and writes the
-    thcrap run configuration of a retail run into out."""
+def mods_argv(
+    args: argparse.Namespace, game: str, mods: str | None, out: Path
+) -> list[str]:
+    """Returns the options of a run of game with mods, patch ids, and
+    writes the thcrap run configuration of a retail run into out."""
     argv = []
     if args.patches:
-        merged = merged_patches(tuple(args.patches))
+        merged = merged_patches(tuple(args.patches), game)
         argv += ["--patches", program_path(args, merged)]
     if not mods or args.backend != "retail":
         return argv
@@ -424,7 +438,8 @@ def mods_argv(args: argparse.Namespace, mods: str | None, out: Path) -> list[str
         raise SystemExit(f"harness: the mods {mods} need --patches")
     if args.thcrap is None:
         raise SystemExit(f"harness: the mods {mods} need --thcrap on retail")
-    folders = retail_stack(args.patches, args.thcrap, load_order(args.patches, mods))
+    order = load_order(args.patches, game, mods)
+    folders = retail_stack(args.patches, game, args.thcrap, order)
     archives = [{"archive": program_path(args, folder) + "\\"} for folder in folders]
     config = {"console": False, "dat_dump": False, "patches": archives}
     out.mkdir(parents=True, exist_ok=True)
@@ -510,10 +525,10 @@ def capture(args: argparse.Namespace) -> int:
             argv += ["--note", args.note]
         mods = args.mods
         if mods is not None:
-            mods = resolve_mods(args, mods)
+            mods = resolve_mods(args, args.game, mods)
             argv += ["--mods", mods]
         mods = mods or script_mods(args.script)
-        argv += mods_argv(args, mods, Path(out))
+        argv += mods_argv(args, args.game, mods, Path(out))
         cycles = script_backend(args.script, "cycles")
         if cycles is not None:
             argv += ["--cycles", cycles]
@@ -869,8 +884,8 @@ def shots_argv(args: argparse.Namespace) -> list[str]:
     return ["--shots", shots]
 
 
-def case_mods(args: argparse.Namespace, case: Path) -> str | None:
-    """Returns the patch ids of a case file or an input script."""
+def case_mods(args: argparse.Namespace, game: str, case: Path) -> str | None:
+    """Returns the patch ids of a case file or an input script of game."""
     if case.suffix == ".othtc":
         manifest = read_manifest(case)
         if "backend" not in manifest:
@@ -878,7 +893,7 @@ def case_mods(args: argparse.Namespace, case: Path) -> str | None:
         backend = manifest["backend"]
         return backend.get("patches") or backend.get("mods")
     mods = script_mods(case)
-    return resolve_mods(args, mods) if mods else None
+    return resolve_mods(args, game, mods) if mods else None
 
 
 def fetch_pinned_patches(args: argparse.Namespace) -> int:
@@ -911,7 +926,7 @@ def replay(args: argparse.Namespace) -> int:
     manifest = read_manifest(args.case)
     game = manifest["case"]["game"]
     argv = common_argv(args, "replay", args.out)
-    argv += mods_argv(args, case_mods(args, args.case), args.out)
+    argv += mods_argv(args, game, case_mods(args, game, args.case), args.out)
     backend = manifest["backend"] if "backend" in manifest else {}
     if "cycles" in backend:
         argv += ["--cycles", backend["cycles"]]
@@ -1294,7 +1309,7 @@ def main(argv: list[str] | None = None) -> int:
     fetch_parser.add_argument(
         "languages",
         nargs="*",
-        help="the languages to install, such as en (default: every patch)",
+        help="the patches to install, such as lang_en (default: every patch)",
     )
     fetch_parser.add_argument(
         "--server",
