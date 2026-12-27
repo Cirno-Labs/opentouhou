@@ -3,6 +3,7 @@
 #include "th095/anm.h"
 #include "th095/ascii.h"
 #include "th095/game_time.h"
+#include "th095/render.h"
 #include "th095/scene.h"
 
 #include "core/base/log.h"
@@ -13,20 +14,11 @@ static const CHAIN_ORDER m_ChainOrder = {
     .added_first = true,
 };
 
-#define M_ANM_PRIORITY 9
-
 static CHAIN_ELEM m_Elem;
-static CHAIN_ELEM m_AnmElem;
 
 static CHAIN_STATUS M_Calc(void *const arg)
 {
     Buttons_Update();
-    return CHAIN_CONTINUE;
-}
-
-static CHAIN_STATUS M_UpdateAnm(void *const arg)
-{
-    Anm_Update();
     return CHAIN_CONTINUE;
 }
 
@@ -40,13 +32,14 @@ RESULT Game_Init(void)
     MUST(Chain_AddCalc(&m_Elem, 0));
     MUST(Scene_Register());
     MUST(Ascii_Register());
-    Chain_InitElem(&m_AnmElem, M_UpdateAnm, nullptr);
-    return Chain_AddCalc(&m_AnmElem, M_ANM_PRIORITY);
+    Render_Reset();
+    return Render_Register();
 }
 
 bool Game_Tick(const BUTTONS_SAMPLE *const input)
 {
     Buttons_Latch(input);
+    Render_BeginCalc();
     const CHAIN_RUN run = Chain_RunCalc();
     if (run == CHAIN_RUN_RESET) {
         Game_Shutdown();
@@ -55,6 +48,7 @@ bool Game_Tick(const BUTTONS_SAMPLE *const input)
     if (run == CHAIN_RUN_QUIT) {
         return false;
     }
+    Render_BeginDraw();
     Chain_RunDraw();
     return true;
 }
