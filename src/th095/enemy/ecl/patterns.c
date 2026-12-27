@@ -194,16 +194,9 @@ static void M_RestoreSpellBackground(
     GameTime_Resume();
 }
 
-// Holds the frames that the beam of each beam function holds.
-static const int32_t m_BeamHolds[ECL_FUNC_COUNT] = {
-    [ECL_FUNC_BEAM_40] = 40,
-    [ECL_FUNC_BEAM_300] = 300,
-    [ECL_FUNC_BEAM_120] = 120,
-};
-
-static void M_FireBeam(ENEMY *const enemy, const ECL_INSTR *const instr)
+// Fires the enemy's beam, held for hold frames.
+static void M_FireBeam(ENEMY *const enemy, const int32_t hold)
 {
-    const int32_t func = EnemyEcl_GetIntArg(enemy, instr, 0);
     const ECL_VARS *const vars = &enemy->script.state->vars;
     // The beam takes the shot position in the play area as its position
     // on the screen, unconverted.
@@ -217,12 +210,27 @@ static void M_FireBeam(ENEMY *const enemy, const ECL_INSTR *const instr)
         .width = M_BEAM_WIDTH,
         .wait_frames = M_BEAM_WAIT,
         .grow_frames = M_BEAM_GROW,
-        .hold_frames = m_BeamHolds[func],
+        .hold_frames = hold,
         .shrink_frames = M_BEAM_SHRINK,
     };
     const int32_t id = LaserPool_Spawn(&spawn);
     LaserPool_SetSprite(
         id, ENEMY_POOL_ANM_SLOT, vars->extra_ints[M_BEAM_SCRIPT_VAR]);
+}
+
+static void M_FireBeam40(ENEMY *const enemy, const ECL_INSTR *const instr)
+{
+    M_FireBeam(enemy, 40);
+}
+
+static void M_FireBeam300(ENEMY *const enemy, const ECL_INSTR *const instr)
+{
+    M_FireBeam(enemy, 300);
+}
+
+static void M_FireBeam120(ENEMY *const enemy, const ECL_INSTR *const instr)
+{
+    M_FireBeam(enemy, 120);
 }
 
 const ECL_PATTERN g_EnemyEclPatterns[ECL_FUNC_COUNT] = {
@@ -236,10 +244,10 @@ const ECL_PATTERN g_EnemyEclPatterns[ECL_FUNC_COUNT] = {
     [ECL_FUNC_PLACE_MARKERS] = { .run = M_PlaceMarkers },
     [ECL_FUNC_COPY_SPRITE] = { .run = M_CopySprite },
     [ECL_FUNC_SHAKE] = { .run = M_Shake },
-    [ECL_FUNC_BEAM_40] = { .run = M_FireBeam },
+    [ECL_FUNC_BEAM_40] = { .run = M_FireBeam40 },
     [ECL_FUNC_SET_SPEED] = { .run = M_SetSpeed },
     [ECL_FUNC_SPELL_BACKGROUND_CHANGE] = { .run = M_ChangeSpellBackground },
     [ECL_FUNC_SPELL_BACKGROUND_RESTORE] = { .run = M_RestoreSpellBackground },
-    [ECL_FUNC_BEAM_300] = { .run = M_FireBeam },
-    [ECL_FUNC_BEAM_120] = { .run = M_FireBeam },
+    [ECL_FUNC_BEAM_300] = { .run = M_FireBeam300 },
+    [ECL_FUNC_BEAM_120] = { .run = M_FireBeam120 },
 };
