@@ -11,6 +11,7 @@
 #include "th095/enemy/ecl/vars.h"
 #include "th095/enemy/pool.h"
 #include "th095/game_time.h"
+#include "th095/item_pool.h"
 #include "th095/player.h"
 #include "th095/session.h"
 
@@ -45,10 +46,12 @@ static void M_Start(const char *const name, const ECL_BUILDER *const b)
     CHECK(Result_Log(
         Anm_Load(PLAYER_EFFECT_ANM_SLOT, "bullet.anm"), LOG_LEVEL_ERROR));
     CHECK(Result_Log(BulletPool_Register(), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(ItemPool_Register(), LOG_LEVEL_ERROR));
 }
 
 static void M_Stop(void)
 {
+    ItemPool_Remove();
     BulletPool_Remove();
     EnemyPool_Remove();
     Chain_Shutdown();
@@ -101,7 +104,7 @@ TEST(the_timeout_restarts_the_boss_on_its_timeout_subroutine)
     M_Start("timeout", &b);
     Chain_RunCalc();
     CHECK(g_PlayerCamera->photo_limit == 0);
-    EnemyPool_RestartPhotoTargets();
+    EnemyPool_RestartPhotoTargets(ECL_SLOT_TIMEOUT);
     Chain_RunCalc();
     CHECK(g_PlayerCamera->photo_limit == 5);
     Chain_RunCalc();
@@ -251,5 +254,32 @@ TEST(clear_bullets_fades_them_all)
     Chain_RunCalc();
     Chain_RunCalc();
     CHECK_EQ_INT(M_CountBullets(BULLET_FADING), 2);
+    M_Stop();
+}
+
+TEST(a_photo_drops_items_from_an_enemy_and_removes_it_two_updates_on)
+{
+    ECL_BUILDER b;
+    EclBuilder_Init(&b);
+    const int32_t sub = EclBuilder_BeginSub(&b);
+    ECL_BUILDER_INSTR(&b, sub, 1000, ECL_OP_DELETE, 0, 0);
+    EclBuilder_Spawn(&b, 0, sub, 0.0f, 100.0f);
+    EclBuilder_Spawn(&b, 0, sub, 150.0f, 100.0f);
+    M_Start("photograph", &b);
+    Chain_RunCalc();
+    CHECK(g_EnemyPool->count == 2);
+    const VEC3 center = { 0.0f, 100.0f, 0.0f };
+    const VEC3 size = { 64.0f, 48.0f, 0.0f };
+    CHECK_EQ_INT(EnemyPool_PhotographRect(center, size), 1);
+    for (int32_t i = 0; i < 5; i++) {
+        CHECK(g_ItemPool->items[i].active);
+    }
+    CHECK(!g_ItemPool->items[5].active);
+    CHECK_EQ_INT(EnemyPool_PhotographRect(center, size), 0);
+    Chain_RunCalc();
+    CHECK(g_EnemyPool->count == 2);
+    Chain_RunCalc();
+    CHECK(g_EnemyPool->count == 1);
+    CHECK(!g_EnemyPool->enemies[0].flags.active);
     M_Stop();
 }

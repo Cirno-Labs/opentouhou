@@ -41,7 +41,7 @@ static CHAIN_STATUS M_Update(void)
         return CHAIN_STOP;
     }
     if (Session_CountDownTime()) {
-        EnemyPool_RestartPhotoTargets();
+        EnemyPool_RestartPhotoTargets(ECL_SLOT_TIMEOUT);
     }
     FrameTimer_Tick(&m_Gameplay.timer, GameTime_GetSpeed());
     return CHAIN_CONTINUE;
