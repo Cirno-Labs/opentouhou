@@ -76,24 +76,26 @@ static void M_FinishPhotos(void)
     }
 }
 
-// Opens the pause menu on the menu button, or the failed menu once Aya's
-// hit has failed the scene.
+// Opens the pause menu on the menu button, the failed menu once Aya's hit
+// has failed the scene, or the result screen once its photos are done.
 static void M_BeginCalc(void)
 {
-    if (!m_Loaded || Scene_IsOpen(SCENE_PAUSE)) {
+    if (!m_Loaded || Scene_IsOpen(SCENE_PAUSE) || Scene_IsOpen(SCENE_RESULT)) {
         return;
     }
     if (Buttons_IsPressed(BUTTONS_MASK_menu)) {
         Scene_Notify(SCENE_EVENT_PAUSE);
     } else if (g_Player->failed) {
         Scene_Notify(SCENE_EVENT_SCENE_FAILED);
+    } else if (m_Gameplay.photos_done) {
+        Scene_Notify(SCENE_EVENT_SCENE_CLEARED);
     }
 }
 
 static CHAIN_STATUS M_Update(void)
 {
-    if (Scene_IsOpen(SCENE_PAUSE) || g_Player->failed
-        || m_Gameplay.photos_done) {
+    if (Scene_IsOpen(SCENE_PAUSE) || Scene_IsOpen(SCENE_RESULT)
+        || g_Player->failed || m_Gameplay.photos_done) {
         return CHAIN_STOP;
     }
     M_FinishPhotos();
