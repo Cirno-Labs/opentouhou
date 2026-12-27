@@ -1,5 +1,6 @@
 #include "th095/scene.h"
 
+#include "th095/scenes/help.h"
 #include "th095/scenes/options.h"
 #include "th095/scenes/title.h"
 
@@ -11,6 +12,7 @@
 static const SCENE_STRATEGY *const m_Scenes[SCENE_COUNT] = {
     [SCENE_TITLE] = &g_SceneTitle,
     [SCENE_OPTIONS] = &g_SceneOptions,
+    [SCENE_HELP] = &g_SceneHelp,
 };
 
 static const SCENE_EDGES m_Edges[SCENE_COUNT] = {

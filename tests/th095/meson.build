@@ -78,6 +78,12 @@ th095_tests = {
       ],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
+    'th095/scenes/help': {
+      'part': 'th095_help',
+      'sources': th095_menu,
+      'deps': [sdl3, test_deps],
+      'env': ['TEST_DIR', 'XDG_DATA_HOME', 'TEST_FONT_DIR'],
+    },
     'th095/scenes/options': {
       'part': 'th095_options',
       'sources': th095_menu,
