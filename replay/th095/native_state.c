@@ -7,6 +7,7 @@
 #include "th095/buttons.h"
 #include "th095/enemy/pool.h"
 #include "th095/game_time.h"
+#include "th095/laser_pool.h"
 #include "th095/menu.h"
 #include "th095/player.h"
 #include "th095/scene.h"
@@ -61,6 +62,25 @@ static void M_SampleBullets(uint32_t *const row)
     }
 }
 
+// Fills the laser columns: the count of the lasers in the list and the
+// first one's position, angle and length.
+static void M_SampleLasers(uint32_t *const row)
+{
+    row[TH095_COLUMN_laser_count] = (uint32_t)g_LaserPool->count;
+    const LASER *const laser = g_LaserPool->first;
+    if (laser == nullptr) {
+        row[TH095_COLUMN_laser_x] = 0;
+        row[TH095_COLUMN_laser_y] = 0;
+        row[TH095_COLUMN_laser_angle] = 0;
+        row[TH095_COLUMN_laser_length] = 0;
+        return;
+    }
+    row[TH095_COLUMN_laser_x] = State_F32(laser->pos.x);
+    row[TH095_COLUMN_laser_y] = State_F32(laser->pos.y);
+    row[TH095_COLUMN_laser_angle] = State_F32(laser->angle);
+    row[TH095_COLUMN_laser_length] = State_F32(laser->length);
+}
+
 void Th095Native_Sample(void *const context, uint32_t *const row)
 {
     row[TH095_COLUMN_buttons] = g_Buttons->word;
@@ -95,6 +115,7 @@ void Th095Native_Sample(void *const context, uint32_t *const row)
         row[TH095_COLUMN_finder_y] = State_F32(g_PlayerCamera->finder_pos.y);
         M_SampleEnemies(row);
         M_SampleBullets(row);
+        M_SampleLasers(row);
     }
     if (in_scene && g_Stage != nullptr) {
         row[TH095_COLUMN_camera_x] = State_F32(g_Stage->camera.position.x);

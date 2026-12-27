@@ -49,6 +49,25 @@ static void M_SampleBullets(uint32_t *const row)
     }
 }
 
+// Fills the laser columns: the count of the lasers in the list and the
+// first one's position, angle and length.
+static void M_SampleLasers(uint32_t *const row)
+{
+    const RETAIL_LASER_MANAGER *const manager = RETAIL_LASER_MANAGER_PTR;
+    if (manager == nullptr) {
+        return;
+    }
+    row[TH095_COLUMN_laser_count] = (uint32_t)manager->count;
+    const RETAIL_LASER *const laser =
+        (const RETAIL_LASER *)(uintptr_t)manager->root.next;
+    if (laser != nullptr) {
+        row[TH095_COLUMN_laser_x] = State_F32(laser->position.x);
+        row[TH095_COLUMN_laser_y] = State_F32(laser->position.y);
+        row[TH095_COLUMN_laser_angle] = State_F32(laser->angle);
+        row[TH095_COLUMN_laser_length] = State_F32(laser->length);
+    }
+}
+
 void Th095Retail_Sample(void *const context, uint32_t *const row)
 {
     memset(row, 0, TH095_COLUMN_COUNT * sizeof(*row));
@@ -92,6 +111,7 @@ void Th095Retail_Sample(void *const context, uint32_t *const row)
     }
     M_SampleEnemies(row);
     M_SampleBullets(row);
+    M_SampleLasers(row);
     const RETAIL_FLOAT3 *const camera = RETAIL_PLAYFIELD_CAMERA_AT;
     row[TH095_COLUMN_camera_x] = State_F32(camera->x);
     row[TH095_COLUMN_camera_y] = State_F32(camera->y);
