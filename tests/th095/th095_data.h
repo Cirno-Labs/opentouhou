@@ -21,6 +21,9 @@ void Th095Data_WriteArchive(
 void Th095Data_WriteFile(
     const char *directory, const char *name, const void *data, size_t size);
 
+// Makes directory both files of the null host, without th095.dat.
+void Th095Data_OpenFiles(const char *directory);
+
 // Makes directory both files of the null host and mounts th095.dat into
 // Host_GetFiles with Data_Mount, whose result it returns.
 RESULT Th095Data_Mount(const char *directory);

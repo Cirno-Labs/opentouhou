@@ -44,9 +44,14 @@ void Th095Data_WriteFile(
     Mem_Free(path);
 }
 
-RESULT Th095Data_Mount(const char *const directory)
+void Th095Data_OpenFiles(const char *const directory)
 {
     ASSERT(Result_Ignore(NullHost_OpenFiles(directory, directory)));
+}
+
+RESULT Th095Data_Mount(const char *const directory)
+{
+    Th095Data_OpenFiles(directory);
     return Data_Mount();
 }
 
