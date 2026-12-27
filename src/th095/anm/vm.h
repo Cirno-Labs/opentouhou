@@ -218,3 +218,7 @@ void Anm_SetSpriteFrom(ANM_VM *vm, int32_t slot, int32_t sprite);
 // Runs vm's script for one frame at GameTime_GetSpeed, unless paused is
 // set. Returns true once the script has ended.
 bool Anm_Step(ANM_VM *vm);
+
+// Returns how far an interpolation in mode, an ANM_EASE, is from 0 to 1,
+// given how far its time is from 0 to 1.
+float Anm_Ease(int32_t mode, float t);

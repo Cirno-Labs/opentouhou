@@ -495,9 +495,7 @@ static void M_BuildStrip(ANM_VM *const vm)
     vertex[0].v = v + vm->uv_scroll_y;
 }
 
-// Returns how far an interpolation in mode is, from 0 to 1, given how far
-// its time is, from 0 to 1.
-static float M_Ease(const int32_t mode, float t)
+float Anm_Ease(const int32_t mode, float t)
 {
     switch (mode) {
     case ANM_EASE_IN2:
@@ -536,7 +534,7 @@ static void M_StepInterps(ANM_VM *const vm, const float speed)
         } else {
             t = vm->interp_time[i].elapsed / vm->interp_end[i].elapsed;
         }
-        t = M_Ease(vm->interp_mode[i], t);
+        t = Anm_Ease(vm->interp_mode[i], t);
         switch ((ANM_INTERP)i) {
         case ANM_INTERP_POS: {
             VEC3 *const pos = vm->move_origin ? &vm->origin : &vm->pos;
