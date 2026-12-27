@@ -257,3 +257,33 @@ TEST(a_photo_hold_steps_and_removes_only_the_vms_that_ignore_it)
     CHECK(Anm_Find(held) == nullptr);
     M_End();
 }
+
+TEST(a_photo_transition_holds_the_vms_as_a_photo_hold_does)
+{
+    M_Begin();
+    const int32_t a = AnmBuilder_BeginScript(m_Anm, 0);
+    M_Instr(a, 68, 0, 0, 3, 0, 0, 0, 0);
+    M_Instr(a, 1, 1, 0, 0, 0, 0, 0, 0);
+    AnmBuilder_End(m_Anm, a);
+    const int32_t b = AnmBuilder_BeginScript(m_Anm, 1);
+    M_Instr(b, 85, 0, 0, 1, 0, 0, 0, 0);
+    M_Instr(b, 1, 1, 0, 0, 0, 0, 0, 0);
+    AnmBuilder_End(m_Anm, b);
+    M_Load("photo_transition");
+    const ANM_ID held = Anm_Spawn(M_SLOT, 0);
+    ANM_ID removed = Anm_Spawn(M_SLOT, 0);
+    const ANM_ID ignoring = Anm_Spawn(M_SLOT, 1);
+    Anm_Remove(&removed);
+    Anm_SetPhotoTransition(true);
+    CHECK(Anm_IsPhotoTransition());
+    Anm_Update();
+    CHECK(Anm_GetLayer(3) == Anm_Find(held));
+    CHECK(Anm_GetLayer(3)->next_in_layer != nullptr);
+    CHECK(Anm_Find(ignoring) == nullptr);
+    Anm_SetPhotoTransition(false);
+    CHECK(!Anm_IsPhotoTransition());
+    Anm_Update();
+    CHECK(Anm_GetLayer(3) == nullptr);
+    CHECK(Anm_Find(held) == nullptr);
+    M_End();
+}

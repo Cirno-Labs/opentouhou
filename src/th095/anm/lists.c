@@ -23,6 +23,7 @@ static M_STATE *m_State;
 // ignore_photo_hold marks and removes none.
 static bool m_PhotoHold;
 static bool m_PhotoCapturing;
+static bool m_PhotoTransition;
 static const ALLOCATOR *m_Allocator;
 
 static ANM_VM *M_Allocate(void)
@@ -162,7 +163,8 @@ void Anm_Update(void)
     ANM_VM *next = nullptr;
     for (ANM_VM *vm = m_State->head; vm != nullptr; vm = next) {
         next = vm->next;
-        const bool held = m_PhotoHold && !vm->ignore_photo_hold;
+        const bool held =
+            (m_PhotoHold || m_PhotoTransition) && !vm->ignore_photo_hold;
         if (!held && (vm->removing || Anm_Step(vm))) {
             M_Release(vm);
             continue;
@@ -204,4 +206,14 @@ ANM_VM *Anm_GetLayer(const int32_t layer)
         return nullptr;
     }
     return m_State->layers[layer];
+}
+
+void Anm_SetPhotoTransition(const bool active)
+{
+    m_PhotoTransition = active;
+}
+
+bool Anm_IsPhotoTransition(void)
+{
+    return m_PhotoTransition;
 }

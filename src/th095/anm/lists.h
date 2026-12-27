@@ -59,5 +59,12 @@ void Anm_SetPhotoCapturing(bool capturing);
 
 bool Anm_IsPhotoCapturing(void);
 
+// Holds the VMs of the list as Anm_SetPhotoHold does while a photo
+// transition stands play still; the enemies move on.
+void Anm_SetPhotoTransition(bool active);
+
+// Returns whether a photo transition stands play still.
+bool Anm_IsPhotoTransition(void);
+
 // Returns the first VM of layer as the last update listed it, or nullptr.
 ANM_VM *Anm_GetLayer(int32_t layer);
