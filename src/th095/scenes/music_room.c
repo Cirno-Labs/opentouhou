@@ -161,7 +161,7 @@ static void M_ShowTune(const int32_t tune)
         return;
     }
     Result_Log(
-        Anm_RenderText(vm, M_COLOR_TEXT, "%s", m_Room.tunes[tune].title),
+        Anm_RenderText(vm, M_COLOR_TEXT, 0, "%s", m_Room.tunes[tune].title),
         LOG_LEVEL_WARNING);
     vm->pending_interrupt =
         (int16_t)(M_TUNE_SELECT + (tune != g_Menu->cursor.selection));
@@ -175,7 +175,7 @@ static void M_ShowCommentRow(const int32_t row)
     }
     const MUSIC_ROOM_TUNE *const tune = &m_Room.tunes[g_Menu->cursor.selection];
     Result_Log(
-        Anm_RenderText(vm, M_COLOR_TEXT, "%s", tune->comment[row]),
+        Anm_RenderText(vm, M_COLOR_TEXT, 0, "%s", tune->comment[row]),
         LOG_LEVEL_WARNING);
     vm->pending_interrupt = M_COMMENT_SHOW;
 }

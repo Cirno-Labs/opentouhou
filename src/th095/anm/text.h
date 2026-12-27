@@ -15,14 +15,16 @@
 RESULT Anm_InitText(const char *family);
 void Anm_ShutdownText(void);
 
-// Formats text into the rows of the VM's sprite in one color, with a black
-// shadow, and sets visible. Text 8 pixels wide or less is not drawn. Right
-// and centered text place the text by its CP932 byte count.
-PRINTF_FORMAT(3, 4)
-RESULT Anm_RenderText(ANM_VM *vm, uint32_t color, const char *format, ...);
-PRINTF_FORMAT(3, 4)
+// Formats text into the rows of the VM's sprite in one color, with a
+// shadow in another (both 0xBBGGRR), and sets visible. Text 8 pixels wide or
+// less is not drawn. Right and centered text place the text by its CP932 byte
+// count.
+PRINTF_FORMAT(4, 5)
+RESULT Anm_RenderText(
+    ANM_VM *vm, uint32_t color, uint32_t shadow, const char *format, ...);
+PRINTF_FORMAT(4, 5)
 RESULT Anm_RenderTextRightAligned(
-    ANM_VM *vm, uint32_t color, const char *format, ...);
-PRINTF_FORMAT(3, 4)
+    ANM_VM *vm, uint32_t color, uint32_t shadow, const char *format, ...);
+PRINTF_FORMAT(4, 5)
 RESULT Anm_RenderTextCentered(
-    ANM_VM *vm, uint32_t color, const char *format, ...);
+    ANM_VM *vm, uint32_t color, uint32_t shadow, const char *format, ...);

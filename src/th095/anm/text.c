@@ -115,7 +115,7 @@ static void M_Bleed(IMAGE *const surface, int32_t rows)
 static RESULT M_Draw(
     const int32_t texture, const int32_t x, const int32_t y,
     const int32_t width, const int32_t glyph_width, const int32_t height,
-    const uint32_t color, const char *const text)
+    const uint32_t color, const uint32_t shadow, const char *const text)
 {
     if (m_Font == nullptr) {
         return OK;
@@ -140,11 +140,10 @@ static RESULT M_Draw(
     IMAGE surface =
         Image_Create(M_SURFACE_WIDTH, M_SURFACE_HEIGHT, &g_HeapAllocator);
     if (glyphs.pixels != nullptr) {
-        const GFX_COLOR black = { 0, 0, 0, 255 };
         const int32_t left = x * 2 - M_LEAD;
         Text_StampGdi(
             &surface, &glyphs, left + M_SHADOW_OFFSET,
-            offset_y + M_SHADOW_OFFSET, black, M_SURFACE_BITS);
+            offset_y + M_SHADOW_OFFSET, M_Color(shadow), M_SURFACE_BITS);
         Text_StampGdi(
             &surface, &glyphs, left, offset_y, M_Color(color), M_SURFACE_BITS);
     }
@@ -181,8 +180,8 @@ static int32_t M_ByteLength(const char *const text)
 }
 
 static RESULT M_Format(
-    ANM_VM *const vm, const uint32_t color, const char *const format,
-    va_list args, const M_ALIGN align)
+    ANM_VM *const vm, const uint32_t color, const uint32_t shadow,
+    const char *const format, va_list args, const M_ALIGN align)
 {
     FAIL_IF(
         vm == nullptr || vm->sprite_data == nullptr || format == nullptr,
@@ -214,7 +213,8 @@ static RESULT M_Format(
             sprite->texture, X87_Ftol(x), X87_Ftol(sprite->y0),
             X87_Ftol(sprite->texture_width),
             X87_Ftol((float)glyph_width * sprite->scale_x),
-            X87_Ftol((float)glyph_height * sprite->scale_y), color, text);
+            X87_Ftol((float)glyph_height * sprite->scale_y), color, shadow,
+            text);
     }
     Mem_Free(text);
     vm->visible = true;
@@ -243,31 +243,37 @@ void Anm_ShutdownText(void)
 }
 
 RESULT Anm_RenderText(
-    ANM_VM *const vm, const uint32_t color, const char *const format, ...)
+    ANM_VM *const vm, const uint32_t color, const uint32_t shadow,
+    const char *const format, ...)
 {
     va_list args;
     va_start(args, format);
-    const RESULT result = M_Format(vm, color, format, args, M_ALIGN_LEFT);
+    const RESULT result =
+        M_Format(vm, color, shadow, format, args, M_ALIGN_LEFT);
     va_end(args);
     return result;
 }
 
 RESULT Anm_RenderTextRightAligned(
-    ANM_VM *const vm, const uint32_t color, const char *const format, ...)
+    ANM_VM *const vm, const uint32_t color, const uint32_t shadow,
+    const char *const format, ...)
 {
     va_list args;
     va_start(args, format);
-    const RESULT result = M_Format(vm, color, format, args, M_ALIGN_RIGHT);
+    const RESULT result =
+        M_Format(vm, color, shadow, format, args, M_ALIGN_RIGHT);
     va_end(args);
     return result;
 }
 
 RESULT Anm_RenderTextCentered(
-    ANM_VM *const vm, const uint32_t color, const char *const format, ...)
+    ANM_VM *const vm, const uint32_t color, const uint32_t shadow,
+    const char *const format, ...)
 {
     va_list args;
     va_start(args, format);
-    const RESULT result = M_Format(vm, color, format, args, M_ALIGN_CENTER);
+    const RESULT result =
+        M_Format(vm, color, shadow, format, args, M_ALIGN_CENTER);
     va_end(args);
     return result;
 }
