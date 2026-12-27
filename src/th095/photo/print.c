@@ -5,6 +5,7 @@
 #include "th095/bullet_pool.h"
 #include "th095/laser_pool.h"
 #include "th095/player/character.h"
+#include "th095/progress.h"
 #include "th095/render.h"
 #include "th095/screen_effect.h"
 #include "th095/session.h"
@@ -26,9 +27,10 @@
 #define M_FLASH_FRAME 2
 #define M_LAST_FRAME 35
 
-// photo.anm's scripts: a print's flight at twice its slot and the
-// breakdown's sprites; and its sprites.
+// photo.anm's scripts: a print's flight at twice its slot, the popup's
+// digits and the breakdown's sprites; and its sprites.
 #define M_SCRIPTS_PER_PRINT 2
+#define M_SCRIPT_POPUP 0x1e
 #define M_SCRIPT_BREAKDOWN 0x23
 #define M_SPRITE_DIGIT_0 0x0f
 #define M_SPRITE_POINT 0x1a
@@ -49,6 +51,13 @@
 #define M_BONUS_RAINBOW_SHOT 2100
 #define M_BONUS_NO_BULLETS 100
 #define M_COLOR_COUNT 7
+
+// The album: five rows down each side of the play area.
+#define M_ALBUM_ROWS 5
+#define M_ALBUM_LEFT_X 64.0f
+#define M_ALBUM_RIGHT_X 576.0f
+#define M_ALBUM_ROW_SPACING 80.0f
+#define M_ALBUM_PRINT_Y 440.0f
 
 // The breakdown starts on the side away from Aya.
 #define M_BREAKDOWN_LEFT_X 160.0f
@@ -83,8 +92,22 @@
 #define M_SCREEN_BOTTOM 464
 #define M_FIELD_HALF_HEIGHT 224.0f
 
+// The best photo's popup turns yellow when it beats the scene's best
+// shot, and pale orange otherwise.
+#define M_POPUP_COLOR COLOR_WHITE
+#define M_POPUP_RECORD_COLOR COLOR_ARGB(0xff, 0xff, 0xff, 0x00)
+#define M_POPUP_BEST_COLOR COLOR_ARGB(0xff, 0xff, 0xe0, 0x80)
+
 #define M_SLOT_COUNT (PHOTO_PRINT_UNNUMBERED + 1)
+#define M_POPUP_DIGITS 6
 #define M_BREAKDOWN_SPRITES 80
+
+typedef struct {
+    int32_t score;
+    // The score in six digits over the photo's place in the album, the
+    // leading zeros of the first four left as they were.
+    ANM_VM popup[M_POPUP_DIGITS];
+} M_SLOT;
 
 typedef struct {
     // Counts the shutter's frames: it copies the frame and shows the
@@ -104,6 +127,7 @@ typedef struct {
     ANM_VM breakdown[M_BREAKDOWN_SPRITES];
     VEC3 breakdown_end;
     bool aya_under_breakdown; // the breakdown dims while she is
+    M_SLOT slots[M_SLOT_COUNT];
 } M_PRINT;
 
 static PHOTO_PRINT m_Print;
@@ -240,6 +264,47 @@ static void M_ShowBreakdown(const PHOTO_SCORE *const photo, const VEC3 pos)
         M_AddRateRow(&rows, M_SPRITE_NICE_SHOT, tenths);
     }
     m_Private.breakdown_end = rows.pos;
+}
+
+// Starts popup digit index of slot showing digit at pos.
+static void M_StartPopupDigit(
+    M_SLOT *const slot, const int32_t index, const int32_t digit)
+{
+    ANM_VM *const vm = &slot->popup[index];
+    Anm_StartScript(vm, PHOTO_PRINT_ANM_SLOT, M_SCRIPT_POPUP);
+    Anm_SetSprite(vm, digit + M_SPRITE_DIGIT_0);
+}
+
+// Shows score in six digits from pos: the first four from the first that
+// is not zero on, the last two always. A digit left out keeps its sprite
+// and only moves.
+static void M_ShowPopup(M_SLOT *const slot, const int32_t score, const VEC3 pos)
+{
+    static const int32_t divisors[M_POPUP_DIGITS] = {
+        100000, 10000, 1000, 100, 10, 1,
+    };
+    const int32_t always = M_POPUP_DIGITS - 2;
+    bool shown = false;
+    VEC3 at = pos;
+    for (int32_t i = 0; i < M_POPUP_DIGITS; i++) {
+        const int32_t digit = score / divisors[i] % 10;
+        if (digit != 0 || shown || i >= always) {
+            M_StartPopupDigit(slot, i, digit);
+            shown = true;
+        }
+        slot->popup[i].pos_offset = at;
+        at.x += M_DIGIT_ADVANCE;
+    }
+}
+
+static float M_AlbumX(const int32_t index)
+{
+    return index >= M_ALBUM_ROWS ? M_ALBUM_RIGHT_X : M_ALBUM_LEFT_X;
+}
+
+static float M_AlbumRowY(const int32_t index)
+{
+    return (float)(index % M_ALBUM_ROWS) * M_ALBUM_ROW_SPACING;
 }
 
 // Fills the print's texture: a white border of 3 pixels around transparent
@@ -397,6 +462,11 @@ static void M_FollowAya(void)
 
 static CHAIN_STATUS M_Update(void *const arg)
 {
+    for (int32_t i = 0; i < M_SLOT_COUNT; i++) {
+        for (int32_t j = 0; j < M_POPUP_DIGITS; j++) {
+            Anm_Step(&m_Private.slots[i].popup[j]);
+        }
+    }
     if (m_Print.shutter != PHOTO_PRINT_SHUTTER_CLOSED) {
         M_StepShutter();
     }
@@ -407,12 +477,34 @@ static CHAIN_STATUS M_Update(void *const arg)
     return CHAIN_CONTINUE;
 }
 
-// Draws the breakdown.
+// Draws the breakdown, then the score popups, the best photo's tinted.
 static CHAIN_STATUS M_Draw(void *const arg)
 {
     Render_SelectFlat(RENDER_STAGE_SCREEN);
     for (int32_t i = 0; i < M_BREAKDOWN_SPRITES; i++) {
         Anm_DrawSprite(&m_Private.breakdown[i], Render_GetDraw());
+    }
+    int32_t best = 0;
+    int32_t best_score = 0;
+    for (int32_t i = 0; i < M_SLOT_COUNT; i++) {
+        if (best_score < m_Private.slots[i].score) {
+            best_score = m_Private.slots[i].score;
+            best = i;
+        }
+    }
+    const SCORE_RECORD *const record =
+        Progress_GetRecord(g_Session->level, g_Session->scene);
+    for (int32_t i = 0; i < M_SLOT_COUNT; i++) {
+        M_SLOT *const slot = &m_Private.slots[i];
+        uint32_t color = M_POPUP_COLOR;
+        if (i == best) {
+            const bool record_beaten = slot->score >= record->best_shot.score;
+            color = record_beaten ? M_POPUP_RECORD_COLOR : M_POPUP_BEST_COLOR;
+        }
+        for (int32_t j = 0; j < M_POPUP_DIGITS; j++) {
+            slot->popup[j].color = color;
+            Anm_DrawSprite(&slot->popup[j], Render_GetDraw());
+        }
     }
     return CHAIN_CONTINUE;
 }
@@ -421,6 +513,11 @@ RESULT PhotoPrint_Register(void)
 {
     memset(&m_Print, 0, sizeof(m_Print));
     memset(&m_Private, 0, sizeof(m_Private));
+    for (int32_t i = 0; i < M_SLOT_COUNT; i++) {
+        for (int32_t j = 0; j < M_POPUP_DIGITS; j++) {
+            Anm_InitVm(&m_Private.slots[i].popup[j]);
+        }
+    }
     for (int32_t i = 0; i < M_BREAKDOWN_SPRITES; i++) {
         Anm_InitVm(&m_Private.breakdown[i]);
     }
@@ -466,6 +563,12 @@ void PhotoPrint_Show(
     const VEC3 aya = g_Player->pos;
     const bool top_left = aya.y < M_FIELD_HALF_HEIGHT && aya.x < 0.0f;
     const float x = top_left ? M_BREAKDOWN_RIGHT_X : M_BREAKDOWN_LEFT_X;
+    M_SLOT *const entry = &m_Private.slots[slot];
+    entry->score = photo->score;
+    if (slot != PHOTO_PRINT_UNNUMBERED) {
+        const float y = M_ALBUM_PRINT_Y - M_AlbumRowY(slot);
+        M_ShowPopup(entry, photo->score, (VEC3) { M_AlbumX(slot), y, 0.0f });
+    }
     M_ShowBreakdown(photo, (VEC3) { x, M_BREAKDOWN_Y, 0.0f });
 }
 

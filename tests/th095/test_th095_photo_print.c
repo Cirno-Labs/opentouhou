@@ -140,6 +140,27 @@ static bool M_Shows(
         && fabsf(quad->y - y) <= 0.5f;
 }
 
+TEST(a_scoring_photo_pops_its_score_up_over_its_place_in_the_album)
+{
+    M_Setup("popup");
+    M_Run(61);
+    const PHOTO_SCORE photo = M_Photo(4560, PHOTO_SCORE_TARGET);
+    PhotoPrint_Show(6, (VEC3) { 0.0f, 200.0f, 0.0f }, 80, 60, &photo);
+    M_QUAD quads[M_MAX_QUADS];
+    // The breakdown's row of four sprites, then 004560: the two leading
+    // zeros left out, in yellow, as the scene has no best shot yet.
+    CHECK_EQ_INT(M_DrawPhotoSprites(quads), 4 + 4);
+    const float y = 440.0f - 80.0f;
+    CHECK(M_Shows(&quads[4], 0x0f + 4, 576.0f + 2 * 9.0f, y));
+    CHECK(M_Shows(&quads[5], 0x0f + 5, 576.0f + 3 * 9.0f, y));
+    CHECK(M_Shows(&quads[6], 0x0f + 6, 576.0f + 4 * 9.0f, y));
+    CHECK(M_Shows(&quads[7], 0x0f + 0, 576.0f + 5 * 9.0f, y));
+    CHECK_EQ_INT(quads[7].color.red, 0xff);
+    CHECK_EQ_INT(quads[7].color.green, 0xff);
+    CHECK_EQ_INT(quads[7].color.blue, 0x00);
+    M_Teardown();
+}
+
 TEST(the_breakdown_lists_the_bonuses_and_the_rates_away_from_aya)
 {
     M_Setup("breakdown");
