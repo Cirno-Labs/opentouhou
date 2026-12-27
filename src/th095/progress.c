@@ -123,6 +123,21 @@ void Progress_ToggleBestShotLock(const int32_t level, const int32_t scene)
     }
 }
 
+void Progress_RecordBestShot(
+    const BEST_SHOT *const file, const SCORE_BEST_SHOT *const shot,
+    const int32_t time)
+{
+    const int32_t level = file->level - 1;
+    const int32_t scene = file->scene - 1;
+    SCORE_RECORD *const record =
+        &m_Progress.records[level * SCORE_SCENE_STRIDE + scene];
+    record->saved = true;
+    record->best_shot = *shot;
+    record->best_shot_time = time;
+    record->best_shot_slowdown = file->slowdown;
+    record->best_shot_checksum = Saves_ChecksumBestShot(file);
+}
+
 void Progress_SetLastScene(const int32_t level, const int32_t scene)
 {
     m_Progress.settings.last_level = (int16_t)level;

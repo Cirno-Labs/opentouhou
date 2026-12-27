@@ -169,6 +169,35 @@ TEST(a_clear_saves_the_record_and_keeps_the_higher_score)
     M_TearDown();
 }
 
+TEST(a_best_shot_saves_the_record_with_its_file_checksum)
+{
+    memset(&m_File, 0, sizeof(m_File));
+    M_Load("best_shot");
+    uint8_t pixels[2 * 1 * 3] = { 1, 2, 3, 4, 5, 6 };
+    const BEST_SHOT file = {
+        .format = BEST_SHOT_FORMAT_COMMENT_PIXELS,
+        .bytes_per_pixel = 3,
+        .level = 2,
+        .scene = 3,
+        .width = 2,
+        .height = 1,
+        .score = 4560,
+        .slowdown = 12.0f,
+        .comment = "card",
+        .pixels = pixels,
+    };
+    const SCORE_BEST_SHOT shot = { .score = 4560, .bullet_count = 7 };
+    Progress_RecordBestShot(&file, &shot, 1234);
+    const SCORE_RECORD *const record = Progress_GetRecord(1, 2);
+    CHECK(record->saved);
+    CHECK_EQ_INT(record->best_shot.score, 4560);
+    CHECK_EQ_INT(record->best_shot.bullet_count, 7);
+    CHECK_EQ_INT(record->best_shot_time, 1234);
+    CHECK(record->best_shot_slowdown == 12.0f);
+    CHECK_EQ_INT(record->best_shot_checksum, Saves_ChecksumBestShot(&file));
+    M_TearDown();
+}
+
 TEST(attempts_stop_at_their_cap)
 {
     memset(&m_File, 0, sizeof(m_File));
