@@ -103,6 +103,11 @@ th095_tests = {
       ],
       'deps': [test_deps],
     },
+    'th095/item_pool': {
+      'sources': th095_player,
+      'deps': [sdl3, test_deps],
+      'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+    },
     'th095/laser_pool': {
       'sources': th095_player,
       'deps': [sdl3, test_deps],
