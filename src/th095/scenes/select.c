@@ -32,6 +32,8 @@
 #define M_OPEN_CALCS 30
 #define M_LEVEL_TURN_CALC 20 // a level turn sets the timer back to here
 #define M_TINT_CALCS 60
+// The bits of a colour that hold its alpha.
+#define M_ALPHA_MASK COLOR_BYTE(0xff, 3)
 #define M_LAUNCH_CALCS 40 // the stage's load runs while the select fades
 // The interrupt of every title.anm sprite, and of title_v.anm's version
 // sprite, that dismisses it as the scene starts.
@@ -716,8 +718,10 @@ static void M_Tint(const uint32_t color)
     FrameTimer_Set(&vm->interp_time[ANM_INTERP_COLOR], 0);
     FrameTimer_Set(&vm->interp_end[ANM_INTERP_COLOR], M_TINT_CALCS);
     vm->interp_mode[ANM_INTERP_COLOR] = ANM_EASE_LINEAR;
-    vm->color_start = vm->color;
-    vm->color_goal = color;
+    // The tint leaves the alpha's own fade alone.
+    vm->color_start =
+        (vm->color_start & M_ALPHA_MASK) | (vm->color & ~M_ALPHA_MASK);
+    vm->color_goal = (vm->color_goal & M_ALPHA_MASK) | (color & ~M_ALPHA_MASK);
 }
 
 // Asks the loader for the best shot, the mission card and the portrait of
