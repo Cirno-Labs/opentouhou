@@ -98,8 +98,13 @@ TEST(the_end_key_saves_the_typed_name_to_the_slot_picked)
     CHECK(M_Press(m_Ok));
     CHECK(M_Press((BUTTONS_SAMPLE) { .up = true }));
     CHECK(M_Press((BUTTONS_SAMPLE) { .left = true }));
-    CHECK(!Saves_GetSlot(2)->valid);
     CHECK(M_Press(m_Ok));
+    // The end key saves in the next frame, and nothing draws between.
+    CHECK(!Saves_GetSlot(2)->valid);
+    const int32_t strings = g_AsciiText->string_count;
+    ReplaySave_Draw();
+    CHECK_EQ_INT(g_AsciiText->string_count, strings);
+    CHECK(ReplaySave_Update());
     const SAVED_REPLAY *const replay = Saves_GetSlot(2);
     CHECK(replay->valid);
     CHECK_EQ_STR(replay->path, "replay/th95_03.rpy");
