@@ -44,7 +44,6 @@ static const char *const m_Scenes[SCENE_COUNT] = {
     [SCENE_GAMEPLAY] = "gameplay",
     [SCENE_PAUSE] = "pause",
     [SCENE_DIALOGUE] = "dialogue",
-    [SCENE_DIALOGUE_BAD] = "dialogue_bad",
     [SCENE_GAME_OVER] = "game_over",
     [SCENE_MAIN_END_FADE] = "main_end_fade",
     [SCENE_ENDING] = "ending",

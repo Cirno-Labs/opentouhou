@@ -30,9 +30,6 @@ void Scene_Notify(const SCENE_EVENT event)
     case SCENE_EVENT_DIALOGUE:
         m_Event = GAMEPLAY_DIALOGUE_BEFORE_BOSS;
         break;
-    case SCENE_EVENT_BAD_ENDING:
-        m_Event = GAMEPLAY_BAD_ENDING;
-        break;
     case SCENE_EVENT_GAME_CLEAR:
         m_Event = GAMEPLAY_GAME_CLEAR;
         break;
@@ -45,6 +42,16 @@ void Scene_Notify(const SCENE_EVENT event)
     default:
         CHECK(false);
     }
+}
+
+void Scene_NotifyWith(
+    const SCENE_EVENT event, const void *const payload, const size_t size)
+{
+    CHECK_EQ_INT(event, SCENE_EVENT_DIALOGUE);
+    CHECK_EQ_INT(size, sizeof(SCENE_EVENT_DIALOGUE_ARGS));
+    const SCENE_EVENT_DIALOGUE_ARGS *const args = payload;
+    m_Event =
+        args->bad_ending ? GAMEPLAY_BAD_ENDING : GAMEPLAY_DIALOGUE_AFTER_BOSS;
 }
 
 static GAMEPLAY_ASSETS m_Assets;

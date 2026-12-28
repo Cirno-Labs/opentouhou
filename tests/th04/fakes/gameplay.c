@@ -137,9 +137,11 @@ RESULT Gameplay_Update(const INPUT_SAMPLE *sample)
     case GAMEPLAY_DIALOGUE_AFTER_BOSS:
         Scene_Notify(SCENE_EVENT_DIALOGUE);
         break;
-    case GAMEPLAY_BAD_ENDING:
-        Scene_Notify(SCENE_EVENT_BAD_ENDING);
+    case GAMEPLAY_BAD_ENDING: {
+        const SCENE_EVENT_DIALOGUE_ARGS args = { .bad_ending = true };
+        Scene_NotifyWith(SCENE_EVENT_DIALOGUE, &args, sizeof(args));
         break;
+    }
     case GAMEPLAY_GAME_CLEAR:
         Scene_Notify(SCENE_EVENT_GAME_CLEAR);
         break;

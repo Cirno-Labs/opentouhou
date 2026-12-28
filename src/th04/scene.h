@@ -16,7 +16,6 @@ enum SCENE : int32_t {
     SCENE_GAMEPLAY,
     SCENE_PAUSE,
     SCENE_DIALOGUE,
-    SCENE_DIALOGUE_BAD,
     SCENE_GAME_OVER,
     SCENE_MAIN_END_FADE,
     SCENE_ENDING,
@@ -47,7 +46,8 @@ enum SCENE_EVENT : int32_t {
     SCENE_EVENT_PAUSE,
     SCENE_EVENT_RESUME_GAME, // the pause closes and the run goes on
     SCENE_EVENT_ABORT_GAME, // the player abandons the run
-    SCENE_EVENT_DIALOGUE, // the talk before or after a boss begins
+    // A talk begins; it may carry a SCENE_EVENT_DIALOGUE_ARGS.
+    SCENE_EVENT_DIALOGUE,
     SCENE_EVENT_BAD_ENDING, // the run turns to the bad ending
     SCENE_EVENT_OUT_OF_LIVES,
     SCENE_EVENT_CONTINUE, // the player continues after a game over
@@ -55,6 +55,13 @@ enum SCENE_EVENT : int32_t {
     SCENE_EVENT_GAME_CLEAR,
     SCENE_EVENT_ENTER_SCORE,
 };
+
+// Says which talk the dialogue plays; the payload of SCENE_EVENT_DIALOGUE.
+// Without one, it plays the stage's talk before or after its boss.
+typedef struct {
+    // Plays the bad ending's talk instead.
+    bool bad_ending;
+} SCENE_EVENT_DIALOGUE_ARGS;
 
 // Runs before each scene begins, with the scene it begins from; nullptr
 // when there is nothing to run.
