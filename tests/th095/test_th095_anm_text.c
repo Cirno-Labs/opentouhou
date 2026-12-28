@@ -36,6 +36,19 @@ static int32_t M_FirstColumn(const IMAGE *const image)
     return -1;
 }
 
+// Returns the last column with an opaque pixel, or -1.
+static int32_t M_LastColumn(const IMAGE *const image)
+{
+    for (int32_t x = image->width - 1; x >= 0; x--) {
+        for (int32_t y = 0; y < image->height; y++) {
+            if (M_Pixel(image, x, y)[3] > 32) {
+                return x;
+            }
+        }
+    }
+    return -1;
+}
+
 // Counts the opaque pixels whose red is below red.
 static int32_t M_CountDark(const IMAGE *const image, const int32_t red)
 {
@@ -123,9 +136,9 @@ TEST(aligned_text_moves_by_its_byte_count)
     M_Teardown();
 }
 
-// With align_by_width, right aligned text moves left by its measured
-// width and 4 more pixels, and centered text by half its measured width.
-TEST(aligned_text_moves_by_its_width_for_latin_text)
+// With align_by_width, right aligned text ends 4 pixels left of the
+// sprite's right edge, and centered text sits on the sprite's center.
+TEST(text_aligned_by_width_ends_at_the_right_edge)
 {
     TestEngineFile_Load(
         EngineConfig_Load, "{text_layout: {align_by_width: true}}");
@@ -136,9 +149,12 @@ TEST(aligned_text_moves_by_its_width_for_latin_text)
     const int32_t left = M_FirstColumn(M_Image());
     CHECK(IS_OK(Anm_RenderTextRightAligned(&vm, 0xffffff, 0, "%s", "WWWW")));
     const int32_t right = M_FirstColumn(M_Image()) - left;
+    // The last lit column falls within the pad of the 128 pixel sprite.
+    const int32_t end = M_LastColumn(M_Image());
+    CHECK(end >= 120 && end <= 127);
     CHECK(IS_OK(Anm_RenderTextCentered(&vm, 0xffffff, 0, "%s", "WWWW")));
     const int32_t center = M_FirstColumn(M_Image()) - left;
-    CHECK(right < 128 - 4 * 15 / 2 - 8);
+    CHECK(right > 0);
     CHECK(right - center * 2 >= -6 && right - center * 2 <= -2);
     M_Teardown();
     EngineConfig_Free();

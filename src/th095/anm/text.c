@@ -185,8 +185,9 @@ static int32_t M_ByteLength(const char *const text)
     return count;
 }
 
-// Returns the width of text in the pixels of the surface, at the font of
-// glyphs M_MEASURE_GLYPH_WIDTH wide, or 0 without a font.
+// Returns the width of text as the English patch measures it: half its width
+// in the pixels of the surface, at the font of glyphs M_MEASURE_GLYPH_WIDTH
+// wide, or 0 without a font.
 static int32_t M_MeasureWidth(const char *const text)
 {
     int32_t offset_y = 0;
@@ -204,7 +205,7 @@ static int32_t M_MeasureWidth(const char *const text)
             Text_MeasureMarkup(m_Font, text, &style, nullptr, &width, &tall))) {
         return 0;
     }
-    return width;
+    return width / 2;
 }
 
 // Returns the x of text in the texture for align, from the sprite's
@@ -219,8 +220,6 @@ static float M_AlignX(
     const float right = sprite->x0 + sprite->width * sprite->scale_x;
     const float center = sprite->x0 + sprite->width * sprite->scale_x / 2.0f;
     if (g_EngineConfig->text_layout.align_by_width) {
-        // The width in surface pixels moves the text by as many texture
-        // pixels, twice as far as the text is wide.
         const int32_t width = M_MeasureWidth(text);
         if (align == M_ALIGN_RIGHT) {
             return right - (float)(width + M_RIGHT_MEASURE_PAD);
