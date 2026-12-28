@@ -1,9 +1,10 @@
 # th04 changelog
 
-## Unreleased
+## 1.3.0 (2026-12-28)
 
 - Added reading the data from an .hdi or zip beside the program.
 - Added dropping the data on the program.
+- Changed the packages to ship othpatch 1.2.0.
 - Fixed music and sound effects dropping out on some sound setups.
 
 ## 1.2.0 (2026-12-27)

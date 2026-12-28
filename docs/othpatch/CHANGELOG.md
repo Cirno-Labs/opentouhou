@@ -1,6 +1,6 @@
 # othpatch changelog
 
-## Unreleased
+## 1.2.0 (2026-12-28)
 
 - Changed downloads to one zip per patch and game, from the server's
   newest/<game>/ folders, kept packed in patches/<game>/, which the

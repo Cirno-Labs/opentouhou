@@ -1,11 +1,12 @@
 # th07 changelog
 
-## Unreleased
+## 1.4.0 (2026-12-28)
 
 - Added reading the data from a zip beside the program.
 - Added dropping the data on the program.
 - Changed the choice of language by the system language to include a
   language pack that another pack needs, such as English under German.
+- Changed the packages to ship othpatch 1.2.0.
 - Fixed the ending pictures that fade in from white, which showed
   plain white and then the whole picture at once.
 - Fixed bold text in the Thai and Traditional Chinese translations,
