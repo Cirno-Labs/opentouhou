@@ -25,6 +25,7 @@ typedef enum {
     CONGRATULATIONS_PRESS_SENSE,
     CONGRATULATIONS_FADE_OUT,
     CONGRATULATIONS_COMPLETE,
+    CONGRATULATIONS_NAME_ENTRY_DELAY,
 } CONGRATULATIONS_PHASE;
 
 static struct {
@@ -103,6 +104,7 @@ static bool M_Update(const INPUT_SAMPLE *const sample)
             m_Congratulations.phase = CONGRATULATIONS_COMPLETE;
             break;
         case CONGRATULATIONS_COMPLETE:
+        case CONGRATULATIONS_NAME_ENTRY_DELAY:
             return true;
         }
     }
@@ -115,6 +117,12 @@ static void M_End(void)
 
 static void M_SceneUpdate(void)
 {
+    if (m_Congratulations.phase == CONGRATULATIONS_NAME_ENTRY_DELAY) {
+        if (Wait_Ready(&m_Congratulations.wait)) {
+            Scene_Notify(SCENE_EVENT_ENTER_SCORE);
+        }
+        return;
+    }
     if (!M_Update(g_InputSample)) {
         return;
     }
@@ -122,7 +130,8 @@ static void M_SceneUpdate(void)
         Scene_Notify(SCENE_EVENT_OPEN_VERDICT);
     } else {
         Audio_FadeSong(4);
-        Scene_Notify(SCENE_EVENT_ENTER_SCORE);
+        Wait_Delay(&m_Congratulations.wait, 100);
+        m_Congratulations.phase = CONGRATULATIONS_NAME_ENTRY_DELAY;
     }
 }
 

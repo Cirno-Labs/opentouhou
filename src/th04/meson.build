@@ -92,7 +92,6 @@ th04_lib = static_library(
   'scenes/gameplay.c',
   'scenes/main_end_fade.c',
   'scenes/ending.c',
-  'scenes/name_entry_delay.c',
   implicit_include_directories: false,
   dependencies: [core_dep],
   link_with: [

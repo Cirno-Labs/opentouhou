@@ -2,7 +2,7 @@
 
 #include "th04/scene.h"
 
-// Begins MAINE after MAIN has ended: clears input, VRAM and text, starts its
-// audio and saves, then opens the name entry delay or the cutscene. OP ends
-// those processes when MAINE returns to it, the program when it quits.
+// Starts MAINE on a cleared screen and opens the cutscene. When the run
+// goes straight to the score, it waits 100 counts and opens the name entry
+// instead.
 extern const SCENE_STRATEGY g_SceneEnding;
