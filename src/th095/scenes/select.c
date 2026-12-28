@@ -590,7 +590,7 @@ static void M_ShowComment(const int32_t index)
     const int32_t card = M_Level() * SCORE_SCENE_STRIDE + M_Scene();
     const char *const text = EngineConfig_GetSpellName(card, card, utf8);
     Result_Log(
-        Anm_RenderTextCentered(vm, M_COLOR_COMMENT, 0, "%s", text),
+        Anm_RenderTextCentered(vm, M_COLOR_COMMENT, "%s", text),
         LOG_LEVEL_WARNING);
     Mem_Free(utf8);
 }
@@ -794,7 +794,7 @@ static void M_SpawnLine(const int32_t line)
                 EngineConfig_GetMissionLine(M_Level(), M_Scene(), line, text);
         }
     }
-    Result_Log(Anm_RenderText(vm, color, 0, "%s", text), LOG_LEVEL_WARNING);
+    Result_Log(Anm_RenderText(vm, color, "%s", text), LOG_LEVEL_WARNING);
 }
 
 static void M_UpdateText(void)

@@ -69,8 +69,8 @@ typedef enum {
 } M_STATE;
 
 // The two lines of a label from sprt/help.txt that the failed menu shows,
-// in text.anm's scripts 9 and 10, light blue (0xBBGGRR) over a dark blue
-// shadow. Every scene shows the labels of the first group, in turn.
+// in text.anm's scripts 9 and 10, light blue (0xBBGGRR). Every scene
+// shows the labels of the first group, in turn.
 #define M_TEXT_SLOT 0
 #define M_LABEL_SCRIPT 9
 #define M_LABEL_LINES 2
@@ -80,7 +80,6 @@ typedef enum {
 #define M_LABEL_GROUP 0
 #define M_LABEL_GLYPH_SIZE 18
 #define M_LABEL_COLOR 0xffe0c0u
-#define M_LABEL_SHADOW 0x300000u
 #define M_HELP_LINE_BYTES 64
 
 typedef struct {
@@ -223,11 +222,9 @@ static void M_StartLabels(void)
         const char *const text = EngineConfig_GetFailedLabel(label, i, utf8);
         RESULT result;
         if (g_EngineConfig->pause_layout.labels_centered) {
-            result = Anm_RenderTextCentered(
-                vm, M_LABEL_COLOR, M_LABEL_SHADOW, "%s", text);
+            result = Anm_RenderTextCentered(vm, M_LABEL_COLOR, "%s", text);
         } else {
-            result =
-                Anm_RenderText(vm, M_LABEL_COLOR, M_LABEL_SHADOW, "%s", text);
+            result = Anm_RenderText(vm, M_LABEL_COLOR, "%s", text);
         }
         Result_Log(result, LOG_LEVEL_WARNING);
         Mem_Free(utf8);
