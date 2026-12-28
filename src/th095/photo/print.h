@@ -50,6 +50,10 @@ void PhotoPrint_Remove(void);
 // Sets the photos of the scene's limit, which the album shows a star for.
 void PhotoPrint_SetAlbumSize(int32_t photos);
 
+// Runs the album's prints for one frame, for the scene to keep them
+// moving once its other calcs stop.
+void PhotoPrint_StepAlbum(void);
+
 // Opens the shutter on the photo framed width by height pixels at center
 // in the play area, with photo's score, in slot, unless it is open
 // already, and shows the breakdown of the score. A width of 0 makes a

@@ -271,6 +271,24 @@ TEST(the_print_shows_on_the_first_frame_and_files_on_the_last)
     M_Teardown();
 }
 
+TEST(stepping_the_album_runs_its_prints)
+{
+    M_Setup("step_album");
+    PhotoPrint_SetAlbumSize(3);
+    M_Run(61);
+    const PHOTO_SCORE photo = M_Photo(500, PHOTO_SCORE_TARGET);
+    PhotoPrint_Show(1, (VEC3) { 0.0f, 200.0f, 0.0f }, 80, 60, &photo);
+    M_Run(36);
+    const ANM_VM *const print = M_FindScript(PHOTO_PRINT_ANM_SLOT, 2);
+    CHECK(print != nullptr);
+    // The pulse waits for the print's next frame, which the step runs.
+    PhotoPrint_Pulse(1, true);
+    CHECK(print->pending_interrupt != 0);
+    PhotoPrint_StepAlbum();
+    CHECK_EQ_INT(print->pending_interrupt, 0);
+    M_Teardown();
+}
+
 TEST(a_blank_photo_prints_64_by_48_outside_the_album)
 {
     M_Setup("blank");
