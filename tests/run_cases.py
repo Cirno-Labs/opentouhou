@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the unittest cases of a test module and print the time of each.
+"""Run the unittest cases of a test module and print the CPU time of each.
 
 Prints a line for each case as tests/test.c does, as in
 "  PASS  SlowTestsTest.test_passes  0.123 s", and the counts after
@@ -10,11 +10,18 @@ failed.
 """
 
 import importlib.util
+import os
 import sys
-import time
 import unittest
 from pathlib import Path
 from typing import Any
+
+
+def cpu_seconds() -> float:
+    """Return the CPU seconds of this process and, outside Windows, of the
+    children it has waited for, as tests/test.c counts a case."""
+    times = os.times()
+    return times.user + times.system + times.children_user + times.children_system
 
 
 class CaseResult(unittest.TextTestResult):
@@ -29,10 +36,10 @@ class CaseResult(unittest.TextTestResult):
     def startTest(self, test: unittest.TestCase) -> None:
         super().startTest(test)
         self.status = "PASS"
-        self.start = time.monotonic()
+        self.start = cpu_seconds()
 
     def stopTest(self, test: unittest.TestCase) -> None:
-        seconds = time.monotonic() - self.start
+        seconds = cpu_seconds() - self.start
         super().stopTest(test)
         self.counts[self.status] += 1
         # The id without its module: the class and the method.

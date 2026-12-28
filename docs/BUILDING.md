@@ -87,13 +87,15 @@ in `just test`: it runs the two images at the same time and runs these
 tests in the media image only.
 
 Each test run writes the durations and output of its tests to the build
-directory's `meson-logs/testlog.json`. A test binary prints the time of
-each of its cases, and so does `tests/run_cases.py` for a test of the
-Python tools. `tools/slow_tests` runs the tests with a case that took
-longer than half a second three more times, one at a time, and fails on
-the cases whose fastest run is still slow, as load only ever adds time.
-A test that prints no cases, such as one that checks a fatal error,
-counts as a whole.
+directory's `meson-logs/testlog.json`. A test binary prints the CPU
+time of each of its cases, its own and, outside Windows, that of the
+children it waited for, and so does `tests/run_cases.py` for a test of
+the Python tools. A busy machine does not make a case slow, and neither
+does a case's waiting on a sleep, a lock or I/O. `tools/slow_tests`
+runs the tests with a case that took longer than half a second three
+more times, one at a time, and fails on the cases whose fastest run is
+still slow. A test that prints no cases, such as one that checks a
+fatal error, counts as a whole, by its CPU time in the reruns.
 `just test` runs it for each Linux image once the tests
 of all of them are done, so that the reruns have the machine to
 themselves.
