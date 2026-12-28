@@ -96,7 +96,7 @@ RESULT Scene_Register(const SCENE first, const SCENE_ENTER enter)
 
 bool Scene_Update(void)
 {
-    SceneStrategy_Update(false);
+    SceneStrategy_Update();
     return Scene_Apply() != SCENE_APPLY_QUIT;
 }
 

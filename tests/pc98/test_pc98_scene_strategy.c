@@ -150,28 +150,25 @@ TEST(a_scene_with_no_end_ends_quietly)
     CHECK_EQ_STR(m_Log, "+P");
 }
 
-TEST(the_update_runs_top_first_and_reaches_the_scene_a_pop_uncovers)
+TEST(the_update_holds_the_scene_under_a_push)
 {
     M_Setup();
     CHECK(IS_OK(SceneStrategy_Begin(&m_Play, (SCENE)0)));
     CHECK(IS_OK(SceneStrategy_Begin(&m_Pause, SCENE_PLAY)));
-    SceneStrategy_Update(false);
-    CHECK_EQ_STR(m_Log, "+P+UuUuP");
-    m_Log[0] = '\0';
-    m_PauseEnds = true;
-    SceneStrategy_Update(false);
-    CHECK_EQ_STR(m_Log, "uU-UuP");
-}
-
-TEST(top_only_holds_the_scene_under_a_push)
-{
-    M_Setup();
-    CHECK(IS_OK(SceneStrategy_Begin(&m_Play, (SCENE)0)));
-    CHECK(IS_OK(SceneStrategy_Begin(&m_Pause, SCENE_PLAY)));
-    SceneStrategy_Update(true);
+    SceneStrategy_Update();
     CHECK_EQ_STR(m_Log, "+P+UuU");
     m_Log[0] = '\0';
     SceneStrategy_End((SCENE)0);
-    SceneStrategy_Update(true);
+    SceneStrategy_Update();
     CHECK_EQ_STR(m_Log, "-UuP");
+}
+
+TEST(the_update_reaches_the_scene_a_pop_uncovers)
+{
+    M_Setup();
+    CHECK(IS_OK(SceneStrategy_Begin(&m_Play, (SCENE)0)));
+    CHECK(IS_OK(SceneStrategy_Begin(&m_Pause, SCENE_PLAY)));
+    m_PauseEnds = true;
+    SceneStrategy_Update();
+    CHECK_EQ_STR(m_Log, "+P+UuU-UuP");
 }

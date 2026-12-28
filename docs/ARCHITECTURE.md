@@ -171,10 +171,9 @@ no edge is ignored, as the originals ignore it.
 
 `pc98/scene_strategy` runs the scenes of the PC-98 games the same way,
 with no draw and no priorities: a scene draws as it updates, and a
-switch applies once the tick's updates return. Updating only the top
-scene (`top_only`, th01) still updates the scene that a pop uncovers in
-the same tick, so a pushed scene holds the ones under it without them
-checking for it.
+switch applies once the tick's updates return. Only the top scene
+updates, and the scene that a pop uncovers updates in the same tick, so
+a pushed scene holds the ones under it without them checking for it.
 
 ## Simulation state and determinism
 

@@ -103,7 +103,7 @@ static const SCENE_FLOW m_Flow = {
 // does; returns false once the program quits.
 static bool M_UpdateScenes(void)
 {
-    SceneStrategy_Update(true);
+    SceneStrategy_Update();
     return Scene_Apply() != SCENE_APPLY_QUIT;
 }
 
