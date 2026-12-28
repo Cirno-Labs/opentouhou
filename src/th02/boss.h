@@ -112,10 +112,10 @@ typedef struct {
     const BOSS_TALK_CUSTOM *custom_talk;
 } BOSS_OPPONENT;
 
-// Stage 1's boss; shares her sprite bank with the stage 1 midboss.
+// Stage 1's boss; shares her pattern bank with the stage 1 midboss.
 extern const BOSS_OPPONENT g_BossRika;
 
-// Stage 2's boss; shares her sprite bank with the stage 2 midboss.
+// Stage 2's boss; shares her pattern bank with the stage 2 midboss.
 extern const BOSS_OPPONENT g_BossMeira;
 
 // Stage 3's boss: four elemental stones, without a midboss of their own.
