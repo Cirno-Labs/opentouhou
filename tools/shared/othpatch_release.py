@@ -153,7 +153,11 @@ def fetch_othpatch(
     name = othpatch_asset_name(version, platform)
     file = release.get("files", {}).get(PLATFORM_NAMES[platform])
     if file is None or file.get("name") != name:
-        raise RuntimeError(f"othpatch {version} in the index at {url} has no {name}")
+        raise RuntimeError(
+            f"othpatch {version} in the index at {url} has no {name}. A game's"
+            " packages ship othpatch from its release: add the file to the"
+            " release first, as docs/BUILDING.md describes."
+        )
     digest = str(file.get("sha256", "")).lower()
     if not re.fullmatch(r"[0-9a-f]{64}", digest):
         raise RuntimeError(f"The index at {url} gives no SHA-256 digest of {name}")

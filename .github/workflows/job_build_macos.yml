@@ -19,6 +19,10 @@ on:
         type: string
         description: "URL of the release index that gives the othpatch of the game packages; empty for the build option releases_url"
         default: ""
+      ref:
+        type: string
+        description: "Commit to build, such as a release tag, whose name the artifact gains; empty for the commit of the run"
+        default: ""
 
 jobs:
   build:
@@ -37,7 +41,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          ref: ${{ inputs.ref || github.event.pull_request.head.sha || github.sha }}
 
       # The dependencies change only with their script, the pins or the
       # options of the Linux images, so they are built once per change.
@@ -104,7 +108,7 @@ jobs:
         if: ${{ github.event_name != 'pull_request' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: packages-${{ inputs.packages }}-mac-${{ inputs.target }}
+          name: packages-${{ inputs.packages }}-mac-${{ inputs.target }}${{ inputs.ref && format('-{0}', inputs.ref) || '' }}
           path: build/packages/
           retention-days: 1
           compression-level: 0
