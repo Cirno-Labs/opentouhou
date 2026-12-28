@@ -101,14 +101,19 @@ th095_sources = [files('entry.c')]
 if host_machine.system() == 'windows'
   th095_sources += import('windows').compile_resources(
     'th095.rc',
-    args: ['--include-dir', meson.current_build_dir()],
+    args: ['--include-dir', meson.current_build_dir(),
+           '--include-dir', meson.project_source_root() / 'tools/packaging/th095'],
     depends: th095_version,
+    depend_files: files('../../tools/packaging/th095/icon.ico'),
   )
 endif
 
 games += {
   'th095': {
     'sources': th095_sources,
+    'title': '東方文花帖',
+    'title_en': 'Touhou 9.5',
+    'subtitle_en': 'Shoot the Bullet',
     'fonts': [
       'fonts/ipag.ttf',
       'fonts/ipagp.ttf',
