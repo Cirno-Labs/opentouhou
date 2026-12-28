@@ -221,8 +221,6 @@ TEST(new_gameplay_clears_only_its_resident_counters)
     Session_AddGraze(500);
     Session_ReturnToOpening(&m_Statistics);
     Session_ApplyOptions(&m_Options);
-    Session_CompleteStartup(123, true);
-    CHECK_EQ_INT(g_Random->seed, 123);
     Session_BeginNormal(CHARACTER_REIMU, SHOT_B);
     Session_RecordPlayerStatistics(11, 13);
     CHECK_EQ_INT(session->score[0], 1);

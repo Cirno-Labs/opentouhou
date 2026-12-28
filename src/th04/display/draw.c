@@ -1078,22 +1078,6 @@ void Draw_ClippedPattern(
     }
 }
 
-void Draw_TinyPattern(
-    const BFNT *const bank, const uint16_t image, const int16_t left,
-    const int16_t top, const uint8_t extent)
-{
-    ASSERT(
-        image < bank->count && bank->pixels != nullptr
-        && bank->bits_per_pixel == 4);
-    ASSERT(extent == 16 || extent == 32);
-    const SUPER state = {
-        .bank = bank,
-        .image = image,
-        .size = (size_t)bank->width * bank->height / 8 * 5,
-    };
-    M_TinyPattern(&state, left, top, extent);
-}
-
 void Draw_PackedTinyPattern(
     const BFNT_PATTERN_BANK *const bank, const uint16_t image,
     const int16_t left, const int16_t top, const uint8_t extent)
@@ -1289,15 +1273,6 @@ void Draw_Picture(
     const uint16_t mask)
 {
     M_Picture(picture, 0, 0, picture->width, picture->height, left, top, mask);
-}
-
-void Draw_Quarter(
-    const PI_IMAGE *const picture, const uint16_t quarter, const int16_t left,
-    const int16_t top, const uint16_t mask)
-{
-    const uint16_t sx = quarter == 1 || quarter == 3 ? 320 : 0;
-    const uint16_t sy = quarter == 2 || quarter == 3 ? 200 : 0;
-    M_Picture(picture, sx, sy, 320, 200, left, top, mask);
 }
 
 void Draw_Text(

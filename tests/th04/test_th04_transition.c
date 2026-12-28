@@ -170,7 +170,12 @@ TEST(entry_and_leave_share_the_clock_and_keep_zero_boundary)
     CHECK_EQ_INT(g_Text->codes[23][51], ' ');
     CHECK_EQ_INT(g_Text->attributes[23][51], TEXT_WHITE);
     CHECK_EQ_INT(g_Text->codes[24][51], 0);
-    Transition_StartLeave();
+    Transition_BeginDeparture(DEPARTURE_ORDINARY);
+    Transition_UpdateDeparture();
+    Transition_ResumeDeparture();
+    while (Transition_UpdateDeparture().event != TRANSITION_FADE) {
+        CHECK(g_Transition->departure_frame <= 416);
+    }
     CHECK_EQ_INT(g_Transition->overlay_time, 72);
     for (size_t frame = 0; frame < 72; frame++) {
         Transition_UpdateOverlay(false, false);

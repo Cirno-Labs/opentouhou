@@ -17,15 +17,10 @@ void EnemyPool_Begin(uint8_t rank);
 void EnemyPool_End(void);
 
 // Binds validated scripts without clearing the pool or counters. Borrows
-// bytes until replacement, DropStageScripts or End. ResetPool must run
+// bytes until replacement or End. ResetPool must run
 // before updating old slots against a replacement stage binding.
 void EnemyPool_StartStage(const STAGE_SCRIPT *script);
 void EnemyPool_ResetPool(void);
-
-// Stops the enemies from reading bytecode, keeping their metadata, slots
-// and counters. A later ordinary VM fetch fails, while free, killed and
-// kill-animation updates still work.
-void EnemyPool_DropStageScripts(void);
 
 // Adds the first free slot. Requires a registered script and item wire byte
 // 0..6 or 0xff. Randomizes coordinates equal to 999*16 only after allocation.
