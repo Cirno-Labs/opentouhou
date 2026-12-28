@@ -66,6 +66,8 @@ static const char m_BlankName[] = "        ";
 typedef enum {
     M_PHASE_SLOT,
     M_PHASE_NAME,
+    // The frame after the end key: it saves, and draws nothing.
+    M_PHASE_WRITE,
 } M_PHASE;
 
 typedef struct {
@@ -174,8 +176,7 @@ static void M_PressKey(void)
 {
     if (m_Save.key == M_KEY_END) {
         Sound_PlayEffect(SOUND_EFFECT_OK);
-        M_Write();
-        M_SetPhase(M_PHASE_SLOT);
+        M_SetPhase(M_PHASE_WRITE);
     } else if (m_Save.key == M_KEY_BACKSPACE) {
         Sound_PlayEffect(SOUND_EFFECT_CANCEL);
         if (m_Save.name_cursor == M_NAME_LENGTH - 1
@@ -231,6 +232,10 @@ bool ReplaySave_Update(void)
         break;
     case M_PHASE_NAME:
         M_UpdateName();
+        break;
+    case M_PHASE_WRITE:
+        M_Write();
+        M_SetPhase(M_PHASE_SLOT);
         break;
     }
     m_Save.frames++;
@@ -358,6 +363,8 @@ void ReplaySave_Draw(void)
         break;
     case M_PHASE_NAME:
         M_DrawName();
+        break;
+    case M_PHASE_WRITE:
         break;
     }
 }
