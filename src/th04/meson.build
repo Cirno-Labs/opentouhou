@@ -54,6 +54,8 @@ th04_lib = static_library(
   'item_pool.c',
   'stage_bonus.c',
   'bomb.c',
+  'bomb/reimu.c',
+  'bomb/marisa.c',
   'player.c',
   'enemy_pool.c',
   'stage.c',

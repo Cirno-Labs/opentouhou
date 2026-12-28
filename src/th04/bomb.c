@@ -14,24 +14,6 @@
 
 #include <string.h>
 
-typedef struct {
-    MATH16_VECTOR center;
-    uint8_t angle;
-    uint8_t speed;
-} BOMB_STAR;
-
-typedef struct {
-    const char *mask_path;
-    const char *picture_path;
-    uint8_t mask_color;
-    uint8_t frame_color;
-    uint8_t circle_color;
-    uint8_t star_color;
-    void (*init_star)(BOMB_STAR *star);
-    void (*wrap_star)(BOMB_STAR *star, size_t i);
-    void (*add_circles)(uint8_t frame, uint16_t stage_frame);
-} BOMB_STRATEGY;
-
 static struct {
     BOMB view;
     const BOMB_ASSETS *assets;
@@ -46,103 +28,16 @@ const BOMB *const g_Bomb = &m_Bomb.view;
 
 static const CLIP m_Screen = { 0, 0, 639, 399 };
 
-static void M_InitStarReimu(BOMB_STAR *const star)
-{
-    star->angle = 0xc0;
-    while (star->center.x >= 128 * 16 && star->center.x <= 256 * 16) {
-        star->center.x = Random_RingU16() % (384 * 16);
-    }
-    const int16_t distance = star->center.x <= 192 * 16
-        ? 130 * 16 - star->center.x
-        : star->center.x - 254 * 16;
-    star->speed = distance / 9;
-}
-
-static void M_WrapStarReimu(BOMB_STAR *const star, const size_t i)
-{
-    star->center.y = 384 * 16;
-}
-
-static void M_AddCirclesReimu(const uint8_t frame, const uint16_t stage_frame)
-{
-    uint8_t angle = (uint8_t)(stage_frame * 4u);
-    EffectPool_AddCircle(
-        (MATH16_VECTOR) {
-            Math16_PolarX(192 * 16, 128 * 16, angle),
-            Math16_PolarY(184 * 16, 128 * 16, angle),
-        },
-        true);
-    angle = (uint8_t)(0x80 - angle);
-    EffectPool_AddCircle(
-        (MATH16_VECTOR) {
-            Math16_PolarX(192 * 16, 128 * 16, angle),
-            Math16_PolarY(184 * 16, 128 * 16, angle),
-        },
-        true);
-}
-
-static void M_InitStarMarisa(BOMB_STAR *const star)
-{
-    star->angle = 0xe0;
-    star->speed = (uint8_t)((Random_RingU16() & 127) + 160);
-}
-
-static void M_WrapStarMarisa(BOMB_STAR *const star, const size_t i)
-{
-    if ((i & 1) != 0) {
-        star->center.x = -128;
-        star->center.y = Random_RingU16() % (368 * 16);
-    } else {
-        star->center.x = Random_RingU16() % (384 * 16);
-        star->center.y = 376 * 16;
-    }
-}
-
-static void M_AddCirclesMarisa(const uint8_t frame, const uint16_t stage_frame)
-{
-    int16_t x = (frame - 80) * 4;
-    const int16_t y = (161 - frame) * 3 + 40;
-    if (frame < 120) {
-        x = Math16_Wrap(
-            x + Random_RingU16() % ((frame - 80) * 8) - (frame - 64) * 4);
-    } else {
-        x = Math16_Wrap(
-            x + Random_RingU16() % ((161 - frame) * 8) - (161 - frame) * 4);
-    }
-    EffectPool_AddCircle(
-        (MATH16_VECTOR) { Math16_FromPixel(x), Math16_FromPixel(y) }, true);
-}
-
-static const BOMB_STRATEGY m_Strategies[CHARACTER_COUNT] = {
-    [CHARACTER_REIMU] = {
-        .mask_path = "main/BB0.BB",
-        .picture_path = "main/BB0.CDG",
-        .mask_color = 15,
-        .frame_color = 15,
-        .circle_color = 9,
-        .star_color = 14,
-        .init_star = M_InitStarReimu,
-        .wrap_star = M_WrapStarReimu,
-        .add_circles = M_AddCirclesReimu,
-    },
-    [CHARACTER_MARISA] = {
-        .mask_path = "main/BB1.BB",
-        .picture_path = "main/BB1.CDG",
-        .mask_color = 2,
-        .frame_color = 1,
-        .circle_color = 15,
-        .star_color = 8,
-        .init_star = M_InitStarMarisa,
-        .wrap_star = M_WrapStarMarisa,
-        .add_circles = M_AddCirclesMarisa,
-    },
+static const BOMB_STRATEGY *const m_Strategies[CHARACTER_COUNT] = {
+    [CHARACTER_REIMU] = &g_BombReimu,
+    [CHARACTER_MARISA] = &g_BombMarisa,
 };
 
 static RESULT M_Load(
     VFS *const files, const CHARACTER character,
     const ALLOCATOR *const allocator, BOMB_ASSETS *const out)
 {
-    const BOMB_STRATEGY *const strategy = &m_Strategies[character];
+    const BOMB_STRATEGY *const strategy = m_Strategies[character];
     READER reader;
     MUST(Vfs_Open(files, strategy->mask_path, VFS_STREAM, &reader));
     RESULT result = SpriteAssets_LoadMasks(&reader, &out->masks);
@@ -242,7 +137,7 @@ void Bomb_Begin(const BOMB_ASSETS *const assets, const CHARACTER character)
         && assets->small_patterns->bytes != nullptr);
     memset(&m_Bomb, 0, sizeof(m_Bomb));
     m_Bomb.assets = assets;
-    m_Bomb.strategy = &m_Strategies[character];
+    m_Bomb.strategy = m_Strategies[character];
     m_Bomb.begun = true;
     Bomb_ResetStage();
 }
