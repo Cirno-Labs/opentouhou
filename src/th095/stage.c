@@ -792,12 +792,14 @@ static CHAIN_STATUS M_DrawPhotoArea(void *const arg)
     Anm_ResetColorModulation();
     const VEC3 pos = m_Private.photo_area.pos;
     const VEC3 size = m_Private.photo_area.size;
-    const double x = (double)pos.x + M_PLAY_LEFT + M_PLAY_HALF_WIDTH;
-    const double y = (double)pos.y + M_PLAY_TOP;
-    int32_t left = (int32_t)(x - size.x / 2.0f);
-    int32_t top = (int32_t)(y - size.y / 2.0f);
-    int32_t right = (int32_t)(x + size.x / 2.0f);
-    int32_t bottom = (int32_t)(y + size.y / 2.0f);
+    // Each sum rounds to a float, so an edge a hair left of a pixel can
+    // round onto it before the cut to an integer.
+    const float left_x = pos.x - size.x / 2.0f + (float)M_PLAY_LEFT;
+    const float right_x = size.x / 2.0f + pos.x + (float)M_PLAY_LEFT;
+    int32_t left = (int32_t)(left_x + (float)M_PLAY_HALF_WIDTH);
+    int32_t top = (int32_t)(pos.y - size.y / 2.0f + (float)M_PLAY_TOP);
+    int32_t right = (int32_t)(right_x + (float)M_PLAY_HALF_WIDTH);
+    int32_t bottom = (int32_t)(size.y / 2.0f + pos.y + (float)M_PLAY_TOP);
     left = left < M_PLAY_LEFT ? M_PLAY_LEFT : left;
     right = right > M_PLAY_RIGHT ? M_PLAY_RIGHT : right;
     top = top < M_PLAY_TOP ? M_PLAY_TOP : top;

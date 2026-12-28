@@ -558,6 +558,26 @@ TEST(the_photo_area_dims_the_play_area_around_it)
     M_Teardown();
 }
 
+TEST(a_photo_area_a_hair_left_of_a_pixel_edge_starts_on_it)
+{
+    // clang-format off
+    const M_INSTR script[] = {
+        { 0, STAGE_OP_STOP, 0, {} },
+    };
+    // clang-format on
+    M_Setup("photo_edge", script, 1);
+    M_Run(1);
+    const VEC3 pos = { -1e-6f, 224.0f, 0.0f };
+    const VEC3 size = { 256.0f, 192.0f, 0.0f };
+    Stage_SetPhotoArea(STAGE_ANM_SLOT, pos, size);
+    // The left band's quads come before the right band's three.
+    const int32_t quads = M_DrawQuads();
+    const GFX_RECORDED_QUAD *const left = GfxRecorder_Quad(quads - 2 * 3);
+    CHECK(left->view.scissor_x == 128.0f);
+    CHECK(left->view.scissor_width == 64.0f);
+    M_Teardown();
+}
+
 TEST(every_world_of_the_retail_data_loads_and_runs)
 {
     const char *const dir = getenv("TH095_DATA");
