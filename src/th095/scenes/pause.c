@@ -2,6 +2,7 @@
 
 #include "th095/anm.h"
 #include "th095/buttons.h"
+#include "th095/engine_config.h"
 #include "th095/game_time.h"
 #include "th095/progress.h"
 #include "th095/render.h"
@@ -216,9 +217,16 @@ static void M_StartLabels(void)
                 LOG_LEVEL_WARNING)) {
             continue;
         }
-        Result_Log(
-            Anm_RenderText(vm, M_LABEL_COLOR, M_LABEL_SHADOW, "%s", utf8),
-            LOG_LEVEL_WARNING);
+        const char *const text = EngineConfig_GetFailedLabel(label, i, utf8);
+        RESULT result;
+        if (g_EngineConfig->pause_layout.labels_centered) {
+            result = Anm_RenderTextCentered(
+                vm, M_LABEL_COLOR, M_LABEL_SHADOW, "%s", text);
+        } else {
+            result =
+                Anm_RenderText(vm, M_LABEL_COLOR, M_LABEL_SHADOW, "%s", text);
+        }
+        Result_Log(result, LOG_LEVEL_WARNING);
         Mem_Free(utf8);
     }
     m_Pause.labels_started = true;
