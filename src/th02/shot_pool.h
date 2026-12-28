@@ -41,6 +41,44 @@ typedef struct {
 
 extern const SHOT_POOL *const g_ShotPool;
 
+// One body shot of a volley, as a shot type aims it.
+typedef struct {
+    // Pixels right of the body origin.
+    int16_t offset;
+    uint8_t angle;
+    // The index of the body shot that ends the volley.
+    uint8_t last;
+    // Starts the shot 16 pixels higher.
+    bool lift;
+} SHOT_BODY;
+
+// One option shot of a volley, as a shot type aims it.
+typedef struct {
+    // Velocity in subpixels per frame.
+    ENTITY_POINT velocity;
+    // The index of the option shot that ends the volley.
+    uint8_t last;
+} SHOT_OPTION;
+
+// One shot type's volleys. Each function reads the weapon level from shots.
+typedef struct {
+    // Runs before each volley; nullptr for none.
+    void (*prepare)(SHOT_POOL *shots);
+    // Aims body shot index of the volley fired from origin, and may set the
+    // sprite of the shots after it.
+    SHOT_BODY (*body)(SHOT_POOL *shots, ENTITY_POINT origin, uint8_t index);
+    // Returns whether the options fire this volley, and may update the
+    // pool's aim; runs only for a type with option shots.
+    bool (*option_ready)(SHOT_POOL *shots);
+    // Aims option shot index; nullptr when the type has no option shots.
+    SHOT_OPTION (*option)(const SHOT_POOL *shots, uint8_t index);
+} SHOT_POOL_STRATEGY;
+
+// The three shot types' volleys.
+extern const SHOT_POOL_STRATEGY g_ShotPoolMobility;
+extern const SHOT_POOL_STRATEGY g_ShotPoolDefense;
+extern const SHOT_POOL_STRATEGY g_ShotPoolAttack;
+
 typedef struct {
     uint32_t frame;
     uint8_t back;
