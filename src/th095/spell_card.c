@@ -2,11 +2,14 @@
 
 #include "th095/anm.h"
 #include "th095/ascii.h"
+#include "th095/engine_config.h"
 #include "th095/frame_timer.h"
 #include "th095/game_time.h"
 #include "th095/photo/print.h"
 #include "th095/player.h"
 #include "th095/render.h"
+#include "th095/saves.h"
+#include "th095/session.h"
 
 #include "core/base/cp932.h"
 #include "core/base/log.h"
@@ -56,6 +59,16 @@ static void M_ShowName(void)
 {
     ANM_VM *const vm = Anm_Find(m_Private.caption);
     if (vm == nullptr) {
+        return;
+    }
+    const int32_t card =
+        g_Session->level * SCORE_SCENE_STRIDE + g_Session->scene;
+    const char *const translated =
+        EngineConfig_GetSpellName(card, card, nullptr);
+    if (translated != nullptr) {
+        Result_Log(
+            Anm_RenderTextRightAligned(vm, M_NAME_COLOR, 0, "%s", translated),
+            LOG_LEVEL_WARNING);
         return;
     }
     const char *const end = memchr(m_Card.name, '\0', SPELL_CARD_NAME_SIZE);
