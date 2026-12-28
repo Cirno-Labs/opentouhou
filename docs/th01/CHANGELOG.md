@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added English through othpatch and on the web page.
 - Added translating the bonus total screen after each boss
   (`images/CLEAR3.GRP.png`).
 - Added translating the HUD's labels (`images/MASK.GRF.png`).
