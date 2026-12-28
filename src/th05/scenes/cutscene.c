@@ -455,7 +455,7 @@ static bool M_Press(const INPUT_SAMPLE *const sample)
     return false;
 }
 
-static RESULT M_Update(const INPUT_SAMPLE *const sample)
+static RESULT M_Run(const INPUT_SAMPLE *const sample)
 {
     while (true) {
         if (!Wait_Ready(&m_Cutscene.wait)) {
@@ -565,12 +565,12 @@ static CUT_ENDING M_Ending(const END_SEQUENCE sequence)
     }
 }
 
-static void M_SceneUpdate(void)
+static void M_Update(void)
 {
     if (m_Cutscene.failed || m_Cutscene.phase == CUT_COMPLETE) {
         return;
     }
-    const RESULT result = M_Update(g_InputSample);
+    const RESULT result = M_Run(g_InputSample);
     m_Cutscene.failed = !Result_Log(result, LOG_LEVEL_ERROR);
     if (m_Cutscene.failed) {
         Scene_Notify(SCENE_EVENT_SHUTDOWN);
@@ -581,7 +581,7 @@ static void M_SceneUpdate(void)
     }
 }
 
-static RESULT M_SceneBegin(const SCENE from)
+static RESULT M_Begin(const SCENE from)
 {
     const SESSION *const session = g_Session;
     ASSERT(session->character < CHARACTER_COUNT);
@@ -593,17 +593,17 @@ static RESULT M_SceneBegin(const SCENE from)
     m_Cutscene.interval = 2;
     m_Cutscene.color = 15;
     m_Cutscene.weight = 2;
-    M_SceneUpdate();
+    M_Update();
     return OK;
 }
 
-static void M_SceneEnd(const SCENE next)
+static void M_End(const SCENE next)
 {
     memset(&m_Cutscene, 0, sizeof(m_Cutscene));
 }
 
 const SCENE_STRATEGY g_SceneCutscene = {
-    .begin = M_SceneBegin,
-    .update = M_SceneUpdate,
-    .end = M_SceneEnd,
+    .begin = M_Begin,
+    .update = M_Update,
+    .end = M_End,
 };

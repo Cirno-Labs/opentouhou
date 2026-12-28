@@ -980,7 +980,7 @@ static void M_Prepare(void)
     M_InitParticles();
 }
 
-static void M_SceneUpdate(void)
+static void M_Update(void)
 {
     if (m_Staff.phase == STAFF_COMPLETE || !Wait_Ready(&m_Staff.wait)) {
         return;
@@ -995,24 +995,24 @@ static void M_SceneUpdate(void)
     }
 }
 
-static RESULT M_SceneBegin(const SCENE from)
+static RESULT M_Begin(const SCENE from)
 {
     const STAFF_ROLL_ASSETS *const assets = &g_Assets->staff_roll;
     ASSERT(assets->particles.bytes != nullptr && assets->orb.pixels != nullptr);
     memset(&m_Staff, 0, sizeof(m_Staff));
     m_Staff.assets = assets;
     M_Prepare();
-    M_SceneUpdate();
+    M_Update();
     return OK;
 }
 
-static void M_SceneEnd(const SCENE next)
+static void M_End(const SCENE next)
 {
     memset(&m_Staff, 0, sizeof(m_Staff));
 }
 
 const SCENE_STRATEGY g_SceneStaffRoll = {
-    .begin = M_SceneBegin,
-    .update = M_SceneUpdate,
-    .end = M_SceneEnd,
+    .begin = M_Begin,
+    .update = M_Update,
+    .end = M_End,
 };

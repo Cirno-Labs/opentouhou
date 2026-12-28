@@ -206,7 +206,7 @@ static void M_ExitOut(void)
     M_Fade(SCORES_EXIT_IN, PALETTE_FADE_FROM_BLACK);
 }
 
-static RESULT M_Update(const INPUT_SAMPLE *const sample)
+static RESULT M_Run(const INPUT_SAMPLE *const sample)
 {
     while (m_Scores.phase != SCORES_COMPLETE) {
         if (M_Fading() && !Fade_Update(&m_Scores.fade)) {
@@ -255,7 +255,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
     return OK;
 }
 
-static void M_Begin(
+static void M_Open(
     const HIGH_SCORES_ASSETS *const assets,
     const PI_IMAGE *const menu_background, const TEXT_GLYPH gaiji[256],
     const BFNT *const numerals, const BFNT *const labels,
@@ -281,18 +281,13 @@ static RESULT M_Step(const INPUT_SAMPLE *const sample, bool *const complete)
     ASSERT(m_Scores.assets != nullptr);
     *complete = false;
     FAIL_IF(m_Scores.failed, "Scores requires End after failure");
-    const RESULT result = M_Update(sample);
+    const RESULT result = M_Run(sample);
     m_Scores.failed = !IS_OK(result);
     *complete = m_Scores.phase == SCORES_COMPLETE;
     return result;
 }
 
-static void M_End(void)
-{
-    memset(&m_Scores, 0, sizeof(m_Scores));
-}
-
-static void M_SceneUpdate(void)
+static void M_Update(void)
 {
     bool complete;
     if (!Result_Log(M_Step(g_InputSample, &complete), LOG_LEVEL_ERROR)) {
@@ -302,24 +297,24 @@ static void M_SceneUpdate(void)
     }
 }
 
-static RESULT M_SceneBegin(const SCENE from)
+static RESULT M_Begin(const SCENE from)
 {
-    M_Begin(
+    M_Open(
         &g_Assets->scores, &g_Assets->opening.title.background,
         g_Assets->opening.gaiji, &g_Assets->opening.score_numerals,
         &g_Assets->opening.score_labels,
         (uint8_t)g_Session->options.difficulty);
-    M_SceneUpdate();
+    M_Update();
     return OK;
 }
 
-static void M_SceneEnd(const SCENE next)
+static void M_End(const SCENE next)
 {
-    M_End();
+    memset(&m_Scores, 0, sizeof(m_Scores));
 }
 
 const SCENE_STRATEGY g_SceneHighScores = {
-    .begin = M_SceneBegin,
-    .update = M_SceneUpdate,
-    .end = M_SceneEnd,
+    .begin = M_Begin,
+    .update = M_Update,
+    .end = M_End,
 };

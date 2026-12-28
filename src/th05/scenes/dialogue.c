@@ -229,7 +229,7 @@ static RESULT M_Command(const INPUT_SAMPLE *const sample)
     return OK;
 }
 
-static RESULT M_Update(const INPUT_SAMPLE *const sample)
+static RESULT M_Run(const INPUT_SAMPLE *const sample)
 {
     while (true) {
         switch (m_Dialogue.phase) {
@@ -325,11 +325,11 @@ void Dialogue_End(void)
     memset(&m_Dialogue, 0, sizeof(m_Dialogue));
 }
 
-static void M_SceneUpdate(void)
+static void M_Update(void)
 {
     ASSERT(m_Dialogue.assets != nullptr && !m_Dialogue.failed);
     Input_TrackKeyFrame(&m_Dialogue.key, g_InputSample);
-    const RESULT result = M_Update(g_InputSample);
+    const RESULT result = M_Run(g_InputSample);
     m_Dialogue.failed = !IS_OK(result);
     if (!Result_Log(result, LOG_LEVEL_ERROR)) {
         Scene_Notify(SCENE_EVENT_SHUTDOWN);
@@ -339,16 +339,16 @@ static void M_SceneUpdate(void)
     }
 }
 
-static RESULT M_SceneBegin([[maybe_unused]] const SCENE from)
+static RESULT M_Begin([[maybe_unused]] const SCENE from)
 {
     ASSERT(m_Dialogue.assets != nullptr && !m_Dialogue.failed);
     Input_BeginKeyFrames(&m_Dialogue.key, g_InputSample);
     M_Start();
-    M_SceneUpdate();
+    M_Update();
     return OK;
 }
 
 const SCENE_STRATEGY g_SceneDialogue = {
-    .begin = M_SceneBegin,
-    .update = M_SceneUpdate,
+    .begin = M_Begin,
+    .update = M_Update,
 };

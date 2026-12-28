@@ -140,7 +140,7 @@ static RESULT M_Continue(void)
     return OK;
 }
 
-static RESULT M_Update(const INPUT_SAMPLE *const sample)
+static RESULT M_Run(const INPUT_SAMPLE *const sample)
 {
     while (true) {
         if (!Wait_Ready(&m_GameOver.wait)) {
@@ -270,7 +270,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
     }
 }
 
-static void M_Begin(const GAME_OVER_ASSETS *const assets)
+static void M_Open(const GAME_OVER_ASSETS *const assets)
 {
     ASSERT(m_GameOver.assets == nullptr);
     memset(&m_GameOver, 0, sizeof(m_GameOver));
@@ -283,18 +283,13 @@ static RESULT M_Step(
     ASSERT(m_GameOver.assets != nullptr);
     *result = GAME_OVER_WAIT;
     FAIL_IF(m_GameOver.failed, "Game Over requires End after failure");
-    const RESULT status = M_Update(sample);
+    const RESULT status = M_Run(sample);
     m_GameOver.failed = !IS_OK(status);
     *result = m_GameOver.result;
     return status;
 }
 
-static void M_End(void)
-{
-    memset(&m_GameOver, 0, sizeof(m_GameOver));
-}
-
-static void M_SceneUpdate(void)
+static void M_Update(void)
 {
     Input_TrackKeyFrame(&m_GameOver.key, g_InputSample);
     GAME_OVER_RESULT result;
@@ -310,21 +305,21 @@ static void M_SceneUpdate(void)
     }
 }
 
-static RESULT M_SceneBegin(const SCENE from)
+static RESULT M_Begin(const SCENE from)
 {
-    M_Begin(&g_Assets->game_over);
+    M_Open(&g_Assets->game_over);
     Input_BeginKeyFrames(&m_GameOver.key, g_InputSample);
-    M_SceneUpdate();
+    M_Update();
     return OK;
 }
 
-static void M_SceneEnd(const SCENE next)
+static void M_End(const SCENE next)
 {
-    M_End();
+    memset(&m_GameOver, 0, sizeof(m_GameOver));
 }
 
 const SCENE_STRATEGY g_SceneGameOver = {
-    .begin = M_SceneBegin,
-    .update = M_SceneUpdate,
-    .end = M_SceneEnd,
+    .begin = M_Begin,
+    .update = M_Update,
+    .end = M_End,
 };
