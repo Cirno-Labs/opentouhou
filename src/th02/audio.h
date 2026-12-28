@@ -32,13 +32,13 @@ typedef enum {
 
 // clang-format on
 
-// Begins a tick with its measured samples, or the fixed interval without them.
-void Audio_Begin(const INPUT_TIME_SAMPLE *samples, size_t count);
+// Begins a tick with its measured samples, or the fixed interval without
+// them. Fails with the first error that the audio calls hit since the
+// last Audio_Begin or Audio_End.
+RESULT Audio_Begin(const INPUT_TIME_SAMPLE *samples, size_t count);
 
-void Audio_End(void);
-
-bool Audio_Failed(void);
-RESULT Audio_TakeError(void);
+// Ends the tick; fails as Audio_Begin does.
+RESULT Audio_End(void);
 
 // Binds the driver and output to the clock and the songs to the player
 // until the next call, with the music on or off; a null pmd stops both.

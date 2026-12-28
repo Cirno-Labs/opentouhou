@@ -14,6 +14,7 @@
 #include "th02/wait.h"
 
 #include "core/base/hook.h"
+#include "core/base/log.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -148,7 +149,7 @@ TEST(save_and_audio_failures_stop_future_ticks)
         fake_NameEntry =
             (FAKE_NAME_ENTRY) { .complete = true, .save_section = true };
         Fake_Return(Saves_SaveHighScores, audio == 0);
-        Fake_Return(Audio_Failed, audio != 0);
+        Fake_Return(Audio_Begin, audio != 0);
         CHECK(!M_Tick(&input, trace));
         CHECK(Program_Failed());
         const char *const expected = audio == 0
@@ -174,6 +175,30 @@ TEST(quitting_stops_the_program)
     CHECK(!M_Tick(&input, trace));
     CHECK_EQ_STR(trace, "Title_Update");
     CHECK(!Program_Failed());
+    g_GameDesc.shutdown();
+}
+
+TEST(an_audio_failure_in_a_quitting_tick_fails_the_program)
+{
+    START start = { .difficulty = 1, .stage = 127 };
+    M_Begin(&start);
+    fake_Title.quit = true;
+    fake_Title.action = TITLE_MENU_NONE;
+    Fake_Return(Audio_End, 1);
+    FILE *const log = tmpfile();
+    CHECK(log != nullptr);
+    Log_SetFile(log);
+    const INPUT_SAMPLE input = {};
+    char trace[256];
+    CHECK(!M_Tick(&input, trace));
+    Log_SetFile(nullptr);
+    CHECK(Program_Failed());
+    char text[256];
+    rewind(log);
+    const size_t size = fread(text, 1, sizeof(text) - 1, log);
+    text[size] = '\0';
+    fclose(log);
+    CHECK(strstr(text, "Audio_End fake failure") != nullptr);
     g_GameDesc.shutdown();
 }
 

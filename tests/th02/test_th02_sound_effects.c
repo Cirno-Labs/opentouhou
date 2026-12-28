@@ -126,7 +126,7 @@ TEST(measured_effect_completions_advance_the_driver_before_playback)
         { .key = INPUT_TIME_EFFECT_KEY, .microseconds = 1010000 },
         { .key = INPUT_TIME_EFFECT_KEY + 1, .microseconds = 1020000 },
     };
-    Audio_Begin(clocks, ARRAY_SIZE(clocks));
+    CHECK(IS_OK(Audio_Begin(clocks, ARRAY_SIZE(clocks))));
     Audio_ForceEffect(AUDIO_EFFECT_BOSS_HEAVY_HIT);
     Pmd_Render(sound.expected, nullptr, 480);
     CHECK(IS_OK(Pmd_PlayEffect(sound.expected, 2)));
@@ -134,7 +134,7 @@ TEST(measured_effect_completions_advance_the_driver_before_playback)
     Pmd_Render(sound.expected, nullptr, 480);
     CHECK(IS_OK(Pmd_PlayEffect(sound.expected, 16)));
     TestSound_Check(&sound, -1);
-    CHECK(!Audio_Failed());
+    CHECK(IS_OK(Audio_End()));
     Audio_InitMusic(nullptr, nullptr, nullptr, false);
     TestSound_Free(&sound);
 }
@@ -148,10 +148,10 @@ TEST(legacy_clocks_do_not_advance_effects_without_completion_samples)
         { .key = INPUT_TIME_FRAME, .microseconds = 1000000 },
         { .key = INPUT_TIME_ORIGIN, .microseconds = 1000000 },
     };
-    Audio_Begin(clocks, ARRAY_SIZE(clocks));
+    CHECK(IS_OK(Audio_Begin(clocks, ARRAY_SIZE(clocks))));
     Audio_ForceEffect(AUDIO_EFFECT_BOSS_HEAVY_HIT);
     TestSound_Check(&sound, 2);
-    CHECK(!Audio_Failed());
+    CHECK(IS_OK(Audio_End()));
     Audio_InitMusic(nullptr, nullptr, nullptr, false);
     TestSound_Free(&sound);
 }
@@ -165,10 +165,8 @@ TEST(measured_clock_requires_its_origin)
         .key = INPUT_TIME_FRAME,
         .microseconds = 1000000,
     };
-    Audio_Begin(&clock, 1);
-    CHECK(Audio_Failed());
-    CHECK(!Result_Ignore(Audio_TakeError()));
-    CHECK(!Audio_Failed());
+    CHECK(!Result_Ignore(Audio_Begin(&clock, 1)));
+    CHECK(IS_OK(Audio_End()));
     Audio_InitMusic(nullptr, nullptr, nullptr, false);
     TestSound_Free(&sound);
 }
@@ -184,11 +182,11 @@ TEST(effect_entry_precedes_pending_interrupts_in_the_completion_sample)
         { .key = INPUT_TIME_EFFECT_ENTRY_KEY, .microseconds = 1010000 },
         { .key = INPUT_TIME_EFFECT_KEY, .microseconds = 1020000 },
     };
-    Audio_Begin(clocks, ARRAY_SIZE(clocks));
+    CHECK(IS_OK(Audio_Begin(clocks, ARRAY_SIZE(clocks))));
     Audio_ForceEffect(AUDIO_EFFECT_BOSS_HEAVY_HIT);
     Pmd_Render(sound.expected, nullptr, 480);
     TestSound_Check(&sound, 2);
-    CHECK(!Audio_Failed());
+    CHECK(IS_OK(Audio_End()));
     Audio_InitMusic(nullptr, nullptr, nullptr, false);
     TestSound_Free(&sound);
 }

@@ -89,9 +89,8 @@ static void M_RenderTo(const uint64_t frames)
         { .key = INPUT_TIME_ORIGIN, .microseconds = 0 },
         { .key = INPUT_TIME_FRAME, .microseconds = (frames * 125 + 5) / 6 },
     };
-    Audio_Begin(samples, ARRAY_SIZE(samples));
-    Audio_End();
-    CHECK(!Audio_Failed());
+    CHECK(IS_OK(Audio_Begin(samples, ARRAY_SIZE(samples))));
+    CHECK(IS_OK(Audio_End()));
 }
 
 TEST(headless_render_and_failed_preparation_preserve_timeline)
