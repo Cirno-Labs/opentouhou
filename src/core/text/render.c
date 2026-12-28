@@ -13,7 +13,8 @@
 #define M_MAX_PARAMS 16
 #define M_NOTE_START '\x14'
 
-static void M_SetFace(const FONT *const font, const uint32_t face)
+// Styles font's chain for face and returns the font that draws it.
+static const FONT *M_SetFace(const FONT *const font, const uint32_t face)
 {
     TTF_FontStyleFlags flags = TTF_STYLE_NORMAL;
     if ((face & TEXT_FACE_BOLD) != 0) {
@@ -25,11 +26,16 @@ static void M_SetFace(const FONT *const font, const uint32_t face)
     if ((face & TEXT_FACE_UNDERLINE) != 0) {
         flags |= TTF_STYLE_UNDERLINE;
     }
-    for (const FONT *f = font; f != nullptr; f = Font_GetFallback(f)) {
-        if (TTF_GetFontStyle(Font_GetTtf(f)) != flags) {
-            TTF_SetFontStyle(Font_GetTtf(f), flags);
+    const FONT *const drawn = Font_GetFace(font, (face & TEXT_FACE_BOLD) != 0);
+    for (const FONT *f = drawn; f != nullptr; f = Font_GetFallback(f)) {
+        // A bold face is bold already, whatever its style bits say.
+        const TTF_FontStyleFlags own =
+            f == drawn && drawn != font ? flags & ~TTF_STYLE_BOLD : flags;
+        if (TTF_GetFontStyle(Font_GetTtf(f)) != own) {
+            TTF_SetFontStyle(Font_GetTtf(f), own);
         }
     }
+    return drawn;
 }
 
 static RESULT M_Measure(
@@ -46,11 +52,11 @@ static RESULT M_Measure(
     if (size == 0) {
         return OK;
     }
-    M_SetFace(font, style->face);
+    const FONT *const drawn = M_SetFace(font, style->face);
     int natural_width;
     int natural_height;
     MUST(TextGlyphs_Measure(
-        font, text, size, style->gdi_raster, &natural_width, &natural_height));
+        drawn, text, size, style->gdi_raster, &natural_width, &natural_height));
     const double scaled_width =
         ceil(natural_width * (double)style->width_scale);
     FAIL_IF(
@@ -389,11 +395,11 @@ static RESULT M_DrawPieces(
         if (!piece->draw || piece->size == 0) {
             continue;
         }
-        M_SetFace(font, piece->face);
+        const FONT *const drawn = M_SetFace(font, piece->face);
         SDL_Surface *surface;
         int32_t left;
         MUST(TextGlyphs_Render(
-            font, piece->text, piece->size, style->gdi_raster, &surface,
+            drawn, piece->text, piece->size, style->gdi_raster, &surface,
             &left));
         M_CompositeRun(
             image, surface, left, style->width_scale, x + piece->x, y, color);
@@ -473,8 +479,9 @@ RESULT Text_Render(
     MUST(M_CheckLead(style, width));
     SDL_Surface *surface;
     int32_t left;
+    const FONT *const drawn = M_SetFace(font, style->face);
     MUST(TextGlyphs_Render(
-        font, text, strlen(text), style->gdi_raster, &surface, &left));
+        drawn, text, strlen(text), style->gdi_raster, &surface, &left));
     const bool shadow = style->shadow.alpha != 0;
     const int32_t shadow_x = shadow ? style->shadow_x : 0;
     const int32_t shadow_y = shadow ? style->shadow_y : 0;

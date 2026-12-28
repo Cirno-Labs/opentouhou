@@ -45,6 +45,10 @@ void Font_SetDefaultFallback(FONT *font, FONT *fallback);
 // fallback's own cell size, as GDI draws a symbol font it falls back to.
 void Font_SetCellFallback(FONT *font, FONT *fallback);
 
+// Draws font's bold text with bold, the bold face of font's family, which
+// font then owns. Frees the bold face font had; nullptr emboldens again.
+void Font_SetBold(FONT *font, FONT *bold);
+
 // Returns the rows by which GDI draws glyph_font's glyphs below font's
 // baseline when text is placed by the top of its cell. Returns 0 for font
 // itself or a font outside its fallback chain.
@@ -75,6 +79,10 @@ const TEXT_LIGATURES *Font_GetLigatures(const FONT *font);
 const TEXT_CFF_HINTS *Font_GetCffHints(const FONT *font);
 int32_t Font_GetBoldAdvanceAdjust(const FONT *font);
 const FONT *Font_GetFallback(const FONT *font);
+
+// Returns the face that draws font's text: its bold face for bold text
+// when it has one, else font itself.
+const FONT *Font_GetFace(const FONT *font, bool bold);
 
 // Returns the unrounded em for a font's linear GDI advances, or 0 when the
 // font requires fitted glyph advances instead.
