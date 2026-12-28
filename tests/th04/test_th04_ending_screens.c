@@ -653,6 +653,27 @@ static void M_CheckNext(
     CHECK_EQ_INT(m_Fade, fade);
 }
 
+// Checks that scene, once complete, fades the song, waits 100 counts and
+// opens the name entry.
+static void M_CheckNameEntryDelay(
+    const SCENE_STRATEGY *const scene, const END_SEQUENCE sequence)
+{
+    TestSession_Edit()->end_sequence = sequence;
+    TestSession_Edit()->options.difficulty = 1;
+    fake_Scene.notifies = 0;
+    m_Fade = 0;
+    scene->update();
+    CHECK_EQ_INT(fake_Scene.notifies, 0);
+    CHECK_EQ_INT(m_Fade, 4);
+    unsigned edges = 0;
+    while (edges < 200 && fake_Scene.notifies == 0) {
+        M_SceneUpdate(scene, nullptr);
+        edges++;
+    }
+    CHECK_EQ_INT(edges, 100);
+    CHECK_EQ_INT(fake_Scene.event, SCENE_EVENT_ENTER_SCORE);
+}
+
 TEST(verdict_and_congratulations_scenes_choose_by_the_ending)
 {
     M_Init();
@@ -674,11 +695,10 @@ TEST(verdict_and_congratulations_scenes_choose_by_the_ending)
     CHECK_EQ_INT(fake_Scene.event, SCENE_EVENT_OPEN_CONGRATULATIONS);
     const SCENE_STRATEGY *const scene = &g_SceneVerdict;
     const SCENE_EVENT congratulations = SCENE_EVENT_OPEN_CONGRATULATIONS;
-    const SCENE_EVENT delay = SCENE_EVENT_ENTER_SCORE;
     M_CheckNext(scene, END_SEQUENCE_GOOD, 1, congratulations, 0);
     M_CheckNext(scene, END_SEQUENCE_BAD, 0, congratulations, 0);
-    M_CheckNext(scene, END_SEQUENCE_BAD, 1, delay, 4);
     M_CheckNext(scene, END_SEQUENCE_SCORE, 1, SCENE_EVENT_DONE, 4);
+    M_CheckNameEntryDelay(scene, END_SEQUENCE_BAD);
     g_SceneVerdict.end(SCENE_CONGRATULATIONS);
 
     CONGRATULATIONS_ASSETS *const congrats = &fake_Assets.congratulations;
@@ -701,7 +721,7 @@ TEST(verdict_and_congratulations_scenes_choose_by_the_ending)
     }
     const SCENE_STRATEGY *const next = &g_SceneCongratulations;
     M_CheckNext(next, END_SEQUENCE_EXTRA, 1, SCENE_EVENT_OPEN_VERDICT, 0);
-    M_CheckNext(next, END_SEQUENCE_GOOD, 1, delay, 4);
+    M_CheckNameEntryDelay(next, END_SEQUENCE_GOOD);
     g_SceneCongratulations.end(SCENE_VERDICT);
     M_Free();
 }

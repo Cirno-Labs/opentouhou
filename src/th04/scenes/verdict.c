@@ -26,6 +26,7 @@ typedef enum {
     VERDICT_PRESS_SENSE,
     VERDICT_FADE_OUT,
     VERDICT_COMPLETE,
+    VERDICT_NAME_ENTRY_DELAY,
 } VERDICT_PHASE;
 
 static const uint8_t m_Ranks[5][7] = {
@@ -369,6 +370,7 @@ static bool M_Update(const INPUT_SAMPLE *const sample)
             m_Verdict.phase = VERDICT_COMPLETE;
             break;
         case VERDICT_COMPLETE:
+        case VERDICT_NAME_ENTRY_DELAY:
             return true;
         }
     }
@@ -381,6 +383,12 @@ static void M_End(void)
 
 static void M_SceneUpdate(void)
 {
+    if (m_Verdict.phase == VERDICT_NAME_ENTRY_DELAY) {
+        if (Wait_Ready(&m_Verdict.wait)) {
+            Scene_Notify(SCENE_EVENT_ENTER_SCORE);
+        }
+        return;
+    }
     if (!M_Update(g_InputSample)) {
         return;
     }
@@ -391,8 +399,12 @@ static void M_SceneUpdate(void)
         Scene_Notify(SCENE_EVENT_OPEN_CONGRATULATIONS);
     } else {
         Audio_FadeSong(4);
-        const bool bad = session->end_sequence == END_SEQUENCE_BAD;
-        Scene_Notify(bad ? SCENE_EVENT_ENTER_SCORE : SCENE_EVENT_DONE);
+        if (session->end_sequence == END_SEQUENCE_BAD) {
+            Wait_Delay(&m_Verdict.wait, 100);
+            m_Verdict.phase = VERDICT_NAME_ENTRY_DELAY;
+        } else {
+            Scene_Notify(SCENE_EVENT_DONE);
+        }
     }
 }
 

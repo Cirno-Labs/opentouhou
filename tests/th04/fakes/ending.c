@@ -16,6 +16,7 @@
 #include "th04/scenes/staff_roll.h"
 #include "th04/scenes/verdict.h"
 #include "th04/session.h"
+#include "th04/wait.h"
 
 static FAKE_ENDING_SCREEN m_Screen;
 static FAKE_ENDING_SCREEN m_FailLoad;
@@ -263,9 +264,33 @@ const SCENE_STRATEGY g_SceneStaffRoll = {
     .end = M_StaffRollEnd,
 };
 
+static WAIT m_NameEntryWait;
+static bool m_NameEntryDelay;
+
+// Closes screen, waits 100 counts and opens the name entry, as the real
+// verdict and congratulations do.
+static void M_DelayNameEntry(const FAKE_ENDING_SCREEN screen)
+{
+    M_End(screen);
+    Wait_Delay(&m_NameEntryWait, 100);
+    m_NameEntryDelay = true;
+}
+
+static bool M_UpdateNameEntryDelay(void)
+{
+    if (!m_NameEntryDelay) {
+        return false;
+    }
+    if (Wait_Ready(&m_NameEntryWait)) {
+        m_NameEntryDelay = false;
+        Scene_Notify(SCENE_EVENT_ENTER_SCORE);
+    }
+    return true;
+}
+
 static void M_VerdictUpdate(void)
 {
-    if (!M_StepVerdict(g_InputSample)) {
+    if (M_UpdateNameEntryDelay() || !M_StepVerdict(g_InputSample)) {
         return;
     }
     const SESSION *const session = g_Session;
@@ -274,7 +299,7 @@ static void M_VerdictUpdate(void)
             && session->options.difficulty == 0)) {
         Scene_Notify(SCENE_EVENT_OPEN_CONGRATULATIONS);
     } else if (session->end_sequence == END_SEQUENCE_BAD) {
-        Scene_Notify(SCENE_EVENT_ENTER_SCORE);
+        M_DelayNameEntry(FAKE_ENDING_VERDICT);
     } else {
         Scene_Notify(SCENE_EVENT_DONE);
     }
@@ -282,6 +307,7 @@ static void M_VerdictUpdate(void)
 
 static RESULT M_VerdictBegin(const SCENE from)
 {
+    m_NameEntryDelay = false;
     M_OpenVerdict(nullptr, nullptr);
     M_VerdictUpdate();
     return OK;
@@ -300,16 +326,19 @@ const SCENE_STRATEGY g_SceneVerdict = {
 
 static void M_CongratulationsUpdate(void)
 {
-    if (M_StepCongratulations(g_InputSample)) {
-        Scene_Notify(
-            g_Session->end_sequence == END_SEQUENCE_EXTRA
-                ? SCENE_EVENT_OPEN_VERDICT
-                : SCENE_EVENT_ENTER_SCORE);
+    if (M_UpdateNameEntryDelay() || !M_StepCongratulations(g_InputSample)) {
+        return;
+    }
+    if (g_Session->end_sequence == END_SEQUENCE_EXTRA) {
+        Scene_Notify(SCENE_EVENT_OPEN_VERDICT);
+    } else {
+        M_DelayNameEntry(FAKE_ENDING_CONGRATULATIONS);
     }
 }
 
 static RESULT M_CongratulationsBegin(const SCENE from)
 {
+    m_NameEntryDelay = false;
     M_OpenCongratulations(nullptr);
     M_CongratulationsUpdate();
     return OK;

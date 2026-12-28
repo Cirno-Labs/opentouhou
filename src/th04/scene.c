@@ -11,7 +11,6 @@
 #include "th04/scenes/main_end_fade.h"
 #include "th04/scenes/music_room.h"
 #include "th04/scenes/name_entry.h"
-#include "th04/scenes/name_entry_delay.h"
 #include "th04/scenes/opening.h"
 #include "th04/scenes/pause.h"
 #include "th04/scenes/select.h"
@@ -35,7 +34,6 @@ static const SCENE_STRATEGY *const m_Scenes[SCENE_COUNT] = {
     [SCENE_GAME_OVER] = &g_SceneGameOver,
     [SCENE_MAIN_END_FADE] = &g_SceneMainEndFade,
     [SCENE_ENDING] = &g_SceneEnding,
-    [SCENE_NAME_ENTRY_DELAY] = &g_SceneNameEntryDelay,
     [SCENE_NAME_ENTRY] = &g_SceneNameEntry,
     [SCENE_CUTSCENE] = &g_SceneCutscene,
     [SCENE_STAFF_ROLL] = &g_SceneStaffRoll,
@@ -82,11 +80,6 @@ static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
         { .on = SCENE_EVENT_BAD_ENDING, .push = SCENE_MAIN_END_FADE }),
     [SCENE_ENDING] = SCENE_EDGES_OF(
         { .on = SCENE_EVENT_OPEN_CUTSCENE, .switch_to = SCENE_CUTSCENE },
-        {
-            .on = SCENE_EVENT_ENTER_SCORE,
-            .switch_to = SCENE_NAME_ENTRY_DELAY,
-        }),
-    [SCENE_NAME_ENTRY_DELAY] = SCENE_EDGES_OF(
         { .on = SCENE_EVENT_ENTER_SCORE, .switch_to = SCENE_NAME_ENTRY }),
     [SCENE_NAME_ENTRY] = SCENE_EDGES_OF(
         {
@@ -107,17 +100,11 @@ static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
             .on = SCENE_EVENT_OPEN_CONGRATULATIONS,
             .switch_to = SCENE_CONGRATULATIONS,
         },
-        {
-            .on = SCENE_EVENT_ENTER_SCORE,
-            .switch_to = SCENE_NAME_ENTRY_DELAY,
-        },
+        { .on = SCENE_EVENT_ENTER_SCORE, .switch_to = SCENE_NAME_ENTRY },
         { .on = SCENE_EVENT_DONE, .switch_to = SCENE_OPENING }),
     [SCENE_CONGRATULATIONS] = SCENE_EDGES_OF(
         { .on = SCENE_EVENT_OPEN_VERDICT, .switch_to = SCENE_VERDICT },
-        {
-            .on = SCENE_EVENT_ENTER_SCORE,
-            .switch_to = SCENE_NAME_ENTRY_DELAY,
-        }),
+        { .on = SCENE_EVENT_ENTER_SCORE, .switch_to = SCENE_NAME_ENTRY }),
 };
 
 static SCENE_ENTER m_Enter;

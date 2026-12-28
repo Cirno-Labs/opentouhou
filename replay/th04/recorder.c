@@ -48,7 +48,6 @@ static const char *const m_Scenes[SCENE_COUNT] = {
     [SCENE_GAME_OVER] = "game_over",
     [SCENE_MAIN_END_FADE] = "main_end_fade",
     [SCENE_ENDING] = "ending",
-    [SCENE_NAME_ENTRY_DELAY] = "name_entry_delay",
     [SCENE_NAME_ENTRY] = "name_entry",
     [SCENE_CUTSCENE] = "cutscene",
     [SCENE_STAFF_ROLL] = "staff_roll",
@@ -143,7 +142,7 @@ static const RECORDER_EXPANSION m_Expansions[] = {
     // `give_up` answers the continue prompt No, which stage 6 does not ask.
     {
         .name = "give_up",
-        .body = "tap cancel until scene name_entry_delay hold 4 wait 44\n",
+        .body = "tap cancel until scene ending hold 4 wait 44\n",
     },
     // `finish` takes the ending, the staff roll and the name entry back to
     // the title menu.
