@@ -416,7 +416,7 @@ static SCENE_EVENT M_Next(void)
     const SESSION *const session = g_Session;
     if (session->stage == STAGE_CLEAR && session->credits == 3
         && session->paletted[0] < 15) {
-        return SCENE_EVENT_OPEN_BONUS;
+        return SCENE_EVENT_OPEN_BONUS_STORY;
     }
     if (session->show_scores || session->stage == STAGE_CLEAR) {
         return SCENE_EVENT_DONE;

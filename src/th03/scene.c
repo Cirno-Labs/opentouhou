@@ -1,12 +1,14 @@
 #include "th03/scene.h"
 
 #include "th03/scenes/battle.h"
+#include "th03/scenes/bonus_story.h"
 #include "th03/scenes/dialogue.h"
 #include "th03/scenes/ending.h"
 #include "th03/scenes/game_over.h"
 #include "th03/scenes/high_scores.h"
 #include "th03/scenes/logo.h"
 #include "th03/scenes/music_room.h"
+#include "th03/scenes/opening.h"
 #include "th03/scenes/pause.h"
 #include "th03/scenes/select.h"
 #include "th03/scenes/stage_intro.h"
@@ -27,7 +29,7 @@ static const SCENE_STRATEGY *const m_Scenes[SCENE_COUNT] = {
     [SCENE_ENDING] = &g_SceneEnding,
     [SCENE_HIGH_SCORES] = &g_SceneHighScores,
     [SCENE_GAME_OVER] = &g_SceneGameOver,
-    [SCENE_BONUS] = &g_SceneBonus,
+    [SCENE_BONUS_STORY] = &g_SceneBonusStory,
 };
 
 static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
@@ -68,13 +70,13 @@ static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
     [SCENE_ENDING] = SCENE_EDGES_OF(
         { .on = SCENE_EVENT_ENTER_SCORE, .switch_to = SCENE_HIGH_SCORES }),
     [SCENE_HIGH_SCORES] = SCENE_EDGES_OF(
-        { .on = SCENE_EVENT_OPEN_BONUS, .switch_to = SCENE_BONUS },
+        { .on = SCENE_EVENT_OPEN_BONUS_STORY, .switch_to = SCENE_BONUS_STORY },
         { .on = SCENE_EVENT_DONE, .switch_to = SCENE_OPENING },
         { .on = SCENE_EVENT_CONTINUE_PROMPT, .switch_to = SCENE_GAME_OVER }),
     [SCENE_GAME_OVER] = SCENE_EDGES_OF(
         { .on = SCENE_EVENT_CONTINUE, .switch_to = SCENE_STAGE_INTRO },
         { .on = SCENE_EVENT_DONE, .switch_to = SCENE_OPENING }),
-    [SCENE_BONUS] =
+    [SCENE_BONUS_STORY] =
         SCENE_EDGES_OF({ .on = SCENE_EVENT_DONE, .switch_to = SCENE_OPENING }),
 };
 
