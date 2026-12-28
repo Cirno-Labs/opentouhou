@@ -3,6 +3,7 @@
 #include "th095/anm.h"
 #include "th095/buttons.h"
 #include "th095/data.h"
+#include "th095/engine_config.h"
 #include "th095/game.h"
 #include "th095/progress.h"
 #include "th095/saves.h"
@@ -24,12 +25,14 @@ static TRANSLATION *m_Translation;
 
 static RESULT M_Init(void)
 {
+    EngineConfig_Load(Host_GetFiles());
     MUST(Translation_Load(
         Host_GetFiles(), TRANSLATION_PATH, &g_HeapAllocator, &m_Translation));
+    EngineConfig_ApplyTranslation(m_Translation);
     Strings_Load(m_Translation);
     Translation_WarnUnused(m_Translation);
     MUST(Data_Mount());
-    MUST(Anm_InitText(nullptr));
+    MUST(Anm_InitText(g_EngineConfig->text.font));
     Result_Log(Sound_Init(), LOG_LEVEL_WARNING);
     Saves_Load();
     m_GameInitialized = true;
@@ -66,6 +69,7 @@ static void M_Shutdown(void)
     Strings_Free();
     Translation_Free(m_Translation);
     m_Translation = nullptr;
+    EngineConfig_Free();
 }
 
 const GAME_DESC g_GameDesc = {
