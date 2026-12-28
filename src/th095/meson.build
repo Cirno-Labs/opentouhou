@@ -97,9 +97,18 @@ th095_main_lib = static_library(
   ],
 )
 
+th095_sources = [files('entry.c')]
+if host_machine.system() == 'windows'
+  th095_sources += import('windows').compile_resources(
+    'th095.rc',
+    args: ['--include-dir', meson.current_build_dir()],
+    depends: th095_version,
+  )
+endif
+
 games += {
   'th095': {
-    'sources': [files('entry.c')],
+    'sources': th095_sources,
     'fonts': [
       'fonts/ipag.ttf',
       'fonts/ipagp.ttf',
