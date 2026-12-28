@@ -1,5 +1,12 @@
 # th04 changelog
 
+## Unreleased
+
+- Changed translations to take one image per data file,
+  `images/<file>.png` at the file's full size, in place of the pieces
+  that `images.toml` placed; translations in the old layout show the
+  original's images until they are repacked.
+
 ## 1.3.0 (2026-12-28)
 
 - Added reading the data from an .hdi or zip beside the program.
