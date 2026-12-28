@@ -11,6 +11,7 @@
 #include "th095/player.h"
 #include "th095/render.h"
 
+#include "core/base/color.h"
 #include "core/base/memory.h"
 #include "core/math/common.h"
 #include "stg/angle.h"
@@ -276,6 +277,33 @@ TEST(a_photo_captures_and_clears_the_bullets_that_touch_its_frame)
     CHECK(g_ItemPool->items[1].active);
     CHECK(!g_ItemPool->items[2].active);
     CHECK(g_ItemPool->items[1].pos.x == bullets[2].pos.x);
+    M_Teardown();
+}
+
+// Large bullets of colours 4 and 15 read past the four large colours,
+// into the words that follow them, for their bursts and items.
+TEST(a_cleared_large_bullet_past_the_four_colours_reads_on)
+{
+    M_Setup("large_colour");
+    BULLET_SHOOTER shooter = M_Shooter(0.0f, 100.0f);
+    shooter.color = 4;
+    BulletPool_FirePattern(&shooter);
+    shooter.color = 15;
+    BulletPool_FirePattern(&shooter);
+    ANM_SPRITE large = *g_BulletPool->bullets[0].vm.sprite_data;
+    large.width = 64.0f;
+    for (int32_t i = 0; i < 2; i++) {
+        BULLET *const bullet = (BULLET *)&g_BulletPool->bullets[i];
+        bullet->vm.sprite_data = &large;
+    }
+    const VEC3 center = { 0.0f, 100.0f, 0.0f };
+    const VEC3 size = { 50.0f, 50.0f, 0.0f };
+    BulletPool_SetClearRect(center, size);
+    BulletPool_ClearRect();
+    CHECK(g_ItemPool->items[0].active);
+    CHECK(g_ItemPool->items[0].vm.color == COLOR_ARGB(0x00, 0x41, 0x15, 0xa0));
+    CHECK(g_ItemPool->items[1].active);
+    CHECK(g_ItemPool->items[1].vm.color == COLOR_ARGB(0x00, 0x41, 0x36, 0x20));
     M_Teardown();
 }
 

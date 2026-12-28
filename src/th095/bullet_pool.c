@@ -74,23 +74,25 @@ static const uint8_t m_TypeLayers[BULLET_TYPE_COUNT] = {
     5, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 3, 1, 2, 1, 2, 2, 0, 2, 2, 2, 1, 2, 3,
 };
 
-static const uint32_t m_Colors16[16] = {
+// The burst colours of small, medium and large bullets, the tables one
+// after another as at RETAIL_BULLET_BURST_COLORS in replay/th095/
+// addresses.h, then the 12 words of th095.exe that follow them there.
+// Nothing bounds a bullet's colour but the ECL that fires it; the colour
+// also picks its script among the 16, 8 or 4 of its type. A colour past
+// the end of its table reads on into the next, and the array holds 16
+// colours from the start of each table.
+static const uint32_t m_Colors[] = {
     0xff808080, 0xffff1010, 0xffff1010, 0xff801080, 0xff801080, 0xff1010ff,
     0xff1010ff, 0xff108080, 0xff108080, 0xff10ff10, 0xff10ff10, 0xff10ff10,
-    0xff808010, 0xff808010, 0xff808010, 0xff808080,
+    0xff808010, 0xff808010, 0xff808010, 0xff808080, 0xff808080, 0xffff1010,
+    0xff801080, 0xff1010ff, 0xff108080, 0xff10ff10, 0xff808010, 0xff808080,
+    0xffff1010, 0xff1010ff, 0xff10ff10, 0xff808010, 0x004115a0, 0x004115a0,
+    0x004115a0, 0x004115a0, 0x004115a0, 0x004115a0, 0x004115a0, 0x00411600,
+    0x00413380, 0x00413410, 0x004134a0, 0x00413620,
 };
-
-static const uint32_t m_Colors8[8] = {
-    0xff808080, 0xffff1010, 0xff801080, 0xff1010ff,
-    0xff108080, 0xff10ff10, 0xff808010, 0xff808080,
-};
-
-static const uint32_t m_Colors4[4] = {
-    0xffff1010,
-    0xff1010ff,
-    0xff10ff10,
-    0xff808010,
-};
+#define M_COLORS_SMALL 0
+#define M_COLORS_MEDIUM 16
+#define M_COLORS_LARGE 24
 
 static BULLET_POOL m_Pool;
 static CHAIN_ELEM m_CalcElem;
@@ -902,13 +904,13 @@ void BulletPool_ClearRect(void)
         }
         const ANM_SPRITE *const sprite = bullet->vm.sprite_data;
         if (sprite != nullptr) {
+            int32_t table = M_COLORS_LARGE;
             if (sprite->width <= M_SMALL_WIDTH) {
-                burst->color = m_Colors16[bullet->color];
+                table = M_COLORS_SMALL;
             } else if (sprite->width <= M_MEDIUM_WIDTH) {
-                burst->color = m_Colors8[bullet->color];
-            } else {
-                burst->color = m_Colors4[bullet->color];
+                table = M_COLORS_MEDIUM;
             }
+            burst->color = m_Colors[table + bullet->color];
         }
         bullet->next_captured = nullptr;
         ItemPool_Spawn(bullet->pos, burst->color);

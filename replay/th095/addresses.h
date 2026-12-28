@@ -316,3 +316,8 @@ typedef struct {
 static_assert(offsetof(RETAIL_LASER_MANAGER, count) == 0x54);
 #define RETAIL_LASER_MANAGER_PTR                                               \
     (*(const RETAIL_LASER_MANAGER *const *)0x004c45e0)
+
+// The burst colours of small, medium and large bullets, 16, 8 and 4 words
+// one table after another, g_PhotoBulletColors16 first; the large table is
+// followed by a table of code addresses, which a large colour past 3 reads.
+#define RETAIL_BULLET_BURST_COLORS 0x004a41e0
