@@ -43,7 +43,7 @@ RESULT StageAssets_Load(
     return OK;
 }
 
-RESULT StageAssets_LoadGroupReader(
+static RESULT M_LoadGroup(
     READER *const reader, const uint8_t id, const ALLOCATOR *const allocator,
     STAGE_GROUP *const out)
 {
@@ -68,7 +68,7 @@ RESULT StageAssets_LoadGroup(
     name[5] = (char)('0' + id);
     READER reader;
     MUST(Vfs_Open(files, name, VFS_IN_MEMORY, &reader));
-    RESULT result = StageAssets_LoadGroupReader(&reader, id, allocator, out);
+    RESULT result = M_LoadGroup(&reader, id, allocator, out);
     Reader_Close(&reader);
     return result;
 }

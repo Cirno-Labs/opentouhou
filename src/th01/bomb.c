@@ -98,7 +98,7 @@ void Bomb_Init(void)
     memset(&m_Bomb, 0, sizeof(m_Bomb));
 }
 
-RESULT Bomb_ValidateAssets(const BOMB_ASSETS *const assets)
+static RESULT M_Validate(const BOMB_ASSETS *const assets)
 {
     for (int32_t slot = 0; slot < 2; slot++) {
         const GRC *const kuji = &assets->kuji[slot];
@@ -117,7 +117,7 @@ RESULT Bomb_LoadAssets(
     BOMB_ASSETS assets = {};
     MUST(M_Load(files, "KUZI1.GRC", allocator, &assets.kuji[0]));
     MUST(M_Load(files, "KUZI2.GRC", allocator, &assets.kuji[1]));
-    MUST(Bomb_ValidateAssets(&assets));
+    MUST(M_Validate(&assets));
     *out = assets;
     return OK;
 }

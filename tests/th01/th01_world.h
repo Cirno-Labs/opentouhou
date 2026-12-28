@@ -57,3 +57,15 @@ static inline void Th01Test_ResetWorld(void)
     Hud_Reset();
     Hud_ResetHp();
 }
+
+// Instantiates stage stage_id of data in storage from StageObjects_Prepare,
+// through a group that holds data alone.
+static inline void Th01Test_BeginStage(
+    const STAGE_DATA *const data, const int16_t stage_id,
+    const bool first_in_group, const PTN *const sprites)
+{
+    static STAGE_GROUP group;
+    group = (STAGE_GROUP) { .layouts = *data };
+    StageObjects_ActivateGroup(&group);
+    StageObjects_BeginGroupStage(stage_id, first_in_group, sprites);
+}

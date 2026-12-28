@@ -84,7 +84,7 @@ void ShotPool_EraseAndReset(void)
     }
 }
 
-bool ShotPool_HitTestOrb(const int32_t slot)
+static bool M_HitTestOrb(const int32_t slot)
 {
     SHOT *const shot = &m_Shots.slots[slot];
     const int16_t dx = Math16_Wrap(shot->left - g_Orb->left);
@@ -113,7 +113,7 @@ void ShotPool_UpdateAndRender(const PTN *const sprites)
         if (shot->moving) {
             M_Restore(shot);
             shot->top = Math16_Wrap(shot->top - 12);
-            if (!g_Orb->in_portal && ShotPool_HitTestOrb(i)) {
+            if (!g_Orb->in_portal && M_HitTestOrb(i)) {
                 continue;
             }
             if (shot->top >= 64) {

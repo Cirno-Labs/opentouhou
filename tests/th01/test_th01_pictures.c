@@ -111,20 +111,23 @@ static GRZ_BUILDER M_Container(
     return file;
 }
 
-static RESULT M_LoadFrame(
-    const GRZ_BUILDER *const file, ARENA *const arena, GRX *const image)
-{
-    READER reader;
-    Reader_OpenBuffer(&reader, file->bytes, file->size, nullptr);
-    return Pictures_LoadGrx(&reader, Arena_Allocator(arena), image);
-}
-
 static RESULT M_Load(
     const GRZ_BUILDER *const file, ARENA *const arena, GRZ *const images)
 {
     READER reader;
     Reader_OpenBuffer(&reader, file->bytes, file->size, nullptr);
     return Pictures_LoadGrz(&reader, Arena_Allocator(arena), images);
+}
+
+// Loads frame as the only image of a container.
+static RESULT M_LoadFrame(
+    const GRZ_BUILDER *const frame, ARENA *const arena, GRX *const image)
+{
+    const GRZ_BUILDER file = M_Container(frame, 1);
+    GRZ images;
+    const RESULT result = M_Load(&file, arena, &images);
+    *image = images.images[0];
+    return result;
 }
 
 static GRZ_BUILDER M_OneCell(const uint8_t planes[4])
@@ -420,17 +423,6 @@ TEST(keeps_container_relative_offsets_and_trailing_reader_data)
     CHECK_EQ_INT(images.images[0].pixels[0], 1);
     CHECK_EQ_INT(Reader_Tell(&reader), file.size);
     Reader_Close(&reader);
-    Arena_Reset(&arena);
-    file = frame;
-    M_Byte(&file, 0x55);
-    Reader_OpenBuffer(&reader, file.bytes, file.size, nullptr);
-    GRX image;
-    CHECK(Result_Log(
-        Pictures_LoadGrx(&reader, Arena_Allocator(&arena), &image),
-        LOG_LEVEL_ERROR));
-    CHECK_EQ_INT(Reader_Tell(&reader), frame.size);
-    CHECK_EQ_INT(Reader_ReadU8(&reader), 0x55);
-    Reader_Close(&reader);
     Arena_Free(&arena);
 }
 
@@ -440,14 +432,11 @@ TEST(results_outlive_readers_and_share_the_asset_arena)
     GRZ_BUILDER frame = M_OneCell(planes);
     ARENA arena;
     Arena_Create(&arena, "grz lifetime", M_CAPACITY);
-    READER reader;
-    Reader_OpenBuffer(&reader, frame.bytes, frame.size, nullptr);
-    GRX first;
-    CHECK(Result_Log(
-        Pictures_LoadGrx(&reader, Arena_Allocator(&arena), &first),
-        LOG_LEVEL_ERROR));
-    Reader_Close(&reader);
-    memset(frame.bytes, 0, frame.size);
+    GRZ_BUILDER file = M_Container(&frame, 1);
+    GRZ images;
+    CHECK(Result_Log(M_Load(&file, &arena, &images), LOG_LEVEL_ERROR));
+    memset(file.bytes, 0, file.size);
+    const GRX first = images.images[0];
     CHECK_EQ_INT(first.pixels[0], 1);
     frame = M_OneCell(planes);
     GRX second;

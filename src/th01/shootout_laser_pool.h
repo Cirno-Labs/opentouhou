@@ -23,10 +23,8 @@ void ShootoutLaserPool_Spawn(
     int16_t target_y, int16_t speed_times_eight, uint8_t color,
     int16_t detach_age, int16_t width);
 
-// Updates slot 0..9 or all ten in order: extends, detaches, draws and hits.
+// Updates all ten slots in order: extends, detaches, draws and hits.
 // Invincibility or damaging=false suppresses hits; sliding does not.
-void ShootoutLaserPool_Update(
-    int32_t slot, const SHOOTOUT_LASERS_ASSETS *assets);
 void ShootoutLaserPool_UpdateAll(const SHOOTOUT_LASERS_ASSETS *assets);
 
 // Erases the first count (0..10) lasers from truncated 16-bit starts.

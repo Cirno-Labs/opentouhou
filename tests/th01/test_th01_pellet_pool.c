@@ -31,8 +31,11 @@ static void M_PlaceOrb(const int16_t left, const int16_t top)
 static void M_IdleShot(const int16_t left, const int16_t top)
 {
     Orb_Teleport(left, top);
-    CHECK(ShotPool_Add(left, top));
-    CHECK(ShotPool_HitTestOrb(0));
+    CHECK(ShotPool_Add(left, (int16_t)(top + 12)));
+    const PTN sprites = {};
+    ShotPool_UpdateAndRender(&sprites);
+    CHECK(!g_ShotPool->slots[0].moving);
+    CHECK_EQ_INT(g_ShotPool->slots[0].decay_frame, 0);
 }
 
 static void M_Init(FIXTURE *const f)

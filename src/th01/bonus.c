@@ -78,7 +78,9 @@ typedef struct {
 
 static BONUS_ROW_TRANSITION m_Transition;
 
-void Bonus_RowShift32(const uint16_t y, const uint16_t transferred)
+// Shifts page 0 by 32 pixels, left on even rows and right on odd rows,
+// feeding in page 1. transferred is 0..76 bytes, divisible by four.
+static void M_RowShift32(const uint16_t y, const uint16_t transferred)
 {
     ASSERT(y < VIDEO_HEIGHT && transferred <= 76 && transferred % 4 == 0);
     uint8_t *const row = g_Video->pages[0] + (size_t)y * VIDEO_WIDTH;
@@ -93,7 +95,8 @@ void Bonus_RowShift32(const uint16_t y, const uint16_t transferred)
     Video_AccessPage(0);
 }
 
-void Bonus_BeginRowTransition(void)
+// Starts with the empty scan and its two-count wait.
+static void M_BeginRowTransition(void)
 {
     ASSERT(!m_Transition.pending);
     memset(&m_Transition, 0, sizeof(m_Transition));
@@ -101,7 +104,9 @@ void Bonus_BeginRowTransition(void)
     m_Transition.pending = true;
 }
 
-bool Bonus_ResumeRowTransition(const COLORS *const target)
+// Includes the final two-count delay, clearing count1 only after each delay
+// succeeds.
+static bool M_ResumeRowTransition(const COLORS *const target)
 {
     while (m_Transition.pending) {
         if (!m_Transition.waiting) {
@@ -109,7 +114,7 @@ bool Bonus_ResumeRowTransition(const COLORS *const target)
                 if (!m_Transition.active[y]) {
                     continue;
                 }
-                Bonus_RowShift32(y, m_Transition.transferred[y]);
+                M_RowShift32(y, m_Transition.transferred[y]);
                 m_Transition.transferred[y] += 4;
                 if (m_Transition.transferred[y] >= 80) {
                     m_Transition.active[y] = false;
@@ -142,7 +147,7 @@ bool Bonus_ResumeRowTransition(const COLORS *const target)
     return true;
 }
 
-void Bonus_InitRowTransition(void)
+static void M_InitRowTransition(void)
 {
     memset(&m_Transition, 0, sizeof(m_Transition));
 }
@@ -442,7 +447,7 @@ bool Bonus_Resume(
     }
 }
 
-RESULT Bonus_ValidateTotalAssets(const BONUS_TOTAL_ASSETS *const a)
+static RESULT M_ValidateTotalAssets(const BONUS_TOTAL_ASSETS *const a)
 {
     FAIL_IF(
         a == nullptr || a->background.pixels == nullptr
@@ -470,7 +475,7 @@ RESULT Bonus_LoadTotalAssets(
     Reader_Close(&reader);
     MUST(result);
     Colors_Import(&loaded.palette, loaded.background.palette);
-    MUST(Bonus_ValidateTotalAssets(&loaded));
+    MUST(M_ValidateTotalAssets(&loaded));
     *out = loaded;
     return OK;
 }
@@ -478,7 +483,7 @@ RESULT Bonus_LoadTotalAssets(
 void Bonus_InitTotal(void)
 {
     memset(&m_Total, 0, sizeof(m_Total));
-    Bonus_InitRowTransition();
+    M_InitRowTransition();
 }
 
 bool Bonus_BeginTotal(
@@ -521,12 +526,12 @@ bool Bonus_ResumeTotal(
                 &image, (GFX_RECT) { 0, 0, VIDEO_WIDTH, VIDEO_HEIGHT }, 0, 0);
             Colors_SetResource(&assets->palette);
             Video_AccessPage(0);
-            Bonus_BeginRowTransition();
+            M_BeginRowTransition();
             m_Total.phase = BONUS_TOTAL_TRANSITION;
             break;
         }
         case BONUS_TOTAL_TRANSITION:
-            if (!Bonus_ResumeRowTransition(&g_Colors->resource)) {
+            if (!M_ResumeRowTransition(&g_Colors->resource)) {
                 return false;
             }
             Sprite_PtnPut(

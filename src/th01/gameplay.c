@@ -709,7 +709,8 @@ void Gameplay_Init(
     Hud_Load(&assets->hud, Gameplay_StageSprites(), &assets->hud_font);
 }
 
-void Gameplay_Reset(void)
+// Restores fresh gameplay defaults without reloading assets or output.
+static void M_Reset(void)
 {
     memset(&m_Gameplay, 0, sizeof(m_Gameplay));
     Stage_Leave();
@@ -766,7 +767,7 @@ void Gameplay_Begin(
     const bool keep_music, const INPUT_SAMPLE *const raw,
     const uint64_t host_tick)
 {
-    Gameplay_Reset();
+    M_Reset();
     if (keep_music) {
         m_Gameplay.bgm_started = true;
     } else {

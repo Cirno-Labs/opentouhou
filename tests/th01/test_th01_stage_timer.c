@@ -49,7 +49,7 @@ static void M_Init(FIXTURE *const f)
     Hud_Load(&f->mask, &f->sprites, &f->font);
     TestSession_Edit()->settings.difficulty = DIFFICULTY_NORMAL;
     TestSession_Edit()->stage_id = 0;
-    Hud_SnapTimer(1000);
+    Hud_Redraw(true, 0, 1000, 0, 0);
 }
 
 // Starts stage 0 (1000 frames) and ticks the timer down to time.

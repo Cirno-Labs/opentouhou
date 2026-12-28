@@ -23,7 +23,6 @@ void Hud_Reset(void);
 void Hud_PutMask(void);
 
 // Lives come from the session; the player passes its bombs.
-void Hud_SnapResources(int16_t bombs);
 void Hud_LivesPut(int16_t previous);
 void Hud_BombsPut(int16_t bombs, int16_t previous);
 
@@ -37,12 +36,6 @@ void Hud_SnapStage(void);
 // Draws difficulty and restores/redraws the stage label on page 1 then page 0.
 void Hud_PutStage(void);
 
-// Snapshots the number backgrounds on first_stage, else restores the combo;
-// resets the displayed combo and copies the rows to page 1.
-void Hud_SnapNumbers(bool first_stage, uint32_t score);
-
-// Preserves the duplicate first-quarter snapshot at x=512 for both halves.
-void Hud_SnapTimer(uint16_t time);
 void Hud_PutTimer(uint16_t time);
 
 // Restores the stage HUD and redraws all numeric values.

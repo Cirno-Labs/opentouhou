@@ -138,7 +138,6 @@ RESULT Player_ValidateSprites(const PLAYER_SPRITES *sprites);
 // Resets action state, consuming input.bomb; keeps hit, invincibility and
 // bombs.
 void Player_Reset(int32_t difficulty);
-void Player_MoveAndClamp(int16_t delta);
 
 // Moves, shoots, swings and slides, drawing with sprites; call it before
 // Orb motion.

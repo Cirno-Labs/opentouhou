@@ -105,7 +105,6 @@ typedef struct {
 
 typedef enum {
     BOSS_PUT,
-    BOSS_ERASE,
     BOSS_RESTORE_PUT,
     BOSS_ANIMATION_PUT,
 } BOSS_PUT_KIND;
@@ -311,16 +310,6 @@ static void M_Full(
                             0, plane, address,
                             (uint16_t)(background[plane] | sprite));
                     }
-                } else if (kind == BOSS_ERASE) {
-                    Video_AccessPage(0);
-                    M_EraseWord(0, address, coverage);
-                    for (int32_t plane = 0; plane < 4; plane++) {
-                        const int32_t back =
-                            M_ReadWord(1, plane, address) & coverage;
-                        M_WriteWord(
-                            0, plane, address,
-                            (uint16_t)(M_ReadWord(0, plane, address) | back));
-                    }
                 } else if (coverage != 0 || kind == BOSS_ANIMATION_PUT) {
                     M_EraseWord(g_Video->drawing_page, address, coverage);
                     for (int32_t plane = 0; plane < 4; plane++) {
@@ -341,9 +330,6 @@ static void M_Full(
         if (row_offset >= 32000) {
             break;
         }
-    }
-    if (kind == BOSS_ERASE) {
-        Video_AccessPage(0);
     }
 }
 
@@ -500,7 +486,8 @@ bool BossEntity_HitTestOrb(const BOSS_ENTITY *const entity)
         >= g_Orb->previous_top;
 }
 
-void BossEntity_Move(
+// Saves the previous position, adds the deltas and applies the clamps.
+static void M_Move(
     BOSS_ENTITY *const entity, const int16_t delta_x, const int16_t delta_y)
 {
     entity->previous_left = entity->left;
@@ -529,16 +516,6 @@ void BossEntity_Put(
     M_Full(
         &e->sprites, m_Sprites.entities[e->sprites.slot], x, y, image,
         BOSS_PUT);
-}
-
-void BossEntity_Erase(
-    const BOSS_ENTITY *const e, const int16_t x, const int16_t y,
-    const int16_t image)
-{
-    ASSERT(e->sprites.slot < BOSS_ENTITY_SLOTS);
-    M_Full(
-        &e->sprites, m_Sprites.entities[e->sprites.slot], x, y, image,
-        BOSS_ERASE);
 }
 
 void BossEntity_RestorePut(
@@ -599,7 +576,7 @@ void BossEntity_LockedMovePut(
     const int16_t frames, const bool restore)
 {
     if (e->lock_frame == 0) {
-        BossEntity_Move(e, dx, dy);
+        M_Move(e, dx, dy);
         if (restore) {
             const int16_t left = dx > 0
                 ? (int16_t)(e->previous_left / 8 * 8)

@@ -55,7 +55,6 @@ TEST(full_bomb_preserves_waits_palette_events_and_frame_ownership)
 {
     CASE state;
     M_Init(&state);
-    CHECK(IS_OK(Bomb_ValidateAssets(&state.assets)));
     int32_t waits = 0;
     const size_t used = state.arena.used;
     for (int16_t frame = 0; frame <= 140; frame++) {

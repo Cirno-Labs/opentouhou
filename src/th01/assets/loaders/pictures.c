@@ -150,26 +150,6 @@ RESULT Pictures_Load(
     return OK;
 }
 
-RESULT Pictures_LoadGrx(
-    READER *const reader, const ALLOCATOR *const allocator, GRX *const out)
-{
-    *out = (GRX) {};
-    GRX_RECORD record = {};
-    MUST(M_ReadHeader(reader, &record));
-    const size_t size =
-        record.rle_size + (size_t)record.stream_count * record.planar_size;
-    uint8_t *const data = Reader_ReadAlloc(reader, size, &g_HeapAllocator);
-    MUST(Reader_Result(reader));
-    READER body;
-    Reader_OpenBuffer(&body, data, size, nullptr);
-    const RESULT result = M_ReadBody(&body, &record);
-    if (IS_OK(result)) {
-        M_Publish(&record, allocator, out);
-    }
-    Mem_Free(data);
-    return result;
-}
-
 RESULT Pictures_LoadGrz(
     READER *const reader, const ALLOCATOR *const allocator, GRZ *const out)
 {

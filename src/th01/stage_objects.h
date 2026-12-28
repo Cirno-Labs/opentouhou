@@ -51,11 +51,6 @@ extern const STAGE_OBJECTS *const g_StageObjects;
 // Prepares storage for a normalized layout; keep the group alive across stages.
 void StageObjects_Prepare(const ALLOCATOR *allocator);
 
-// Instantiates as Init does, in storage from Prepare, without allocating.
-void StageObjects_InitPrepared(
-    const STAGE_DATA *data, int16_t stage_id, bool first_in_group,
-    const PTN *sprites);
-
 // Clears the selected group for a new gameplay session.
 void StageObjects_InitGroup(void);
 

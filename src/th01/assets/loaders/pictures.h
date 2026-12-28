@@ -30,8 +30,6 @@ RESULT Pictures_Load(
     VFS *files, const char *path, VFS_MODE mode, const ALLOCATOR *allocator,
     PI_IMAGE *out);
 
-// Loads 1..16 640x400 HGRX images sharing one coverage and an opaque palette.
-RESULT Pictures_LoadGrx(READER *reader, const ALLOCATOR *allocator, GRX *out);
-
-// Loads all 1..16 HGRX images of an HGRZ container as Pictures_LoadGrx does.
+// Loads all 1..16 HGRX images of an HGRZ container. Each holds 1..16
+// 640x400 streams that share one coverage and an opaque palette.
 RESULT Pictures_LoadGrz(READER *reader, const ALLOCATOR *allocator, GRZ *out);

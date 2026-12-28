@@ -90,17 +90,17 @@ TEST(movement_wraps_then_applies_both_clamp_edges)
         .previous_left = 7,
         .previous_top = 9,
         .image = 3,
-        .lock_frame = 2,
     };
     BossEntity_SetPosition(
         &entity, 32760, -32760, (BOSS_BOUNDS) { -30000, 30000, 100, -100 });
     CHECK_EQ_INT(entity.previous_left, 7);
     CHECK_EQ_INT(entity.previous_top, 9);
-    BossEntity_Move(&entity, 16, -16);
+    BossEntity_InitAll();
+    BossEntity_LockedMovePut(&entity, 16, -16, 2, false);
     CHECK_EQ_INT(entity.left, -30000);
     CHECK_EQ_INT(entity.top, -100);
     CHECK_EQ_INT(entity.previous_left, 32760);
     CHECK_EQ_INT(entity.previous_top, -32760);
     CHECK_EQ_INT(entity.image, 3);
-    CHECK_EQ_INT(entity.lock_frame, 2);
+    CHECK_EQ_INT(entity.lock_frame, 1);
 }

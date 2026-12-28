@@ -60,14 +60,18 @@ TEST(spawn_uses_first_free_slot)
 
 TEST(orb_collision_has_strict_bounds_and_extra_motion)
 {
+    Video_Init(&g_HeapAllocator);
+    uint8_t pixels[2048] = {};
+    const PTN sprites = { .count = 2, .pixels = pixels };
     Random_Seed(1);
     for (int16_t dx = -17; dx <= 33; dx++) {
         for (int16_t dy = -17; dy <= 33; dy++) {
             ShotPool_Init();
-            ShotPool_Add((int16_t)(300 + dx), (int16_t)(200 + dy));
+            // The update moves the shot up 12 pixels before the hit test.
+            ShotPool_Add((int16_t)(300 + dx), (int16_t)(212 + dy));
             M_PlaceOrb(300, 200);
             const bool expected = dx > -16 && dx < 32 && dy > -16 && dy < 32;
-            CHECK(ShotPool_HitTestOrb(0) == expected);
+            ShotPool_UpdateAndRender(&sprites);
             CHECK(g_ShotPool->slots[0].moving == !expected);
             CHECK_EQ_INT(g_Orb->rotation_frame, 7);
             CHECK_EQ_INT(g_Orb->force_frame, expected ? 0 : 90);

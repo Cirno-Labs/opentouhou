@@ -209,7 +209,8 @@ void StageObjects_Init(
     M_Instantiate(data, stage_id, first_in_group, allocator, sprites);
 }
 
-void StageObjects_InitPrepared(
+// Instantiates as Init does, in storage from Prepare, without allocating.
+static void M_InitPrepared(
     const STAGE_DATA *const data, const int16_t stage_id,
     const bool first_in_group, const PTN *const sprites)
 {
@@ -364,6 +365,5 @@ void StageObjects_ActivateGroup(const STAGE_GROUP *const group)
 void StageObjects_BeginGroupStage(
     const int16_t stage_id, const bool first_in_group, const PTN *const sprites)
 {
-    StageObjects_InitPrepared(
-        &m_Group.active->layouts, stage_id, first_in_group, sprites);
+    M_InitPrepared(&m_Group.active->layouts, stage_id, first_in_group, sprites);
 }

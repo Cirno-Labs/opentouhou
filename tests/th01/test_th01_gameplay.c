@@ -139,7 +139,6 @@ static void M_Init(FIXTURE *const f)
         LOG_LEVEL_ERROR));
     Wait_BeginApplication();
     Gameplay_Init(a, f->assets);
-    Gameplay_Reset();
     const INPUT_SAMPLE raw = {};
     Input_Store(&raw);
     CHECK(IS_OK(SceneStrategy_InitAll(m_Scenes, SCENE_COUNT)));

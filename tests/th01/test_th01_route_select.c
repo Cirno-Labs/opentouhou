@@ -4,6 +4,7 @@
 #include "tests/th01/fakes/program.h"
 #include "tests/th01/fakes/scene.h"
 #include "tests/th01/th01_session.h"
+#include "tests/th01/th01_stage_group.h"
 #include "tests/th01/th01_wait.h"
 #include "tests/th01/th01_world.h"
 #include "th01/assets/loaders/font_assets.h"
@@ -69,11 +70,8 @@ static void M_Setup(FIXTURE *const f, ARENA *const arena)
     for (uint8_t id = 0; id < 3; id++) {
         uint8_t bytes[22 + 5 * 250] = {};
         bytes[22] = (uint8_t)(8 >> id);
-        READER reader;
-        Reader_OpenBuffer(&reader, bytes, sizeof(bytes), nullptr);
-        CHECK(Result_Ignore(StageAssets_LoadGroupReader(
-            &reader, id, Arena_Allocator(arena), &f->cache[id])));
-        Reader_Close(&reader);
+        CHECK(Result_Ignore(Th01Test_LoadGroup(
+            bytes, sizeof(bytes), id, Arena_Allocator(arena), &f->cache[id])));
     }
     StageObjects_ActivateGroup(&f->cache[0]);
     TestSession_Edit()->route = 1;

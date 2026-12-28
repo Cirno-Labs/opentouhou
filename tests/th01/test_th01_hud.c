@@ -77,7 +77,7 @@ TEST(resources_snap_before_selection_and_restore_opaque_color15)
     memset(g_Video->pages[0], 15, VIDEO_PAGE_SIZE);
     memset(g_Video->pages[1], 6, VIDEO_PAGE_SIZE);
     TestSession_Edit()->lives = 2;
-    Hud_SnapResources(1);
+    Hud_Redraw(true, 1, 0, 0, 0);
     CHECK_EQ_INT(Th01Test_Pixel(1, 128, 0), 3);
     CHECK_EQ_INT(Th01Test_Pixel(1, 129, 0), 15);
     TestSession_Edit()->lives = 1;
@@ -102,7 +102,7 @@ TEST(timer_preserves_duplicate_snapshot_zero_spaces_and_red_threshold)
             g_Video->pages[0][y * 640 + x] = x < 528 ? 2 : 3;
         }
     }
-    Hud_SnapTimer(1000);
+    Hud_Redraw(true, 0, 1000, 0, 0);
     Hud_PutTimer(0);
     for (int32_t page = 0; page < 2; page++) {
         CHECK_EQ_INT(Th01Test_Pixel(page, 528, 1), 2);
@@ -133,7 +133,7 @@ TEST(negative_unchanged_combo_keeps_glyphs_and_background)
 {
     FIXTURE f;
     M_Init(&f);
-    Hud_SnapNumbers(true, 0);
+    Hud_Redraw(true, 0, 0, 0, 0);
     Hud_ScoreAndCombo(0, -1);
     for (int32_t page = 0; page < 2; page++) {
         memset(g_Video->pages[page] + 17 * 640 + 400, 7, 32);
