@@ -1,14 +1,16 @@
 #include "tests/test.h"
+#include "tests/th01/th01_sprites.h"
 #include "tests/th01/th01_video.h"
 #include "th01/transition.h"
 
 #include "core/base/arena.h"
+#include "core/base/memory.h"
 
 #include <string.h>
 
 // Masks that let the first diagonal copy whole cells and the second only
 // each cell's first column, so that the first one's tips count the frames.
-static void M_CountingMasks(INTERLEAVE_ASSETS *const assets)
+static void M_CountingMasks(TRANSITION_ASSETS *const assets)
 {
     memset(assets, 0, sizeof(*assets));
     memset(assets->masks[2], 0x7f, sizeof(assets->masks[2]));
@@ -28,6 +30,36 @@ static int32_t M_Frames(const uint8_t color)
     return frames;
 }
 
+TEST(missing_sheet_leaves_assets_empty)
+{
+    VFS *const vfs = Vfs_Create(&g_HeapAllocator);
+    TRANSITION_ASSETS *assets = nullptr;
+    CHECK(!Result_Ignore(Transition_LoadAssets(vfs, nullptr, &assets)));
+    CHECK(assets == nullptr);
+    Vfs_Destroy(vfs);
+}
+
+TEST(loads_the_masks_from_the_built_in_sheet)
+{
+    ARENA arena;
+    Arena_Create(&arena, "transition", 1024 * 1024);
+    VFS *const vfs = Th01Test_Sprites();
+    TRANSITION_ASSETS *assets = nullptr;
+    CHECK(IS_OK(Transition_LoadAssets(vfs, Arena_Allocator(&arena), &assets)));
+    const uint8_t second[8] = {
+        0x55, 0xaa, 0x55, 0xaa, 0x55, 0xaa, 0x55, 0xaa,
+    };
+    const uint8_t fourth[8] = {
+        0x00, 0xdd, 0x00, 0x77, 0x00, 0xdd, 0x00, 0x77,
+    };
+    CHECK(memcmp(assets->masks[0], (uint8_t[8]) {}, 8) == 0);
+    CHECK(memcmp(assets->masks[1], second, 8) == 0);
+    CHECK(memcmp(assets->masks[3], fourth, 8) == 0);
+    CHECK(memcmp(assets->masks[9], (uint8_t[8]) {}, 8) == 0);
+    Vfs_Destroy(vfs);
+    Arena_Free(&arena);
+}
+
 TEST(zero_delay_finishes_and_supports_saved_palette_alias)
 {
     ARENA arena;
@@ -35,7 +67,7 @@ TEST(zero_delay_finishes_and_supports_saved_palette_alias)
     Video_Init(Arena_Allocator(&arena));
     memset(g_Video->pages[0], 9, VIDEO_PAGE_SIZE);
     memset(g_Video->pages[1], 6, VIDEO_PAGE_SIZE);
-    INTERLEAVE_ASSETS assets = {};
+    TRANSITION_ASSETS assets = {};
     Colors_Init();
     Colors_SetGray(3);
     Transition_Init();
@@ -53,7 +85,7 @@ TEST(fractional_delays_include_the_final_empty_frame)
     Arena_Create(&arena, "transition", 2 * 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
     memset(g_Video->pages[1], 7, VIDEO_PAGE_SIZE);
-    INTERLEAVE_ASSETS assets;
+    TRANSITION_ASSETS assets;
     M_CountingMasks(&assets);
     Colors_Init();
     Colors_Set(&(const COLORS) {});
@@ -88,7 +120,7 @@ TEST(live_target_mutation_and_large_tick_gap)
     ARENA arena;
     Arena_Create(&arena, "transition", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
-    INTERLEAVE_ASSETS assets = {};
+    TRANSITION_ASSETS assets = {};
     Colors_Init();
     Colors_Set(&(const COLORS) {});
     COLORS target = {};
@@ -109,7 +141,7 @@ TEST(sub_tick_delays_catch_up_without_rounding_each_step)
     Arena_Create(&arena, "transition", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
     memset(g_Video->pages[1], 7, VIDEO_PAGE_SIZE);
-    INTERLEAVE_ASSETS assets;
+    TRANSITION_ASSETS assets;
     M_CountingMasks(&assets);
     Colors_Init();
     Transition_Init();

@@ -1,6 +1,7 @@
 #include "th01/transition.h"
 
 #include "core/base/assert.h"
+#include "pc98/zun/sprite_sheet.h"
 
 #include <string.h>
 
@@ -20,15 +21,49 @@ typedef struct {
 
 static PAGE_TRANSITION m_Transition;
 
+RESULT Transition_LoadAssets(
+    VFS *const files, const ALLOCATOR *const allocator,
+    TRANSITION_ASSETS **const out)
+{
+    *out = nullptr;
+    uint8_t *masks;
+    size_t size;
+    MUST(SpriteSheet_Load(
+        files, "ileave_m.bmp", 8, 8, allocator, &masks, &size));
+    FAIL_IF(size != sizeof(TRANSITION_ASSETS), "Invalid ileave_m.bmp size");
+    *out = (TRANSITION_ASSETS *)masks;
+    return OK;
+}
+
+// Combines mask 0..9 into page 0: set bits keep it, cleared bits take page 1.
+static void M_Put8(
+    const TRANSITION_ASSETS *const assets, const int16_t left,
+    const int16_t top, const uint8_t mask_id)
+{
+    ASSERT(
+        left >= 0 && left < VIDEO_WIDTH && top >= 0 && top <= VIDEO_HEIGHT - 8);
+    ASSERT(mask_id < TRANSITION_MASK_COUNT);
+    const int32_t x = left / 8 * 8;
+    for (int32_t y = 0; y < 8; y++) {
+        const uint8_t mask = assets->masks[mask_id][y];
+        for (int32_t bit = 0; bit < 8; bit++) {
+            if ((mask & (0x80u >> bit)) == 0) {
+                const int32_t offset = (top + y) * VIDEO_WIDTH + x + bit;
+                g_Video->pages[0][offset] = g_Video->pages[1][offset];
+            }
+        }
+    }
+    Video_AccessPage(0);
+}
+
 static void M_DrawStep(
-    const COLORS *const target, const INTERLEAVE_ASSETS *const assets)
+    const COLORS *const target, const TRANSITION_ASSETS *const assets)
 {
     int16_t tip_left = m_Transition.first_left;
     int16_t tip_top = m_Transition.first_top;
     while (m_Transition.first_left >= 0
            && m_Transition.first_top < VIDEO_HEIGHT) {
-        Interleave_Put8(
-            assets, m_Transition.first_left, m_Transition.first_top, 1);
+        M_Put8(assets, m_Transition.first_left, m_Transition.first_top, 1);
         m_Transition.first_left -= 8;
         m_Transition.first_top += 8;
     }
@@ -52,8 +87,7 @@ static void M_DrawStep(
     tip_top = m_Transition.second_top;
     while (m_Transition.second_left >= 0
            && m_Transition.second_top < VIDEO_HEIGHT) {
-        Interleave_Put8(
-            assets, m_Transition.second_left, m_Transition.second_top, 2);
+        M_Put8(assets, m_Transition.second_left, m_Transition.second_top, 2);
         m_Transition.second_left -= 8;
         m_Transition.second_top += 8;
     }
@@ -63,7 +97,7 @@ static void M_DrawStep(
 }
 
 bool Transition_BeginDiagonal(
-    const COLORS *const target, const INTERLEAVE_ASSETS *const assets,
+    const COLORS *const target, const TRANSITION_ASSETS *const assets,
     const uint16_t step_ms, const uint64_t host_tick)
 {
     ASSERT(!m_Transition.active);
@@ -84,7 +118,7 @@ bool Transition_BeginDiagonal(
 }
 
 bool Transition_Advance(
-    const COLORS *const target, const INTERLEAVE_ASSETS *const assets,
+    const COLORS *const target, const TRANSITION_ASSETS *const assets,
     const uint64_t host_tick)
 {
     if (!m_Transition.active) {

@@ -37,7 +37,7 @@ typedef struct {
     PI_IMAGE lower;
     PI_IMAGE upper;
     PI_IMAGE backgrounds[6];
-    const INTERLEAVE_ASSETS *interleave;
+    const TRANSITION_ASSETS *transition;
     const uint8_t *star;
     const uint8_t *flake;
     const uint8_t *spark;
@@ -279,8 +279,8 @@ static RESULT M_LoadLeaf(
 static RESULT M_LoadMasks(
     VFS *const files, const ALLOCATOR *const a, SARIEL_ASSETS *const out)
 {
-    INTERLEAVE_ASSETS *interleave;
-    MUST(Interleave_LoadAssets(files, a, &interleave));
+    TRANSITION_ASSETS *transition;
+    MUST(Transition_LoadAssets(files, a, &transition));
     uint8_t *shapes;
     size_t size;
     MUST(SpriteSheet_Load(files, "shape8x8.bmp", 8, 8, a, &shapes, &size));
@@ -290,7 +290,7 @@ static RESULT M_LoadMasks(
     MUST(M_LoadLeaf(files, "leaf_r.bmp", a, &out->leaf_right));
     out->star = shapes + 8;
     out->flake = shapes + 2 * 8;
-    out->interleave = interleave;
+    out->transition = transition;
     return OK;
 }
 
@@ -327,7 +327,7 @@ static RESULT M_ValidateAssets(const SARIEL_ASSETS *const a)
             "Invalid Sariel background");
     }
     FAIL_IF(
-        a->interleave == nullptr || a->star == nullptr || a->flake == nullptr
+        a->transition == nullptr || a->star == nullptr || a->flake == nullptr
             || a->spark == nullptr || a->leaf_left == nullptr
             || a->leaf_right == nullptr,
         "Missing Sariel shape masks");
@@ -2119,13 +2119,13 @@ static bool M_ResumeEntrance(
             Video_AccessPage(0);
             m_Sariel.sequence_stage = SARIEL_ENTRANCE_DIAGONAL_STEP;
             if (!Transition_BeginDiagonal(
-                    M_TransitionTarget(false), assets->interleave, 40, tick)) {
+                    M_TransitionTarget(false), assets->transition, 40, tick)) {
                 return false;
             }
             continue;
         case SARIEL_ENTRANCE_DIAGONAL_STEP:
             if (!Transition_Advance(
-                    M_TransitionTarget(false), assets->interleave, tick)) {
+                    M_TransitionTarget(false), assets->transition, tick)) {
                 return false;
             }
             Random_Seed(g_Session->frame_rand);
@@ -2253,7 +2253,7 @@ static bool M_Transform(const SARIEL_ASSETS *const assets, const uint64_t tick)
             }
             Colors_SetResource(&resource);
             ASSERT(Transition_BeginDiagonal(
-                M_TransitionTarget(true), assets->interleave, 0, tick));
+                M_TransitionTarget(true), assets->transition, 0, tick));
             Video_AccessPage(1);
             Audio_LoadSong(MUSIC_SYUGEN);
             Audio_StartSong();
