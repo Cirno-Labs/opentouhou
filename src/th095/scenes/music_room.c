@@ -1,6 +1,7 @@
 #include "th095/scenes/music_room.h"
 
 #include "th095/buttons.h"
+#include "th095/engine_config.h"
 #include "th095/menu.h"
 #include "th095/sound.h"
 
@@ -160,9 +161,11 @@ static void M_ShowTune(const int32_t tune)
     if (vm == nullptr) {
         return;
     }
+    const char *const translated = g_EngineConfig->text.music_titles[tune];
+    const char *const title =
+        translated != nullptr ? translated : m_Room.tunes[tune].title;
     Result_Log(
-        Anm_RenderText(vm, M_COLOR_TEXT, 0, "%s", m_Room.tunes[tune].title),
-        LOG_LEVEL_WARNING);
+        Anm_RenderText(vm, M_COLOR_TEXT, 0, "%s", title), LOG_LEVEL_WARNING);
     vm->pending_interrupt =
         (int16_t)(M_TUNE_SELECT + (tune != g_Menu->cursor.selection));
 }
@@ -173,10 +176,13 @@ static void M_ShowCommentRow(const int32_t row)
     if (vm == nullptr) {
         return;
     }
-    const MUSIC_ROOM_TUNE *const tune = &m_Room.tunes[g_Menu->cursor.selection];
+    const int32_t tune = g_Menu->cursor.selection;
+    const char *const translated =
+        g_EngineConfig->text.music_comments[tune][row];
+    const char *const text =
+        translated != nullptr ? translated : m_Room.tunes[tune].comment[row];
     Result_Log(
-        Anm_RenderText(vm, M_COLOR_TEXT, 0, "%s", tune->comment[row]),
-        LOG_LEVEL_WARNING);
+        Anm_RenderText(vm, M_COLOR_TEXT, 0, "%s", text), LOG_LEVEL_WARNING);
     vm->pending_interrupt = M_COMMENT_SHOW;
 }
 
