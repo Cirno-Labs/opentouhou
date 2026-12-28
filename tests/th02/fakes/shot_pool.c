@@ -62,3 +62,7 @@ int16_t ShotPool_Hit(
     Fake_Called("ShotPool_Hit");
     return (int16_t)Fake_GetReturn("ShotPool_Hit", 0);
 }
+
+const SHOT_POOL_STRATEGY g_ShotPoolMobility = {};
+const SHOT_POOL_STRATEGY g_ShotPoolDefense = {};
+const SHOT_POOL_STRATEGY g_ShotPoolAttack = {};
