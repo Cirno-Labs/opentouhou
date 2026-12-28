@@ -660,6 +660,16 @@ void PhotoPrint_SetAlbumSize(const int32_t photos)
         photos < PHOTO_PRINT_UNNUMBERED ? photos : PHOTO_PRINT_UNNUMBERED;
 }
 
+void PhotoPrint_StepAlbum(void)
+{
+    for (int32_t i = 0; i < m_Private.album_size; i++) {
+        ANM_VM *const vm = Anm_Find(m_Private.prints[i]);
+        if (vm != nullptr) {
+            Anm_Step(vm);
+        }
+    }
+}
+
 void PhotoPrint_Show(
     const int32_t slot, const VEC3 center, const int32_t width,
     const int32_t height, const PHOTO_SCORE *const photo)
