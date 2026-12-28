@@ -68,8 +68,9 @@ A release's files, with its SHA256SUMS and SHA1SUMS, are at
 snapshot's at snapshot/<name>. The git tag of a release is
 <product>-v<version>, such as oth06-v0.1.1. A version in the index
 changes only when it is replaced, less than REPLACE_WINDOW after its
-"published" time. The replacement keeps that time, so that the window
-does not grow.
+"published" time, or when it gains the file of a platform that it has
+none for. The replacement keeps that time, so that the window does not
+grow.
 """
 
 import datetime
