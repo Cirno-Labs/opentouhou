@@ -262,7 +262,9 @@ static void M_DrawSlots(void)
         Ascii_SetColor(color);
         const SAVED_REPLAY *const replay = Saves_GetSlot(i);
         if (!replay->valid) {
-            Ascii_AddFormat(pos, g_Strings[STRING_REPLAY_SAVE_EMPTY], i + 1);
+            Ascii_AddFormat(
+                pos, g_Strings[STRING_REPLAY_SAVE_EMPTY], i + 1, "--------",
+                "--", "-", "--/-- --:--");
         } else {
             const REPLAY_SUMMARY *const summary = &replay->summary;
             const time_t date = summary->date;

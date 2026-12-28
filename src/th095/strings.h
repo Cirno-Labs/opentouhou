@@ -28,7 +28,7 @@
         "User%.4s %s %s-%s %.2d/%.2d/%.2d %.2d:%.2d %6d %2.0f%%")              \
     STRING(                                                                    \
         MENU_REPLAY_USER_EMPTY,                                                \
-        "User---- --------  *-* --/--/-- --:-- ------ --.-%")                  \
+        "User---- --------  *-* --/--/-- --:-- ------ --.-%%")                 \
     STRING(RESULT_SCORE, "      Score  %.7d")                                  \
     STRING(RESULT_HIGH_SCORE, " High Score  %.7d")                             \
     STRING(RESULT_TOTAL_SCORE, "Total Score %.8d")                             \
@@ -38,7 +38,7 @@
     STRING(RESULT_BEST_SHOT_SAVED, "BestShot was overwrited!")                 \
     STRING(REPLAY_SAVE_HEADER, "Select Replay Number")                         \
     STRING(REPLAY_SAVE_SLOT, "No.%.2d %s %s-%s %.2d/%.2d %.2d:%.2d %6d")       \
-    STRING(REPLAY_SAVE_EMPTY, "No.%.2d -------- ---- --/-- --:-- ------")      \
+    STRING(REPLAY_SAVE_EMPTY, "No.%.2d %s %s-%s %s ------")                    \
     STRING(REPLAY_NAME_HEADER, "Replay Name Regist")
 
 #define M_STRING_ID(id_, text_) STRING_##id_,
