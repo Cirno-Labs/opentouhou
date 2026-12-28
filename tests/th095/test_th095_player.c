@@ -329,3 +329,9 @@ TEST(failing_the_scene_marks_it_failed_without_a_hit)
     CHECK_EQ_INT(g_Player->state, PLAYER_ENTERING);
     M_Teardown();
 }
+
+TEST(a_point_a_hair_left_of_the_middle_lands_on_the_screen_middle)
+{
+    const VEC3 pos = { -0x1.000004p-16f, 0.0f, 0.0f };
+    CHECK(Player_ToScreen(pos).x == 320.0f);
+}
