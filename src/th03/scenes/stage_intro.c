@@ -227,7 +227,7 @@ static void M_Update(void)
     if (events.complete) {
         Scene_Notify(SCENE_EVENT_INTRO_END);
     } else if (events.sensed) {
-        Input_Keep(g_Input, true);
+        Input_KeepMerged(g_Input);
     }
 }
 

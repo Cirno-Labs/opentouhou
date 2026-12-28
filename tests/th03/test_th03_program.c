@@ -228,7 +228,7 @@ TEST(a_scene_of_another_original_program_restarts_its_clock_and_input)
         samples[0].frame_microseconds += 16667;
         CHECK(g_GameDesc.tick(samples));
     }
-    Input_Keep(g_Input, true);
+    Input_KeepMerged(g_Input);
     fake_Scene.stack.scenes[0] = SCENE_SELECT;
     fake_Scene.enter(SCENE_TITLE);
     fake_Scene.stack.scenes[0] = SCENE_TITLE;
@@ -240,7 +240,7 @@ TEST(a_scene_of_another_original_program_restarts_its_clock_and_input)
         samples[0].frame_microseconds += 16667;
         CHECK(g_GameDesc.tick(samples));
     }
-    Input_Keep(g_Input, true);
+    Input_KeepMerged(g_Input);
     fake_Scene.stack.scenes[0] = SCENE_MUSIC_ROOM;
     fake_Scene.enter(SCENE_TITLE);
     CHECK_EQ_INT(*g_ProgramKind, PROGRAM_OPENING);

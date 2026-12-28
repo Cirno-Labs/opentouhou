@@ -397,8 +397,10 @@ static void M_Update(void)
         Scene_Notify(SCENE_EVENT_START);
         return;
     }
-    if (events.sensed) {
-        Input_Keep(g_Input, interface_input);
+    if (events.sensed && interface_input) {
+        Input_KeepMerged(g_Input);
+    } else if (events.sensed) {
+        Input_Keep(g_Input);
     }
     if (events.cancelled) {
         Session_CancelVersus();

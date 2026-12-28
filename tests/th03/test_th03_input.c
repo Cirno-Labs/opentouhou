@@ -60,10 +60,10 @@ TEST(p1_movement_does_not_leak_into_single_or_p2)
 TEST(interface_input_keeps_p1_in_single)
 {
     const INPUT_FRAME frame = { .single = 0x1000, .players = { 0x20, 0x10 } };
-    Input_Keep(&frame, true);
+    Input_KeepMerged(&frame);
     CHECK_EQ_INT(g_InputKept->single, 0x1020);
     CHECK_EQ_INT(g_InputKept->players[1], 0x10);
-    Input_Keep(&frame, false);
+    Input_Keep(&frame);
     CHECK_EQ_INT(g_InputKept->single, 0x1000);
     Input_ClearSingle();
     CHECK_EQ_INT(g_InputKept->single, 0);

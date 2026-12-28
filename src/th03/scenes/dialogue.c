@@ -13,7 +13,7 @@ static void M_Play(const SCENE_EVENT next, const bool first)
 {
     const CUTSCENE_EVENTS events = Cutscene_Update(g_Input);
     if (events.sensed && (first || !events.complete)) {
-        Input_Keep(g_Input, true);
+        Input_KeepMerged(g_Input);
     }
     if (events.complete) {
         Scene_Notify(next);

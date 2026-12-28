@@ -233,7 +233,7 @@ static void M_Update(void)
         Audio_StopSong();
         Scene_Notify(M_Next());
     } else if (events.sensed) {
-        Input_Keep(g_Input, true);
+        Input_KeepMerged(g_Input);
     }
 }
 

@@ -301,7 +301,7 @@ static void M_Update(void)
 {
     const M_EVENTS events = M_Step(g_Input);
     if (events.sensed) {
-        Input_Keep(g_Input, true);
+        Input_KeepMerged(g_Input);
     }
     if (events.complete) {
         Scene_Notify(SCENE_EVENT_DONE);

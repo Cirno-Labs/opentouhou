@@ -131,12 +131,15 @@ bool Input_HasLogoKey(const INPUT_SAMPLE *const sample)
         || sample->pad_down || sample->pad_left || sample->pad_right;
 }
 
-void Input_Keep(const INPUT_FRAME *const frame, const bool interface_input)
+void Input_Keep(const INPUT_FRAME *const frame)
 {
     m_Kept = *frame;
-    if (interface_input) {
-        m_Kept.single |= frame->players[0];
-    }
+}
+
+void Input_KeepMerged(const INPUT_FRAME *const frame)
+{
+    m_Kept = *frame;
+    m_Kept.single |= frame->players[0];
 }
 
 void Input_Clear(void)

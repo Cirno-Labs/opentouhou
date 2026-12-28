@@ -686,7 +686,7 @@ static void M_Run(void)
         Audio_RestartMusic(music == 1);
     }
     if (events.sensed && events.action != M_DEMO && events.action != M_SCORES) {
-        Input_Keep(g_Input, true);
+        Input_KeepMerged(g_Input);
     }
     if (events.quit) {
         Host_RequestSaveSettings();
