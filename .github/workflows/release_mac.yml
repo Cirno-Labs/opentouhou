@@ -1,0 +1,219 @@
+name: Add the macOS packages
+
+# Adds the macOS files to releases that "Publish the releases" published
+# without them, because their macOS build failed or was cancelled. For
+# each program it names, it takes the newest release in the index and
+# builds at that release's tag: othpatch first, then the games, whose
+# packages take the othpatch that they ship from the index.
+# tools/release_index add uploads the files and adds them to the
+# releases. The run announces nothing and pushes no tags.
+on:
+  workflow_dispatch:
+    inputs:
+      programs:
+        description: The programs whose newest release has no macOS file, such as "othpatch th06"
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+
+# The jobs that read or write the bucket take its secrets from the
+# environment release.
+jobs:
+  branch:
+    name: Check the branch
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check that the run is on main
+        run: |
+          if [ "$GITHUB_REF" != refs/heads/main ]; then
+            echo "::error::This workflow runs only on main, not on $GITHUB_REF. Run it with --ref main."
+            exit 1
+          fi
+
+  # Gives othpatch's version and the commit of its tag, and each game as
+  # game:version:commit. The games released from one commit share one
+  # build.
+  plan:
+    name: Plan
+    needs: branch
+    runs-on: ubuntu-latest
+    environment: release
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      R2_ACCOUNT_ID: ${{ vars.R2_ACCOUNT_ID }}
+      R2_BUCKET: ${{ vars.R2_BUCKET }}
+      R2_PUBLIC_URL: ${{ vars.R2_PUBLIC_URL }}
+    outputs:
+      othpatch: ${{ steps.plan.outputs.othpatch }}
+      othpatch_commit: ${{ steps.plan.outputs.othpatch_commit }}
+      games: ${{ steps.plan.outputs.games }}
+      commits: ${{ steps.plan.outputs.commits }}
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Find the releases without a macOS file
+        id: plan
+        env:
+          PROGRAMS: ${{ inputs.programs }}
+        run: |
+          tools/release_index fetch releases.json
+          othpatch=""
+          othpatch_commit=""
+          games=""
+          commits=""
+          for program in $PROGRAMS; do
+            if [ ! -f "src/$program/version.txt" ]; then
+              echo "::error::$program is not a program."
+              exit 1
+            fi
+            version="$(tools/release_index newest "$program")"
+            tag="$(tools/release_index tag "$program" "$version")"
+            product="${tag%-v"$version"}"
+            if jq -e --arg p "$product" --arg v "$version" '.programs[$p][] | select(.version == $v) | .files.macOS' releases.json > /dev/null; then
+              echo "::error::$program $version has its macOS file already."
+              exit 1
+            fi
+            commit="$(git rev-list -n 1 "refs/tags/$tag")"
+            if [ "$program" = othpatch ]; then
+              othpatch="$version"
+              othpatch_commit="$commit"
+            else
+              games="$games $program:$version:$commit"
+              commits="$commits $commit"
+            fi
+          done
+          {
+            echo "othpatch=$othpatch"
+            echo "othpatch_commit=$othpatch_commit"
+            echo "games=${games# }"
+            # shellcheck disable=SC2086
+            echo "commits=$(printf '%s\n' $commits | sort -u | jq -Rsc 'split("\n") | map(select(. != ""))')"
+          } | tee -a "$GITHUB_OUTPUT"
+
+  othpatch_mac:
+    name: othpatch, macOS
+    needs: plan
+    if: needs.plan.outputs.othpatch != ''
+    uses: ./.github/workflows/job_build_macos.yml
+    with:
+      target: release
+      release: true
+      packages: othpatch
+      ref: ${{ needs.plan.outputs.othpatch_commit }}
+
+  othpatch:
+    name: Add othpatch's macOS file
+    needs:
+      - plan
+      - othpatch_mac
+    runs-on: ubuntu-latest
+    environment: release
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      R2_ACCOUNT_ID: ${{ vars.R2_ACCOUNT_ID }}
+      R2_BUCKET: ${{ vars.R2_BUCKET }}
+      R2_PUBLIC_URL: ${{ vars.R2_PUBLIC_URL }}
+    # Every job that writes the index is in this group, so that two
+    # writes never overlap.
+    concurrency:
+      group: release-index
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Download the executable
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: packages/
+          pattern: packages-othpatch-mac-*
+          merge-multiple: true
+
+      - name: Add the file to the release
+        env:
+          VERSION: ${{ needs.plan.outputs.othpatch }}
+        run: tools/release_index add --program othpatch --version "$VERSION" --packages packages
+
+  # Runs when othpatch's macOS file was added, or when the run adds none.
+  # A game whose othpatch has no macOS file fails in packaging, which
+  # names the missing file. Each commit builds every game, so each game
+  # takes its files from the build of its own commit.
+  games_mac:
+    name: Games, macOS
+    needs:
+      - plan
+      - othpatch
+    if: >-
+      ${{ !cancelled() && needs.plan.outputs.games != ''
+      && (needs.plan.outputs.othpatch == '' || needs.othpatch.result == 'success') }}
+    strategy:
+      fail-fast: false
+      matrix:
+        commit: ${{ fromJSON(needs.plan.outputs.commits) }}
+    uses: ./.github/workflows/job_build_macos.yml
+    with:
+      target: release
+      release: true
+      packages: games
+      ref: ${{ matrix.commit }}
+      release_index_url: ${{ vars.R2_PUBLIC_URL && format('{0}/releases.json?run={1}-{2}', vars.R2_PUBLIC_URL, github.run_id, github.run_attempt) || '' }}
+
+  games:
+    name: Add the games' macOS files
+    needs:
+      - plan
+      - games_mac
+    if: ${{ !cancelled() && needs.games_mac.result == 'success' }}
+    runs-on: ubuntu-latest
+    environment: release
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      R2_ACCOUNT_ID: ${{ vars.R2_ACCOUNT_ID }}
+      R2_BUCKET: ${{ vars.R2_BUCKET }}
+      R2_PUBLIC_URL: ${{ vars.R2_PUBLIC_URL }}
+    concurrency:
+      group: release-index
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Download the packages
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: packages/
+          pattern: packages-games-mac-*
+
+      - name: Add the files to the releases
+        env:
+          GAMES: ${{ needs.plan.outputs.games }}
+        run: |
+          for entry in $GAMES; do
+            IFS=: read -r game version commit <<< "$entry"
+            tools/release_index add --program "$game" --version "$version" --packages "packages/packages-games-mac-release-$commit"
+          done
+
+  delete:
+    name: Delete
+    needs:
+      - plan
+      - othpatch
+      - games
+    if: >-
+      ${{ !cancelled() && needs.plan.result == 'success'
+      && (needs.plan.outputs.othpatch == '' || needs.othpatch.result == 'success')
+      && (needs.plan.outputs.games == '' || needs.games.result == 'success') }}
+    permissions:
+      actions: write
+    uses: ./.github/workflows/job_delete_artifacts.yml
+    with:
+      run_id: ${{ github.run_id }}

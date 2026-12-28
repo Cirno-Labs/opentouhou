@@ -5,7 +5,11 @@ name: Publish the releases
 # othpatch first, then the games, whose packages take the othpatch that
 # they ship from the index. Each publish uploads the files, adds the
 # release to the index and pushes the tag <product>-vX.Y.Z, such as
-# oth06-v1.2.0, that tools/release_index tag names. With
+# oth06-v1.2.0, that tools/release_index tag names. A release needs
+# its Linux, Windows and Web builds; its macOS build may fail or be
+# cancelled, as GitHub's macOS runners often starve, and the release is
+# then published without its macOS files, which "Add the macOS
+# packages" (release_mac.yml) adds later. With
 # replace, a version published less than 24 hours ago is published
 # again: its files and its index entry are replaced, and its tag moves
 # to the commit of the run. With announce, the run builds and publishes
@@ -126,6 +130,9 @@ jobs:
       release: true
       packages: othpatch
 
+  # A failed or cancelled macOS build leaves only its file out. A
+  # cancelled build counts as neither failed nor cancelled here, so each
+  # other platform must have succeeded.
   othpatch:
     name: Publish othpatch
     needs:
@@ -134,6 +141,11 @@ jobs:
       - othpatch_win
       - othpatch_win_test
       - othpatch_mac
+    if: >-
+      ${{ !cancelled() && needs.plan.outputs.othpatch != ''
+      && needs.othpatch_linux.result == 'success'
+      && needs.othpatch_win.result == 'success'
+      && needs.othpatch_win_test.result == 'success' }}
     runs-on: ubuntu-latest
     environment: release
     permissions:
@@ -174,15 +186,19 @@ jobs:
           git tag ${REPLACE:+--force} "$tag" "$GITHUB_SHA"
           git push ${REPLACE:+--force} origin "refs/tags/$tag"
 
-  # A game job runs when the othpatch jobs succeeded or were skipped. The
-  # packages read the index from the bucket, which has the new othpatch
-  # as soon as its job publishes it.
+  # A game job runs when othpatch was published, or when the run
+  # publishes no othpatch. failure() would count othpatch's macOS build,
+  # which may fail, so the jobs check the results instead. The packages
+  # read the index from the bucket, which has the new othpatch as soon as
+  # its job publishes it.
   games_linux:
     name: Games, Linux
     needs:
       - plan
       - othpatch
-    if: ${{ !failure() && !cancelled() && needs.plan.outputs.games != '' }}
+    if: >-
+      ${{ !cancelled() && needs.plan.outputs.games != ''
+      && (needs.plan.outputs.othpatch == '' || needs.othpatch.result == 'success') }}
     uses: ./.github/workflows/job_build.yml
     with:
       platform: linux
@@ -196,7 +212,9 @@ jobs:
     needs:
       - plan
       - othpatch
-    if: ${{ !failure() && !cancelled() && needs.plan.outputs.games != '' }}
+    if: >-
+      ${{ !cancelled() && needs.plan.outputs.games != ''
+      && (needs.plan.outputs.othpatch == '' || needs.othpatch.result == 'success') }}
     uses: ./.github/workflows/job_build.yml
     with:
       platform: win
@@ -210,18 +228,24 @@ jobs:
     needs:
       - plan
       - games_win
-    if: ${{ !failure() && !cancelled() && needs.plan.outputs.games != '' }}
+    if: ${{ !cancelled() && needs.plan.outputs.games != '' && needs.games_win.result == 'success' }}
     uses: ./.github/workflows/job_test_win.yml
     with:
       target: release
       packages: games
 
+  # The macOS packages ship othpatch's macOS file, so they wait for "Add
+  # the macOS packages" when the run published othpatch without it.
   games_mac:
     name: Games, macOS
     needs:
       - plan
       - othpatch
-    if: ${{ !failure() && !cancelled() && needs.plan.outputs.games != '' }}
+      - othpatch_mac
+    if: >-
+      ${{ !cancelled() && needs.plan.outputs.games != ''
+      && (needs.plan.outputs.othpatch == ''
+      || needs.othpatch.result == 'success' && needs.othpatch_mac.result == 'success') }}
     uses: ./.github/workflows/job_build_macos.yml
     with:
       target: release
@@ -251,13 +275,13 @@ jobs:
       - games_mac
       - games_web
     # A cancelled build counts as neither failed nor cancelled here, so each
-    # platform must have succeeded.
+    # platform but macOS must have succeeded. A failed or cancelled macOS
+    # build leaves only its files out.
     if: >-
       ${{ !cancelled() && needs.plan.outputs.games != ''
       && needs.games_linux.result == 'success'
       && needs.games_win.result == 'success'
       && needs.games_win_test.result == 'success'
-      && needs.games_mac.result == 'success'
       && needs.games_web.result == 'success' }}
     runs-on: ubuntu-latest
     environment: release
@@ -330,14 +354,18 @@ jobs:
           tools/announce_release $NO_ICONS $programs
 
   # A failed run keeps its artifacts, for "Re-run failed jobs", until they
-  # expire after a day.
+  # expire after a day. A run whose macOS builds alone failed published
+  # everything else and deletes them.
   delete:
     name: Delete
     needs:
       - plan
       - othpatch
       - games
-    if: ${{ !cancelled() && !failure() && needs.plan.result == 'success' }}
+    if: >-
+      ${{ !cancelled() && needs.plan.result == 'success'
+      && (needs.plan.outputs.othpatch == '' || needs.othpatch.result == 'success')
+      && (needs.plan.outputs.games == '' || needs.games.result == 'success') }}
     permissions:
       actions: write
     uses: ./.github/workflows/job_delete_artifacts.yml

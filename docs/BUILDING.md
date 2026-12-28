@@ -488,6 +488,15 @@ index, and the workflow pushes the tag `<product>-vX.Y.Z`, such as
 `oth06-v1.2.0`. A run without unreleased versions does nothing. There
 are no GitHub releases.
 
+A release waits for its Linux, Windows and Web builds, but not for
+macOS, whose runners often starve: when a macOS build fails or is
+cancelled, the release is published without its macOS files. The
+"Add the macOS packages" workflow adds them later, such as `gh workflow
+run release_mac.yml --ref main -f programs="othpatch th06"`: it builds
+each program's newest release at its tag, othpatch before the games
+that ship it, and adds the files with `tools/release_index add`. It
+announces nothing.
+
 The bucket, the release index and the tags name a game by its product
 name, the name of its executable: `oth06` for th06. othpatch keeps its
 name. The source tree and the arguments of the tools, such as
@@ -511,7 +520,7 @@ The R2 bucket holds the downloads:
 
 - `<product>/<version>/<file>`: the files of a release, such as
   `oth06/0.1.1/oth06-0.1.1-Linux.zip`. A published version changes
-  only through `replace`.
+  only through `replace`, or when it gains its macOS files later.
 - `snapshot/<file>`: the development snapshot.
 - `releases.json`: the release index, written after the files.
   `tools/shared/release_index.py` describes its format. othpatch and

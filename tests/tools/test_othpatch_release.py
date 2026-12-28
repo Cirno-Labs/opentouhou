@@ -121,6 +121,15 @@ class PinnedOthpatchTest(unittest.TestCase):
         self.assertIn("is not a release index", str(raised.exception.code))
         self.assertEqual(self.builds, 0)
 
+    def test_release_without_the_platform_fails(self) -> None:
+        programs = self.release(b"released")
+        del programs["othpatch"][0]["files"]["Linux"]
+        self.write_index(programs)
+        with self.assertRaises(SystemExit) as raised:
+            self.pinned()
+        self.assertIn("has no othpatch-0.1.0-Linux", str(raised.exception.code))
+        self.assertEqual(self.builds, 0)
+
     def test_wrong_digest_fails(self) -> None:
         self.write_index(self.release(b"released", "0" * 64))
         with self.assertRaises(SystemExit) as raised:
