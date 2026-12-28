@@ -22,6 +22,5 @@ bool Stage_IsActive(void);
 // Admits the next wave when its frame equals frame: one per frame,
 // without catch-up or sorting; a wave due while a midboss is active is
 // dropped without its enemies. midboss_active is the state after the
-// check of the midboss's start frame. Keeps a separate far-scheduler data
-// borrow after DropStageScripts, which the boss handoff must Stop.
+// check of the midboss's start frame.
 void Stage_Update(uint16_t frame, bool midboss_active);
