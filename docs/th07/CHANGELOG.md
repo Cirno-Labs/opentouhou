@@ -4,6 +4,8 @@
 
 - Added reading the data from a zip beside the program.
 - Added dropping the data on the program.
+- Fixed the ending pictures that fade in from white, which showed
+  plain white and then the whole picture at once.
 
 ## 1.3.0 (2026-12-27)
 

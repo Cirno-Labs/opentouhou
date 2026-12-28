@@ -499,7 +499,7 @@ static uint32_t M_StepFade(M_ENDING *const ending)
             ending->fade_color = 0;
             break;
         }
-        ending->fade_color = COLOR_ARGB(0xff - alpha, rgb, rgb, rgb);
+        ending->fade_color = (uint32_t)(0xff - alpha) << 24 | rgb;
         ending->fade_timer++;
         break;
     }
