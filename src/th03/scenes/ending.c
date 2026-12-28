@@ -641,7 +641,7 @@ static void M_Update(void)
         Session_FinishStory();
         Scene_Notify(SCENE_EVENT_ENTER_SCORE);
     } else if (events.sensed) {
-        Input_Keep(g_Input, true);
+        Input_KeepMerged(g_Input);
     }
 }
 

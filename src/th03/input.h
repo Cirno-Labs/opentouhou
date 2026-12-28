@@ -86,9 +86,13 @@ uint16_t Input_Sense(const INPUT_SAMPLE *sample);
 // do not.
 bool Input_HasLogoKey(const INPUT_SAMPLE *sample);
 
-// Keeps frame as the input the original last read. Interface input merges
-// single with players[0]; key-vs-key input keeps the groups separate.
-void Input_Keep(const INPUT_FRAME *frame, bool interface_input);
+// Keeps frame as the input the original last read, with the groups
+// separate, as key-vs-key input reads it.
+void Input_Keep(const INPUT_FRAME *frame);
+
+// Keeps frame as Input_Keep does, with players[0] merged into single, as
+// interface input reads it.
+void Input_KeepMerged(const INPUT_FRAME *frame);
 
 // Clears the kept input, as each original program starts with none.
 void Input_Clear(void);

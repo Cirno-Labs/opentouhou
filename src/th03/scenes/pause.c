@@ -127,7 +127,7 @@ static void M_Sense(const M_EVENTS events)
 {
     if (events.sensed) {
         m_Pause.input = *g_Input;
-        Input_Keep(g_Input, false);
+        Input_Keep(g_Input);
     }
 }
 

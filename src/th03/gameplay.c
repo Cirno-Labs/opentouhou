@@ -667,7 +667,7 @@ void Gameplay_Update(void)
         return;
     }
     if (events.sensed) {
-        Input_Keep(&m_Gameplay.input, false);
+        Input_Keep(&m_Gameplay.input);
     }
     if (events.paused) {
         Scene_Notify(SCENE_EVENT_PAUSE);

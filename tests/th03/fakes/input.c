@@ -29,13 +29,23 @@ bool Input_HasLogoKey(const INPUT_SAMPLE *const sample)
     return false;
 }
 
-void Input_Keep(const INPUT_FRAME *const frame, const bool interface_input)
+static void M_Keep(const INPUT_FRAME *const frame, const bool interface_input)
 {
     Fake_Called("Input_Keep");
     fake_Kept = (FAKE_KEPT) {
         .frame = *frame,
         .interface_input = interface_input,
     };
+}
+
+void Input_Keep(const INPUT_FRAME *const frame)
+{
+    M_Keep(frame, false);
+}
+
+void Input_KeepMerged(const INPUT_FRAME *const frame)
+{
+    M_Keep(frame, true);
 }
 
 void Input_Clear(void)
