@@ -719,12 +719,6 @@ void EnemyPool_ResetPool(void)
     memset(m_Enemies.slots, 0, sizeof(m_Enemies.slots));
 }
 
-void EnemyPool_DropStageScripts(void)
-{
-    ASSERT(m_Enemies.begun && !m_Enemies.failed);
-    m_Enemies.stage = nullptr;
-}
-
 void EnemyPool_Add(
     const uint8_t script, MATH16_VECTOR origin, const uint8_t item,
     const uint8_t subtype)

@@ -433,7 +433,6 @@ TEST(kills_drop_unless_item_fe_and_spark_seven_times)
     CHECK_EQ_INT(g_EnemyPool->gone, 1);
     CHECK_EQ_INT(m_Drop, ITEM_NEXT_DROP);
     CHECK_EQ_STR(m_Events, "IAQS");
-    EnemyPool_DropStageScripts();
     for (unsigned frame = 0; frame < 33; frame++) {
         CHECK(M_Update());
     }

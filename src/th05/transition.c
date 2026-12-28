@@ -357,7 +357,7 @@ void Transition_CoverText(void)
     M_Fill(TEXT_BLACK | TEXT_REVERSE);
 }
 
-void Transition_StartLeave(void)
+static void M_StartLeave(void)
 {
     m_Transition.overlay = OVERLAY_LEAVE;
 }
@@ -528,7 +528,7 @@ TRANSITION_STEP Transition_UpdateDeparture(void)
             m_Transition.departure = DEPARTURE_ENDED;
             return step;
         }
-        Transition_StartLeave();
+        M_StartLeave();
         step.event = TRANSITION_FADE;
     } else if (m_Transition.departure_frame == 488) {
         step.event = TRANSITION_NEXT_STAGE;

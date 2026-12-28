@@ -150,9 +150,6 @@ void Transition_ClearText(void);
 // the graphics below them.
 void Transition_CoverText(void);
 
-// Starts the fade out of the stage.
-void Transition_StartLeave(void);
-
 // Updates TRAM once per admitted frame.
 OVERLAY_EVENT Transition_UpdateOverlay(bool demo, bool scroll_active);
 

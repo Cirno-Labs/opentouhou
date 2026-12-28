@@ -24,17 +24,12 @@ void EnemyPool_Begin(uint8_t rank);
 void EnemyPool_End(void);
 
 // Binds validated scripts without clearing the pool or counters. Borrows
-// bytes until replacement, DropStageScripts or End. ResetPool must run
+// bytes until replacement or End. ResetPool must run
 // before updating old slots against a replacement stage binding.
 void EnemyPool_StartStage(const STAGE_SCRIPT *script);
 
 // Clears all 32 slots, retaining counters and the binding.
 void EnemyPool_ResetPool(void);
-
-// Drops bytecode-read authority while retaining metadata, slots and counters.
-// A subsequent ordinary VM fetch fails; free, killed and kill-animation
-// updates remain valid.
-void EnemyPool_DropStageScripts(void);
 
 // Adds the first free slot. Requires a registered script and item wire
 // byte 0..6, 0xfe for none or 0xff for the next automatic drop.
