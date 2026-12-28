@@ -82,7 +82,7 @@ test(
     'test_run',
     'test_run.c',
     implicit_include_directories: false,
-    link_with: [test_lib, mods_lib, builtin_libs['th06']],
+    link_with: [test_lib, mods_lib, builtin_libs['th06'], zip_builder_lib],
     dependencies: [core_host_sdl_dep, sdl3],
   ),
   env: {

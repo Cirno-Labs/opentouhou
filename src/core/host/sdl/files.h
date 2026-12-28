@@ -13,6 +13,12 @@
 // Folders_Load does.
 RESULT SdlHost_FindFolders(const FOLDERS_INPUT *input, const char *game_id);
 
+// Uses the one .hdi or .zip in the program folder that holds the first data
+// file of desc as the data folder, when the command line names no data
+// folder and the program folder lacks that file. Reports failure when
+// several files hold it.
+RESULT SdlHost_FindData(const GAME_DESC *desc);
+
 // Returns the folders that SdlHost_FindFolders found.
 const FOLDERS *SdlHost_GetFolders(void);
 

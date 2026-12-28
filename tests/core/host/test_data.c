@@ -5,6 +5,7 @@
 
 #include "core/archive/formats/zip.h"
 #include "core/base/memory.h"
+#include "core/base/string.h"
 #include "core/host/sdl/data.h"
 #include "core/io/reader.h"
 #include "core/vfs.h"
@@ -169,5 +170,85 @@ TEST(a_zip_that_holds_two_images_fails)
     Vfs_Destroy(files);
     Mem_Free(zip.data);
     Mem_Free(path);
+    Mem_Free(directory);
+}
+
+static void M_WriteImage(
+    const char *const directory, const char *const name,
+    const HDI_BUILDER_ENTRY *const entries, const int count)
+{
+    char *const path = TestDir_Join(directory, name);
+    HDI_BUILDER_IMAGE image = HdiBuilder_Build(512, false, entries, count);
+    TestDir_Write(path, image.data, image.size);
+    Mem_Free(image.data);
+    Mem_Free(path);
+}
+
+static void M_WriteTwoGameImage(
+    const char *const directory, const char *const name)
+{
+    const int count =
+        (int)(sizeof(m_TwoGameEntries) / sizeof(m_TwoGameEntries[0]));
+    M_WriteImage(directory, name, m_TwoGameEntries, count);
+}
+
+// Writes the program's own release zip, which lacks the game's files.
+static void M_WriteReleaseZip(const char *const directory)
+{
+    char *const path = TestDir_Join(directory, "oth02-linux.zip");
+    const ZIP_BUILDER_ENTRY entries[] = {
+        { "oth02/oth02", "elf", 3, 0, false },
+        { "oth02/oth02_readme.txt", "r", 1, 0, false },
+    };
+    ZIP_BUILDER_ARCHIVE zip = ZipBuilder_Build(entries, 2);
+    TestDir_Write(path, zip.data, zip.size);
+    Mem_Free(zip.data);
+    Mem_Free(path);
+}
+
+TEST(the_one_image_beside_the_program_with_the_marker_is_found)
+{
+    char *const directory = TestDir_Prepare("beside_one");
+    M_WriteTwoGameImage(directory, "PC98.HDI");
+    M_WriteReleaseZip(directory);
+    char *const notes = TestDir_Join(directory, "notes.txt");
+    TestDir_Write(notes, "n", 1);
+    char *found;
+    CHECK(Result_Log(
+        SdlHost_FindDataBeside(directory, "東方封魔.録", &found),
+        LOG_LEVEL_ERROR));
+    CHECK(found != nullptr && Str_EndsWith(found, "PC98.HDI"));
+    Mem_Free(found);
+    Mem_Free(notes);
+    Mem_Free(directory);
+}
+
+TEST(files_without_the_marker_beside_the_program_are_ignored)
+{
+    char *const directory = TestDir_Prepare("beside_none");
+    const int count = (int)(sizeof(m_ImageEntries) / sizeof(m_ImageEntries[0]));
+    M_WriteImage(directory, "th01.hdi", m_ImageEntries, count);
+    M_WriteReleaseZip(directory);
+    char *found;
+    CHECK(Result_Log(
+        SdlHost_FindDataBeside(directory, "東方封魔.録", &found),
+        LOG_LEVEL_ERROR));
+    CHECK(found == nullptr);
+    Mem_Free(directory);
+}
+
+TEST(two_files_beside_the_program_with_the_marker_fail)
+{
+    char *const directory = TestDir_Prepare("beside_two");
+    M_WriteTwoGameImage(directory, "a.hdi");
+    M_WriteTwoGameImage(directory, "b.Zip");
+    char *found;
+    const RESULT result =
+        SdlHost_FindDataBeside(directory, "東方封魔.録", &found);
+    CHECK(!IS_OK(result));
+    CHECK(found == nullptr);
+    CHECK(strstr(result.message, "a.hdi, b.Zip") != nullptr);
+    CHECK(strstr(result.message, "--data") != nullptr);
+    Result_Ignore(result);
     Mem_Free(directory);
 }
