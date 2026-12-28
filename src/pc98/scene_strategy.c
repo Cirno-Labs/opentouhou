@@ -47,12 +47,14 @@ void SceneStrategy_EndAll(void)
     }
 }
 
-void SceneStrategy_Update(const bool top_only)
+void SceneStrategy_Update(void)
 {
-    for (int32_t i = m_Depth - 1; i >= 0; i--) {
-        if (top_only && i < m_Depth - 1) {
+    // A scene that pops itself in its update hands the rest of the tick to
+    // the scene it uncovers.
+    for (int32_t top = m_Depth - 1; top >= 0; top--) {
+        m_Stack[top]->update();
+        if (m_Depth != top) {
             break;
         }
-        m_Stack[i]->update();
     }
 }

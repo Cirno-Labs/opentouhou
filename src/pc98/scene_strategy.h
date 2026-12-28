@@ -4,8 +4,8 @@
 
 #include <stdint.h>
 
-// Runs the open scenes of a PC-98 game, as a stack: once a tick, each open
-// scene updates, top first, and draws as it updates.
+// Runs the open scenes of a PC-98 game, as a stack: once a tick, the top
+// scene updates, and draws as it updates.
 
 // SCENE is a forward-declared enum that each game's scene.h completes.
 enum SCENE : int32_t;
@@ -39,6 +39,6 @@ void SceneStrategy_End(SCENE next);
 // Ends the open scenes, top first, each as if it closed.
 void SceneStrategy_EndAll(void);
 
-// Updates the open scenes top first, and after a pop the scene it uncovers.
-// top_only updates only the top scene.
-void SceneStrategy_Update(bool top_only);
+// Updates the top scene. A scene that pops itself in its update hands the
+// rest of the tick to the scene it uncovers.
+void SceneStrategy_Update(void);

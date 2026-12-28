@@ -99,7 +99,7 @@ static void M_Tick(FIXTURE *const f, const INPUT_SAMPLE raw)
     Input_Store(&raw);
     Wait_HostTick();
     Wait_VSync();
-    SceneStrategy_Update(true);
+    SceneStrategy_Update();
     Scene_Apply();
 }
 
