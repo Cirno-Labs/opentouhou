@@ -12,7 +12,7 @@ th04_audio_live_sources = [
 # (fakes/<name>.c). A fake is a complete definition of its module's
 # header, so the real member of th04_lib is never pulled in beside it.
 th04_tests = [
-  {'name': 'program', 'sources': ['sound.c'], 'main': true, 'fakes': ['data', 'present', 'font_assets', 'opening', 'select', 'scores', 'music_room', 'audio_output', 'gameplay', 'dialogue', 'game_over', 'name_entry', 'ending']},
+  {'name': 'program', 'sources': ['sound.c'], 'main': true, 'fakes': ['data', 'present', 'font_assets', 'opening', 'select', 'high_scores', 'music_room', 'audio_output', 'gameplay', 'dialogue', 'game_over', 'name_entry', 'ending']},
   {'name': 'session', 'host': false},
   {'name': 'settings', 'host': false},
   {'name': 'input', 'host': false},
