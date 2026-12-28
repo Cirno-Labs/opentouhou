@@ -113,22 +113,23 @@ static RESULT M_Write(WRITER *const writer, const HIGH_SCORE_LIST *const list)
     return Writer_Result(writer);
 }
 
-int32_t Saves_InsertHighScore(
+uint8_t Saves_InsertHighScore(
     HIGH_SCORE_LIST *const list, const HIGH_SCORE *const entry)
 {
-    int32_t place = 0;
+    uint8_t place = 0;
     while (place < HIGH_SCORE_LIST_SIZE) {
         if (entry->score >= list->entries[place].score) {
             break;
         }
         place++;
     }
-    if (place < HIGH_SCORE_LIST_SIZE) {
-        for (int32_t i = HIGH_SCORE_LIST_SIZE - 1; i > place; i--) {
-            list->entries[i] = list->entries[i - 1];
-        }
-        list->entries[place] = *entry;
+    if (place == HIGH_SCORE_LIST_SIZE) {
+        return HIGH_SCORE_NO_ENTRY;
     }
+    for (int32_t i = HIGH_SCORE_LIST_SIZE - 1; i > place; i--) {
+        list->entries[i] = list->entries[i - 1];
+    }
+    list->entries[place] = *entry;
     return place;
 }
 
