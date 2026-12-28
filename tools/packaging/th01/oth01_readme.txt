@@ -76,6 +76,11 @@ On macOS, the program inside oth01.app takes the arguments:
 disk image (.hdi) of the game, bare or in a zip, which the program
 reads without unpacking it.
 
+Without --data, a PC-98 hard disk image (.hdi) or a zip of the game
+beside the program also works: the program finds the game in it. On
+Windows, dropping the game folder, a zip or an .hdi on the program
+works like --data.
+
 To see all arguments and the folders that the program uses, type:
 
     oth01 --help

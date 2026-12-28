@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added reading the data from an .hdi or zip beside the program.
+- Added dropping the data on the program.
 - Fixed music and sound effects dropping out on some sound setups.
 
 ## 1.2.0 (2026-12-27)
