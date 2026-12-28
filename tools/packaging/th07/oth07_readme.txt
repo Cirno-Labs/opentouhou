@@ -76,6 +76,10 @@ On macOS, the program inside oth07.app takes the arguments:
 --data also takes a zip of the folder of the game, which the program
 reads without unpacking it.
 
+Without --data, a zip of the game beside the program also works: the
+program finds the game in it. On Windows, dropping the game folder or
+a zip on the program works like --data.
+
 To see all arguments and the folders that the program uses, type:
 
     oth07 --help

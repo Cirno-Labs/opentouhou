@@ -1,5 +1,10 @@
 # th06 changelog
 
+## Unreleased
+
+- Added reading the data from a zip beside the program.
+- Added dropping the data on the program.
+
 ## 1.3.0 (2026-12-27)
 
 - Changed the patches to the ones that othpatch installs from

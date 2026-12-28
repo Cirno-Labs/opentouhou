@@ -44,7 +44,9 @@ original game's executable in the same folder. othpatch lands in
 
 A game needs the original game's data: pass its folder, or a zip of
 it, with `--data`, or put the executable into that folder. A PC-98
-game also takes an .hdi hard disk image, bare or in a zip. The game's
+game also takes an .hdi hard disk image, bare or in a zip. A bare path
+counts as `--data`. Without one, the game also uses the one .hdi or zip
+beside the executable that holds its data. The game's
 `tools/packaging/<game>/o<game>_readme.txt`, which the packages ship,
 describes the folders, the keys and the settings for players.
 

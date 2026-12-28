@@ -76,6 +76,11 @@ On macOS, the program inside oth04.app takes the arguments:
 (.hdi), bare or in a zip. The program reads these without unpacking
 them.
 
+Without --data, a PC-98 hard disk image (.hdi) or a zip of the game
+beside the program also works: the program finds the game in it. On
+Windows, dropping the game folder, a zip or an .hdi on the program
+works like --data.
+
 To see all arguments and the folders that the program uses, type:
 
     oth04 --help
