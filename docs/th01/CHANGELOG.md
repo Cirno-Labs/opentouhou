@@ -1,6 +1,6 @@
 # th01 changelog
 
-## Unreleased
+## 1.3.1 (2026-12-28)
 
 - Changed translations to take one image per data file,
   `images/<file>.png` at the file's full size, in place of the pieces
