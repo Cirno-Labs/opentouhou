@@ -734,17 +734,18 @@ static void M_Place(void)
         glyphs[i].pos_offset = screen;
     }
     const int32_t percent = (int32_t)(m_Camera.charge * 100.0f);
-    glyphs[0].visible = percent / 100 != 0;
-    if (glyphs[0].visible) {
+    // The glyphs' script sets visible, so leading zeros hide through shown.
+    glyphs[0].shown = percent / 100 != 0;
+    if (glyphs[0].shown) {
         Anm_SetSprite(&glyphs[0], percent / 100 + M_SPRITE_DIGIT_0);
     }
-    glyphs[1].visible = percent / 10 != 0;
-    if (glyphs[1].visible) {
+    glyphs[1].shown = percent / 10 != 0;
+    if (glyphs[1].shown) {
         Anm_SetSprite(&glyphs[1], percent / 10 % 10 + M_SPRITE_DIGIT_0);
     }
     Anm_SetSprite(&glyphs[2], percent % 10 + M_SPRITE_DIGIT_0);
-    glyphs[2].visible = true;
-    glyphs[3].visible = true;
+    glyphs[2].shown = true;
+    glyphs[3].shown = true;
     for (int32_t i = 0; i < M_GLYPH_COUNT; i++) {
         Anm_Step(&glyphs[i]);
     }
