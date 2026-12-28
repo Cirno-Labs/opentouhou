@@ -169,6 +169,9 @@ typedef struct {
     // The album's stars, empty until a photo files there.
     ANM_ID stars[M_SLOT_COUNT];
     int32_t album_size; // the photos of the scene's limit
+    // Whether each slot's texture was made transparent since the module
+    // was registered.
+    bool cleared[M_SLOT_COUNT];
 } M_PRINT;
 
 static PHOTO_PRINT m_Print;
@@ -348,9 +351,11 @@ static float M_AlbumRowY(const int32_t index)
     return (float)(index % M_ALBUM_ROWS) * M_ALBUM_ROW_SPACING;
 }
 
-// Fills the print's texture: a white border of 3 pixels around transparent
-// black, which the copy of the frame then fills, and transparent black
-// past the print, which its edges sample.
+// Fills the print's rows and columns of its texture: a white border of 3
+// pixels around transparent black, which the copy of the frame then
+// fills. The rest of the texture, which the print's edges sample, is made
+// transparent on the slot's first print and keeps what earlier prints
+// left there.
 static void M_PaintBorder(void)
 {
     const int32_t texture = M_Texture(m_Private.slot);
@@ -360,22 +365,31 @@ static void M_PaintBorder(void)
     }
     const int32_t width = GfxTexture_GetWidth(target);
     const int32_t height = GfxTexture_GetHeight(target);
+    // A new RGBA8 texture is opaque black, but the original's photo
+    // textures start transparent.
+    if (!m_Private.cleared[m_Private.slot]) {
+        m_Private.cleared[m_Private.slot] = true;
+        IMAGE clear = Image_Create(width, height, &g_HeapAllocator);
+        const GFX_RECT whole = { 0, 0, width, height };
+        Result_Log(
+            Anm_UpdateTexture(texture, whole, &clear), LOG_LEVEL_WARNING);
+        Image_Free(&clear);
+    }
     const int32_t w = m_Private.width < width ? m_Private.width : width;
     const int32_t h = m_Private.height < height ? m_Private.height : height;
-    // Image_Create zeroes its pixels, so all but the border is transparent.
-    IMAGE image = Image_Create(width, height, &g_HeapAllocator);
+    IMAGE image = Image_Create(w, h, &g_HeapAllocator);
     for (int32_t y = 0; y < h; y++) {
         for (int32_t x = 0; x < w; x++) {
             const bool border = x < M_BORDER || y < M_BORDER
                 || x >= w - M_BORDER || y >= h - M_BORDER;
             if (border) {
-                const size_t at = ((size_t)y * (size_t)width + (size_t)x) * 4;
+                const size_t at = ((size_t)y * (size_t)w + (size_t)x) * 4;
                 memset(image.pixels + at, 0xff, 4);
             }
         }
     }
-    const GFX_RECT whole = { 0, 0, width, height };
-    Result_Log(Anm_UpdateTexture(texture, whole, &image), LOG_LEVEL_WARNING);
+    const GFX_RECT print = { 0, 0, w, h };
+    Result_Log(Anm_UpdateTexture(texture, print, &image), LOG_LEVEL_WARNING);
     Image_Free(&image);
 }
 
