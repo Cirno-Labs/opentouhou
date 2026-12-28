@@ -1,6 +1,6 @@
 # th095 changelog
 
-## Unreleased
+## 1.0.1 (2026-12-28)
 
 - Fixed the blue tint of the hint text's shadow in the failed menu.
 - Fixed the camera's charge showing a hundreds digit below 100%.
