@@ -4,9 +4,7 @@
 #include "th02/background.h"
 #include "th02/bullet_pool.h"
 #include "th02/display/draw.h"
-#include "th02/display/text.h"
 #include "th02/display/video.h"
-#include "th02/effect_pool.h"
 #include "th02/hud.h"
 #include "th02/performance.h"
 #include "th02/score.h"
@@ -20,11 +18,6 @@
 
 static BOMB m_Bomb;
 const BOMB *const g_Bomb = &m_Bomb;
-
-static const int8_t m_TypeCSpeeds[48] = {
-    4, 3, 3, 2, 2, 1, 1, 0, 0, 2, 3, 2, 1, 0, 1, 2, 1, 0, 0, 0, 2, 3, 3, 2,
-    3, 1, 2, 0, 0, 1, 1, 2, 2, 3, 1, 2, 3, 2, 1, 0, 1, 1, 2, 2, 3, 3, 4, 4,
-};
 
 static uint16_t M_Offset(
     const int16_t scroll, const int16_t left, const int16_t top)
@@ -87,7 +80,7 @@ static void M_Particle(
     }
 }
 
-static void M_Smear(
+void Bomb_Smear(
     const BOMB_ASSETS *const assets, const int16_t scroll, const int16_t left,
     const int16_t bottom, const uint8_t color)
 {
@@ -131,25 +124,7 @@ static void M_DrawTransition(
     }
 }
 
-static void M_Text(const BOMB_ASSETS *const assets, const uint8_t frame)
-{
-    ASSERT(assets->shot_type == SHOT_TYPE_DEFENSE && frame < 18);
-    const uint8_t *source = assets->text[frame];
-    const TEXT_GLYPH blank = { .advance = 8 };
-    for (uint16_t y = 1; y <= 23; y++) {
-        for (uint16_t x = 4; x < 52; x += 4) {
-            for (uint16_t half = 0; half < 2; half++) {
-                const uint8_t mask = half == 0 ? 0xf0 : 0x0f;
-                const uint16_t attribute = (*source & mask) != 0 ? 0x45 : 0xe1;
-                Text_PutGlyph(x + half * 2, y, &blank, attribute);
-                Text_PutGlyph(x + half * 2 + 1, y, &blank, attribute);
-            }
-            source++;
-        }
-    }
-}
-
-static void M_Illustration(
+void Bomb_PutIllustration(
     const BOMB_ASSETS *const assets, const int16_t scroll, const int16_t left,
     const int16_t top)
 {
@@ -163,35 +138,7 @@ static void M_Illustration(
         (int16_t)image->height, left, rolled);
 }
 
-typedef struct {
-    bool (*update)(
-        const BOMB_ASSETS *assets, uint8_t *slowdown, bool reduce_effects,
-        const uint8_t *transition_tail, bool fix_transition_overread);
-    int16_t restore_frame;
-} BOMB_STRATEGY;
-
-static bool M_TypeA(
-    const BOMB_ASSETS *assets, uint8_t *slowdown, bool reduce_effects,
-    const uint8_t *transition_tail, bool fix_transition_overread);
-static bool M_TypeB(
-    const BOMB_ASSETS *assets, uint8_t *slowdown, bool reduce_effects,
-    const uint8_t *transition_tail, bool fix_transition_overread);
-static bool M_TypeC(
-    const BOMB_ASSETS *assets, uint8_t *slowdown, bool reduce_effects,
-    const uint8_t *transition_tail, bool fix_transition_overread);
-
-static const BOMB_STRATEGY m_Strategies[] = {
-    { M_TypeA, 136 },
-    { M_TypeB, 164 },
-    { M_TypeC, 112 },
-};
-
-static void M_Clear(void)
-{
-    BulletPool_RemoveAll();
-}
-
-static void M_BombCircle(
+void Bomb_Circle(
     const BOMB_ASSETS *const assets, const int16_t scroll, const int16_t radius,
     const uint8_t first_angle, const bool erase, const uint8_t color)
 {
@@ -209,7 +156,7 @@ static void M_BombCircle(
     }
 }
 
-static void M_BombParticles(
+void Bomb_Particles(
     const BOMB_ASSETS *const assets, const int16_t scroll_line,
     const uint8_t color)
 {
@@ -236,7 +183,7 @@ static void M_BombParticles(
     }
 }
 
-static void M_Transition(
+void Bomb_Transition(
     const BOMB_ASSETS *const assets, const int16_t scroll_line,
     const uint8_t *const transition_tail, const bool fix_transition_overread,
     const uint8_t color)
@@ -256,206 +203,16 @@ static void M_Transition(
     M_DrawTransition(scroll_line, frame, color);
 }
 
-static bool M_TypeA(
-    const BOMB_ASSETS *const assets, uint8_t *const slowdown,
-    const bool reduce_effects, const uint8_t *const transition_tail,
-    const bool fix_transition_overread)
-{
-    const int16_t frame = m_Bomb.frame;
-    if (frame == 1) {
-        memcpy(m_Bomb.color_zero, g_Palette->colors[0], 3);
-        memcpy(m_Bomb.color_three, g_Palette->colors[3], 3);
-        Palette_SetColor(3, 64, 16, 64);
-        Palette_Show();
-    }
-    if (frame < 32) {
-        M_Transition(
-            assets, g_PlayfieldPages->scroll, transition_tail,
-            fix_transition_overread, 3);
-    } else if (frame == 32) {
-        Palette_SetColor(
-            3, m_Bomb.color_three[0], m_Bomb.color_three[1],
-            m_Bomb.color_three[2]);
-        Palette_SetColor(0, 128, 0, 128);
-        Palette_Show();
-        m_Bomb.tile_modes[0] = g_Background->cache.mode;
-        Background_SetMode(TILE_DISABLED);
-        Draw_BoxFill(g_DrawClip, 32, 0, 415, 399, 0);
-    } else if (frame < 136) {
-        const uint8_t color = frame > 64 ? 11 : 0;
-        Draw_BoxFill(g_DrawClip, 32, 0, 415, 399, color);
-        if (frame <= 64) {
-            const uint8_t value = (uint8_t)(256 - frame * 4);
-            Palette_SetColor(0, value, 0, value);
-            if (frame == 64) {
-                Palette_SetTone(200);
-                Palette_SetColor(0, 255, 255, 255);
-            }
-            Palette_Show();
-        } else {
-            EffectPool_AddSparks(
-                g_PlayfieldPages->back, 212, 190, 50, 1, false);
-            if (frame == 70) {
-                Palette_SetTone(100);
-            } else if (!reduce_effects || (frame & 1) != 0) {
-                M_Illustration(assets, g_PlayfieldPages->scroll, 112, 90);
-            }
-            if (frame >= 86) {
-                const uint8_t tint = frame % 3 != 0 ? 255 : 160;
-                Palette_SetColor(0, tint, tint, tint);
-                Palette_SetTone(frame * 2 - 72);
-                if (frame > 111) {
-                    *slowdown = 2;
-                }
-            }
-        }
-        if (frame < 86) {
-            if ((frame & 3) == 0) {
-                Audio_PlayEffect(AUDIO_EFFECT_BOMB_1);
-            }
-            M_BombParticles(assets, g_PlayfieldPages->scroll, 15);
-        }
-        if (frame == 86) {
-            Audio_PlayEffect(AUDIO_EFFECT_BOMB_3);
-        }
-    } else if (frame == 136) {
-        Palette_SetColor(
-            0, m_Bomb.color_zero[0], m_Bomb.color_zero[1],
-            m_Bomb.color_zero[2]);
-        Palette_Show();
-        Audio_PlayEffect(AUDIO_EFFECT_BOMB_2);
-        Background_SetMode(m_Bomb.tile_modes[0]);
-        *slowdown = 1;
-        Palette_SetTone(200);
-        M_Clear();
-    } else if (frame < 156) {
-        Palette_SetTone(Math16_Wrap(880 - frame * 5));
-    } else {
-        return true;
-    }
-    return false;
-}
-
-static bool M_TypeB(
-    const BOMB_ASSETS *const assets, uint8_t *const slowdown,
-    const bool reduce_effects, const uint8_t *const transition_tail,
-    const bool fix_transition_overread)
-{
-    if (m_Bomb.frame < 32) {
-        M_Transition(
-            assets, g_PlayfieldPages->scroll, transition_tail,
-            fix_transition_overread, 15);
-    } else if (m_Bomb.frame == 32) {
-        m_Bomb.row = 0;
-        m_Bomb.tile_modes[1] = g_Background->cache.mode;
-        Background_SetMode(TILE_DISABLED);
-        Draw_BoxFill(g_DrawClip, 32, 0, 415, 399, 15);
-    } else if (m_Bomb.frame < 132) {
-        if (m_Bomb.frame > 32 && (m_Bomb.frame & 3) == 0) {
-            if ((m_Bomb.frame & 7) == 4) {
-                Audio_PlayEffect(AUDIO_EFFECT_BOMB_2);
-            }
-            M_Text(assets, m_Bomb.row);
-            m_Bomb.row++;
-            if (m_Bomb.row >= 18) {
-                Hud_WipePlayfield();
-                m_Bomb.frame = 132;
-            }
-        }
-        Draw_BoxFill(g_DrawClip, 32, 0, 415, 399, 15);
-        M_BombParticles(assets, g_PlayfieldPages->scroll, 4);
-    } else if (m_Bomb.frame < 164) {
-        Draw_BoxFill(g_DrawClip, 32, 0, 415, 399, 15);
-        *slowdown = 2;
-        if (!reduce_effects || (m_Bomb.frame & 1) != 0) {
-            M_Illustration(assets, g_PlayfieldPages->scroll, 32, 84);
-        }
-        if ((m_Bomb.frame & 3) == 0) {
-            Audio_PlayEffect(AUDIO_EFFECT_BOMB_1);
-        }
-        const int16_t frame = m_Bomb.frame;
-        const int16_t ring = frame <= 140 //
-            ? frame - 132
-            : frame <= 148 //
-                ? frame - 140
-                : frame <= 156 //
-                    ? frame - 148
-                    : frame - 156;
-        M_BombCircle(
-            assets, g_PlayfieldPages->scroll, Math16_Wrap(ring * 32),
-            (uint8_t)ring, false, 14);
-        Palette_SetTone(Math16_Wrap(596 - frame * 3));
-    } else if (m_Bomb.frame == 164) {
-        Audio_PlayEffect(AUDIO_EFFECT_BOMB_2);
-        Background_SetMode(m_Bomb.tile_modes[1]);
-        *slowdown = 1;
-        Palette_SetTone(200);
-        M_Clear();
-    } else if (m_Bomb.frame < 184) {
-        Palette_SetTone(Math16_Wrap(1020 - m_Bomb.frame * 5));
-    } else {
-        return true;
-    }
-    return false;
-}
-
-static bool M_TypeC(
-    const BOMB_ASSETS *const assets, uint8_t *const slowdown,
-    const bool reduce_effects, const uint8_t *const transition_tail,
-    const bool fix_transition_overread)
-{
-    const int16_t frame = m_Bomb.frame;
-    if (frame < 32) {
-        M_Transition(
-            assets, g_PlayfieldPages->scroll, transition_tail,
-            fix_transition_overread, 2);
-    } else if (frame == 32) {
-        m_Bomb.tile_modes[2] = g_Background->cache.mode;
-        Background_SetMode(TILE_DISABLED);
-        Draw_BoxFill(g_DrawClip, 32, 0, 415, 399, 2);
-        for (size_t i = 0; i < 48; i++) {
-            m_Bomb.columns[i].y = 20;
-        }
-        Audio_PlayEffect(AUDIO_EFFECT_BOMB_3);
-    } else if (frame < 100) {
-        Draw_BoxFill(g_DrawClip, 32, 0, 415, 399, 2);
-        if (frame >= 80) {
-            Palette_SetTone(Math16_Wrap(frame * 5 - 300));
-            *slowdown = 2;
-        }
-        M_BombParticles(assets, g_PlayfieldPages->scroll, 14);
-        for (size_t i = 0; i < 48; i++) {
-            m_Bomb.columns[i].y =
-                Math16_Wrap(m_Bomb.columns[i].y + m_TypeCSpeeds[i]);
-            M_Smear(
-                assets, g_PlayfieldPages->scroll, (int16_t)(i * 8 + 32),
-                m_Bomb.columns[i].y, 1);
-        }
-    } else if (frame < 112) {
-        Palette_SetTone(100);
-        if ((frame & 1) != 0) {
-            M_Illustration(assets, g_PlayfieldPages->scroll, 32, 16);
-            Audio_PlayEffect(AUDIO_EFFECT_BOMB_2);
-        } else {
-            Draw_BoxFill(g_DrawClip, 32, 0, 415, 399, 15);
-        }
-    } else if (frame == 112) {
-        Background_SetMode(m_Bomb.tile_modes[2]);
-        *slowdown = 1;
-        Palette_SetTone(200);
-        M_Clear();
-    } else if (frame < 128) {
-        Palette_SetTone(Math16_Wrap(740 - frame * 5));
-    } else {
-        return true;
-    }
-    return false;
-}
+static const BOMB_STRATEGY *const m_Strategies[] = {
+    [SHOT_TYPE_MOBILITY] = &g_BombMobility,
+    [SHOT_TYPE_DEFENSE] = &g_BombDefense,
+    [SHOT_TYPE_ATTACK] = &g_BombAttack,
+};
 
 static const BOMB_STRATEGY *M_Strategy(const uint8_t type)
 {
     ASSERT(type < ARRAY_SIZE(m_Strategies));
-    return &m_Strategies[type];
+    return m_Strategies[type];
 }
 
 void Bomb_Init(void)
@@ -487,7 +244,7 @@ bool Bomb_Activate(void)
     m_Bomb.center = (ENTITY_POINT) { 220, 196 };
     m_Bomb.circle_frame = 0;
     m_Bomb.circle_done = 0;
-    M_Clear();
+    BulletPool_RemoveAll();
     return true;
 }
 
@@ -498,7 +255,7 @@ void Bomb_Invalidate(const BOMB_ASSETS *const assets)
     }
     if (m_Bomb.circle_frame > 1) {
         m_Bomb.frame = Math16_Wrap(m_Bomb.frame - 1);
-        M_BombCircle(
+        Bomb_Circle(
             assets, g_PlayfieldPages->scroll,
             Math16_Wrap(256 - m_Bomb.frame * 8), (uint8_t)m_Bomb.frame, true,
             0);
@@ -532,7 +289,7 @@ bool Bomb_Update(
             m_Bomb.circle_frame = Math16_Wrap(m_Bomb.circle_frame + 1);
             m_Bomb.page_scroll[g_PlayfieldPages->back] =
                 g_PlayfieldPages->scroll;
-            M_BombCircle(
+            Bomb_Circle(
                 assets, g_PlayfieldPages->scroll,
                 Math16_Wrap(256 - m_Bomb.frame * 8), (uint8_t)m_Bomb.frame,
                 false, 15);
@@ -543,8 +300,8 @@ bool Bomb_Update(
     } else if (m_Bomb.circle_done == 1) {
         done = M_Strategy(assets->shot_type)
                    ->update(
-                       assets, slowdown, reduce_effects, transition_tail,
-                       fix_transition_overread);
+                       &m_Bomb, assets, slowdown, reduce_effects,
+                       transition_tail, fix_transition_overread);
     }
     if (done) {
         m_Bomb.active = 0;

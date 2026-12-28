@@ -33,3 +33,40 @@ bool Bomb_Update(
     Fake_Called("Bomb_Update");
     return Fake_GetReturn("Bomb_Update", 0) != 0;
 }
+
+const BOMB_STRATEGY g_BombMobility = {};
+const BOMB_STRATEGY g_BombDefense = {};
+const BOMB_STRATEGY g_BombAttack = {};
+
+void Bomb_Circle(
+    const BOMB_ASSETS *assets, int16_t scroll, int16_t radius,
+    uint8_t first_angle, bool erase, uint8_t color)
+{
+    Fake_Called("Bomb_Circle");
+}
+
+void Bomb_Particles(
+    const BOMB_ASSETS *assets, int16_t scroll_line, uint8_t color)
+{
+    Fake_Called("Bomb_Particles");
+}
+
+void Bomb_Transition(
+    const BOMB_ASSETS *assets, int16_t scroll_line,
+    const uint8_t *transition_tail, bool fix_transition_overread, uint8_t color)
+{
+    Fake_Called("Bomb_Transition");
+}
+
+void Bomb_PutIllustration(
+    const BOMB_ASSETS *assets, int16_t scroll, int16_t left, int16_t top)
+{
+    Fake_Called("Bomb_PutIllustration");
+}
+
+void Bomb_Smear(
+    const BOMB_ASSETS *assets, int16_t scroll, int16_t left, int16_t bottom,
+    uint8_t color)
+{
+    Fake_Called("Bomb_Smear");
+}
