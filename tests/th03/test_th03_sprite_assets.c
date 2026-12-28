@@ -3,7 +3,10 @@
 #include "tests/test_image_edit.h"
 #include "th03/assets/loaders/sprite_assets.h"
 
+#include "core/text/translation.h"
 #include "pc98/translator/image.h"
+
+#include <string.h>
 
 TEST(cdg_decodes_bottom_up_planes_and_zero_count_means_one_image)
 {
@@ -37,7 +40,7 @@ TEST(cdg_decodes_bottom_up_planes_and_zero_count_means_one_image)
     CHECK_EQ_INT(allocator.size_errors, 0);
 }
 
-TEST(cdg_paste_clears_transparent_pixels_and_sets_the_nearest_color)
+TEST(cdg_paste_clears_magenta_pixels_and_sets_the_nearest_color)
 {
     uint8_t bytes[56] = { 8, 0, 32, 0, 2, 0 };
     bytes[20] = 0x80;
@@ -49,18 +52,18 @@ TEST(cdg_paste_clears_transparent_pixels_and_sets_the_nearest_color)
     CHECK(
         Result_Ignore(SpriteAssets_LoadCdg(&reader, &g_HeapAllocator, &bank)));
     Reader_Close(&reader);
-    uint8_t rgba[] = {
-        0,   0,  0, 0, // transparent
-        250, 10, 0, 255, // nearest to red
+    uint8_t rgba[32 * 2 * 4] = {};
+    const uint8_t first[] = {
+        255, 0,  255, 255, // magenta
+        250, 10, 0,   255, // nearest to red
     };
-    const IMAGE image = { .width = 2, .height = 1, .pixels = rgba };
-    TEST_IMAGE_EDIT edit = TestImageEdit_Begin(
-        "cdg_paste", "'A.CDG' = [{path = 'image.png'}]\n", &image);
+    memcpy(rgba, first, sizeof(first));
+    const IMAGE image = { .width = 32, .height = 2, .pixels = rgba };
+    VFS *const files = TestImageEdit_Begin("cdg_paste", "A.CDG", &image);
+    TranslatorImage_Use(files, TRANSLATION_PATH);
     GFX_COLOR palette[16] = {};
     palette[6] = (GFX_COLOR) { 255, 0, 0, 255 };
-    TranslatorImage_Use(edit.translation, edit.files);
     SpriteAssets_PasteCdg("A.CDG", &bank, palette);
-    TranslatorImage_Use(nullptr, nullptr);
     SPRITE_PIXEL pixel;
     CHECK(Result_Ignore(SpriteAssets_GetPixel(&bank, 0, 0, 0, &pixel)));
     CHECK(!pixel.clear && pixel.active);
@@ -69,7 +72,8 @@ TEST(cdg_paste_clears_transparent_pixels_and_sets_the_nearest_color)
     CHECK(pixel.clear && pixel.active);
     CHECK_EQ_INT(pixel.color, 6);
     SpriteAssets_Free(&bank, &g_HeapAllocator);
-    TestImageEdit_End(&edit);
+    TranslatorImage_Use(nullptr, nullptr);
+    TestImageEdit_End(files);
 }
 
 TEST(mrs_retains_group_visibility_even_when_a_pixel_has_no_mask_bit)

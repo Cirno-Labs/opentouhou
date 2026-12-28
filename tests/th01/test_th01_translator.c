@@ -1,6 +1,5 @@
 #include "tests/test.h"
 #include "tests/test_dir.h"
-#include "tests/test_strings.h"
 #include "th01/assets/translator/apply.h"
 
 #include "core/base/log.h"
@@ -19,11 +18,14 @@ static uint8_t m_Pixels[4 * 2];
 static VFS *m_Files;
 static FILE *m_Log;
 
-// Writes a 2x1 PNG, a white pixel then a transparent one, at path.
-static void M_WriteImage(const char *const path)
+// Writes a PNG of width by height pixels at path: white at column 1 of
+// row 1, transparent elsewhere.
+static void M_WriteImage(
+    const char *const path, const int32_t width, const int32_t height)
 {
-    IMAGE image = Image_Create(2, 1, &g_HeapAllocator);
-    memset(image.pixels, 255, 4);
+    IMAGE image = Image_Create(width, height, &g_HeapAllocator);
+    memset(image.pixels, 0, (size_t)width * height * 4);
+    memset(&image.pixels[(width + 1) * 4], 255, 4);
     WRITER writer;
     CHECK(Result_Log(Writer_OpenFile(&writer, path), LOG_LEVEL_ERROR));
     Image_EncodePng(&image, &writer);
@@ -32,9 +34,11 @@ static void M_WriteImage(const char *const path)
 }
 
 // Gives the title a 4x2 picture of index 0 whose palette is black and
-// white, and mounts a fresh test directory as the game's files, holding
-// the image of M_WriteImage as image_name unless that is nullptr.
-static void M_Begin(const char *const name, const char *const image_name)
+// white, and mounts a fresh test directory as the images of the game's
+// files, holding the image of M_WriteImage of width by height as the image
+// of REIIDEN2.GRP unless width is 0.
+static void M_Begin(
+    const char *const name, const int32_t width, const int32_t height)
 {
     memset(&m_Assets, 0, sizeof(m_Assets));
     memset(m_Pixels, 0, sizeof(m_Pixels));
@@ -47,14 +51,14 @@ static void M_Begin(const char *const name, const char *const image_name)
         title->palette[i] = (GFX_COLOR) { 255, 255, 255, 255 };
     }
     char *const directory = TestDir_Prepare(name);
-    if (image_name != nullptr) {
-        char *const path = TestDir_Join(directory, image_name);
-        M_WriteImage(path);
+    if (width != 0) {
+        char *const path = TestDir_Join(directory, "REIIDEN2.GRP.png");
+        M_WriteImage(path, width, height);
         Mem_Free(path);
     }
     m_Files = Vfs_Create(&g_HeapAllocator);
     CHECK(Result_Log(
-        Vfs_MountDir(m_Files, "", directory, 0, false), LOG_LEVEL_ERROR));
+        Vfs_MountDir(m_Files, "images", directory, 0, false), LOG_LEVEL_ERROR));
     Mem_Free(directory);
     m_Log = tmpfile();
     Log_SetFile(m_Log);
@@ -88,22 +92,17 @@ static void M_CheckWarned(const char *const part)
     Mem_Free(warnings);
 }
 
-static void M_Apply(const char *const path, const char *const text)
+static void M_Apply(void)
 {
-    TRANSLATION *const translation = TestStrings_ReadFile(path, text);
-    TranslatorImage_Use(translation, m_Files);
+    TranslatorImage_Use(m_Files, TRANSLATION_PATH);
     CHECK(Result_Ignore(Translator_Apply(&m_Assets)));
     TranslatorImage_Use(nullptr, nullptr);
-    Translation_WarnUnused(translation);
-    Translation_Free(translation);
 }
 
-TEST(an_image_edit_pastes_onto_the_loaded_picture)
+TEST(an_image_pastes_onto_the_loaded_picture)
 {
-    M_Begin("paste", "title_en.png");
-    M_Apply(
-        "images.toml",
-        "'reiiden2.GRP' = [{path = 'title_en.png', x = 1, y = 1}]\n");
+    M_Begin("paste", 4, 2);
+    M_Apply();
     const uint8_t expected[8] = { 0, 0, 0, 0, 0, 1, 0, 0 };
     CHECK(memcmp(m_Pixels, expected, sizeof(expected)) == 0);
     char *const warnings = M_Warnings();
@@ -112,31 +111,24 @@ TEST(an_image_edit_pastes_onto_the_loaded_picture)
     M_End();
 }
 
-TEST(an_unknown_file_is_warned_about)
+TEST(an_image_of_another_size_is_skipped)
 {
-    M_Begin("unknown", "x.png");
-    M_Apply("images.toml", "'NOPE.GRP' = [{path = 'x.png'}]\n");
-    M_CheckWarned("line 1: NOPE.GRP skipped: the game translates no data");
+    M_Begin("size", 2, 2);
+    M_Apply();
+    M_CheckWarned("images/REIIDEN2.grp.png skipped: it is 2x2");
     const uint8_t expected[8] = {};
     CHECK(memcmp(m_Pixels, expected, sizeof(expected)) == 0);
     M_End();
 }
 
-TEST(a_missing_image_is_skipped)
+TEST(no_image_changes_nothing)
 {
-    M_Begin("missing", nullptr);
-    M_Apply("images.toml", "'REIIDEN2.GRP' = [{path = 'gone.png'}]\n");
-    M_CheckWarned("line 1: image gone.png skipped: no such image file");
+    M_Begin("none", 0, 0);
+    M_Apply();
     const uint8_t expected[8] = {};
     CHECK(memcmp(m_Pixels, expected, sizeof(expected)) == 0);
-    M_End();
-}
-
-TEST(no_translation_changes_nothing)
-{
-    M_Begin("none", nullptr);
-    CHECK(Result_Ignore(Translator_Apply(&m_Assets)));
-    const uint8_t expected[8] = {};
-    CHECK(memcmp(m_Pixels, expected, sizeof(expected)) == 0);
+    char *const warnings = M_Warnings();
+    CHECK_EQ_STR(warnings, "");
+    Mem_Free(warnings);
     M_End();
 }

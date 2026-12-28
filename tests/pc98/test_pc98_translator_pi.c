@@ -22,35 +22,24 @@ static PI_IMAGE M_PastePicture(uint8_t *const pixels)
     return image;
 }
 
-TEST(paste_takes_the_nearest_palette_color_and_skips_transparent_pixels)
+TEST(paste_takes_the_nearest_palette_color_and_keeps_the_rest)
 {
     uint8_t pixels[12];
     PI_IMAGE image = M_PastePicture(pixels);
-    uint8_t rgba[] = {
-        250, 10,  0,   255, // near red
-        0,   0,   200, 128, // blue, alpha just opaque enough
-        0,   255, 0,   127, // green, but transparent
-        240, 240, 250, 200, // white, a tie between 4 and 5
+    pixels[3] = 2;
+    uint8_t rgba[12 * 4] = {};
+    const uint8_t set[][5] = {
+        { 5, 250, 10, 0, 255 }, // near red
+        { 6, 0, 0, 200, 128 }, // blue, alpha just opaque enough
+        { 7, 0, 255, 0, 127 }, // green, but transparent
+        { 10, 240, 240, 250, 200 }, // white, a tie between 4 and 5
+        { 3, 255, 0, 255, 255 }, // magenta, which a PI picture keeps
     };
-    const IMAGE source = { .width = 2, .height = 2, .pixels = rgba };
-    TranslatorPi_Image(&image, &source, 1, 1);
-    const uint8_t expected[12] = { 0, 0, 0, 0, 0, 1, 3, 0, 0, 0, 4, 0 };
-    CHECK(memcmp(pixels, expected, sizeof(expected)) == 0);
-}
-
-TEST(paste_drops_the_parts_outside_the_picture)
-{
-    uint8_t pixels[12];
-    PI_IMAGE image = M_PastePicture(pixels);
-    uint8_t rgba[3 * 3 * 4];
-    for (int32_t i = 0; i < 9; i++) {
-        memcpy(&rgba[i * 4], (uint8_t[]) { 0, 255, 0, 255 }, 4);
+    for (size_t i = 0; i < sizeof(set) / sizeof(set[0]); i++) {
+        memcpy(&rgba[set[i][0] * 4], &set[i][1], 4);
     }
-    const IMAGE source = { .width = 3, .height = 3, .pixels = rgba };
-    TranslatorPi_Image(&image, &source, -2, -1);
-    TranslatorPi_Image(&image, &source, 3, 2);
-    TranslatorPi_Image(&image, &source, 4, 0);
-    TranslatorPi_Image(&image, &source, 0, -3);
-    const uint8_t expected[12] = { 2, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 2 };
+    const IMAGE source = { .width = 4, .height = 3, .pixels = rgba };
+    TranslatorPi_Image(&image, &source);
+    const uint8_t expected[12] = { 0, 0, 0, 2, 0, 1, 3, 0, 0, 0, 4, 0 };
     CHECK(memcmp(pixels, expected, sizeof(expected)) == 0);
 }

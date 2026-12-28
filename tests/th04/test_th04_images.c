@@ -4,8 +4,11 @@
 #include "th04/display/video.h"
 
 #include "core/base/arena.h"
+#include "core/text/translation.h"
 #include "pc98/translator/image.h"
 #include "pc98/zun/palette.h"
+
+#include <string.h>
 
 static void M_Word(uint8_t *const bytes, const size_t at, const uint16_t value)
 {
@@ -70,18 +73,19 @@ TEST(cdg_layouts_orientation_and_lifetime)
     }
 }
 
-TEST(cdg_paste_clears_transparent_pixels_and_sets_the_nearest_color)
+TEST(cdg_paste_clears_magenta_pixels_and_sets_the_nearest_color)
 {
-    uint8_t rgba[] = {
-        0,   0,  0, 0, // transparent
-        250, 10, 0, 255, // nearest to red
+    uint8_t rgba[64 * 2 * 4] = {};
+    const uint8_t first[] = {
+        255, 0,  255, 255, // magenta
+        250, 10, 0,   255, // nearest to red
     };
-    const IMAGE image = { .width = 2, .height = 1, .pixels = rgba };
-    TEST_IMAGE_EDIT edit = TestImageEdit_Begin(
-        "cdg_paste", "'A.CDG' = [{path = 'image.png'}]\n", &image);
+    memcpy(rgba, first, sizeof(first));
+    const IMAGE image = { .width = 64, .height = 2, .pixels = rgba };
+    VFS *const files = TestImageEdit_Begin("cdg_paste", "A.CDG", &image);
+    TranslatorImage_Use(files, TRANSLATION_PATH);
     GFX_COLOR palette[16] = {};
     palette[6] = (GFX_COLOR) { 255, 0, 0, 255 };
-    TranslatorImage_Use(edit.translation, edit.files);
     for (uint8_t layout = 0; layout <= 2; layout++) {
         ARENA memory;
         Arena_Create(&memory, "TH04 test", 64 * 1024 * 1024);
@@ -101,7 +105,7 @@ TEST(cdg_paste_clears_transparent_pixels_and_sets_the_nearest_color)
         Arena_Free(&memory);
     }
     TranslatorImage_Use(nullptr, nullptr);
-    TestImageEdit_End(&edit);
+    TestImageEdit_End(files);
 }
 
 TEST(cdg_truncation_and_invalid_geometry_allocate_nothing)

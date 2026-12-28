@@ -16,8 +16,7 @@ it edits. [Glossary](glossary.md) lists them too.
 - **Data file**: a file of the original game that holds text, such as
   a dialogue script or the music room comments. A data file is named by
   the path that the game's loader opens, such as `op/_music.txt`.
-- **Section**: the edits of one data file: its text file, or its
-  images in `images.toml`.
+- **Section**: the edits of one data file: its text file.
 - **Unit**: the smallest piece of a data file that a translation can
   change: a span of a script, a line of a dialogue box, or a line of an
   entry. Script, span, box and entry are described below.
@@ -83,8 +82,8 @@ A translation is made of these files, each optional:
 
 - `strings.toml`, at the root of the game's files: the game's own text
   (see Strings below).
-- `images.toml`, at the root: the images to paste onto the game's
-  pictures.
+- `images/<path>.png`: the image to paste onto the picture that the
+  game loads from the data file at `<path>` (see Images below).
 - `msg/<name>.toml`, `end/<name>.toml` and `text/<name>.toml`: the
   edits of one data file each, its section. A text file belongs to the
   data file whose name, without its folder and extension, is `<name>`:
@@ -168,28 +167,30 @@ them. Each kind of script takes only the commands it has, and writes
 
 ### Images
 
-`images.toml` maps the path of a data file, as the game's loader opens
-it, to the images to paste onto the picture that the game loads from
-it:
+A PC-98 game (th01 to th05) pastes `images/<path>.png` onto the picture
+that it loads from the data file at `<path>`, the path that the game's
+loader opens. `images/op/GAMEFT.BFT.png` lies over `op/GAMEFT.BFT`, and
+`images/op/slb1.pi.png` over `op/slb1.pi`. Case does not matter, and
+`\` counts as `/`.
 
-```toml
-"op/GAMEFT.BFT" = [{path = "images/GAMEFT.png"}]
-"op/slb1.pi" = [{path = "images/slb1_title.png", x = 32, y = 200}]
-```
+The image covers the whole file, at its size. A file of several images
+(a CDG, CD2 or BFT file, or the gaiji of `ZUN.COM`) is one sheet: its
+images side by side, left to right in file order, as tall as one image.
+An image of another size is skipped with a warning.
 
-`path` names a PNG file among the game's files, usually one of the mod's
-own, relative to the folder of `images.toml`. `x` and `y` place its top
-left corner, 0 when left out. A file of several images (a CDG, CD2 or
-BFT file, or the gaiji, `ZUN.COM`) is one sheet: its images side by
-side, left to right in file order, as tall as one image. Every opaque
-pixel of the image takes the nearest color of the palette that the game
-draws the picture with. Transparent pixels depend on the format: a PI
-picture has no transparency, so there they keep the picture; on a
-picture that has transparency (CDG, CD2, BFT, gaiji) they make the pixel
-transparent, which erases text wider than its translation. In th01, the
-comment of `Translator_Apply` in `assets/translator/apply.h` lists the
-pictures that take images; in th02 to th05 every picture with text takes
-them.
+Each pixel of the image does one of three things:
+
+- A pixel with alpha below 128 keeps the picture's pixel.
+- An opaque `#FF00FF` makes the pixel transparent, which erases text
+  wider than its translation. A PI picture, or a CDG file without an
+  alpha plane, has no transparency and keeps its pixel, with one
+  warning for the file.
+- Any other opaque pixel takes the nearest color of the palette that
+  the game draws the picture with.
+
+In th01, the comment of `Translator_Apply` in
+`assets/translator/apply.h` lists the pictures that take images; in
+th02 to th05 every picture with text takes them.
 
 In th06 a picture of the patch replaces the whole file of its name. In
 th07 to th10 a PNG named like an image that an ANM file embeds, such

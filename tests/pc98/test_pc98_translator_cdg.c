@@ -32,35 +32,36 @@ static CDG_SHEET M_Sheet(int8_t *const pixels, GFX_COLOR palette[16])
     };
 }
 
-TEST(paste_clears_transparent_pixels_of_a_sheet_with_alpha)
+TEST(paste_clears_magenta_pixels_of_a_sheet_with_alpha)
 {
     int8_t pixels[4];
     GFX_COLOR palette[16];
     const CDG_SHEET sheet = M_Sheet(pixels, palette);
     uint8_t rgba[] = {
+        0,   0,   0,   0, // transparent: keeps
         0,   0,   0,   255, // black: index 0 is a color here
         250, 250, 250, 255, // white, in the second image
-        0,   0,   0,   0, // transparent
-        0,   0,   0,   255, // outside the sheet
+        255, 0,   255, 255, // magenta: clears
     };
     const IMAGE source = { .width = 4, .height = 1, .pixels = rgba };
-    TranslatorCdg_Image(&sheet, &source, 1, 0);
+    TranslatorCdg_Image(&sheet, &source);
     const int8_t expected[4] = { 7, 0, 5, TRANSLATOR_CDG_CLEAR };
     CHECK(memcmp(pixels, expected, sizeof(expected)) == 0);
 }
 
-TEST(paste_keeps_pixels_of_a_sheet_without_alpha)
+TEST(paste_keeps_magenta_pixels_of_a_sheet_without_alpha)
 {
     int8_t pixels[4];
     GFX_COLOR palette[16];
     CDG_SHEET sheet = M_Sheet(pixels, palette);
     sheet.transparent = false;
     uint8_t rgba[] = {
-        0, 0, 0, 0, // transparent: keeps
-        0, 0, 0, 255,
+        0,   0, 0,   0, // transparent: keeps
+        255, 0, 255, 255, // magenta: keeps too
+        0,   0, 0,   255, 0, 0, 0, 0,
     };
-    const IMAGE source = { .width = 2, .height = 1, .pixels = rgba };
-    TranslatorCdg_Image(&sheet, &source, 1, 0);
+    const IMAGE source = { .width = 4, .height = 1, .pixels = rgba };
+    TranslatorCdg_Image(&sheet, &source);
     const int8_t expected[4] = { 7, 7, 0, 7 };
     CHECK(memcmp(pixels, expected, sizeof(expected)) == 0);
 }

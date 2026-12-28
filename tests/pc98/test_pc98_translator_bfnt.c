@@ -30,13 +30,16 @@ TEST(paste_spans_the_images_side_by_side)
     };
     GFX_COLOR palette[16];
     M_Palette(palette);
-    uint8_t rgba[] = {
-        250, 0, 0, 255, // red: 2, not the transparent 0
-        0,   0, 0, 255, // black
-        9,   9, 9, 0, // transparent: erases
+    uint8_t rgba[4 * 2 * 4] = {};
+    const uint8_t row[] = {
+        9,   9, 9,   0, // transparent: keeps
+        250, 0, 0,   255, // red: 2, not the transparent 0
+        0,   0, 0,   255, // black
+        255, 0, 255, 255, // magenta: clears
     };
-    const IMAGE source = { .width = 3, .height = 1, .pixels = rgba };
-    TranslatorBfnt_Image(&font, palette, &source, 1, 1);
+    memcpy(&rgba[4 * 4], row, sizeof(row));
+    const IMAGE source = { .width = 4, .height = 2, .pixels = rgba };
+    TranslatorBfnt_Image(&font, palette, &source);
     // Row 1 of the sheet: image 0 column 1, image 1 columns 0 and 1.
     const uint8_t expected[8] = { 3, 3, 3, 2, 3, 3, 1, 0 };
     CHECK(memcmp(pixels, expected, sizeof(expected)) == 0);
@@ -44,7 +47,7 @@ TEST(paste_spans_the_images_side_by_side)
 
 TEST(paste_sets_the_bits_of_a_one_bit_font)
 {
-    uint8_t pixels[4] = { 1, 1, 0, 0 };
+    uint8_t pixels[4] = { 1, 1, 0, 1 };
     BFNT font = {
         .width = 2,
         .height = 2,
@@ -53,13 +56,13 @@ TEST(paste_sets_the_bits_of_a_one_bit_font)
         .pixels = pixels,
     };
     uint8_t rgba[] = {
-        0,   0,   0,   0, // transparent: clears
-        0,   0,   0,   255, // any opaque color sets
-        255, 255, 255, 255, // the second row lies outside the sheet
-        0,   0,   0,   255,
+        255, 0,   255, 255, // magenta: clears
+        0,   0,   0,   0, // transparent: keeps
+        255, 255, 255, 255, // any other opaque color sets
+        0,   0,   0,   0,
     };
     const IMAGE source = { .width = 2, .height = 2, .pixels = rgba };
-    TranslatorBfnt_Image(&font, nullptr, &source, 0, 1);
-    const uint8_t expected[4] = { 1, 1, 0, 1 };
+    TranslatorBfnt_Image(&font, nullptr, &source);
+    const uint8_t expected[4] = { 0, 1, 1, 1 };
     CHECK(memcmp(pixels, expected, sizeof(expected)) == 0);
 }

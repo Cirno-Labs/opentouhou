@@ -7,6 +7,7 @@
 #include "core/base/memory.h"
 #include "core/image.h"
 #include "core/io/reader.h"
+#include "core/text/translation.h"
 #include "pc98/translator/image.h"
 
 #include <stdlib.h>
@@ -312,7 +313,7 @@ TEST(failures_close_readers_and_free_decoded_images_without_publishing_a_cache)
     }
 }
 
-TEST(the_bomb_text_takes_the_image_edits_of_bomb1_bft)
+TEST(the_bomb_text_takes_the_image_of_bomb1_bft)
 {
     TEST_ALLOCATOR readers;
     TEST_ALLOCATOR pixels;
@@ -323,20 +324,22 @@ TEST(the_bomb_text_takes_the_image_edits_of_bomb1_bft)
     Vfs_MountSource(files, "", &source->base, 0);
     CHECK(IS_OK(Vfs_MountDir(files, "", getenv("TEST_SPRITE_DIR"), -1, false)));
     // Every palette color is the same, so an opaque pixel takes color 1.
-    uint8_t rgba[] = {
-        0,   0,   0,   0, // transparent
+    // The sheet is the eighteen sprites side by side.
+    uint8_t rgba[18 * 24 * 24 * 4] = {};
+    const uint8_t first[] = {
+        255, 0,   255, 255, // magenta: clears
         255, 255, 255, 255, // opaque
     };
-    const IMAGE image = { .width = 2, .height = 1, .pixels = rgba };
-    TEST_IMAGE_EDIT edit = TestImageEdit_Begin(
-        "bomb1", "'BOMB1.BFT' = [{path = 'image.png'}]\n", &image);
-    TranslatorImage_Use(edit.translation, edit.files);
+    memcpy(rgba, first, sizeof(first));
+    const IMAGE image = { .width = 18 * 24, .height = 24, .pixels = rgba };
+    VFS *const images = TestImageEdit_Begin("bomb1", "BOMB1.BFT", &image);
+    TranslatorImage_Use(images, TRANSLATION_PATH);
     BOMB_ASSETS assets;
     CHECK(Result_Log(
         SpriteAssets_LoadBomb(files, 1, &pixels.allocator, &assets),
         LOG_LEVEL_ERROR));
     TranslatorImage_Use(nullptr, nullptr);
-    TestImageEdit_End(&edit);
+    TestImageEdit_End(images);
     Vfs_Destroy(files);
     // The first two pixels of the first sprite were 1 and 3.
     CHECK_EQ_INT(assets.text[0][0], 0x01);

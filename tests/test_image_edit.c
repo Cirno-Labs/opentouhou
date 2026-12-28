@@ -5,41 +5,33 @@
 
 #include "core/base/log.h"
 #include "core/base/memory.h"
+#include "core/base/string.h"
 #include "core/io/writer.h"
 #include "core/vfs/mount.h"
 
-#include <string.h>
-
-TEST_IMAGE_EDIT TestImageEdit_Begin(
-    const char *const name, const char *const images, const IMAGE *const image)
+VFS *TestImageEdit_Begin(
+    const char *const name, const char *const path, const IMAGE *const image)
 {
     char *const directory = TestDir_Prepare(name);
-    char *const images_path = TestDir_Join(directory, "images.toml");
-    TestDir_Write(images_path, images, strlen(images));
-    Mem_Free(images_path);
     if (image != nullptr) {
-        char *const image_path = TestDir_Join(directory, "image.png");
+        char *const file = Str_Format("%s.png", path);
+        char *const image_path = TestDir_Join(directory, file);
         WRITER writer;
         CHECK(
             Result_Log(Writer_OpenFile(&writer, image_path), LOG_LEVEL_ERROR));
         Image_EncodePng(image, &writer);
         CHECK(Result_Log(Writer_Close(&writer), LOG_LEVEL_ERROR));
         Mem_Free(image_path);
+        Mem_Free(file);
     }
-    TEST_IMAGE_EDIT edit = { .files = Vfs_Create(&g_HeapAllocator) };
+    VFS *const files = Vfs_Create(&g_HeapAllocator);
     CHECK(Result_Log(
-        Vfs_MountDir(edit.files, "", directory, 0, false), LOG_LEVEL_ERROR));
+        Vfs_MountDir(files, "images", directory, 0, false), LOG_LEVEL_ERROR));
     Mem_Free(directory);
-    CHECK(Result_Log(
-        Translation_Load(
-            edit.files, TRANSLATION_PATH, &g_HeapAllocator, &edit.translation),
-        LOG_LEVEL_ERROR));
-    return edit;
+    return files;
 }
 
-void TestImageEdit_End(TEST_IMAGE_EDIT *const edit)
+void TestImageEdit_End(VFS *const files)
 {
-    Translation_Free(edit->translation);
-    Vfs_Destroy(edit->files);
-    memset(edit, 0, sizeof(*edit));
+    Vfs_Destroy(files);
 }
