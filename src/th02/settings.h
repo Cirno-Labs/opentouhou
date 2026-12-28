@@ -4,6 +4,7 @@
 // original's eight-byte huuma.cfg is imported read-only.
 
 #include "core/config.h"
+#include "core/vfs.h"
 
 typedef enum {
     DIFFICULTY_EASY,
@@ -22,6 +23,7 @@ typedef struct {
     int32_t difficulty;
     int32_t music;
     int32_t bombs;
+    // Spare lives; the game shows lives + 1.
     int32_t lives;
     bool reduce_effects;
     bool fix_bomb_transition_overread;
@@ -29,9 +31,8 @@ typedef struct {
     bool fix_bold_text;
 } SETTINGS;
 
-// The config.ini schema; lives holds spare lives, shown as lives + 1.
-extern const CONFIG_SCHEMA g_SettingsSchema;
 extern const SETTINGS *const g_Settings;
+extern const CONFIG_SCHEMA g_SettingsSchema;
 
 // Puts the defaults in place.
 void Settings_Reset(void);
@@ -44,3 +45,7 @@ void Settings_Load(const INI *ini);
 
 // Saves the settings to config.ini.
 void Settings_Save(INI *ini);
+
+// Imports huuma.cfg read-only unless config.ini exists, even an empty one.
+RESULT Settings_ImportOriginal(
+    VFS *original_files, const VFS *user_files, SETTINGS *settings);

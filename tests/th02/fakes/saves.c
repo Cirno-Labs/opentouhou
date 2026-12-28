@@ -34,12 +34,3 @@ RESULT Saves_SaveHighScores(VFS *user_files, const HIGH_SCORES *high_scores)
         ? FAIL("Saves_SaveHighScores fake failure")
         : OK;
 }
-
-RESULT Saves_ImportSettings(
-    VFS *original_files, const VFS *user_files, SETTINGS *settings)
-{
-    Fake_Called("Saves_ImportSettings");
-    return Fake_GetReturn("Saves_ImportSettings", 0) != 0
-        ? FAIL("Saves_ImportSettings fake failure")
-        : OK;
-}

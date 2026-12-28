@@ -1,6 +1,6 @@
 #include "tests/test.h"
 #include "tests/test_dir.h"
-#include "th03/assets/loaders/saves.h"
+#include "th03/settings.h"
 
 #include <string.h>
 
@@ -39,7 +39,7 @@ static RESULT M_Import(FIXTURE *const fixture, SETTINGS *const settings)
     CHECK(
         Result_Ignore(Vfs_MountDir(original, "", fixture->original, 0, false)));
     CHECK(Result_Ignore(Vfs_MountDir(user, "", fixture->user, 0, false)));
-    const RESULT result = Saves_ImportSettings(original, user, settings);
+    const RESULT result = Settings_ImportOriginal(original, user, settings);
     CHECK(!Vfs_Exists(user, "YUME.CFG"));
     Vfs_Destroy(user);
     Vfs_Destroy(original);

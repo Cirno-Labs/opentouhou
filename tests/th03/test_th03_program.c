@@ -1,8 +1,8 @@
 #include "tests/host_fake.h"
 #include "tests/test.h"
+#include "tests/test_dir.h"
 #include "tests/th03/fakes/data.h"
 #include "tests/th03/fakes/fake.h"
-#include "tests/th03/fakes/saves.h"
 #include "tests/th03/fakes/scene.h"
 #include "th03/audio.h"
 #include "th03/display/text.h"
@@ -13,7 +13,10 @@
 #include "core/audio.h"
 #include "core/audio/backend.h"
 #include "core/base/hook.h"
+#include "core/base/memory.h"
+#include "core/host.h"
 #include "core/host/null.h"
+#include "core/vfs.h"
 #include "pc98/zun/palette.h"
 
 #include <SDL3/SDL.h>
@@ -175,7 +178,13 @@ TEST(music_load_failure_can_be_shutdown_and_retried)
 TEST(original_settings_are_imported_before_the_resident_session_begins)
 {
     const SETTINGS saved = *g_Settings;
-    fake_ImportSettings = true;
+    char *const original = TestDir_Prepare("original");
+    char *const path = TestDir_Join(original, "yume.cfg");
+    const uint8_t yume[8] = { 0, 2, 3 };
+    TestDir_Write(path, yume, sizeof(yume));
+    Mem_Free(path);
+    CHECK(Result_Ignore(Vfs_MountDir(Host_GetFiles(), "", original, 0, false)));
+    Mem_Free(original);
     Hook_Clear();
     CHECK(
         Result_Ignore(Hook_Subscribe(PROGRAM_EVENT_START, M_Capture, nullptr)));
@@ -186,7 +195,6 @@ TEST(original_settings_are_imported_before_the_resident_session_begins)
     CHECK_EQ_INT(m_Session->options.difficulty, 3);
     CHECK_EQ_INT(m_Session->options.keys, 2);
     g_GameDesc.shutdown();
-    fake_ImportSettings = false;
     Hook_Clear();
     Settings_Set(&saved);
     NullHost_CloseFiles();

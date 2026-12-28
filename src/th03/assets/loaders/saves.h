@@ -1,7 +1,7 @@
 #pragma once
 
-// Reads and writes YUME.NEM and imports original YUME.CFG settings once.
-// User files take precedence; the original files remain read-only.
+// Reads and writes YUME.NEM. User files take precedence; the original file
+// remains read-only.
 
 #include "th03/settings.h"
 
@@ -52,8 +52,3 @@ bool Saves_AreCharactersUnlocked(const HIGH_SCORES *high_scores);
 void Saves_PrepareList(
     HIGH_SCORE_LIST *list, RANDOM_STATE *random, uint8_t stage,
     uint8_t credits);
-
-// Imports the original YUME.CFG only when config.ini is absent. A missing
-// original file succeeds without changing settings.
-RESULT Saves_ImportSettings(
-    VFS *original_files, const VFS *user_files, SETTINGS *settings);

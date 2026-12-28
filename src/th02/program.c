@@ -3,7 +3,6 @@
 #include "th02/assets/loaders/data.h"
 #include "th02/assets/loaders/font_assets.h"
 #include "th02/assets/loaders/gameplay.h"
-#include "th02/assets/loaders/saves.h"
 #include "th02/assets/state.h"
 #include "th02/assets/translator/apply.h"
 #include "th02/audio.h"
@@ -23,6 +22,7 @@
 #include "th02/scenes/title.h"
 #include "th02/score.h"
 #include "th02/session.h"
+#include "th02/settings.h"
 #include "th02/stage.h"
 #include "th02/strings.h"
 #include "th02/version.h"
@@ -139,7 +139,7 @@ static void M_PrepareInput(void *const input)
 static RESULT M_ImportSettings(VFS *const files)
 {
     SETTINGS settings = *g_Settings;
-    MUST(Saves_ImportSettings(files, Host_GetUserFiles(), &settings));
+    MUST(Settings_ImportOriginal(files, Host_GetUserFiles(), &settings));
     Settings_Set(&settings);
     return OK;
 }

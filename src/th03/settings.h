@@ -1,10 +1,11 @@
 #pragma once
 
-// Holds native music/difficulty options and process-local DOS key-mode
-// metadata. Native config excludes key mode; physical bindings belong to
-// core/input.
+// The game's options as config.ini holds them, and the DOS key mode,
+// which config.ini leaves out. Without config.ini, the original's YUME.CFG
+// is imported read-only.
 
 #include "core/config.h"
+#include "core/vfs.h"
 
 // Names the difficulties, as difficulty holds them.
 typedef enum {
@@ -38,3 +39,8 @@ void Settings_Load(const INI *ini);
 
 // Saves the settings to config.ini.
 void Settings_Save(INI *ini);
+
+// Imports the original YUME.CFG only when config.ini is absent. A missing
+// original file succeeds without changing settings.
+RESULT Settings_ImportOriginal(
+    VFS *original_files, const VFS *user_files, SETTINGS *settings);

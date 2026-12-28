@@ -1,7 +1,7 @@
 #pragma once
 
-// The save files: HUUHI.DAT, five chunks with checksums and the clear
-// markers that unlock Extra, and the import of the original huuma.cfg.
+// The save file HUUHI.DAT: five chunks with checksums and the clear
+// markers that unlock Extra.
 
 #include "th02/settings.h"
 
@@ -54,7 +54,3 @@ RESULT Saves_LoadHighScores(
 
 // Writes HUUHI.DAT to the user files, replacing it atomically.
 RESULT Saves_SaveHighScores(VFS *user_files, const HIGH_SCORES *high_scores);
-
-// Imports the original settings read-only unless config.ini exists, even empty.
-RESULT Saves_ImportSettings(
-    VFS *original_files, const VFS *user_files, SETTINGS *settings);
