@@ -75,6 +75,7 @@ The keys of each game, in short:
 | th04 | `<box>.<line>` | span | `<track>.<line>` | verdict: entry |
 | th05 | `<character>.<box>.<line>` | span | `<track>.<line>` | verdict, stage titles: entry |
 | th06 to th10 | `<script>.<time>.<box>.<line>` | `<block>.<line>`; th10 as dialogue | `<track>.<line>` | spell cards, stage titles: entry |
+| th095 | none | none | `<track>.<line>` | spell cards, missions, failed menu labels: entry |
 
 ## Files
 
@@ -250,11 +251,19 @@ is kept as its text. A game that reads such a file names it in its
 `apply.h`; th06 to th10 name them in `engine_config.h`:
 
 - `spells.toml`: `N` names spell card N, counted from 0; th09 counts
-  character × 10 + level. th08 gives each card a table with `name` and
-  `owner`, and its comment in `rows.1` and `rows.2`.
+  character × 10 + level, and th095 level × 10 + scene. th08 gives each
+  card a table with `name` and `owner`, and its comment in `rows.1` and
+  `rows.2`.
 - `music.toml`: a table per track, counted from 1, with `title` and
   `rows.M`, the rows of its comment.
 - `stages.toml` (th06): `N` names stage N, counted from 1.
+- `missions.toml` (th095): `L.S.N` is line N of the mission of scene S
+  of level L, each counted from 0, on the scene select. Level 98 holds
+  the select's own messages, such as the one for a locked level. The
+  faces and norms stay those of `mission.msg`.
+- `help.toml` (th095): `N.M` is line M of label N of the failed menu,
+  each counted from 0. N counts the labels within their group. The game
+  prints the lines as printf does, so `%%` shows as `%`.
 - `notes.toml`: where and how translator notes show, the part of a line
   from U+0014 on. Its keys are the fields of `NOTE_CONFIG` in
   `stg/note.h`; `font` and `valign` take a text, the others a number.

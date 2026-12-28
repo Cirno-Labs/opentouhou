@@ -19,7 +19,7 @@ th095_player = th095_data + [
 ]
 th095_test_libs = [
   th095_lib, stg_angle_lib, stg_chain_lib, stg_random_lib, stg_scene_strategy_lib, stg_sse_lib, core_scene_lib, stg_tha1_lib, stg_crypt_lib, stg_lzss_lib, stg_replay_files_lib, core_json_lib, core_vfs_lib,
-  core_archive_lib, core_config_lib, core_ini_lib, core_io_lib, core_math_lib, core_base_lib,
+  test_engine_file_lib, core_archive_lib, core_config_lib, core_ini_lib, core_io_lib, core_math_lib, core_base_lib,
   core_gfx_lib, core_image_lib, stg_text_font_lib, test_fonts_lib,
   stg_wave_lib, core_audio_lib,
 ]
@@ -100,6 +100,7 @@ th095_tests = {
       'deps': [sdl3, test_deps],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
+    'th095/engine_config': {},
     'th095/frame_timer': {},
     'th095/game': {
       'sources': [
@@ -246,6 +247,15 @@ th095_tests = {
     },
 }
 
+# Every test links TestStrings_Load (tests/test_strings.h).
+th095_test_strings = static_library(
+  'th095_test_strings',
+  '../test_strings.c',
+  c_args: ['-DTEST_STRINGS_HEADER="th095/strings.h"'],
+  implicit_include_directories: false,
+  dependencies: [core_dep],
+  build_by_default: false,
+).extract_all_objects(recursive: false)
 foreach name, t : th095_tests
   part = t.get('part', name.replace('/', '_'))
   env = {}
@@ -258,7 +268,7 @@ foreach name, t : th095_tests
       'test_' + part,
       'test_' + part + '.c',
       t.get('sources', []),
-      objects: [test_host_fake],
+      objects: [test_host_fake, th095_test_strings],
       implicit_include_directories: false,
       link_with: th095_test_libs,
       dependencies: t.get('deps', [sdl3]),
