@@ -16,6 +16,7 @@
 #include "core/base/assert.h"
 #include "core/base/color.h"
 #include "core/base/memory.h"
+#include "core/gfx/texture.h"
 #include "core/host.h"
 #include "core/image.h"
 #include "core/math/x87.h"
@@ -348,26 +349,33 @@ static float M_AlbumRowY(const int32_t index)
 }
 
 // Fills the print's texture: a white border of 3 pixels around transparent
-// black, which the copy of the frame then fills.
+// black, which the copy of the frame then fills, and transparent black
+// past the print, which its edges sample.
 static void M_PaintBorder(void)
 {
     const int32_t texture = M_Texture(m_Private.slot);
-    const int32_t w = m_Private.width;
-    const int32_t h = m_Private.height;
-    IMAGE image = Image_Create(w, h, &g_HeapAllocator);
-    memset(image.pixels, 0xff, (size_t)w * h * 4);
-    const GFX_RECT whole = { 0, 0, w, h };
-    Result_Log(Anm_UpdateTexture(texture, whole, &image), LOG_LEVEL_WARNING);
-    Image_Free(&image);
-    const int32_t inner_w = w - 2 * M_BORDER;
-    const int32_t inner_h = h - 2 * M_BORDER;
-    if (inner_w <= 0 || inner_h <= 0) {
+    const GFX_TEXTURE *const target = Anm_GetTexture(texture);
+    if (target == nullptr) {
         return;
     }
-    image = Image_Create(inner_w, inner_h, &g_HeapAllocator);
-    memset(image.pixels, 0, (size_t)inner_w * inner_h * 4);
-    const GFX_RECT inner = { M_BORDER, M_BORDER, inner_w, inner_h };
-    Result_Log(Anm_UpdateTexture(texture, inner, &image), LOG_LEVEL_WARNING);
+    const int32_t width = GfxTexture_GetWidth(target);
+    const int32_t height = GfxTexture_GetHeight(target);
+    const int32_t w = m_Private.width < width ? m_Private.width : width;
+    const int32_t h = m_Private.height < height ? m_Private.height : height;
+    // Image_Create zeroes its pixels, so all but the border is transparent.
+    IMAGE image = Image_Create(width, height, &g_HeapAllocator);
+    for (int32_t y = 0; y < h; y++) {
+        for (int32_t x = 0; x < w; x++) {
+            const bool border = x < M_BORDER || y < M_BORDER
+                || x >= w - M_BORDER || y >= h - M_BORDER;
+            if (border) {
+                const size_t at = ((size_t)y * (size_t)width + (size_t)x) * 4;
+                memset(image.pixels + at, 0xff, 4);
+            }
+        }
+    }
+    const GFX_RECT whole = { 0, 0, width, height };
+    Result_Log(Anm_UpdateTexture(texture, whole, &image), LOG_LEVEL_WARNING);
     Image_Free(&image);
 }
 
