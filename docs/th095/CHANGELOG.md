@@ -1,5 +1,9 @@
 # th095 changelog
 
+## Unreleased
+
+- Fixed the blue tint of the hint text's shadow in the failed menu.
+
 ## 1.0.0 (2026-12-28)
 
 - Added th095, compatible with original-format replays and best shots.

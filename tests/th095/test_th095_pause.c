@@ -273,7 +273,7 @@ static bool M_LabelShows(const uint8_t *const shown, const char *const text)
     Anm_StartScript(&vm, 0, M_LABEL_SCRIPT);
     vm.font_width = 18;
     vm.font_height = 18;
-    CHECK(IS_OK(Anm_RenderText(&vm, 0xffe0c0u, 0x300000u, "%s", text)));
+    CHECK(IS_OK(Anm_RenderText(&vm, 0xffe0c0u, "%s", text)));
     uint8_t *const pixels = M_CopyText();
     const bool same = memcmp(pixels, shown, 256 * 64 * 4) == 0;
     Mem_Free(pixels);

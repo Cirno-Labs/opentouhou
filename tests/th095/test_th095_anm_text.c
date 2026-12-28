@@ -102,7 +102,7 @@ TEST(text_fills_only_the_sprite_rows)
     M_Setup();
     const ANM_SPRITE sprite = M_Sprite();
     ANM_VM vm = { .sprite_data = &sprite };
-    CHECK(IS_OK(Anm_RenderText(&vm, 0xffffff, 0, "%s", "■")));
+    CHECK(IS_OK(Anm_RenderText(&vm, 0xffffff, "%s", "■")));
     CHECK(vm.visible);
     const IMAGE *const image = M_Image();
     const int32_t left = M_FirstColumn(image);
@@ -118,6 +118,31 @@ TEST(text_fills_only_the_sprite_rows)
     M_Teardown();
 }
 
+// The original draws the shadow in black whatever the text's color, so
+// white text leaves only grey pixels.
+TEST(text_shadow_is_black)
+{
+    M_Setup();
+    const ANM_SPRITE sprite = M_Sprite();
+    ANM_VM vm = { .sprite_data = &sprite };
+    CHECK(IS_OK(Anm_RenderText(&vm, 0xffffff, "%s", "■")));
+    const IMAGE *const image = M_Image();
+    int32_t black = 0;
+    for (int32_t y = 0; y < image->height; y++) {
+        for (int32_t x = 0; x < image->width; x++) {
+            const uint8_t *const pixel = M_Pixel(image, x, y);
+            if (pixel[3] == 0) {
+                continue;
+            }
+            CHECK_EQ_INT(pixel[1], pixel[0]);
+            CHECK_EQ_INT(pixel[2], pixel[0]);
+            black += pixel[3] > 200 && pixel[0] == 0;
+        }
+    }
+    CHECK(black > 0);
+    M_Teardown();
+}
+
 // "■A■" is 5 bytes in CP932, so right aligned text starts 128 - 5 * 15 / 2
 // pixels in, and centered text 64 - 5 * 15 / 4.
 TEST(aligned_text_moves_by_its_byte_count)
@@ -125,12 +150,12 @@ TEST(aligned_text_moves_by_its_byte_count)
     M_Setup();
     const ANM_SPRITE sprite = M_Sprite();
     ANM_VM vm = { .sprite_data = &sprite };
-    CHECK(IS_OK(Anm_RenderText(&vm, 0xffffff, 0, "%s", "■A■")));
+    CHECK(IS_OK(Anm_RenderText(&vm, 0xffffff, "%s", "■A■")));
     const int32_t left = M_FirstColumn(M_Image());
-    CHECK(IS_OK(Anm_RenderTextRightAligned(&vm, 0xffffff, 0, "%s", "■A■")));
+    CHECK(IS_OK(Anm_RenderTextRightAligned(&vm, 0xffffff, "%s", "■A■")));
     const int32_t right = M_FirstColumn(M_Image());
     CHECK(right - left >= 88 && right - left <= 92);
-    CHECK(IS_OK(Anm_RenderTextCentered(&vm, 0xffffff, 0, "%s", "■A■")));
+    CHECK(IS_OK(Anm_RenderTextCentered(&vm, 0xffffff, "%s", "■A■")));
     const int32_t center = M_FirstColumn(M_Image());
     CHECK(center - left >= 43 && center - left <= 47);
     M_Teardown();
@@ -145,14 +170,14 @@ TEST(text_aligned_by_width_ends_at_the_right_edge)
     M_Setup();
     const ANM_SPRITE sprite = M_Sprite();
     ANM_VM vm = { .sprite_data = &sprite };
-    CHECK(IS_OK(Anm_RenderText(&vm, 0xffffff, 0, "%s", "WWWW")));
+    CHECK(IS_OK(Anm_RenderText(&vm, 0xffffff, "%s", "WWWW")));
     const int32_t left = M_FirstColumn(M_Image());
-    CHECK(IS_OK(Anm_RenderTextRightAligned(&vm, 0xffffff, 0, "%s", "WWWW")));
+    CHECK(IS_OK(Anm_RenderTextRightAligned(&vm, 0xffffff, "%s", "WWWW")));
     const int32_t right = M_FirstColumn(M_Image()) - left;
     // The last lit column falls within the pad of the 128 pixel sprite.
     const int32_t end = M_LastColumn(M_Image());
     CHECK(end >= 120 && end <= 127);
-    CHECK(IS_OK(Anm_RenderTextCentered(&vm, 0xffffff, 0, "%s", "WWWW")));
+    CHECK(IS_OK(Anm_RenderTextCentered(&vm, 0xffffff, "%s", "WWWW")));
     const int32_t center = M_FirstColumn(M_Image()) - left;
     CHECK(right > 0);
     CHECK(right - center * 2 >= -6 && right - center * 2 <= -2);
@@ -165,7 +190,7 @@ TEST(narrow_text_is_not_drawn)
     M_Setup();
     const ANM_SPRITE sprite = M_Sprite();
     ANM_VM vm = { .sprite_data = &sprite, .font_width = 8 };
-    CHECK(IS_OK(Anm_RenderText(&vm, 0xffffff, 0, "%s", "■")));
+    CHECK(IS_OK(Anm_RenderText(&vm, 0xffffff, "%s", "■")));
     CHECK(vm.visible);
     CHECK_EQ_INT(M_FirstColumn(M_Image()), -1);
     M_Teardown();
