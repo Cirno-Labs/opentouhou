@@ -3,6 +3,7 @@
 #include "th095/anm.h"
 #include "th095/ascii.h"
 #include "th095/buttons.h"
+#include "th095/engine_config.h"
 #include "th095/frame_timer.h"
 #include "th095/menu.h"
 #include "th095/progress.h"
@@ -47,7 +48,8 @@
 #define M_NO_BEST_SHOT (-1)
 #define M_MISSION_SCENE_TOP 32
 #define M_MISSION_SCENE_FILE_BASE 100
-#define M_MESSAGE_LEVEL 98 // the key of the select's own messages
+// The key of the select's own messages.
+#define M_MESSAGE_LEVEL ENGINE_CONFIG_MISSION_MESSAGE_LEVEL
 #define M_TEXT_LINE_COUNT 3
 #define M_TEXT_LINE_BYTES 0x40
 #define M_TEXT_GLYPH_SIZE 19
@@ -562,7 +564,8 @@ static void M_PutBestShot(const int32_t index)
     Image_Free(&image);
 }
 
-// Shows the comment of a loaded best shot, a CP932 text, under it.
+// Shows the comment of a loaded best shot, a CP932 text, under it, or
+// the translated name of the card of the scene under the cursor.
 static void M_ShowComment(const int32_t index)
 {
     Menu_Interrupt(M_SCRIPT_COMMENT, M_COMMENT_DISMISS);
@@ -581,8 +584,10 @@ static void M_ShowComment(const int32_t index)
             Cp932_DecodeText(comment, length, &utf8), LOG_LEVEL_WARNING)) {
         return;
     }
+    const int32_t card = M_Level() * SCORE_SCENE_STRIDE + M_Scene();
+    const char *const text = EngineConfig_GetSpellName(card, card, utf8);
     Result_Log(
-        Anm_RenderTextCentered(vm, M_COLOR_COMMENT, 0, "%s", utf8),
+        Anm_RenderTextCentered(vm, M_COLOR_COMMENT, 0, "%s", text),
         LOG_LEVEL_WARNING);
     Mem_Free(utf8);
 }
@@ -774,12 +779,16 @@ static void M_SpawnLine(const int32_t line)
     if (message != M_MESSAGE_COUNT) {
         text = M_Decode(
             &m_Select.messages[message], line, M_MESSAGE_LEVEL, message);
+        text =
+            EngineConfig_GetMissionLine(M_MESSAGE_LEVEL, message, line, text);
     } else {
         color = M_COLOR_TITLE;
         const M_MISSION *const mission =
             &m_Select.missions[M_Level()][M_Scene()];
         if (mission->present) {
             text = M_Decode(mission, line, M_Level(), M_Scene());
+            text =
+                EngineConfig_GetMissionLine(M_Level(), M_Scene(), line, text);
         }
     }
     Result_Log(Anm_RenderText(vm, color, 0, "%s", text), LOG_LEVEL_WARNING);
