@@ -97,8 +97,14 @@ static void M_BeginCalc(void)
 
 static CHAIN_STATUS M_Update(void)
 {
-    if (Scene_IsOpen(SCENE_PAUSE) || Scene_IsOpen(SCENE_RESULT)
-        || g_Player->failed || m_Gameplay.photos_done) {
+    const bool menu = Scene_IsOpen(SCENE_PAUSE) || Scene_IsOpen(SCENE_RESULT);
+    if (menu || g_Player->failed || m_Gameplay.photos_done) {
+        // Once the photos are done, the album's prints keep moving,
+        // except while a failed scene waits for its menu.
+        const bool failed_waits = g_Player->failed && !menu;
+        if (m_Gameplay.photos_done && !failed_waits) {
+            PhotoPrint_StepAlbum();
+        }
         return CHAIN_STOP;
     }
     if (Session_CountDownTime()) {
