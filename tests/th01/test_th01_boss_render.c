@@ -56,9 +56,6 @@ TEST(full_put_and_restore_have_different_right_edge_guards)
     BossEntity_RestorePut(&entity, 639, 0, 0);
     CHECK_EQ_INT(g_Video->drawing_page, 1);
     CHECK_EQ_INT(Th01Test_Pixel(1, 639, 0), 0);
-    BossEntity_Erase(&entity, 639, 0, 0);
-    CHECK_EQ_INT(g_Video->drawing_page, 0);
-    CHECK_EQ_INT(Th01Test_Pixel(0, 639, 0), 10);
     Arena_Free(&arena);
 }
 

@@ -465,10 +465,12 @@ TEST(actor_validates_required_sprites_and_clamps_moves)
     CASE state;
     M_Case(&state);
     Player_MoveTo(INT16_MAX);
-    Player_MoveAndClamp(1);
+    M_Sense((INPUT_SAMPLE) { .right = true });
+    M_Tick(&state);
     CHECK_EQ_INT(g_Player->left, 0);
     Player_MoveTo(607);
-    Player_MoveAndClamp(6);
+    M_Sense((INPUT_SAMPLE) { .right = true });
+    M_Tick(&state);
     CHECK_EQ_INT(g_Player->left, 608);
     Mem_Free(g_Video->pages[0]);
     Arena_Free(&state.arena);

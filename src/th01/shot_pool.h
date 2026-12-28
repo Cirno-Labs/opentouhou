@@ -30,7 +30,6 @@ void ShotPool_EraseAndReset(void);
 
 // Runs shots; only PelletPool_UpdateAndRender calls it, between pellet passes.
 void ShotPool_UpdateAndRender(const PTN *sprites);
-bool ShotPool_HitTestOrb(int32_t slot);
 
 // Tests a pellet with two-pixel margins; a hit restores the shot and plays
 // AUDIO_EFFECT_SHOT_HIT.

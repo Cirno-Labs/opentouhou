@@ -264,7 +264,7 @@ static bool M_SameObstacles(
     return true;
 }
 
-// Runs 15 stages over the layouts, from Init or InitPrepared, recording
+// Runs 15 stages over the layouts, from Init or BeginGroupStage, recording
 // each into runs.
 static void M_RunStages(
     CASE *const state, const bool prepared, ARENA *const records,
@@ -274,7 +274,7 @@ static void M_RunStages(
     for (int32_t stage = 0; stage < 15; stage++) {
         StageObjects_SetPortalDestination(256, 192);
         if (prepared) {
-            StageObjects_InitPrepared(
+            Th01Test_BeginStage(
                 &data, (int16_t)stage, stage % 2 == 0, &state->sprites);
         } else {
             StageObjects_Init(

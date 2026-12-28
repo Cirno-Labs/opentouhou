@@ -45,7 +45,7 @@ static int32_t M_Pellets(void)
 static void M_Reload(CASE *const state)
 {
     const STAGE_DATA data = { .stages = state->layouts };
-    StageObjects_InitPrepared(&data, 0, true, &state->sprites);
+    Th01Test_BeginStage(&data, 0, true, &state->sprites);
 }
 
 static void M_Init(CASE *const state, const uint8_t hp)

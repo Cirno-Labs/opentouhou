@@ -39,10 +39,10 @@ TEST(final_cached_group_omits_drawing_and_hit)
     memset(&assets, 0xff, sizeof(assets));
     Player_MoveTo(300);
     ShootoutLaserPool_Spawn(0, 304, 377, 640, 377, 64, 7, 10, 1);
-    ShootoutLaserPool_Update(0, &assets);
+    ShootoutLaserPool_UpdateAll(&assets);
     CHECK(!g_Player->is_hit);
     CHECK_EQ_INT(Th01Test_Pixel(0, 304, 377), 0);
-    ShootoutLaserPool_Update(0, &assets);
+    ShootoutLaserPool_UpdateAll(&assets);
     CHECK(g_Player->is_hit);
     CHECK_EQ_INT(Th01Test_Pixel(0, 304, 377), 7);
     CHECK_EQ_INT(Th01Test_Pixel(0, 319, 377), 7);
@@ -68,7 +68,7 @@ TEST(hit_uses_cached_left_and_y_even_with_empty_masks)
                 ShootoutLaserPool_Init();
                 ShootoutLaserPool_Spawn(
                     0, xs[x], ys[y], xs[x], ys[y] + 10, 16, 7, 10, 1);
-                ShootoutLaserPool_Update(0, &assets);
+                ShootoutLaserPool_UpdateAll(&assets);
                 CHECK(
                     g_Player->is_hit == (x > 0 && x < 3 && y > 0 && mode == 0));
             }
@@ -86,7 +86,7 @@ TEST(mask_bytes_and_shifts_use_loaded_order_and_current_page)
     assets.masks[7][3][0] = 0x10;
     assets.masks[7][3][1] = 0x40;
     ShootoutLaserPool_Spawn(0, 99, 100, 99, 200, 16, 5, 10, 8);
-    ShootoutLaserPool_Update(0, &assets);
+    ShootoutLaserPool_UpdateAll(&assets);
     CHECK_EQ_INT(Th01Test_Pixel(1, 99, 100), 5);
     CHECK_EQ_INT(Th01Test_Pixel(1, 105, 100), 5);
     CHECK_EQ_INT(Th01Test_Pixel(1, 99, 101), 0);

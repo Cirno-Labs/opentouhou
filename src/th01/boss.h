@@ -210,14 +210,9 @@ void BossEntity_SetOrbHitbox(BOSS_ENTITY *entity, BOSS_BOUNDS bounds);
 // Tests inclusive bounds against the previous Orb coordinates.
 bool BossEntity_HitTestOrb(const BOSS_ENTITY *entity);
 
-// Saves the previous position, adds the deltas and applies the clamps.
-void BossEntity_Move(BOSS_ENTITY *entity, int16_t delta_x, int16_t delta_y);
-
 // Draws the entity's image from its slot with its retained dimensions.
-// Put rounds left toward zero to eight pixels; Erase restores page 0.
+// Put rounds left toward zero to eight pixels.
 void BossEntity_Put(
-    const BOSS_ENTITY *entity, int16_t left, int16_t top, int16_t image);
-void BossEntity_Erase(
     const BOSS_ENTITY *entity, int16_t left, int16_t top, int16_t image);
 void BossEntity_RestorePut(
     const BOSS_ENTITY *entity, int16_t left, int16_t top, int16_t image);

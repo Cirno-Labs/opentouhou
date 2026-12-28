@@ -21,19 +21,6 @@ typedef struct {
     COLORS palette;
 } BONUS_TOTAL_ASSETS;
 
-// Shifts page 0 by 32 pixels, left on even rows and right on odd rows,
-// feeding in page 1. transferred is 0..76 bytes, divisible by four.
-void Bonus_RowShift32(uint16_t y, uint16_t transferred);
-
-void Bonus_InitRowTransition(void);
-
-// Starts with the empty scan and its two-count wait.
-void Bonus_BeginRowTransition(void);
-
-// Includes the final two-count delay, clearing count1 only after each delay
-// succeeds.
-bool Bonus_ResumeRowTransition(const COLORS *target);
-
 // Clears stage and total bonus state for a new gameplay session.
 void Bonus_Init(void);
 
@@ -61,7 +48,6 @@ bool Bonus_Resume(
 // Loads CLEAR3.GRP and NUMB.PTN into the caller's grouped allocator.
 RESULT Bonus_LoadTotalAssets(
     VFS *files, const ALLOCATOR *allocator, BONUS_TOTAL_ASSETS *out);
-RESULT Bonus_ValidateTotalAssets(const BONUS_TOTAL_ASSETS *assets);
 
 void Bonus_InitTotal(void);
 

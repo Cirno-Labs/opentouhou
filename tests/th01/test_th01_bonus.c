@@ -65,77 +65,12 @@ static void M_MaximumCombo(const ALLOCATOR *const a, const int32_t count)
     StageObjects_Prepare(a);
     Orb_Teleport(96, 128);
     for (int32_t i = 0; i < count; i++) {
-        StageObjects_InitPrepared(&data, 0, true, &sprites);
+        Th01Test_BeginStage(&data, 0, true, &sprites);
         Stage_HitTestCards();
     }
     StageObjects_Clear();
     ItemPool_Init();
     CHECK_EQ_INT(g_Score->maximum_combo, count);
-}
-
-TEST(rowshift_preserves_pixel_order_and_source)
-{
-    ARENA arena;
-    Arena_Create(&arena, "bonus", 1024 * 1024);
-    Video_Init(Arena_Allocator(&arena));
-    for (int32_t y = 0; y < 2; y++) {
-        for (int32_t x = 0; x < VIDEO_WIDTH; x++) {
-            g_Video->pages[0][y * VIDEO_WIDTH + x] = (uint8_t)(x % 15);
-            g_Video->pages[1][y * VIDEO_WIDTH + x] = (uint8_t)(x / 32 % 16);
-        }
-    }
-    for (uint16_t step = 0; step < 20; step++) {
-        for (uint16_t y = 0; y < 2; y++) {
-            Bonus_RowShift32(y, step * 4);
-            const int32_t inserted = (step + 1) * 32;
-            for (int32_t x = 0; x < VIDEO_WIDTH; x++) {
-                const int32_t old_x = y == 0 ? x + inserted : x - inserted;
-                const int32_t new_x = y == 0 //
-                    ? x - VIDEO_WIDTH + inserted
-                    : x + VIDEO_WIDTH - inserted;
-                const uint8_t expected = old_x >= 0 && old_x < VIDEO_WIDTH
-                    ? (uint8_t)(old_x % 15)
-                    : (uint8_t)(new_x / 32 % 16);
-                CHECK_EQ_INT(Th01Test_Pixel(0, x, y), expected);
-                CHECK_EQ_INT(Th01Test_Pixel(1, x, y), x / 32 % 16);
-            }
-        }
-    }
-    CHECK_EQ_INT(g_Video->drawing_page, 0);
-    Arena_Free(&arena);
-}
-
-TEST(row_transition_empty_scan_fades_and_final_delay)
-{
-    ARENA arena;
-    Arena_Create(&arena, "bonus", 2 * 1024 * 1024);
-    const ALLOCATOR *const a = Arena_Allocator(&arena);
-    Video_Init(a);
-    memset(g_Video->pages[0], 3, VIDEO_PAGE_SIZE);
-    memset(g_Video->pages[1], 7, VIDEO_PAGE_SIZE);
-    Colors_Set(&(const COLORS) {});
-    COLORS target;
-    memset(&target, 15, sizeof(target));
-    Bonus_InitRowTransition();
-    Wait_BeginApplication();
-    Bonus_BeginRowTransition();
-    CHECK(!Bonus_ResumeRowTransition(&target));
-    CHECK_EQ_INT(Th01Test_Pixel(0, 639, 0), 3);
-    static uint8_t frozen[VIDEO_PAGE_SIZE];
-    for (int32_t step = 0; step < 70; step++) {
-        memcpy(frozen, g_Video->pages[0], VIDEO_PAGE_SIZE);
-        CHECK(!Bonus_ResumeRowTransition(&target));
-        CHECK(memcmp(frozen, g_Video->pages[0], VIDEO_PAGE_SIZE) == 0);
-        M_Ready(2);
-        const bool ready = Bonus_ResumeRowTransition(&target);
-        CHECK(ready == (step == 69));
-        CHECK_EQ_INT(g_WaitVSync->count1, 0);
-    }
-    CHECK(memcmp(g_Video->pages[0], g_Video->pages[1], VIDEO_PAGE_SIZE) == 0);
-    CHECK_EQ_INT(g_Colors->saved.colors[0][0], 15);
-    CHECK_EQ_INT(g_Video->palette[0].red, 255);
-    CHECK(Bonus_ResumeRowTransition(&target));
-    Arena_Free(&arena);
 }
 
 typedef struct {
@@ -296,7 +231,86 @@ static void M_InitTotal(TOTAL_FIXTURE *const f, const ALLOCATOR *const a)
         TestSession_Edit()->continues_per_group, 0,
         sizeof(g_Session->continues_per_group));
     TestSession_Edit()->continues_total = 0;
-    CHECK(Result_Ignore(Bonus_ValidateTotalAssets(&f->assets)));
+}
+
+// Starts a stage 5 total and runs it to the first scan of its row
+// transition, which finds no row to shift yet.
+static void M_StartTransition(TOTAL_FIXTURE *const f, INPUT_SAMPLE *const raw)
+{
+    Wait_BeginApplication();
+    CHECK(!Bonus_BeginTotal(&f->assets, 5, raw, 0));
+    M_Ready(50);
+    CHECK(!Bonus_ResumeTotal(&f->assets, raw, 0));
+}
+
+TEST(rowshift_preserves_pixel_order_and_source)
+{
+    ARENA arena;
+    Arena_Create(&arena, "bonus", 2 * 1024 * 1024);
+    TOTAL_FIXTURE f = {};
+    M_InitTotal(&f, Arena_Allocator(&arena));
+    for (int32_t y = 0; y < 2; y++) {
+        for (int32_t x = 0; x < VIDEO_WIDTH; x++) {
+            g_Video->pages[0][y * VIDEO_WIDTH + x] = (uint8_t)(x % 15);
+            f.assets.background.pixels[y * VIDEO_WIDTH + x] =
+                (uint8_t)(x / 32 % 16);
+        }
+    }
+    INPUT_SAMPLE raw = {};
+    M_StartTransition(&f, &raw);
+    for (uint16_t step = 0; step < 20; step++) {
+        M_Ready(2);
+        CHECK(!Bonus_ResumeTotal(&f.assets, &raw, 0));
+        for (uint16_t y = 0; y < 2; y++) {
+            const int32_t inserted = (step + 1) * 32;
+            for (int32_t x = 0; x < VIDEO_WIDTH; x++) {
+                const int32_t old_x = y == 0 ? x + inserted : x - inserted;
+                const int32_t new_x = y == 0 //
+                    ? x - VIDEO_WIDTH + inserted
+                    : x + VIDEO_WIDTH - inserted;
+                const uint8_t expected = old_x >= 0 && old_x < VIDEO_WIDTH
+                    ? (uint8_t)(old_x % 15)
+                    : (uint8_t)(new_x / 32 % 16);
+                CHECK_EQ_INT(Th01Test_Pixel(0, x, y), expected);
+                CHECK_EQ_INT(Th01Test_Pixel(1, x, y), x / 32 % 16);
+            }
+        }
+    }
+    CHECK_EQ_INT(g_Video->drawing_page, 0);
+    Arena_Free(&arena);
+}
+
+TEST(row_transition_empty_scan_fades_and_final_delay)
+{
+    ARENA arena;
+    Arena_Create(&arena, "bonus", 2 * 1024 * 1024);
+    TOTAL_FIXTURE f = {};
+    M_InitTotal(&f, Arena_Allocator(&arena));
+    memset(g_Video->pages[0], 3, VIDEO_PAGE_SIZE);
+    Colors_Set(&(const COLORS) {});
+    INPUT_SAMPLE raw = {};
+    M_StartTransition(&f, &raw);
+    CHECK_EQ_INT(Th01Test_Pixel(0, 639, 0), 3);
+    static uint8_t frozen[VIDEO_PAGE_SIZE];
+    for (int32_t step = 0; step < 70; step++) {
+        memcpy(frozen, g_Video->pages[0], VIDEO_PAGE_SIZE);
+        CHECK(!Bonus_ResumeTotal(&f.assets, &raw, 0));
+        CHECK(memcmp(frozen, g_Video->pages[0], VIDEO_PAGE_SIZE) == 0);
+        M_Ready(2);
+        CHECK(!Bonus_ResumeTotal(&f.assets, &raw, 0));
+        // The stage numerals follow the transition's last delay.
+        CHECK((Th01Test_Pixel(0, 224, 14) == 0) == (step == 69));
+        CHECK_EQ_INT(g_WaitVSync->count1, 0);
+    }
+    const size_t below_numerals = 46 * VIDEO_WIDTH;
+    CHECK(
+        memcmp(
+            g_Video->pages[0] + below_numerals,
+            g_Video->pages[1] + below_numerals,
+            VIDEO_PAGE_SIZE - below_numerals)
+        == 0);
+    CHECK_EQ_INT(g_Colors->saved.colors[0][0], 13);
+    Arena_Free(&arena);
 }
 
 TEST(total_resets_transfers_animates_awards_and_records_continues)
@@ -421,9 +435,6 @@ TEST(resource_validation_rejects_missing_inputs)
     CHECK(stage == nullptr);
     Vfs_Destroy(vfs);
     CHECK(!Result_Ignore(Bonus_ValidateStageAssets(nullptr, nullptr)));
-    CHECK(!Result_Ignore(Bonus_ValidateTotalAssets(nullptr)));
-    BONUS_TOTAL_ASSETS total = {};
-    CHECK(!Result_Ignore(Bonus_ValidateTotalAssets(&total)));
 }
 
 TEST(loads_the_stage_box_from_the_built_in_sheet)

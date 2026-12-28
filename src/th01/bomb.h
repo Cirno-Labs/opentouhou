@@ -23,7 +23,6 @@ void Bomb_Init(void);
 // Loads KUZI1.GRC and KUZI2.GRC; out is empty on failure.
 RESULT Bomb_LoadAssets(
     VFS *files, const ALLOCATOR *allocator, BOMB_ASSETS *out);
-RESULT Bomb_ValidateAssets(const BOMB_ASSETS *assets);
 
 // Begin sets invincibility and runs the bomb until done or a wait.
 // Keep the assets stable while suspended; never Begin during a wait.

@@ -61,7 +61,5 @@ RESULT StageAssets_Load(
     READER *reader, const ALLOCATOR *allocator, STAGE_DATA *out);
 
 // Loads the layouts of group 0..6; keep the group while selected or cached.
-RESULT StageAssets_LoadGroupReader(
-    READER *reader, uint8_t id, const ALLOCATOR *allocator, STAGE_GROUP *out);
 RESULT StageAssets_LoadGroup(
     VFS *files, uint8_t id, const ALLOCATOR *allocator, STAGE_GROUP *out);

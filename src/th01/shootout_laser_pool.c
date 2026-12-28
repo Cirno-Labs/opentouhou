@@ -153,7 +153,7 @@ void ShootoutLaserPool_Spawn(
     laser->length = 0;
 }
 
-void ShootoutLaserPool_Update(
+static void M_Update(
     const int32_t slot, const SHOOTOUT_LASERS_ASSETS *const assets)
 {
     ASSERT(slot >= 0 && slot < SHOOTOUT_LASERS_COUNT);
@@ -184,7 +184,7 @@ void ShootoutLaserPool_Update(
 void ShootoutLaserPool_UpdateAll(const SHOOTOUT_LASERS_ASSETS *const assets)
 {
     for (int32_t i = 0; i < SHOOTOUT_LASERS_COUNT; i++) {
-        ShootoutLaserPool_Update(i, assets);
+        M_Update(i, assets);
     }
 }
 

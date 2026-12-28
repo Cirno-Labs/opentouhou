@@ -247,7 +247,7 @@ void Hud_PutMask(void)
     }
 }
 
-void Hud_SnapResources(const int16_t bombs)
+static void M_SnapResources(const int16_t bombs)
 {
     M_Resource(false, g_Session->lives, 0, true);
     M_Resource(true, bombs, 0, true);
@@ -344,7 +344,9 @@ void Hud_PutStage(void)
     }
 }
 
-void Hud_SnapNumbers(const bool first_stage, const uint32_t score)
+// Snapshots the number backgrounds on first_stage, else restores the combo;
+// resets the displayed combo and copies the rows to page 1.
+static void M_SnapNumbers(const bool first_stage, const uint32_t score)
 {
     for (int32_t bank = 1; bank >= 0; bank--) {
         if (first_stage) {
@@ -384,7 +386,8 @@ void Hud_SnapNumbers(const bool first_stage, const uint32_t score)
     m_Hud.maximum_combo = 0;
 }
 
-void Hud_SnapTimer(const uint16_t time)
+// Preserves the duplicate first-quarter snapshot at x=512 for both halves.
+static void M_SnapTimer(const uint16_t time)
 {
     M_Snap(m_Hud.timer, 512, 0);
     M_Snap(m_Hud.timer + 256, 512, 0);
@@ -413,13 +416,13 @@ void Hud_Redraw(
     const uint32_t score, const int16_t combo)
 {
     if (first_stage) {
-        Hud_SnapResources(bombs);
+        M_SnapResources(bombs);
         Hud_SnapStage();
-        Hud_SnapTimer(time);
+        M_SnapTimer(time);
     }
     Hud_PutStage();
     m_Hud.maximum_combo = 0;
-    Hud_SnapNumbers(first_stage, score);
+    M_SnapNumbers(first_stage, score);
     Hud_PutTimer(time);
     m_Hud.force_numbers = true;
     Hud_ScoreAndCombo(score, combo);

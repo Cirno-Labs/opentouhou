@@ -137,6 +137,16 @@ static void M_SelectStrike(const int8_t direction)
     m_Player.submode = special | direction;
 }
 
+static void M_MoveAndClamp(const int16_t delta)
+{
+    m_Player.left = Math16_Wrap(m_Player.left + delta);
+    if (m_Player.left < 0) {
+        m_Player.left = 0;
+    } else if (m_Player.left >= 608) {
+        m_Player.left = 608;
+    }
+}
+
 static void M_RegularMode(const PLAYER_SPRITES *const sprites)
 {
     int16_t image;
@@ -146,7 +156,7 @@ static void M_RegularMode(const PLAYER_SPRITES *const sprites)
         m_Player.dash_direction =
             right ? PLAYER_FACING_RIGHT : PLAYER_FACING_LEFT;
         M_Draw(sprites, M_ERASE, m_Player.previous_ptn);
-        Player_MoveAndClamp(right ? 4 : -4);
+        M_MoveAndClamp(right ? 4 : -4);
         image = M_DashImage(right ? M_RIGHT_DASH : M_LEFT_DASH);
         M_Draw(sprites, M_PUT, image);
         m_Player.previous_ptn = image;
@@ -221,7 +231,7 @@ static void M_ShootMode(const PLAYER_SPRITES *const sprites)
         m_Player.dash_direction =
             right ? PLAYER_FACING_RIGHT : PLAYER_FACING_LEFT;
         M_Draw(sprites, M_ERASE, m_Player.previous_ptn);
-        Player_MoveAndClamp(right ? 4 : -4);
+        M_MoveAndClamp(right ? 4 : -4);
         const int16_t base = right ? M_RIGHT_SHOOT : M_LEFT_SHOOT;
         M_Draw(sprites, M_PUT, base + (m_Player.mode_frame & 3));
         m_Player.previous_ptn =
@@ -271,7 +281,7 @@ static void M_SwingOrSlide(const PLAYER_SPRITES *const sprites)
         const bool right = m_Player.submode == INPUT_RIGHT;
         const int16_t base = right ? 2 : 0;
         const int16_t previous_left = m_Player.left;
-        Player_MoveAndClamp(right ? 6 : -6);
+        M_MoveAndClamp(right ? 6 : -6);
         M_Overlap(
             sprites, false, previous_left, base + 1 - m_Player.mode_frame % 2,
             base + m_Player.mode_frame % 2);
@@ -331,7 +341,7 @@ static void M_Special(const PLAYER_SPRITES *const sprites)
         image = M_FlipImage(frame, base);
         if (special == PLAYER_SPECIAL_FLIPKICK_MOVING) {
             const int16_t previous_left = m_Player.left;
-            Player_MoveAndClamp(right ? 2 : -2);
+            M_MoveAndClamp(right ? 2 : -2);
             M_Overlap(sprites, true, previous_left, previous, image);
         } else if (previous != image) {
             M_Overlap(sprites, true, m_Player.left, previous, image);
@@ -348,7 +358,7 @@ static void M_Special(const PLAYER_SPRITES *const sprites)
     } else if (special == PLAYER_SPECIAL_SLIDEKICK) {
         image = right ? 5 : 4;
         const int16_t previous_left = m_Player.left;
-        Player_MoveAndClamp(right ? 6 : -6);
+        M_MoveAndClamp(right ? 6 : -6);
         M_Overlap(sprites, false, previous_left, image, image);
         duration = 13;
     } else {
@@ -469,16 +479,6 @@ void Player_Reset(const int32_t difficulty)
     m_Player.combo_enabled = false;
     Input_Consume(INPUT_PRESS_BOMB);
     m_Player.invincible_against_orb = false;
-}
-
-void Player_MoveAndClamp(const int16_t delta)
-{
-    m_Player.left = Math16_Wrap(m_Player.left + delta);
-    if (m_Player.left < 0) {
-        m_Player.left = 0;
-    } else if (m_Player.left >= 608) {
-        m_Player.left = 608;
-    }
 }
 
 void Player_Hit(void)
