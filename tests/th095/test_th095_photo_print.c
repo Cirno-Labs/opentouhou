@@ -12,13 +12,16 @@
 #include "th095/player.h"
 #include "th095/progress.h"
 #include "th095/render.h"
+#include "th095/replay.h"
 #include "th095/saves.h"
 #include "th095/session.h"
 
 #include "core/base/memory.h"
 #include "core/gfx.h"
 #include "core/host/null.h"
+#include "core/io/writer.h"
 #include "stg/chain.h"
+#include "stg/replay_files.h"
 
 #include <math.h>
 
@@ -348,6 +351,53 @@ TEST(a_saved_best_shot_reads_back_as_its_record_checks_it)
     CHECK_EQ_INT(record->best_shot_time, 0);
     CHECK_EQ_INT(Saves_ChecksumBestShot(&shot), record->best_shot_checksum);
     Saves_FreeBestShot(&shot);
+    Saves_Free();
+    NullHost_CloseFiles();
+    M_Teardown();
+}
+
+#define M_REPLAY_PATH "replay/th95_01.rpy"
+
+// Records an empty replay and starts playing it.
+static void M_StartPlayback(void)
+{
+    Replay_Select(nullptr);
+    CHECK(Result_Log(Replay_Register(), LOG_LEVEL_ERROR));
+    WRITER writer;
+    Writer_OpenBuffer(&writer, &g_HeapAllocator, nullptr);
+    const REPLAY_SAVE_INFO info = { .name = "AYA", .date = 1 };
+    CHECK(Result_Log(Replay_Save(&writer, &info), LOG_LEVEL_ERROR));
+    Replay_Discard();
+    const size_t size = Writer_Tell(&writer);
+    size_t capacity = 0;
+    uint8_t *const data = Writer_TakeBuffer(&writer, &capacity);
+    CHECK(Result_Ignore(Writer_Close(&writer)));
+    ReplayFiles_Add(M_REPLAY_PATH, Mem_Dup(data, size), size);
+    Allocator_Free(&g_HeapAllocator, data, capacity);
+    Replay_Select(M_REPLAY_PATH);
+    CHECK(Result_Log(Replay_Register(), LOG_LEVEL_ERROR));
+    CHECK(Replay_IsPlaying());
+}
+
+TEST(a_photo_in_a_replay_leaves_the_record_alone)
+{
+    M_Setup("replay_record");
+    CHECK(Result_Ignore(NullHost_OpenFiles(nullptr, m_Directory)));
+    Saves_Load();
+    PhotoPrint_SetAlbumSize(3);
+    M_StartPlayback();
+    M_Run(61);
+    const SCORE_RECORD *const record =
+        Progress_GetRecord(g_Session->level, g_Session->scene);
+    const VEC3 center = { 0.0f, 200.0f, 0.0f };
+    PHOTO_SCORE photo = M_Photo(500, PHOTO_SCORE_TARGET);
+    PhotoPrint_Show(0, center, 40, 30, &photo);
+    M_Run(36);
+    CHECK_EQ_INT(record->best_shot.score, 0);
+    CHECK_EQ_INT(record->attempts, 0);
+    Replay_Discard();
+    Replay_Select(nullptr);
+    ReplayFiles_Clear();
     Saves_Free();
     NullHost_CloseFiles();
     M_Teardown();

@@ -7,6 +7,7 @@
 #include "th095/player/character.h"
 #include "th095/progress.h"
 #include "th095/render.h"
+#include "th095/replay.h"
 #include "th095/saves.h"
 #include "th095/screen_effect.h"
 #include "th095/session.h"
@@ -509,9 +510,13 @@ static void M_StepShutter(void)
         if ((m_Private.photo.flags & PHOTO_SCORE_TARGET) != 0) {
             Session_AddScore(m_Private.photo.score);
         }
-        Progress_CountAttempt(g_Session->level, g_Session->scene);
         M_KeepPhoto();
-        M_ReplaceBestShot();
+        // A replay leaves the scene's record alone, so the best photo's
+        // popup compares with the record that the replay started on.
+        if (!Replay_IsPlaying()) {
+            Progress_CountAttempt(g_Session->level, g_Session->scene);
+            M_ReplaceBestShot();
+        }
         LaserPool_ClearRect();
         BulletPool_ClearRect();
     } else if (m_Private.frame == M_STAR_FRAME && filed) {
