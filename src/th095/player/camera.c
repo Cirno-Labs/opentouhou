@@ -102,9 +102,10 @@
 #define M_SLOW_CHARGE 0.35f
 #define M_SLOW_SPEED 0.25f
 // The stage dims to these colors while aiming: at 0.35 charge and up, and
-// from 0x80 down to 0x40 below it. The original leaves the alpha of the
-// second unset; it takes the first's here.
+// from 0x80 down to 0x40 below it. Below it the alpha stays 0x80, which
+// leaves the stage's alpha as it is.
 #define M_SLOW_COLOR COLOR_ARGB(0x60, 0x40, 0x40, 0x40)
+#define M_SLOW_TINT_ALPHA 0x80u
 #define M_SLOW_TINT_BASE 0x40
 #define M_SLOW_TINT_RANGE 64.0f
 #define M_FOCUS_DELAY 5 // frames of photo and aim before the focus
@@ -637,7 +638,7 @@ static void M_Charging(void)
             (uint32_t)(uint8_t)X87_Ftol(M_SLOW_TINT_RANGE * rate)
             + M_SLOW_TINT_BASE;
         Stage_SetPhotoColor(
-            (M_SLOW_COLOR & 0xff000000u) | tint << 16 | tint << 8 | tint);
+            M_SLOW_TINT_ALPHA << 24 | tint << 16 | tint << 8 | tint);
     }
 }
 
