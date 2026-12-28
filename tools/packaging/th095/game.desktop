@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Touhou 9.5: Shoot the Bullet
+Name[ja]=東方文花帖 ~ Shoot the Bullet
+Comment=Runs the original game's data on opentouhou
+Exec=oth095
+Icon=th095
+Categories=Game;ArcadeGame;
+Terminal=false
