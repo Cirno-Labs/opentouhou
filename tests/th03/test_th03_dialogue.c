@@ -4,6 +4,7 @@
 #include "tests/th03/fakes/program.h"
 #include "tests/th03/fakes/scene.h"
 #include "th03/display/video.h"
+#include "th03/scenes/bonus_story.h"
 #include "th03/scenes/dialogue.h"
 
 #include "core/base/arena.h"
@@ -69,10 +70,10 @@ TEST(dialogue_drops_the_read_that_ends_it)
 TEST(bonus_returns_to_the_opening)
 {
     M_Init(STAGE_CLEAR);
-    CHECK(Result_Ignore(g_SceneBonus.begin(SCENE_HIGH_SCORES)));
+    CHECK(Result_Ignore(g_SceneBonusStory.begin(SCENE_HIGH_SCORES)));
     CHECK_EQ_INT(fake_Screens.script, 40);
     fake_Screens.cutscene = (CUTSCENE_EVENTS) { .complete = true };
-    g_SceneBonus.update();
+    g_SceneBonusStory.update();
     CHECK_EQ_INT(fake_Scene.event, SCENE_EVENT_DONE);
     Arena_Free(&m_Arena);
 }

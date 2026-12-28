@@ -6,6 +6,7 @@
 #include "tests/th03/fakes/scene.h"
 #include "th03/display/text.h"
 #include "th03/display/video.h"
+#include "th03/scenes/opening.h"
 #include "th03/scenes/title.h"
 
 #include "core/base/arena.h"

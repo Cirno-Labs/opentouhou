@@ -19,7 +19,7 @@ enum SCENE : int32_t {
     SCENE_ENDING,
     SCENE_HIGH_SCORES,
     SCENE_GAME_OVER,
-    SCENE_BONUS,
+    SCENE_BONUS_STORY,
     SCENE_COUNT,
 };
 
@@ -29,7 +29,7 @@ enum SCENE_EVENT : int32_t {
     SCENE_EVENT_OPEN_SCORES,
     SCENE_EVENT_OPEN_MUSIC_ROOM,
     SCENE_EVENT_OPEN_DIALOGUE,
-    SCENE_EVENT_OPEN_BONUS,
+    SCENE_EVENT_OPEN_BONUS_STORY,
     SCENE_EVENT_DONE, // the scene is finished
     SCENE_EVENT_SHUTDOWN, // the program ends
     SCENE_EVENT_START, // a story, a match or a demo; the session says which

@@ -26,8 +26,13 @@ static void M_End(const SCENE next)
     }
 }
 
+static void M_Update(void)
+{
+    Gameplay_Update();
+}
+
 const SCENE_STRATEGY g_SceneBattle = {
     .begin = M_Begin,
-    .update = Gameplay_Update,
+    .update = M_Update,
     .end = M_End,
 };

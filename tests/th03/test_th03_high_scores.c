@@ -588,7 +588,7 @@ TEST(a_clear_on_all_credits_before_the_extras_leads_to_the_bonus)
             CHECK_EQ_INT(
                 M_Finish(SCENE_ENDING),
                 credits == 3 && character < 7 //
-                    ? SCENE_EVENT_OPEN_BONUS
+                    ? SCENE_EVENT_OPEN_BONUS_STORY
                     : SCENE_EVENT_DONE);
             Arena_Free(&fixture.arena);
         }

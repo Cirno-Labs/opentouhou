@@ -9,18 +9,18 @@
 
 #include "core/base/assert.h"
 
-static void M_Play(const SCENE_EVENT next, const bool first)
+static void M_Play(const bool first)
 {
     const CUTSCENE_EVENTS events = Cutscene_Update(g_Input);
     if (events.sensed && (first || !events.complete)) {
         Input_KeepMerged(g_Input);
     }
     if (events.complete) {
-        Scene_Notify(next);
+        Scene_Notify(SCENE_EVENT_NEXT_STAGE);
     }
 }
 
-static RESULT M_BeginDialogue(const SCENE from)
+static RESULT M_Begin(const SCENE from)
 {
     const SESSION *const session = g_Session;
     const int32_t character = Session_GetCharacter(session->paletted[0]);
@@ -32,38 +32,16 @@ static RESULT M_BeginDialogue(const SCENE from)
     Video_Clear();
     Text_Clear(TEXT_WHITE);
     Cutscene_Begin(&g_Assets->cutscenes.dialogue[character][part]);
-    M_Play(SCENE_EVENT_NEXT_STAGE, true);
+    M_Play(true);
     return OK;
 }
 
-static void M_UpdateDialogue(void)
+static void M_Update(void)
 {
-    M_Play(SCENE_EVENT_NEXT_STAGE, false);
-}
-
-static RESULT M_BeginBonus(const SCENE from)
-{
-    Video_AccessPage(1);
-    Video_Clear();
-    Video_AccessPage(0);
-    Video_Clear();
-    Video_ShowPage(0);
-    Cutscene_Begin(&g_Assets->cutscenes.bonus);
-    M_Play(SCENE_EVENT_DONE, true);
-    return OK;
-}
-
-static void M_UpdateBonus(void)
-{
-    M_Play(SCENE_EVENT_DONE, false);
+    M_Play(false);
 }
 
 const SCENE_STRATEGY g_SceneDialogue = {
-    .begin = M_BeginDialogue,
-    .update = M_UpdateDialogue,
-};
-
-const SCENE_STRATEGY g_SceneBonus = {
-    .begin = M_BeginBonus,
-    .update = M_UpdateBonus,
+    .begin = M_Begin,
+    .update = M_Update,
 };

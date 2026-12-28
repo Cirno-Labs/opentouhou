@@ -8,8 +8,6 @@
 #include "th03/display/text.h"
 #include "th03/display/video.h"
 #include "th03/input.h"
-#include "th03/scenes/music_room.h"
-#include "th03/scenes/select.h"
 #include "th03/session.h"
 #include "th03/wait.h"
 
@@ -677,7 +675,7 @@ static M_EVENTS M_Step(const INPUT_FRAME *const input)
     }
 }
 
-static void M_Run(void)
+static void M_Update(void)
 {
     int32_t music = g_Session->options.music;
     const M_EVENTS events = M_Step(g_Input);
@@ -733,33 +731,12 @@ static RESULT M_Begin(const SCENE from)
     return OK;
 }
 
+void Title_Restart(void)
+{
+    m_Started = false;
+}
+
 const SCENE_STRATEGY g_SceneTitle = {
     .begin = M_Begin,
-    .update = M_Run,
-};
-
-static RESULT M_OpeningBegin(const SCENE from)
-{
-    Select_Init();
-    MusicRoom_Init();
-    Input_Clear();
-    m_Started = false;
-    const SESSION *const session = g_Session;
-    if (session->mode >= SESSION_VERSUS_CPU && session->demo == 0) {
-        ASSERT(Result_Ignore(
-            Session_BeginVersus(session->mode - SESSION_VERSUS_CPU)));
-        Scene_Notify(SCENE_EVENT_OPEN_SELECT);
-    } else {
-        Scene_Notify(SCENE_EVENT_DONE);
-    }
-    return OK;
-}
-
-static void M_OpeningUpdate(void)
-{
-}
-
-const SCENE_STRATEGY g_SceneOpening = {
-    .begin = M_OpeningBegin,
-    .update = M_OpeningUpdate,
+    .update = M_Update,
 };

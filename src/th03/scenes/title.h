@@ -10,9 +10,8 @@
 // fades back in and resumes the blocked menu iteration.
 extern const SCENE_STRATEGY g_SceneTitle;
 
-// Starts OP.EXE again: resets the character select, the Music Room and the
-// title.
-extern const SCENE_STRATEGY g_SceneOpening;
+// Makes the next begin reveal the title again, for a new OP process.
+void Title_Restart(void);
 
 // The keys and rules of the title's menus, which the scene sets up.
 extern const MENU_STRATEGY g_TitleMenu;
