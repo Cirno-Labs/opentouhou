@@ -182,7 +182,7 @@ th095_tests = {
         '../gfx_recorder.c',
       ],
       'deps': [sdl3, test_deps],
-      'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+      'env': ['TEST_DIR', 'XDG_DATA_HOME', 'TEST_FONT_DIR'],
     },
     'th095/scenes/result': {
       'part': 'th095_result',
