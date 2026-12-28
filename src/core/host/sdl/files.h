@@ -32,7 +32,8 @@ const char *SdlHost_GetMissingDataFile(void);
 // without mods.
 void SdlHost_MountMods(const GAME_DESC *desc, const INI *ini);
 
-// Closes the files and the mods in them, and forgets the folders.
+// Closes the files and the mods in them, and forgets the folders and the
+// missing data file.
 void SdlHost_CloseFiles(void);
 
 // Returns the game's data files, as HOST's get_files does. Valid from

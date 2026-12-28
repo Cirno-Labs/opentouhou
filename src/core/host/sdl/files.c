@@ -88,6 +88,7 @@ void SdlHost_CloseFiles(void)
         m_UserFiles = nullptr;
     }
     Folders_Free(&m_Folders);
+    m_MissingDataFile = nullptr;
 }
 
 VFS *SdlHost_GetFiles(void)

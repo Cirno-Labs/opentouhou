@@ -39,6 +39,7 @@ static_assert((int)SDL_HOST_FAILURE == (int)SDL_APP_FAILURE);
 
 typedef struct {
     FOLDERS_INPUT folders;
+    const char *data;
     int32_t tick_rate;
     bool version;
 } M_ARGS;
@@ -62,6 +63,13 @@ static const ARG_OPTION m_Options[] = {
     ARG_FLAG_OF(
         M_ARGS, "--version", version, "print the version and quit",
         ARG_STANDALONE),
+    ARG_STRING_OF(
+        M_ARGS, "data", data, "<data>",
+        "read the original game's data from <data>, as --data does"),
+};
+
+static const ARG_RULE m_Rules[] = {
+    { ARG_EXCLUSIVE, { "--data", "data" } },
 };
 
 static void M_OpenStdout(void)
@@ -121,10 +129,14 @@ static RESULT M_Init(const int argc, char *const argv[], bool *const done)
     char *const summary =
         Str_Format("Runs %s, version %s.", m_Desc->title, m_Desc->version);
     const ARG_SCHEMA schema = ARG_SCHEMA_OF(
-        program, summary, m_Options, .tables = m_Desc->options,
+        program, summary, m_Options, ARG_RULES(m_Rules),
+        .tables = m_Desc->options,
         .table_count = m_Desc->options != nullptr ? 1 : 0);
     bool help;
     const RESULT result = Args_Parse(&schema, argc, argv, &args, &help);
+    if (args.data != nullptr) {
+        args.folders.data_dir = args.data;
+    }
     if (IS_OK(result) && help) {
         Result_Log(
             SdlHost_FindFolders(&args.folders, m_Desc->id), LOG_LEVEL_ERROR);

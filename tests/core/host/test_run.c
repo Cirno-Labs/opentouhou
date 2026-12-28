@@ -4,9 +4,11 @@
 #include "tests/test.h"
 #include "tests/test_dir.h"
 
+#include "core/base/log.h"
 #include "core/base/memory.h"
 #include "core/base/string.h"
 #include "core/host/sdl.h"
+#include "core/host/sdl/files.h"
 #include "core/io/file.h"
 #include "core/os/log_file.h"
 
@@ -44,6 +46,37 @@ TEST(missing_data_folder_names_the_first_data_file)
     Mem_Free(user_dir);
     Mem_Free(data_dir);
     Mem_Free(dir);
+}
+
+TEST(a_bare_path_is_the_data_folder)
+{
+    char *const dir = TestDir_Prepare("bare_path");
+    char *const data_dir = TestDir_Join(dir, "missing");
+    char *const user_dir = TestDir_Join(dir, "user");
+    CHECK(Result_Log(File_MakeDir(user_dir), LOG_LEVEL_ERROR));
+    char *argv[] = { "test", data_dir, "--user-dir", user_dir, nullptr };
+    CHECK_EQ_INT(SdlHost_Init(&m_Desc, 4, argv), SDL_HOST_FAILURE);
+    CHECK_EQ_STR(SdlHost_GetFolders()->data_dir, data_dir);
+    SdlHost_Quit();
+    Mem_Free(user_dir);
+    Mem_Free(data_dir);
+    Mem_Free(dir);
+}
+
+TEST(a_bare_path_cannot_go_with_data)
+{
+    FILE *const log = tmpfile();
+    CHECK(log != nullptr);
+    Log_SetFile(log);
+    char *argv[] = { "test", "--data", "one", "two", nullptr };
+    CHECK_EQ_INT(SdlHost_Init(&m_Desc, 4, argv), SDL_HOST_FAILURE);
+    SdlHost_Quit();
+    Log_SetFile(nullptr);
+    char text[512] = "";
+    rewind(log);
+    CHECK(fread(text, 1, sizeof(text) - 1, log) > 0);
+    fclose(log);
+    CHECK(strstr(text, "--data cannot go with <data>") != nullptr);
 }
 
 typedef struct {
