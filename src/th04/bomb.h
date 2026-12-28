@@ -5,6 +5,7 @@
 
 #include "core/vfs.h"
 #include "pc98/zun/bfnt.h"
+#include "pc98/zun/math16.h"
 
 typedef struct {
     TRANSITION_MASKS masks;
@@ -33,6 +34,34 @@ typedef struct {
     bool active;
     BOMB_BACKGROUND_MODE background;
 } BOMB;
+
+// A star of the bomb's star field, in playfield units.
+typedef struct {
+    MATH16_VECTOR center;
+    uint8_t angle;
+    uint8_t speed;
+} BOMB_STAR;
+
+// One character's bomb: its .BB mask and portrait, its colors and how its
+// stars and circles move.
+typedef struct {
+    const char *mask_path;
+    const char *picture_path;
+    uint8_t mask_color;
+    uint8_t frame_color;
+    uint8_t circle_color;
+    uint8_t star_color;
+    // Sets the angle and speed of a star at a random spot, and may move it.
+    void (*init_star)(BOMB_STAR *star);
+    // Moves star i back in once it leaves the playfield.
+    void (*wrap_star)(BOMB_STAR *star, size_t i);
+    // Adds circles to the effect pool on every fourth frame past 80.
+    void (*add_circles)(uint8_t frame, uint16_t stage_frame);
+} BOMB_STRATEGY;
+
+// The two characters' bombs.
+extern const BOMB_STRATEGY g_BombReimu;
+extern const BOMB_STRATEGY g_BombMarisa;
 
 extern const BOMB *const g_Bomb;
 
