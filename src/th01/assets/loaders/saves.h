@@ -11,6 +11,7 @@
 #define HIGH_SCORE_LIST_COUNT 4
 #define SCORE_NAME_SIZE 65
 #define SCORE_FILE_SIZE 247
+#define HIGH_SCORE_NO_ENTRY 255
 
 // The stored default name and route marks, shown through strings.
 #define SCORE_DEFAULT_NAME "東方★靈異伝　　"
@@ -53,8 +54,9 @@ typedef struct {
 } HIGH_SCORES;
 
 // Inserts entry before equal scores and returns its place, or
-// HIGH_SCORE_LIST_SIZE if it misses. Its name encodes to 16 CP932 bytes.
-int32_t Saves_InsertHighScore(HIGH_SCORE_LIST *list, const HIGH_SCORE *entry);
+// HIGH_SCORE_NO_ENTRY without change if it misses. Its name encodes to 16
+// CP932 bytes.
+uint8_t Saves_InsertHighScore(HIGH_SCORE_LIST *list, const HIGH_SCORE *entry);
 
 // Loads each difficulty from user_files, else original_files, else defaults. A
 // missing user file leaves the list unsaved, and an invalid one marks it

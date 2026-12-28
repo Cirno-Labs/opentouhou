@@ -40,7 +40,7 @@ typedef struct {
     NAME_ENTRY_CONTEXT context;
     NAME_ENTRY_PHASE phase;
     int32_t difficulty;
-    int32_t place;
+    uint8_t place;
     int32_t row;
     int32_t column;
     int32_t cursor;
@@ -263,7 +263,7 @@ static void M_Initial(void)
             false, false);
     }
     Input_ClearGame();
-    if (m_NameEntry.place == HIGH_SCORE_LIST_SIZE) {
+    if (m_NameEntry.place == HIGH_SCORE_NO_ENTRY) {
         Input_HoldConfirm();
         m_NameEntry.phase = NAME_ENTRY_RELEASE;
         return;

@@ -158,7 +158,7 @@ TEST(signed_insertion_ties_precede_existing_entries)
     CHECK_EQ_STR(list.entries[4].route, "地");
     CHECK_EQ_INT(list.entries[5].score, entry.score);
     entry.score = INT32_MIN;
-    CHECK_EQ_INT(Saves_InsertHighScore(&list, &entry), HIGH_SCORE_LIST_SIZE);
+    CHECK_EQ_INT(Saves_InsertHighScore(&list, &entry), HIGH_SCORE_NO_ENTRY);
     entry.score = INT32_MAX;
     CHECK_EQ_INT(Saves_InsertHighScore(&list, &entry), 0);
     size_t size;
