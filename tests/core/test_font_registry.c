@@ -5,6 +5,7 @@
 #include "core/text.h"
 #include "core/text/font_registry.h"
 
+#include <math.h>
 #include <string.h>
 
 // Stands in for the system's fonts: m_System.data, when it is not
@@ -280,6 +281,138 @@ TEST(a_family_opens_its_regular_face)
     CHECK(IS_OK(FontRegistry_Add("other", data, size)));
     CHECK_EQ_INT(M_FamilyWidth("IPAGothic"), regular);
     CHECK(M_FamilyWidth("JPAGothic") > regular);
+    Mem_Free(data);
+    FontRegistry_Reset(false);
+    Font_Shutdown();
+}
+
+// Returns the width of "Reimu 霊夢" in family with face at the cell height
+// 30, or 0 when family does not open.
+static int32_t M_StyledWidth(const char *const family, const uint32_t face)
+{
+    FONT *font = nullptr;
+    if (!Result_Ignore(FontRegistry_Open(family, 30, &font))) {
+        return 0;
+    }
+    TEXT_STYLE style = Text_GetDefaultStyle();
+    style.face = face;
+    int32_t width;
+    int32_t height;
+    CHECK(IS_OK(Text_Measure(font, "Reimu 霊夢", &style, &width, &height)));
+    Font_Close(font);
+    return width;
+}
+
+// Makes the font in data JPAGothic's Bold face by its subfamily name alone,
+// with no bold bit in OS/2 for FreeType to read.
+static void M_MakeNamedBoldFace(uint8_t *const data)
+{
+    M_MakeOtherFace(data);
+    uint8_t *const name = M_Table(data, "name");
+    const int32_t count = name[2] << 8 | name[3];
+    const int32_t storage = name[4] << 8 | name[5];
+    for (int32_t i = 0; i < count; i++) {
+        uint8_t *const entry = name + 6 + i * 12;
+        if ((entry[6] << 8 | entry[7]) != 2) {
+            continue;
+        }
+        uint8_t *const text = name + storage + (entry[10] << 8 | entry[11]);
+        const int32_t width = entry[1] == 1 ? 1 : 2;
+        for (int32_t j = 0; j < 4; j++) {
+            text[j * width] = 0;
+            text[j * width + width - 1] = (uint8_t)"Bold"[j];
+        }
+        entry[8] = 0;
+        entry[9] = (uint8_t)(4 * width);
+    }
+}
+
+// Adds IPAGothic and, when bold, a Bold face of it that draws larger.
+static uint8_t *M_AddGothic(const bool bold, size_t *const size)
+{
+    uint8_t *const data = TestFonts_Read(TEST_FONT_GOTHIC, size);
+    FontRegistry_Reset(false);
+    CHECK(IS_OK(FontRegistry_Add("regular", data, *size)));
+    if (bold) {
+        M_ShrinkCell(data);
+        M_MakeNamedBoldFace(data);
+        CHECK(IS_OK(FontRegistry_Add("bold", data, *size)));
+    }
+    return data;
+}
+
+TEST(bold_text_draws_with_the_familys_bold_face)
+{
+    CHECK(IS_OK(Font_Init()));
+    size_t size;
+    Mem_Free(M_AddGothic(false, &size));
+    const int32_t regular = M_StyledWidth("IPAGothic", 0);
+    const int32_t emboldened = M_StyledWidth("IPAGothic", TEXT_FACE_BOLD);
+    uint8_t *const data = M_AddGothic(true, &size);
+    CHECK_EQ_INT(M_StyledWidth("IPAGothic", 0), regular);
+    CHECK_EQ_INT(
+        M_StyledWidth("IPAGothic", TEXT_FACE_BOLD),
+        M_StyledWidth("JPAGothic", 0));
+    CHECK(M_StyledWidth("IPAGothic", TEXT_FACE_BOLD) != emboldened);
+    Mem_Free(data);
+    FontRegistry_Reset(false);
+    Font_Shutdown();
+}
+
+TEST(a_family_without_a_bold_face_emboldens_its_regular_face)
+{
+    CHECK(IS_OK(Font_Init()));
+    size_t size;
+    uint8_t *const data = M_AddGothic(false, &size);
+    FONT *font = nullptr;
+    CHECK(IS_OK(FontRegistry_Open("IPAGothic", 30, &font)));
+    CHECK(Font_GetFace(font, true) == font);
+    CHECK(
+        M_StyledWidth("IPAGothic", TEXT_FACE_BOLD)
+        > M_StyledWidth("IPAGothic", 0));
+    Font_Close(font);
+    Mem_Free(data);
+    FontRegistry_Reset(false);
+    Font_Shutdown();
+}
+
+TEST(a_bold_face_shares_its_regular_faces_size_and_fallback)
+{
+    CHECK(IS_OK(Font_Init()));
+    size_t size;
+    uint8_t *const data = M_AddGothic(true, &size);
+    FONT *font = nullptr;
+    FONT *fallback = nullptr;
+    CHECK(IS_OK(FontRegistry_Open("IPAGothic", 30, &font)));
+    CHECK(IS_OK(FontRegistry_Open("JPAGothic", 30, &fallback)));
+    const FONT *const bold = Font_GetFace(font, true);
+    CHECK(bold != font);
+    CHECK(Font_GetFace(font, false) == font);
+    Font_SetFallback(font, fallback);
+    CHECK(Font_GetFallback(bold) == fallback);
+    const float em = Font_GetEmSize(bold);
+    CHECK(IS_OK(Font_SetSize(font, 20)));
+    CHECK(fabsf(Font_GetEmSize(bold) - em * 20.0f / 30.0f) < 0.01f);
+    Font_Close(font);
+    Mem_Free(data);
+    FontRegistry_Reset(false);
+    Font_Shutdown();
+}
+
+TEST(a_bold_face_can_be_replaced_and_dropped)
+{
+    CHECK(IS_OK(Font_Init()));
+    size_t size;
+    uint8_t *const data = M_AddGothic(true, &size);
+    FONT *font = nullptr;
+    FONT *other = nullptr;
+    CHECK(IS_OK(FontRegistry_Open("IPAGothic", 30, &font)));
+    CHECK(IS_OK(FontRegistry_Open("JPAGothic", 30, &other)));
+    Font_SetBold(font, other);
+    CHECK(Font_GetFace(font, true) == other);
+    Font_SetBold(font, nullptr);
+    CHECK(Font_GetFace(font, true) == font);
+    Font_Close(font);
     Mem_Free(data);
     FontRegistry_Reset(false);
     Font_Shutdown();

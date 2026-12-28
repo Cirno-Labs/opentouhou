@@ -24,6 +24,8 @@ static uint32_t M_ReadBe(const uint8_t *const data, const int32_t bytes)
 #define M_NAME_SUBFAMILY 2
 #define M_NAME_FULL 4
 #define M_NAME_TYPOGRAPHIC_FAMILY 16
+#define M_FS_SELECTION_ITALIC 0x01
+#define M_FS_SELECTION_BOLD 0x20
 #define M_FS_SELECTION_REGULAR 0x40
 
 typedef struct {
@@ -40,6 +42,7 @@ typedef struct {
 typedef struct {
     char *key;
     int32_t face;
+    bool bold;
 } M_NAME;
 
 typedef ARRAY(M_FILE) M_FILE_ARRAY;
@@ -53,6 +56,7 @@ static struct {
     bool use_system;
     M_FILE_ARRAY files;
     M_FACE_MAP faces;
+    M_FACE_MAP bold_faces;
     M_FAMILY_SET asked;
     M_FILE_MAP named;
 } m_Registry;
@@ -62,6 +66,7 @@ static void M_Init(void)
     if (!m_Registry.initialized) {
         Array_Create(&m_Registry.files, &g_HeapAllocator);
         HashMap_Create(&m_Registry.faces, &g_HeapAllocator);
+        HashMap_Create(&m_Registry.bold_faces, &g_HeapAllocator);
         HashMap_Create(&m_Registry.asked, &g_HeapAllocator);
         HashMap_Create(&m_Registry.named, &g_HeapAllocator);
         m_Registry.initialized = true;
@@ -184,9 +189,13 @@ static void M_ReadFaceNames(
 {
     size_t length;
     bool regular = false;
+    bool bold = false;
     const uint8_t *const os2 = M_FindTable(data, size, offset, "OS/2", &length);
     if (os2 != nullptr && length >= 64) {
-        regular = (M_ReadBe(os2 + 62, 2) & M_FS_SELECTION_REGULAR) != 0;
+        const uint32_t selection = M_ReadBe(os2 + 62, 2);
+        regular = (selection & M_FS_SELECTION_REGULAR) != 0;
+        bold = (selection & (M_FS_SELECTION_BOLD | M_FS_SELECTION_ITALIC))
+            == M_FS_SELECTION_BOLD;
     }
     const uint8_t *const name =
         M_FindTable(data, size, offset, "name", &length);
@@ -220,15 +229,17 @@ static void M_ReadFaceNames(
         Str_ToLower(decoded);
         if (id == M_NAME_SUBFAMILY) {
             regular = regular || strcmp(decoded, "regular") == 0;
+            bold = bold || strcmp(decoded, "bold") == 0;
             Mem_Free(decoded);
         } else {
             Array_Append(
                 id == M_NAME_FULL ? names : &families,
-                ((M_NAME) { decoded, face }));
+                ((M_NAME) { decoded, face, false }));
         }
     }
     for (int32_t i = 0; i < families.count; i++) {
-        if (regular) {
+        if (regular || bold) {
+            families.items[i].bold = !regular;
             Array_Append(names, families.items[i]);
         } else {
             Mem_Free(families.items[i].key);
@@ -279,9 +290,11 @@ static void M_Commit(
     const int32_t file = m_Registry.files.count;
     Array_Append(&m_Registry.files, ((M_FILE) { Str_Dup(source), data, size }));
     for (int32_t i = 0; i < names->count; i++) {
+        M_FACE_MAP *const faces =
+            names->items[i].bold ? &m_Registry.bold_faces : &m_Registry.faces;
         bool found;
         M_FACE *const face =
-            HashMap_GetOrPut(&m_Registry.faces, names->items[i].key, &found);
+            HashMap_GetOrPut(faces, names->items[i].key, &found);
         if (!found || (override && face->file != file)) {
             face->file = file;
             face->face = names->items[i].face;
@@ -382,6 +395,7 @@ void FontRegistry_Reset(const bool use_system)
         }
         HashMap_Free(&m_Registry.named);
         HashMap_Free(&m_Registry.faces);
+        HashMap_Free(&m_Registry.bold_faces);
         HashMap_Free(&m_Registry.asked);
     }
     memset(&m_Registry, 0, sizeof(m_Registry));
@@ -402,11 +416,24 @@ RESULT FontRegistry_Open(
         Result_Log(FontRegistry_AddSystemFont(family), LOG_LEVEL_INFO);
         face = HashMap_Get(&m_Registry.faces, key);
     }
+    const M_FACE *const bold_face = HashMap_Get(&m_Registry.bold_faces, key);
     Mem_Free(key);
     FAIL_IF(face == nullptr, "No font has the family %s", family);
     const M_FILE *const file = &m_Registry.files.items[face->file];
     MUST(
         Font_Open(file->data, file->size, face->face, pixel_height, out), "%s",
         file->source);
+    if (bold_face == nullptr) {
+        return OK;
+    }
+    const M_FILE *const bold_file = &m_Registry.files.items[bold_face->file];
+    FONT *bold = nullptr;
+    if (Result_Log(
+            Font_Open(
+                bold_file->data, bold_file->size, bold_face->face, pixel_height,
+                &bold),
+            LOG_LEVEL_WARNING)) {
+        Font_SetBold(*out, bold);
+    }
     return OK;
 }

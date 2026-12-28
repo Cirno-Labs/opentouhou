@@ -45,5 +45,6 @@ void FontRegistry_Reset(bool use_system);
 // Opens the Regular face of family at pixel_height, from an added font,
 // else, when Reset allowed it, from the system's. family matches the
 // family, full and typographic family names in any language, ignoring ASCII
-// case. Reports failure when neither has it.
+// case. Reports failure when neither has it. An added Bold face of family
+// draws the font's bold text (Font_SetBold).
 RESULT FontRegistry_Open(const char *family, float pixel_height, FONT **out);

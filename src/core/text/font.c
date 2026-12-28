@@ -38,6 +38,10 @@ struct FONT {
     int32_t bold_advance_adjust;
     FONT *fallback;
     M_LINK_KIND link_kind;
+    // The family's bold face, which draws this font's bold text.
+    FONT *bold;
+    // Set on a bold face: its fallback is the regular face's, borrowed.
+    bool borrows_fallback;
 };
 
 static const uint8_t m_DefaultLinkAscents[] = {
@@ -302,21 +306,55 @@ static RESULT M_SetLinked(
     return OK;
 }
 
+static float M_CellEm(
+    const FONT *const font, const float pixel_height, const bool rounded)
+{
+    const float em = pixel_height * font->cell_scale;
+    return rounded ? fmaxf(1.0f, roundf(em)) : em;
+}
+
+// GDI draws a bold font with its family's Bold face when one is installed
+// and emboldens the Regular face only when none is. The bold face stands
+// in for its regular face, so it draws at the same cell size.
+static RESULT M_SizeBold(FONT *const font)
+{
+    FONT *const bold = font->bold;
+    if (bold == nullptr) {
+        return OK;
+    }
+    MUST(M_SetEm(bold, M_CellEm(bold, font->pixel_height, font->rounded)));
+    bold->cell_em = font->pixel_height * bold->cell_scale;
+    bold->pixel_height = font->pixel_height;
+    bold->rounded = font->rounded;
+    return OK;
+}
+
+// The bold face links the same fonts as its regular face, which owns them.
+static void M_LinkBold(FONT *const font)
+{
+    FONT *const bold = font->bold;
+    if (bold == nullptr) {
+        return;
+    }
+    TTF_ClearFallbackFonts(bold->font);
+    bold->fallback = font->fallback;
+    bold->link_kind = font->link_kind;
+    if (bold->fallback != nullptr
+        && !TTF_AddFallbackFont(bold->font, bold->fallback->font)) {
+        LOG_WARNING("Cannot add a fallback font: %s", SDL_GetError());
+    }
+}
+
 static RESULT M_SetCell(
     FONT *const font, const float pixel_height, const bool rounded)
 {
-    float em = pixel_height * font->cell_scale;
-    if (rounded) {
-        em = roundf(em);
-        if (em < 1.0f) {
-            em = 1.0f;
-        }
-    }
+    const float em = M_CellEm(font, pixel_height, rounded);
     MUST(M_SetEm(font, em));
     font->cell_em = pixel_height * font->cell_scale;
     font->pixel_height = pixel_height;
     font->rounded = rounded;
-    return M_SetLinked(font, em, pixel_height, rounded);
+    MUST(M_SetLinked(font, em, pixel_height, rounded));
+    return M_SizeBold(font);
 }
 
 RESULT Font_Init(void)
@@ -429,6 +467,9 @@ RESULT Font_SetEmToCell(FONT *const font)
     for (FONT *f = font; f != nullptr; f = f->fallback) {
         f->cell_scale = 1.0f;
     }
+    if (font->bold != nullptr) {
+        font->bold->cell_scale = 1.0f;
+    }
     return M_SetCell(font, pixel_height, false);
 }
 
@@ -463,6 +504,7 @@ static void M_AttachFallback(
         Font_Close(font->fallback);
     }
     font->fallback = fallback;
+    M_LinkBold(font);
     if (fallback == nullptr) {
         return;
     }
@@ -489,6 +531,25 @@ void Font_SetDefaultFallback(FONT *const font, FONT *const fallback)
 void Font_SetCellFallback(FONT *const font, FONT *const fallback)
 {
     M_AttachFallback(font, fallback, M_LINK_CELL);
+}
+
+void Font_SetBold(FONT *const font, FONT *const bold)
+{
+    Font_Close(font->bold);
+    font->bold = bold;
+    if (bold == nullptr) {
+        return;
+    }
+    Font_Close(bold->fallback);
+    bold->fallback = nullptr;
+    bold->borrows_fallback = true;
+    M_LinkBold(font);
+    Result_Log(M_SizeBold(font), LOG_LEVEL_WARNING);
+}
+
+const FONT *Font_GetFace(const FONT *const font, const bool bold)
+{
+    return bold && font->bold != nullptr ? font->bold : font;
 }
 
 static int32_t M_DefaultDrop(const FONT *const font)
@@ -554,7 +615,10 @@ void Font_Close(FONT *const font)
         TextLigatures_Free(font->ligatures);
         TextCffHints_Free(font->cff_hints);
         TTF_CloseFont(font->font);
-        Font_Close(font->fallback);
+        Font_Close(font->bold);
+        if (!font->borrows_fallback) {
+            Font_Close(font->fallback);
+        }
         Mem_Free(font);
     }
 }
