@@ -39,7 +39,7 @@ static struct {
     INPUT_KEY_WAIT key;
 } m_Verdict;
 
-static bool M_Update(const INPUT_SAMPLE *const sample)
+static bool M_Run(const INPUT_SAMPLE *const sample)
 {
     while (true) {
         if (!Wait_Ready(&m_Verdict.wait)) {
@@ -91,10 +91,10 @@ static bool M_Update(const INPUT_SAMPLE *const sample)
     }
 }
 
-static void M_SceneUpdate(void)
+static void M_Update(void)
 {
     Input_TrackKeyFrame(&m_Verdict.key, g_InputSample);
-    if (m_Verdict.phase == VERDICT_COMPLETE || !M_Update(g_InputSample)) {
+    if (m_Verdict.phase == VERDICT_COMPLETE || !M_Run(g_InputSample)) {
         return;
     }
     if (g_Session->end_sequence == END_SEQUENCE_EXTRA) {
@@ -105,23 +105,23 @@ static void M_SceneUpdate(void)
     }
 }
 
-static RESULT M_SceneBegin(const SCENE from)
+static RESULT M_Begin(const SCENE from)
 {
     ASSERT(g_Assets->verdict.data != nullptr);
     memset(&m_Verdict, 0, sizeof(m_Verdict));
     m_Verdict.assets = &g_Assets->verdict;
     Input_BeginKeyFrames(&m_Verdict.key, g_InputSample);
-    M_SceneUpdate();
+    M_Update();
     return OK;
 }
 
-static void M_SceneEnd(const SCENE next)
+static void M_End(const SCENE next)
 {
     memset(&m_Verdict, 0, sizeof(m_Verdict));
 }
 
 const SCENE_STRATEGY g_SceneVerdict = {
-    .begin = M_SceneBegin,
-    .update = M_SceneUpdate,
-    .end = M_SceneEnd,
+    .begin = M_Begin,
+    .update = M_Update,
+    .end = M_End,
 };

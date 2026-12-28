@@ -148,7 +148,7 @@ static bool M_NextLine(void)
     return true;
 }
 
-static void M_Update(void)
+static void M_Run(void)
 {
     while (true) {
         if (!Wait_Ready(&m_AllCast.wait)) {
@@ -258,18 +258,18 @@ static void M_Update(void)
     }
 }
 
-static void M_SceneUpdate(void)
+static void M_Update(void)
 {
     if (m_AllCast.phase == AC_COMPLETE) {
         return;
     }
-    M_Update();
+    M_Run();
     if (m_AllCast.phase == AC_COMPLETE) {
         Scene_Notify(SCENE_EVENT_OPEN_VERDICT);
     }
 }
 
-static RESULT M_SceneBegin(const SCENE from)
+static RESULT M_Begin(const SCENE from)
 {
     const SESSION *const session = g_Session;
     ASSERT(session->character < CHARACTER_COUNT);
@@ -285,17 +285,17 @@ static RESULT M_SceneBegin(const SCENE from)
     Audio_StartSong();
     m_AllCast.target = 2;
     M_Step();
-    M_SceneUpdate();
+    M_Update();
     return OK;
 }
 
-static void M_SceneEnd(const SCENE next)
+static void M_End(const SCENE next)
 {
     memset(&m_AllCast, 0, sizeof(m_AllCast));
 }
 
 const SCENE_STRATEGY g_SceneAllCast = {
-    .begin = M_SceneBegin,
-    .update = M_SceneUpdate,
-    .end = M_SceneEnd,
+    .begin = M_Begin,
+    .update = M_Update,
+    .end = M_End,
 };

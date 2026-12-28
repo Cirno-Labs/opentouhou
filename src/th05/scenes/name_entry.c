@@ -635,7 +635,7 @@ static RESULT M_Open(const INPUT_SAMPLE *const sample)
     return OK;
 }
 
-static RESULT M_Update(const INPUT_SAMPLE *const sample)
+static RESULT M_Run(const INPUT_SAMPLE *const sample)
 {
     while (true) {
         if (!Wait_Ready(&m_NameEntry.wait)) {
@@ -698,14 +698,14 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
     }
 }
 
-static void M_SceneUpdate(void)
+static void M_Update(void)
 {
     ASSERT(m_NameEntry.assets != nullptr);
     if (m_NameEntry.failed) {
         return;
     }
     Input_TrackKeyFrame(&m_NameEntry.key, g_InputSample);
-    const RESULT result = M_Update(g_InputSample);
+    const RESULT result = M_Run(g_InputSample);
     m_NameEntry.failed = !Result_Log(result, LOG_LEVEL_ERROR);
     if (m_NameEntry.failed) {
         Scene_Notify(SCENE_EVENT_SHUTDOWN);
@@ -722,7 +722,7 @@ static void M_SceneUpdate(void)
     }
 }
 
-static RESULT M_SceneBegin(const SCENE from)
+static RESULT M_Begin(const SCENE from)
 {
     const SESSION *const session = g_Session;
     ASSERT(m_NameEntry.assets == nullptr);
@@ -734,17 +734,17 @@ static RESULT M_SceneBegin(const SCENE from)
         ? HIGH_SCORE_RANK_EXTRA
         : (uint8_t)session->options.difficulty;
     Input_BeginKeyFrames(&m_NameEntry.key, g_InputSample);
-    M_SceneUpdate();
+    M_Update();
     return OK;
 }
 
-static void M_SceneEnd(const SCENE next)
+static void M_End(const SCENE next)
 {
     memset(&m_NameEntry, 0, sizeof(m_NameEntry));
 }
 
 const SCENE_STRATEGY g_SceneNameEntry = {
-    .begin = M_SceneBegin,
-    .update = M_SceneUpdate,
-    .end = M_SceneEnd,
+    .begin = M_Begin,
+    .update = M_Update,
+    .end = M_End,
 };

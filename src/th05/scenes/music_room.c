@@ -562,7 +562,7 @@ static void M_Jobs(void)
     }
 }
 
-static void M_Update(const INPUT_SAMPLE *const sample)
+static void M_Run(const INPUT_SAMPLE *const sample)
 {
     while (true) {
         if (m_Music.waiting) {
@@ -642,7 +642,7 @@ void MusicRoom_EndProcess(void)
     memset(&m_Process, 0, sizeof(m_Process));
 }
 
-static void M_Begin(const MUSIC_ROOM_ASSETS *const assets)
+static void M_Open(const MUSIC_ROOM_ASSETS *const assets)
 {
     ASSERT(m_Music.assets == nullptr && m_Process.active);
     memset(&m_Music, 0, sizeof(m_Music));
@@ -677,36 +677,31 @@ static void M_Begin(const MUSIC_ROOM_ASSETS *const assets)
 static bool M_Step(const INPUT_SAMPLE *const sample)
 {
     ASSERT(m_Music.assets != nullptr);
-    M_Update(sample);
+    M_Run(sample);
     return m_Music.phase == MUSIC_COMPLETE;
 }
 
-static void M_End(void)
-{
-    memset(&m_Music, 0, sizeof(m_Music));
-}
-
-static void M_SceneUpdate(void)
+static void M_Update(void)
 {
     if (M_Step(g_InputSample)) {
         Scene_Notify(SCENE_EVENT_DONE);
     }
 }
 
-static RESULT M_SceneBegin(const SCENE from)
+static RESULT M_Begin(const SCENE from)
 {
-    M_Begin(&g_Assets->music);
-    M_SceneUpdate();
+    M_Open(&g_Assets->music);
+    M_Update();
     return OK;
 }
 
-static void M_SceneEnd(const SCENE next)
+static void M_End(const SCENE next)
 {
-    M_End();
+    memset(&m_Music, 0, sizeof(m_Music));
 }
 
 const SCENE_STRATEGY g_SceneMusicRoom = {
-    .begin = M_SceneBegin,
-    .update = M_SceneUpdate,
-    .end = M_SceneEnd,
+    .begin = M_Begin,
+    .update = M_Update,
+    .end = M_End,
 };
