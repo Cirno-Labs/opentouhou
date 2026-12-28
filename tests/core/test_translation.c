@@ -218,13 +218,8 @@ TEST(files_give_strings_and_edits)
             "[before]\n"
             "0 = \"An added first line.\"\n",
         },
-        {
-            "images.toml",
-            "\"OP\\\\TITLE.PI\" = [{ path = \"title.png\" },\n"
-            "    { path = \"title.png\", x = 16, y = -8 }]\n",
-        },
     };
-    M_Mount(&c, "source", 0, files, 3);
+    M_Mount(&c, "source", 0, files, 2);
     M_Load(&c);
     CHECK(c.translation != nullptr);
     const char *const keys[] = { "TITLE", "PAUSE_RESUME" };
@@ -268,21 +263,7 @@ TEST(files_give_strings_and_edits)
     CHECK(edits[4].kind == TRANSLATION_EDIT_INSERT_BEFORE);
     CHECK_EQ_INT(edits[4].commands.count, 1);
     CHECK_EQ_STR(edits[4].commands.items[0].text, "An added first line.");
-    const TRANSLATION_FILE *const images =
-        Translation_FindFile(c.translation, "op/title.pi");
-    CHECK(images != nullptr);
-    CHECK_EQ_INT(images->edits.count, 2);
-    const TRANSLATION_EDIT *const image = images->edits.items;
-    CHECK(image[0].kind == TRANSLATION_EDIT_IMAGE);
-    CHECK_EQ_STR(image[0].image.path, "title.png");
-    CHECK_EQ_INT(image[0].image.x, 0);
-    CHECK_EQ_INT(image[0].image.y, 0);
-    CHECK_EQ_STR(image[1].image.path, "title.png");
-    CHECK_EQ_INT(image[1].image.x, 16);
-    CHECK_EQ_INT(image[1].image.y, -8);
-    CHECK_EQ_INT(image[1].line, 2);
     CHECK(Translation_FindFile(c.translation, "op/_ED11.TXT") == nullptr);
-    CHECK(Translation_FindFile(c.translation, "title.pi") == nullptr);
     M_CheckNoWarning(&c);
     M_End(&c);
 }
@@ -443,14 +424,12 @@ TEST(stacked_copies_let_the_last_line_win_and_inserts_add_up)
         "[lines]\n0 = false\n[after]\n0 = [\"high added\"]\n";
     const M_FILE low[] = {
         { "msg/x.toml", low_text },
-        { "images.toml", "\"op/a.pi\" = [{ path = \"low.png\" }]\n" },
     };
     const M_FILE high[] = {
         { "msg/x.toml", high_text },
-        { "images.toml", "\"OP/A.PI\" = [{ path = \"high.png\" }]\n" },
     };
-    M_Mount(&c, "low", 0, low, 2);
-    M_Mount(&c, "high", 10, high, 2);
+    M_Mount(&c, "low", 0, low, 1);
+    M_Mount(&c, "high", 10, high, 1);
     M_Load(&c);
     const TRANSLATION_FILE *const file =
         Translation_FindFile(c.translation, "OP/X.TXT");
@@ -466,11 +445,6 @@ TEST(stacked_copies_let_the_last_line_win_and_inserts_add_up)
     CHECK(TranslationFile_NextInsert(file, "0", after, &cursor) == nullptr);
     CHECK_EQ_STR(TranslationFile_FindEdit(file, "1")->replace.text, "kept");
     CHECK(TranslationFile_FindEdit(file, "2") == nullptr);
-    const TRANSLATION_FILE *const images =
-        Translation_FindFile(c.translation, "op/a.pi");
-    CHECK_EQ_INT(images->edits.count, 2);
-    CHECK_EQ_STR(images->edits.items[0].image.path, "low.png");
-    CHECK_EQ_STR(images->edits.items[1].image.path, "high.png");
     M_CheckNoWarning(&c);
     M_End(&c);
 }
@@ -482,9 +456,8 @@ TEST(files_the_game_never_asks_for_warn)
     const M_FILE files[] = {
         { "msg/x.toml", "[lines]\n0 = \"zero\"\n" },
         { "msg/typo.toml", "\n[lines]\n0 = \"one\"\n" },
-        { "images.toml", "\"op/none.pi\" = [{ path = \"a.png\" }]\n" },
     };
-    M_Mount(&c, "source", 0, files, 3);
+    M_Mount(&c, "source", 0, files, 2);
     M_Load(&c);
     CHECK(Translation_FindFile(c.translation, "op/x.txt") != nullptr);
     CHECK(Translation_FindFile(c.translation, "op/none.txt") == nullptr);
@@ -493,7 +466,6 @@ TEST(files_the_game_never_asks_for_warn)
         &c,
         "msg/typo.toml in source, line 3: typo skipped: the game translates "
         "no");
-    M_CheckWarned(&c, "images.toml in source, line 1: op/none.pi skipped");
     char *const warnings = M_Warnings(&c);
     CHECK(strstr(warnings, "msg/x.toml") == nullptr);
     Mem_Free(warnings);
@@ -538,26 +510,20 @@ static bool M_IsZero(const void *const structure, const char *const key)
     return strcmp(key, "0") == 0;
 }
 
-TEST(unknown_keys_and_images_warn)
+TEST(unknown_keys_warn)
 {
     M_CASE c;
     M_Begin(&c);
     const M_FILE files[] = {
         { "msg/x.toml", "[lines]\n0 = \"zero\"\n1 = false\n" },
-        { "images.toml", "\"x.txt\" = [{ path = \"x.png\" }]\n" },
     };
-    M_Mount(&c, "source", 0, files, 2);
+    M_Mount(&c, "source", 0, files, 1);
     M_Load(&c);
     const TRANSLATION_FILE *const file =
         Translation_FindFile(c.translation, "op/x.txt");
     TranslationFile_WarnUnknown(file, nullptr, M_IsZero);
     TranslationFile_WarnUnknown(nullptr, nullptr, M_IsZero);
     M_CheckWarned(&c, "line 3: lines.1 skipped: the data file has no such");
-    const TRANSLATION_FILE *const images =
-        Translation_FindFile(c.translation, "x.txt");
-    TranslationFile_WarnUnknown(images, nullptr, M_IsZero);
-    M_CheckWarned(&c, "images.toml in source, line 1: image x.png skipped");
-    M_CheckWarned(&c, "skipped: the game takes no image here");
     char *const warnings = M_Warnings(&c);
     CHECK(strstr(warnings, "line 2:") == nullptr);
     Mem_Free(warnings);
@@ -631,12 +597,6 @@ TEST(bad_values_warn_and_are_skipped)
             "3 = \"x\"\n",
         },
         {
-            "images.toml",
-            "\"a.pi\" = \"a.png\"\n"
-            "\"b.pi\" = [{ x = 1 }, { path = \"b.png\", x = \"1\" }]\n"
-            "\"c.pi\" = [{ path = \"c.png\", size = 2 }]\n",
-        },
-        {
             "strings.toml",
             "KEY = 1\n"
             "LIST = [\"a\"]\n"
@@ -646,7 +606,7 @@ TEST(bad_values_warn_and_are_skipped)
         { "end/bad.toml", "[lines]\n0 = 01\n" },
         { "music.toml", "1 = [\"a\"]\n2 = []\n" },
     };
-    M_Mount(&c, "source", 0, files, 5);
+    M_Mount(&c, "source", 0, files, 4);
     M_Load(&c);
     M_CheckWarned(&c, "msg/x.toml in source, line 1: title skipped: a table");
     M_CheckWarned(&c, "line 2: before skipped: no key");
@@ -654,10 +614,6 @@ TEST(bad_values_warn_and_are_skipped)
     M_CheckWarned(&c, "line 5: lines.1 skipped: a line that is not");
     M_CheckWarned(&c, "line 7: after.2 skipped: a line that is not");
     M_CheckWarned(&c, "line 9: say.3 skipped: a table that the format lacks");
-    M_CheckWarned(&c, "images.toml in source, line 1: a.pi skipped: an image");
-    M_CheckWarned(&c, "line 2: b.pi skipped: an image with no path");
-    M_CheckWarned(&c, "line 2: b.pi.x skipped: a position that is not a");
-    M_CheckWarned(&c, "line 3: c.pi.size skipped: a field that an image");
     M_CheckWarned(&c, "strings.toml in source, line 1: KEY skipped: a value");
     M_CheckWarned(&c, "line 2: LIST skipped: a list, which this file");
     M_CheckWarned(&c, "line 4: menu.page.KEY skipped: a key more than one");
@@ -674,11 +630,6 @@ TEST(bad_values_warn_and_are_skipped)
     const TRANSLATION_FILE *const file =
         Translation_FindFile(c.translation, "op/x.txt");
     CHECK_EQ_INT(file->edits.count, 0);
-    const TRANSLATION_FILE *const b =
-        Translation_FindFile(c.translation, "b.pi");
-    CHECK_EQ_INT(b->edits.count, 1);
-    CHECK_EQ_STR(b->edits.items[0].image.path, "b.png");
-    CHECK_EQ_INT(b->edits.items[0].image.x, 0);
     M_End(&c);
 }
 

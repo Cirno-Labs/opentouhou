@@ -24,7 +24,6 @@ typedef struct {
 
 typedef enum {
     M_KIND_TEXT, // a text file's edits
-    M_KIND_IMAGES, // the images that images.toml gives under a data path
     M_KIND_TABLE, // a table file's lines, each a REPLACE
 } M_KIND;
 
@@ -47,7 +46,6 @@ struct TRANSLATION {
 
 typedef enum {
     M_FILE_STRINGS, // strings.toml
-    M_FILE_IMAGES, // images.toml
     M_FILE_TABLE, // any other file of the root
     M_FILE_TEXT, // a file of m_TextFolders
 } M_FILE;
@@ -193,7 +191,6 @@ static TRANSLATION_COMMANDS *M_Block(TRANSLATION_EDIT *const edit)
     case TRANSLATION_EDIT_INSERT_AFTER:
         return &edit->commands;
     case TRANSLATION_EDIT_DELETE:
-    case TRANSLATION_EDIT_IMAGE:
         break;
     }
     return nullptr;
@@ -267,62 +264,6 @@ static void M_String(M_READ *const read, const TOML_VALUE *const value)
         .line = value->line,
     };
     Array_Append(&translation->strings, entry);
-}
-
-static void M_Image(M_READ *const read, const TOML_VALUE *const value)
-{
-    if (value->item < 0 || value->item_depth != 1 || value->depth != 2) {
-        M_Warn(read, value, "an image that is not a table in a list");
-        return;
-    }
-    if (!M_InArray(read, value) || value->item != read->array->item) {
-        read->section = M_Section(read, M_KIND_IMAGES, value->parts[0], value);
-        read->array = value;
-        read->edit =
-            M_AddEdit(read, read->section, TRANSLATION_EDIT_IMAGE, "", value);
-    }
-    TRANSLATION_EDIT *const edit = M_Edit(read, read->edit);
-    const char *const field = value->parts[1];
-    if (strcmp(field, "path") == 0 && value->type == TOML_STRING) {
-        const char *const file = read->load->path;
-        const char *const slash = strrchr(file, '/');
-        const int length = slash != nullptr ? (int)(slash - file + 1) : 0;
-        char *const path = Str_Format("%.*s%s", length, file, value->string);
-        edit->image.path = M_KeepFreed(read->load->translation, path);
-        return;
-    }
-    const bool x = strcmp(field, "x") == 0;
-    if (!x && strcmp(field, "y") != 0) {
-        M_Warn(read, value, "a field that an image lacks");
-        return;
-    }
-    const bool fits = value->type == TOML_INTEGER && value->integer >= INT32_MIN
-        && value->integer <= INT32_MAX;
-    if (!fits) {
-        M_Warn(read, value, "a position that is not a number");
-        return;
-    }
-    *(x ? &edit->image.x : &edit->image.y) = (int32_t)value->integer;
-}
-
-static void M_DropPathless(M_READ *const read)
-{
-    TRANSLATION *const translation = read->load->translation;
-    for (int32_t i = 0; i < translation->sections.count; i++) {
-        TRANSLATION_EDITS *const edits = M_Edits(read, i);
-        for (int32_t j = edits->count - 1; j >= 0; j--) {
-            const TRANSLATION_EDIT *const edit = &edits->items[j];
-            const bool pathless = edit->kind == TRANSLATION_EDIT_IMAGE
-                && edit->image.path == nullptr;
-            if (edit->source == read->where && pathless) {
-                LOG_WARNING(
-                    "%s, line %d: %s skipped: an image with no path",
-                    edit->source, edit->line,
-                    translation->sections.items[i].file.path);
-                Array_OrderedRemove(edits, j);
-            }
-        }
-    }
 }
 
 static void M_TableLine(M_READ *const read, const TOML_VALUE *const value)
@@ -534,9 +475,6 @@ static void M_ReadValues(M_READ *const read, const TOML *const toml)
         case M_FILE_STRINGS:
             M_String(read, value);
             break;
-        case M_FILE_IMAGES:
-            M_Image(read, value);
-            break;
         case M_FILE_TABLE:
             M_TableLine(read, value);
             break;
@@ -544,9 +482,6 @@ static void M_ReadValues(M_READ *const read, const TOML *const toml)
             M_TextLine(read, value);
             break;
         }
-    }
-    if (load->file == M_FILE_IMAGES) {
-        M_DropPathless(read);
     }
 }
 
@@ -604,9 +539,6 @@ static RESULT M_ReadFolder(
         load->file = file;
         if (file == M_FILE_TABLE && Str_EqualIgnoreCase(name, "strings")) {
             load->file = M_FILE_STRINGS;
-        } else if (
-            file == M_FILE_TABLE && Str_EqualIgnoreCase(name, "images")) {
-            load->file = M_FILE_IMAGES;
         }
         if (IS_OK(result)) {
             result = Vfs_OpenEach(files, path, VFS_IN_MEMORY, M_ReadCopy, load);
@@ -686,12 +618,9 @@ const TRANSLATION_FILE *Translation_FindFile(
     if (translation == nullptr) {
         return nullptr;
     }
-    int32_t index = M_FindSection(translation, M_KIND_IMAGES, path);
-    if (index < 0) {
-        char *const name = M_BaseName(path);
-        index = M_FindSection(translation, M_KIND_TEXT, name);
-        Mem_Free(name);
-    }
+    char *const name = M_BaseName(path);
+    int32_t index = M_FindSection(translation, M_KIND_TEXT, name);
+    Mem_Free(name);
     if (index < 0 && !M_HasExtension(path)) {
         index = M_FindSection(translation, M_KIND_TABLE, path);
     }
@@ -848,9 +777,7 @@ void TranslationFile_WarnUnknown(
 {
     for (int32_t i = 0; file != nullptr && i < file->edits.count; i++) {
         const TRANSLATION_EDIT *const edit = &file->edits.items[i];
-        if (edit->kind == TRANSLATION_EDIT_IMAGE) {
-            TranslationEdit_Warn(edit, "the game takes no image here");
-        } else if (!has_key(structure, edit->key)) {
+        if (!has_key(structure, edit->key)) {
             TranslationEdit_Warn(edit, "the data file has no such unit");
         }
     }
@@ -864,14 +791,11 @@ void TranslationEdit_Warn(
         [TRANSLATION_EDIT_DELETE] = "lines.",
         [TRANSLATION_EDIT_INSERT_BEFORE] = "before.",
         [TRANSLATION_EDIT_INSERT_AFTER] = "after.",
-        [TRANSLATION_EDIT_IMAGE] = "image ",
         [TRANSLATION_EDIT_NAME] = "names.",
     };
-    const char *const what =
-        edit->kind == TRANSLATION_EDIT_IMAGE ? edit->image.path : edit->key;
     LOG_WARNING(
         "%s, line %d: %s%s skipped: %s", edit->source, edit->line,
-        names[edit->kind], what, problem);
+        names[edit->kind], edit->key, problem);
 }
 
 void TranslationCommand_Warn(

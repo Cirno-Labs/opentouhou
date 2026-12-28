@@ -248,7 +248,7 @@ pc98/vsync    the 24 kHz-mode VSync cadence on the host clock
 pc98/present  the graphics layer under the text layer, drawn to the
               screen
 pc98/translator
-              a translation's image edits pasted onto Pi pictures,
+              a translation's images pasted onto Pi pictures,
               BFNT sprites and CDG sprites
 pc98/zun      master.lib and ZUN code the games share: 16-bit math,
               random numbers and the ring of their bytes, Pi images,
@@ -296,10 +296,10 @@ A translation is a set of TOML files among a game's files, which a
 mod ships; [TRANSLATIONS.md](TRANSLATIONS.md) describes them and the
 words for their parts. `core/text/translation` reads them for every
 game: one section per original data file, from a text file named after
-it or from the images that `images.toml` gives for its path, plus
-`strings.toml` for the game's own text, whose keys are the ids of
-`src/thNN/strings.h`. The program carries no copy: its text has
-defaults in the code (see
+it, plus `strings.toml` for the game's own text, whose keys are the ids
+of `src/thNN/strings.h`. `pc98/translator/image` pastes the PNG named
+after a data file's path onto the picture of a PC-98 game. The program
+carries no copy: its text has defaults in the code (see
 [Data, saves and config](#data-saves-and-config)). Loaders do not read
 translations: they read the original files only.
 

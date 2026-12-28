@@ -98,7 +98,7 @@ static RESULT M_Init(void)
     MUST(Translation_Load(
         Host_GetFiles(), TRANSLATION_PATH, &g_HeapAllocator, &m_Translation));
     Strings_Load(m_Translation);
-    TranslatorImage_Use(m_Translation, Host_GetFiles());
+    TranslatorImage_Use(Host_GetFiles(), TRANSLATION_PATH);
     Arena_Create(&m_Arena, "TH01 assets", M_ASSET_CAPACITY);
     MUST(M_LoadAssets());
     MUST(Translator_Apply(&m_Assets));

@@ -42,9 +42,8 @@ typedef struct {
 RESULT SpriteAssets_LoadCdg(
     READER *reader, const ALLOCATOR *allocator, SPRITE_BANK *out);
 
-// Pastes the image edits of the section named path onto bank, which a
-// loader has just decoded from path and draws with palette, as
-// TranslatorCdg_Edits does.
+// Pastes the translation's image of path onto bank, which a loader has just
+// decoded from path and draws with palette, as TranslatorCdg_Edits does.
 void SpriteAssets_PasteCdg(
     const char *path, SPRITE_BANK *bank, const GFX_COLOR palette[16]);
 

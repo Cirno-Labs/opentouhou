@@ -191,7 +191,7 @@ static RESULT M_Init(void)
     MUST(Translation_Load(
         Host_GetFiles(), TRANSLATION_PATH, &g_HeapAllocator, &m_Translation));
     Strings_Load(m_Translation);
-    TranslatorImage_Use(m_Translation, Host_GetFiles());
+    TranslatorImage_Use(Host_GetFiles(), TRANSLATION_PATH);
     VFS *const files = Host_GetFiles();
     MUST(Data_MountArchive(files));
     Result_Log(M_ImportSettings(files), LOG_LEVEL_WARNING);

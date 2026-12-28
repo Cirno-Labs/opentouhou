@@ -81,7 +81,7 @@ static RESULT M_Init(void)
     MUST(Translation_Load(
         Host_GetFiles(), TRANSLATION_PATH, &g_HeapAllocator, &m_Translation));
     Strings_Load(m_Translation);
-    TranslatorImage_Use(m_Translation, Host_GetFiles());
+    TranslatorImage_Use(Host_GetFiles(), TRANSLATION_PATH);
     MUST(Data_MountArchives(Host_GetFiles()));
     Result_Log(M_ImportSettings(), LOG_LEVEL_WARNING);
     Session_Init();

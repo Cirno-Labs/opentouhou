@@ -115,7 +115,7 @@ score, so names avoid it.
   can edit, named by the path that its loader opens.
   [TRANSLATIONS.md](TRANSLATIONS.md) describes translations.
 - **Edit**: one statement of a translation's section, which changes one
-  unit of the data file, or the file's image.
+  unit of the data file.
 - **Entry**: in a translation, one item of a fixed list in a data file,
   such as the comment of one music room track.
 - **Key**: the name of a unit in a translation: numbers joined by dots,

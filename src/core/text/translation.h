@@ -68,7 +68,6 @@ typedef enum {
     TRANSLATION_EDIT_DELETE,
     TRANSLATION_EDIT_INSERT_BEFORE,
     TRANSLATION_EDIT_INSERT_AFTER,
-    TRANSLATION_EDIT_IMAGE,
 
     // Replaces the text of a nameplate.
     TRANSLATION_EDIT_NAME,
@@ -79,7 +78,7 @@ typedef enum {
 // written, for warnings.
 typedef struct {
     TRANSLATION_EDIT_KIND kind;
-    const char *key; // "" for an IMAGE
+    const char *key;
     union {
         // REPLACE, NAME: the new text, and the block that follows it, empty
         // unless the line has a block.
@@ -88,14 +87,6 @@ typedef struct {
             TRANSLATION_COMMANDS commands;
         } replace;
         TRANSLATION_COMMANDS commands; // INSERT_BEFORE, INSERT_AFTER: the block
-        // IMAGE: the image's path, and where it goes on the data file's
-        // picture: the column and row of its top left pixel, 0 0 when the
-        // edit names no position.
-        struct {
-            const char *path;
-            int32_t x;
-            int32_t y;
-        } image;
     };
     const char *source;
     int32_t line;
@@ -105,9 +96,8 @@ typedef ARRAY(TRANSLATION_EDIT) TRANSLATION_EDITS;
 
 // All edits of one data file, in the order they were read: a section.
 // path names it as the translation does: the name of a text file, without
-// its folder and extension, such as "_DM00" for msg/_DM00.toml; the data
-// file's path for the images of images.toml, such as "op/GAMEFT.BFT"; or
-// the name of a table file of the root, such as "music" for music.toml.
+// its folder and extension, such as "_DM00" for msg/_DM00.toml, or the
+// name of a table file of the root, such as "music" for music.toml.
 // source and line say where the section was first named, for warnings.
 typedef struct {
     const char *path;
@@ -130,11 +120,10 @@ RESULT Translation_Load(
 void Translation_Free(TRANSLATION *translation);
 
 // Returns the edits for the data file at path, or nullptr when there are
-// none or translation is nullptr: the images that images.toml gives under
-// path, else the text file named after path without its folder and
-// extension, else, for a path without an extension, the table file of that
-// name. Case does not matter, and '\\' counts as '/'. It also marks that
-// section used, so that Translation_WarnUnused does not warn about it.
+// none or translation is nullptr: the text file named after path without its
+// folder and extension, else, for a path without an extension, the table file
+// of that name. Case does not matter, and '\\' counts as '/'. It also marks
+// that section used, so that Translation_WarnUnused does not warn about it.
 const TRANSLATION_FILE *Translation_FindFile(
     const TRANSLATION *translation, const char *path);
 
@@ -197,8 +186,7 @@ const TRANSLATION_EDIT *TranslationFile_NextInsert(
     int32_t *cursor);
 
 // Warns about each edit of file that names a key the data file does not
-// have, and about each image edit, since a data file with keys takes no
-// image.
+// have.
 // structure is the loaded data file, passed on to has_key, which tells
 // whether it has key. file may be nullptr.
 void TranslationFile_WarnUnknown(

@@ -14,21 +14,25 @@ typedef void TRANSLATOR_CDG_PUT(
     void *context, int32_t image, int32_t x, int32_t y, int32_t color);
 
 typedef struct {
-    int32_t width; // of one image
+    // The width of one image.
+    int32_t width;
     int32_t height;
     int32_t count;
-    bool transparent; // whether the file has an alpha plane
-    const GFX_COLOR *palette; // the 16 colors that the game draws it with
+    // Whether the file has an alpha plane.
+    bool transparent;
+    // The 16 colors that the game draws the sheet with.
+    const GFX_COLOR *palette;
+    // Sets one pixel of the game's sprite bank.
     TRANSLATOR_CDG_PUT *put;
+    // Passed to put.
     void *context;
 } CDG_SHEET;
 
-// Pastes source onto sheet at x, y, clipped. The alpha of source replaces
-// an alpha plane. Without one, transparent source pixels keep the pixels
-// of the sheet.
-void TranslatorCdg_Image(
-    const CDG_SHEET *sheet, const IMAGE *source, int32_t x, int32_t y);
+// Pastes source, which has the size of sheet, onto sheet. A CLEAR pixel of
+// source clears the pixel of a sheet with an alpha plane, and keeps that of
+// a sheet without one.
+void TranslatorCdg_Image(const CDG_SHEET *sheet, const IMAGE *source);
 
-// Calls TranslatorImage_Load for a sheet that a loader has just decoded
-// from path.
+// Applies the translation's image of the file at path to sheet, which a
+// loader has just decoded from it.
 void TranslatorCdg_Edits(const char *path, const CDG_SHEET *sheet);
