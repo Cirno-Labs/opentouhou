@@ -379,7 +379,10 @@ static bool M_TickBeam(LASER *const laser, const float speed)
     return true;
 }
 
-static void M_UpdateAll(const float speed)
+// Updates every laser, reading the game speed again for each laser and
+// its timer, so a laser that hits Aya slows the ones after it in the
+// same update.
+static void M_UpdateAll(void)
 {
     LASER *next = m_Pool.first;
     while (next != nullptr) {
@@ -393,6 +396,7 @@ static void M_UpdateAll(const float speed)
             M_Unlink(laser);
             continue;
         }
+        const float speed = GameTime_GetSpeed();
         const bool alive = laser->spawn.kind == LASER_LINE
             ? M_TickLine(laser, speed)
             : M_TickBeam(laser, speed);
@@ -400,7 +404,7 @@ static void M_UpdateAll(const float speed)
             M_Unlink(laser);
             continue;
         }
-        FrameTimer_Tick(&laser->timer, speed);
+        FrameTimer_Tick(&laser->timer, GameTime_GetSpeed());
     }
 }
 
@@ -414,12 +418,12 @@ static CHAIN_STATUS M_Calc(void *const arg)
         return CHAIN_CONTINUE;
     }
     if (!Anm_IsPhotoHeld()) {
-        M_UpdateAll(GameTime_GetSpeed());
+        M_UpdateAll();
         return CHAIN_CONTINUE;
     }
     const float speed = GameTime_GetSpeed();
     GameTime_SlowDown(0.0f);
-    M_UpdateAll(0.0f);
+    M_UpdateAll();
     GameTime_SlowDown(speed);
     return CHAIN_CONTINUE;
 }

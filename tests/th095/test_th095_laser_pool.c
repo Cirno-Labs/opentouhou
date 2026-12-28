@@ -261,6 +261,24 @@ TEST(a_laser_across_aya_hits_her_and_is_cut_at_her)
     M_Teardown();
 }
 
+TEST(a_laser_after_one_that_hits_aya_flies_at_the_slowed_speed)
+{
+    M_Setup("hit_slows");
+    M_Run(61);
+    const float y = g_Player->pos.y;
+    LASER_SPAWN hit = M_Line(-100.0f, y, 200.0f, 4.0f);
+    hit.length = 200.0f;
+    LaserPool_Spawn(&hit);
+    LASER_SPAWN far = M_Line(0.0f, 100.0f, 20.0f, 4.0f);
+    far.length = 20.0f;
+    LaserPool_Spawn(&far);
+    const LASER *const laser = g_LaserPool->last;
+    M_Run(1);
+    CHECK_EQ_INT(g_Player->state, PLAYER_DYING);
+    CHECK(laser->pos.x == 2.0f);
+    M_Teardown();
+}
+
 TEST(cancelling_all_removes_every_laser_at_the_next_update)
 {
     M_Setup("cancel");
