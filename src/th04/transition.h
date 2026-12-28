@@ -101,9 +101,6 @@ void Transition_StopOverlay(void);
 void Transition_ClearText(void);
 void Transition_CoverText(void);
 
-// Shares the entry clock, leaving it at 72 after entry completes.
-void Transition_StartLeave(void);
-
 // Updates TRAM once per admitted frame.
 OVERLAY_EVENT Transition_UpdateOverlay(bool demo, bool scroll_active);
 

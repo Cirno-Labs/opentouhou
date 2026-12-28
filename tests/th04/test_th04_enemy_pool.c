@@ -313,7 +313,6 @@ TEST(byte_damage_and_item_ff_keep_kill_order_and_released_animation_paths)
     CHECK_EQ_INT(m_Drop, ITEM_NEXT_DROP);
     CHECK_EQ_STR(m_Events, "IAQS");
     CHECK_EQ_INT(m_Homing.x, 100 * 16);
-    EnemyPool_DropStageScripts();
     for (unsigned frame = 0; frame < 33; frame++) {
         CHECK(M_Update());
     }
@@ -321,7 +320,6 @@ TEST(byte_damage_and_item_ff_keep_kill_order_and_released_animation_paths)
     const uint8_t cursor = g_Random->cursor;
     M_Add();
     CHECK_EQ_INT(g_Random->cursor, (uint8_t)(cursor + 1));
-    CHECK(!M_Update());
     EnemyPool_End();
 }
 

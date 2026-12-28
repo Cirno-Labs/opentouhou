@@ -88,14 +88,6 @@ void Draw_Pattern(const BFNT *bank, uint16_t image, int16_t left, int16_t top);
 void Draw_ClippedPattern(
     const BFNT *bank, uint16_t image, int16_t left, int16_t top);
 
-// Interprets unconverted planar BFNT bytes as raw tiny headers and 16- or
-// 32-pixel masks. Stops at an absent header or incomplete mask. Rolls rows.
-// Bounds each packet to its declared height, including extreme WORD cursors
-// whose native prefix loop would read beyond the owned packet.
-void Draw_TinyPattern(
-    const BFNT *bank, uint16_t image, int16_t left, int16_t top,
-    uint8_t extent);
-
 // Draws packed five-plane bytes, including any converted packet prefix.
 // Requires image < count. Rolls at row 400 when roll is set, requiring
 // top -255..399.
@@ -103,8 +95,8 @@ void Draw_PackedPattern(
     const BFNT_PATTERN_BANK *bank, uint16_t image, int16_t left, int16_t top,
     bool roll);
 
-// Draws packed tiny headers with the same packet bounds as Draw_TinyPattern.
-// Requires image < count and extent 16 or 32.
+// Draws packed tiny headers and 16- or 32-pixel masks, bounding each packet
+// to its declared height. Requires image < count and extent 16 or 32.
 void Draw_PackedTinyPattern(
     const BFNT_PATTERN_BANK *bank, uint16_t image, int16_t left, int16_t top,
     uint8_t extent);
@@ -149,9 +141,6 @@ RESULT Draw_PackedWave(
 // Copies indexed Pi pixels with byte-aligned X and rolling physical Y.
 void Draw_Picture(
     const PI_IMAGE *picture, int16_t left, int16_t top, uint16_t mask);
-void Draw_Quarter(
-    const PI_IMAGE *picture, uint16_t quarter, int16_t left, int16_t top,
-    uint16_t mask);
 
 // Draws loaded glyphs with color, effect and spacing. fix_bold draws the
 // dots that a weight adds left of a byte-aligned ANK glyph, where the

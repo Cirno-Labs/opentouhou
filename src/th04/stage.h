@@ -19,6 +19,4 @@ void Stage_Stop(void);
 
 // Admits one equality-matching wave per call, without catch-up or sorting.
 // Consumes a wave while a midboss is active without adding its enemies.
-// Retains a separate far-scheduler data borrow after DropStageScripts;
-// the real boss/source handoff must Stop it at the original call point.
 void Stage_Update(uint16_t frame, bool midboss_active);

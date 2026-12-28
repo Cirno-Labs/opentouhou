@@ -95,7 +95,6 @@ void Session_Announce(void);
 void Session_ApplyOptions(const SETTINGS *settings);
 void Session_AdvanceMenuSeed(void);
 void Session_MarkLogoShown(void);
-void Session_CompleteStartup(uint32_t seed, bool logo_shown);
 
 // Publishes selection's stage and credit resources while OP stays active.
 void Session_PrepareSelection(bool extra);

@@ -76,12 +76,6 @@ void Session_MarkLogoShown(void)
     m_Session.logo_shown = true;
 }
 
-void Session_CompleteStartup(const uint32_t seed, const bool logo_shown)
-{
-    Random_Seed(seed);
-    m_Session.logo_shown |= logo_shown;
-}
-
 void Session_PrepareSelection(const bool extra)
 {
     m_Session.stage = m_Session.resource_stage =
