@@ -18,8 +18,8 @@ typedef struct {
     int32_t scene;
 } SELECT_PICK;
 
-// Runs the select at calc priority 4 and draws its totals at draw priority
-// 1. Left and right turn the levels, up and down move through the scenes
-// of an open level, confirm picks a scene and cancel goes back to the
-// title.
+// Runs the select at calc priority 4 from the calc after the one that
+// opens it, and draws its totals at draw priority 1 from that one. Left and
+// right turn the levels, up and down move through the scenes of an open level,
+// confirm picks a scene and cancel goes back to the title.
 extern const SCENE_STRATEGY g_SceneSelect;

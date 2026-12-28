@@ -239,6 +239,9 @@ typedef struct {
     ANM_ID lines[M_TEXT_LINE_COUNT];
     M_SHOT shots[SCORE_SCENE_SLOT_COUNT];
     SELECT_PICK pick;
+    // Counts the calcs since the select began; it begins in the title's
+    // calc, which it skips.
+    int32_t calcs;
 } M_SELECT;
 
 static M_SELECT m_Select;
@@ -1217,6 +1220,9 @@ static RESULT M_Begin(const SCENE from)
 
 static CHAIN_STATUS M_Update(void)
 {
+    if (m_Select.calcs++ == 0) {
+        return CHAIN_CONTINUE;
+    }
     M_RunLoader();
     M_TakeLoaded();
     if (g_Menu->screen == MENU_SCREEN_LAUNCH_STAGE) {

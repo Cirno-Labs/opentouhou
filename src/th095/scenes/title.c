@@ -132,6 +132,7 @@ static void M_ChooseEntry(void)
     case M_ENTRY_SCENE_SELECT:
         M_CloseMenu();
         Menu_SetScreen(MENU_SCREEN_SELECT);
+        Scene_Notify(SCENE_EVENT_OPEN_SELECT);
         break;
     case M_ENTRY_REPLAY:
         M_CloseMenu();
@@ -218,6 +219,7 @@ static void M_Enter(void)
     if (m_AfterScene) {
         m_AfterScene = false;
         Menu_SetScreen(MENU_SCREEN_SELECT);
+        Scene_Notify(SCENE_EVENT_OPEN_SELECT);
         return;
     }
     Menu_SetScreen(MENU_SCREEN_MAIN);
@@ -225,7 +227,7 @@ static void M_Enter(void)
 }
 
 // Opens the scene of a submenu screen in the calc after the menu chose it,
-// unless it opened in that calc, as the replay browser does. Returns
+// unless it opened in that calc, as the select and the browser do. Returns
 // whether a submenu runs the screen.
 static bool M_OpenSubmenu(void)
 {
