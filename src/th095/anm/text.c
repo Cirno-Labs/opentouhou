@@ -2,6 +2,7 @@
 
 #include "th095/anm/texture.h"
 #include "th095/anm/vm.h"
+#include "th095/engine_config.h"
 
 #include "core/base/cp932.h"
 #include "core/base/log.h"
@@ -22,6 +23,11 @@
 #define M_SHADOW_OFFSET 3
 // Room left of the pen for the ink that GDI keeps there.
 #define M_LEAD 16
+// The glyph width whose font measures text placed by its drawn width.
+#define M_MEASURE_GLYPH_WIDTH 17
+// The pixels that right aligned text placed by its drawn width moves left
+// past that width.
+#define M_RIGHT_MEASURE_PAD 4
 
 typedef enum {
     M_ALIGN_LEFT,
@@ -179,6 +185,56 @@ static int32_t M_ByteLength(const char *const text)
     return count;
 }
 
+// Returns the width of text in the pixels of the surface, at the font of
+// glyphs M_MEASURE_GLYPH_WIDTH wide, or 0 without a font.
+static int32_t M_MeasureWidth(const char *const text)
+{
+    int32_t offset_y = 0;
+    const float height = M_FontHeight(M_MEASURE_GLYPH_WIDTH);
+    if (m_Font == nullptr
+        || !Result_Ignore(Font_SetSizeRounded(m_Font, height, &offset_y))) {
+        return 0;
+    }
+    TEXT_STYLE style = Text_GetDefaultStyle();
+    style.gdi_raster = true;
+    style.line_width = M_SURFACE_WIDTH;
+    int32_t width = 0;
+    int32_t tall = 0;
+    if (!Result_Ignore(
+            Text_MeasureMarkup(m_Font, text, &style, nullptr, &width, &tall))) {
+        return 0;
+    }
+    return width;
+}
+
+// Returns the x of text in the texture for align, from the sprite's
+// position and size.
+static float M_AlignX(
+    const ANM_SPRITE *const sprite, const char *const text,
+    const int32_t glyph_width, const M_ALIGN align)
+{
+    if (align == M_ALIGN_LEFT) {
+        return sprite->x0;
+    }
+    const float right = sprite->x0 + sprite->width * sprite->scale_x;
+    const float center = sprite->x0 + sprite->width * sprite->scale_x / 2.0f;
+    if (g_EngineConfig->text_layout.align_by_width) {
+        // The width in surface pixels moves the text by as many texture
+        // pixels, twice as far as the text is wide.
+        const int32_t width = M_MeasureWidth(text);
+        if (align == M_ALIGN_RIGHT) {
+            return right - (float)(width + M_RIGHT_MEASURE_PAD);
+        }
+        return center - (float)(width / 2);
+    }
+    const float advance =
+        (float)M_ByteLength(text) * (float)glyph_width * sprite->scale_x;
+    if (align == M_ALIGN_RIGHT) {
+        return right - advance / 2.0f;
+    }
+    return center - advance / 4.0f;
+}
+
 static RESULT M_Format(
     ANM_VM *const vm, const uint32_t color, const uint32_t shadow,
     const char *const format, va_list args, const M_ALIGN align)
@@ -198,15 +254,7 @@ static RESULT M_Format(
         vm->font_width > 0 ? vm->font_width : M_DEFAULT_SIZE;
     const int32_t glyph_height =
         vm->font_height > 0 ? vm->font_height : M_DEFAULT_SIZE;
-    float x = sprite->x0;
-    if (align != M_ALIGN_LEFT) {
-        const float advance =
-            (float)M_ByteLength(text) * (float)glyph_width * sprite->scale_x;
-        x = align == M_ALIGN_RIGHT
-            ? sprite->x0 + sprite->width * sprite->scale_x - advance / 2.0f
-            : sprite->x0 + sprite->width * sprite->scale_x / 2.0f
-                - advance / 4.0f;
-    }
+    const float x = M_AlignX(sprite, text, glyph_width, align);
     RESULT result = OK;
     if (glyph_width > M_LARGEST_UNDRAWN) {
         result = M_Draw(

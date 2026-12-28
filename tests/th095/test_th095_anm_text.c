@@ -1,7 +1,9 @@
 #include "tests/gfx_recorder.h"
 #include "tests/test.h"
+#include "tests/test_engine_file.h"
 #include "tests/test_fonts.h"
 #include "th095/anm.h"
+#include "th095/engine_config.h"
 
 #include "core/base/memory.h"
 
@@ -119,6 +121,27 @@ TEST(aligned_text_moves_by_its_byte_count)
     const int32_t center = M_FirstColumn(M_Image());
     CHECK(center - left >= 43 && center - left <= 47);
     M_Teardown();
+}
+
+// With align_by_width, right aligned text moves left by its measured
+// width and 4 more pixels, and centered text by half its measured width.
+TEST(aligned_text_moves_by_its_width_for_latin_text)
+{
+    TestEngineFile_Load(
+        EngineConfig_Load, "{text_layout: {align_by_width: true}}");
+    M_Setup();
+    const ANM_SPRITE sprite = M_Sprite();
+    ANM_VM vm = { .sprite_data = &sprite };
+    CHECK(IS_OK(Anm_RenderText(&vm, 0xffffff, 0, "%s", "WWWW")));
+    const int32_t left = M_FirstColumn(M_Image());
+    CHECK(IS_OK(Anm_RenderTextRightAligned(&vm, 0xffffff, 0, "%s", "WWWW")));
+    const int32_t right = M_FirstColumn(M_Image()) - left;
+    CHECK(IS_OK(Anm_RenderTextCentered(&vm, 0xffffff, 0, "%s", "WWWW")));
+    const int32_t center = M_FirstColumn(M_Image()) - left;
+    CHECK(right < 128 - 4 * 15 / 2 - 8);
+    CHECK(right - center * 2 >= -6 && right - center * 2 <= -2);
+    M_Teardown();
+    EngineConfig_Free();
 }
 
 TEST(narrow_text_is_not_drawn)

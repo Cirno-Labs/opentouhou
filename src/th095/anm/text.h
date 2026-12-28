@@ -18,7 +18,8 @@ void Anm_ShutdownText(void);
 // Formats text into the rows of the VM's sprite in one color, with a
 // shadow in another (both 0xBBGGRR), and sets visible. Text 8 pixels wide or
 // less is not drawn. Right and centered text place the text by its CP932 byte
-// count.
+// count, or by its drawn width while the engine config's
+// text_layout.align_by_width is set.
 PRINTF_FORMAT(4, 5)
 RESULT Anm_RenderText(
     ANM_VM *vm, uint32_t color, uint32_t shadow, const char *format, ...);
