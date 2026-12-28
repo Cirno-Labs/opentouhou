@@ -292,7 +292,7 @@ static bool M_Draw(void)
     return false;
 }
 
-static void M_Begin(
+static void M_Open(
     const VERDICT_ASSETS *const assets, const TEXT_GLYPH gaiji[256])
 {
     ASSERT(m_Verdict.assets == nullptr && assets->data != nullptr);
@@ -301,7 +301,7 @@ static void M_Begin(
     m_Verdict.gaiji = gaiji;
 }
 
-static bool M_Update(const INPUT_SAMPLE *const sample)
+static bool M_Run(const INPUT_SAMPLE *const sample)
 {
     ASSERT(m_Verdict.assets != nullptr);
     while (true) {
@@ -376,12 +376,7 @@ static bool M_Update(const INPUT_SAMPLE *const sample)
     }
 }
 
-static void M_End(void)
-{
-    memset(&m_Verdict, 0, sizeof(m_Verdict));
-}
-
-static void M_SceneUpdate(void)
+static void M_Update(void)
 {
     if (m_Verdict.phase == VERDICT_NAME_ENTRY_DELAY) {
         if (Wait_Ready(&m_Verdict.wait)) {
@@ -389,7 +384,7 @@ static void M_SceneUpdate(void)
         }
         return;
     }
-    if (!M_Update(g_InputSample)) {
+    if (!M_Run(g_InputSample)) {
         return;
     }
     const SESSION *const session = g_Session;
@@ -408,20 +403,20 @@ static void M_SceneUpdate(void)
     }
 }
 
-static RESULT M_SceneBegin(const SCENE from)
+static RESULT M_Begin(const SCENE from)
 {
-    M_Begin(&g_Assets->verdict, g_Assets->opening.gaiji);
-    M_SceneUpdate();
+    M_Open(&g_Assets->verdict, g_Assets->opening.gaiji);
+    M_Update();
     return OK;
 }
 
-static void M_SceneEnd(const SCENE next)
+static void M_End(const SCENE next)
 {
-    M_End();
+    memset(&m_Verdict, 0, sizeof(m_Verdict));
 }
 
 const SCENE_STRATEGY g_SceneVerdict = {
-    .begin = M_SceneBegin,
-    .update = M_SceneUpdate,
-    .end = M_SceneEnd,
+    .begin = M_Begin,
+    .update = M_Update,
+    .end = M_End,
 };

@@ -433,7 +433,7 @@ static void M_AfterBox(const INPUT_SAMPLE *const sample)
     }
 }
 
-static RESULT M_Update(const INPUT_SAMPLE *const sample)
+static RESULT M_Run(const INPUT_SAMPLE *const sample)
 {
     while (true) {
         if (!Wait_Ready(&m_Cutscene.wait)) {
@@ -534,7 +534,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
     }
 }
 
-static void M_Begin(
+static void M_Open(
     const CUTSCENE_ASSETS *const assets, const TEXT_GLYPH gaiji[256])
 {
     const SESSION *const session = g_Session;
@@ -561,18 +561,13 @@ static RESULT M_Step(const INPUT_SAMPLE *const sample, bool *const complete)
     ASSERT(m_Cutscene.assets != nullptr);
     *complete = false;
     FAIL_IF(m_Cutscene.failed, "Cutscene requires End after failure");
-    const RESULT result = M_Update(sample);
+    const RESULT result = M_Run(sample);
     m_Cutscene.failed = !IS_OK(result);
     *complete = m_Cutscene.phase == CUT_COMPLETE;
     return result;
 }
 
-static void M_End(void)
-{
-    memset(&m_Cutscene, 0, sizeof(m_Cutscene));
-}
-
-static void M_SceneUpdate(void)
+static void M_Update(void)
 {
     bool complete;
     const RESULT result = M_Step(g_InputSample, &complete);
@@ -583,20 +578,20 @@ static void M_SceneUpdate(void)
     }
 }
 
-static RESULT M_SceneBegin(const SCENE from)
+static RESULT M_Begin(const SCENE from)
 {
-    M_Begin(&g_Assets->cutscene, g_Assets->opening.gaiji);
-    M_SceneUpdate();
+    M_Open(&g_Assets->cutscene, g_Assets->opening.gaiji);
+    M_Update();
     return OK;
 }
 
-static void M_SceneEnd(const SCENE next)
+static void M_End(const SCENE next)
 {
-    M_End();
+    memset(&m_Cutscene, 0, sizeof(m_Cutscene));
 }
 
 const SCENE_STRATEGY g_SceneCutscene = {
-    .begin = M_SceneBegin,
-    .update = M_SceneUpdate,
-    .end = M_SceneEnd,
+    .begin = M_Begin,
+    .update = M_Update,
+    .end = M_End,
 };

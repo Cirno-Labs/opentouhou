@@ -36,7 +36,7 @@ static struct {
     CONGRATULATIONS_PHASE phase;
 } m_Congratulations;
 
-static void M_Begin(const CONGRATULATIONS_ASSETS *const assets)
+static void M_Open(const CONGRATULATIONS_ASSETS *const assets)
 {
     const SESSION *const session = g_Session;
     ASSERT(m_Congratulations.assets == nullptr && assets->data != nullptr);
@@ -49,7 +49,7 @@ static void M_Begin(const CONGRATULATIONS_ASSETS *const assets)
         &assets->data->pictures[session->character][rank];
 }
 
-static bool M_Update(const INPUT_SAMPLE *const sample)
+static bool M_Run(const INPUT_SAMPLE *const sample)
 {
     ASSERT(m_Congratulations.assets != nullptr);
     while (true) {
@@ -110,12 +110,7 @@ static bool M_Update(const INPUT_SAMPLE *const sample)
     }
 }
 
-static void M_End(void)
-{
-    memset(&m_Congratulations, 0, sizeof(m_Congratulations));
-}
-
-static void M_SceneUpdate(void)
+static void M_Update(void)
 {
     if (m_Congratulations.phase == CONGRATULATIONS_NAME_ENTRY_DELAY) {
         if (Wait_Ready(&m_Congratulations.wait)) {
@@ -123,7 +118,7 @@ static void M_SceneUpdate(void)
         }
         return;
     }
-    if (!M_Update(g_InputSample)) {
+    if (!M_Run(g_InputSample)) {
         return;
     }
     if (g_Session->end_sequence == END_SEQUENCE_EXTRA) {
@@ -135,20 +130,20 @@ static void M_SceneUpdate(void)
     }
 }
 
-static RESULT M_SceneBegin(const SCENE from)
+static RESULT M_Begin(const SCENE from)
 {
-    M_Begin(&g_Assets->congratulations);
-    M_SceneUpdate();
+    M_Open(&g_Assets->congratulations);
+    M_Update();
     return OK;
 }
 
-static void M_SceneEnd(const SCENE next)
+static void M_End(const SCENE next)
 {
-    M_End();
+    memset(&m_Congratulations, 0, sizeof(m_Congratulations));
 }
 
 const SCENE_STRATEGY g_SceneCongratulations = {
-    .begin = M_SceneBegin,
-    .update = M_SceneUpdate,
-    .end = M_SceneEnd,
+    .begin = M_Begin,
+    .update = M_Update,
+    .end = M_End,
 };

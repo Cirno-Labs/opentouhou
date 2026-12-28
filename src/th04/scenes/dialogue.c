@@ -323,7 +323,7 @@ static RESULT M_Command(const INPUT_SAMPLE *const sample)
     return OK;
 }
 
-static RESULT M_Update(const INPUT_SAMPLE *const sample)
+static RESULT M_Run(const INPUT_SAMPLE *const sample)
 {
     while (true) {
         if (m_Dialogue.phase == DIALOGUE_FADING) {
@@ -461,7 +461,7 @@ static RESULT M_Step(const INPUT_SAMPLE *const sample, bool *const complete)
 {
     ASSERT(m_Dialogue.assets != nullptr && !m_Dialogue.failed);
     ASSERT(m_Dialogue.phase != DIALOGUE_IDLE);
-    const RESULT result = M_Update(sample);
+    const RESULT result = M_Run(sample);
     m_Dialogue.failed = !IS_OK(result);
     *complete = m_Dialogue.phase == DIALOGUE_DONE;
     return result;
@@ -472,7 +472,7 @@ void Dialogue_End(void)
     memset(&m_Dialogue, 0, sizeof(m_Dialogue));
 }
 
-static void M_SceneUpdate(void)
+static void M_Update(void)
 {
     bool complete;
     const RESULT result = M_Step(g_InputSample, &complete);
@@ -484,7 +484,7 @@ static void M_SceneUpdate(void)
     }
 }
 
-static RESULT M_SceneBegin(const SCENE from)
+static RESULT M_Begin(const SCENE from)
 {
     const SESSION *const session = g_Session;
     const DIALOGUE_ASSETS *const assets = &g_Assets->dialogue;
@@ -493,11 +493,11 @@ static RESULT M_SceneBegin(const SCENE from)
         args != nullptr && args->bad_ending
             ? assets->bad[session->character]
             : assets->stage[session->character][session->stage]);
-    M_SceneUpdate();
+    M_Update();
     return OK;
 }
 
 const SCENE_STRATEGY g_SceneDialogue = {
-    .begin = M_SceneBegin,
-    .update = M_SceneUpdate,
+    .begin = M_Begin,
+    .update = M_Update,
 };
