@@ -10,5 +10,6 @@
 // 1. Left and right turn the pages and up and down move over the rows,
 // both wrapping; confirm on a valid replay plays it, as the select starts
 // a scene, and cancel returns to the title menu. The browser opens on the
-// replay that it last played.
+// replay that it last played. It begins in the title's calc that picks
+// it, and its list shows every row empty until it has read the replays.
 extern const SCENE_STRATEGY g_SceneReplays;
