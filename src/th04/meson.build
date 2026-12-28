@@ -49,6 +49,8 @@ th04_lib = static_library(
   'main_menu.c',
   'score.c',
   'shot_pool.c',
+  'shot_pool/reimu.c',
+  'shot_pool/marisa.c',
   'bullet_pool.c',
   'laser_pool.c',
   'item_pool.c',
