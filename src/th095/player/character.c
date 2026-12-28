@@ -49,8 +49,10 @@
 #define M_DEATH_PARTICLES 32
 #define M_HITBOX_HALF_DEPTH 5.0f
 #define M_AIM_SLOW_RATE 0.22f
-// The play area's top middle on the screen.
-#define M_SCREEN_X 320.0f
+// The play area's top middle on the screen: x is added in two steps,
+// so a point a hair left of the middle rounds onto it.
+#define M_SCREEN_X_1 128.0f
+#define M_SCREEN_X_2 192.0f
 #define M_SCREEN_Y 16.0f
 
 // Holds a box as its corners.
@@ -73,7 +75,8 @@ const PLAYER *const g_Player = &m_Player;
 
 VEC3 Player_ToScreen(const VEC3 pos)
 {
-    return (VEC3) { pos.x + M_SCREEN_X, pos.y + M_SCREEN_Y, pos.z };
+    const float x = pos.x + M_SCREEN_X_1;
+    return (VEC3) { x + M_SCREEN_X_2, pos.y + M_SCREEN_Y, pos.z };
 }
 
 void Player_SetMoveScale(const float scale)
