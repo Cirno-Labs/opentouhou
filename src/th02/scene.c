@@ -8,6 +8,7 @@
 #include "th02/scenes/logo.h"
 #include "th02/scenes/music_room.h"
 #include "th02/scenes/name_entry.h"
+#include "th02/scenes/opening.h"
 #include "th02/scenes/options.h"
 #include "th02/scenes/pause.h"
 #include "th02/scenes/select.h"

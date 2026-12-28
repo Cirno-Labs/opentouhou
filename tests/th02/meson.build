@@ -70,7 +70,7 @@ th02_tests = [
   {'name': 'title', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['core_dep'], 'main': true, 'fakes': ['audio', 'scene'], 'env': {'TEST_DIR': tests_tmp / 'th02' / 'title'}},
   # Boots the real program (th02_main_lib) over fakes of every loader and
   # screen it calls, so no program fake here.
-  {'name': 'program', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib', 'core_audio_lib'], 'deps': ['core_dep'], 'main': true, 'program': false, 'fakes': ['fake', 'data', 'audio', 'bonus', 'ending', 'font_assets', 'game_over', 'music_room', 'options', 'gameplay', 'logo', 'pc98/zun/logo1', 'select', 'title', 'present', 'saves', 'score', 'high_scores', 'scenes/high_scores', 'scenes/name_entry', 'scripts', 'sprite_assets']},
+  {'name': 'program', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib', 'core_audio_lib'], 'deps': ['core_dep'], 'main': true, 'program': false, 'fakes': ['fake', 'data', 'audio', 'bonus', 'ending', 'font_assets', 'game_over', 'music_room', 'opening', 'options', 'gameplay', 'logo', 'pc98/zun/logo1', 'select', 'title', 'present', 'saves', 'score', 'high_scores', 'scenes/high_scores', 'scenes/name_entry', 'scripts', 'sprite_assets']},
 ]
 
 # Each test's sources beyond its own compile once, into

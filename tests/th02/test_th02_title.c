@@ -19,6 +19,7 @@
 #include "th02/scenes/high_scores.h"
 #include "th02/scenes/logo.h"
 #include "th02/scenes/music_room.h"
+#include "th02/scenes/opening.h"
 #include "th02/scenes/options.h"
 #include "th02/scenes/select.h"
 #include "th02/scenes/title.h"
