@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Fixed the blue tint of the hint text's shadow in the failed menu.
+- Fixed the camera's charge showing a hundreds digit below 100%.
 
 ## 1.0.0 (2026-12-28)
 
