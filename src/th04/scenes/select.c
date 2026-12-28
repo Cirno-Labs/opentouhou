@@ -268,7 +268,7 @@ static void M_Poll(const INPUT_SAMPLE *const sample)
     Wait_Delay(&m_Select.wait, 1);
 }
 
-static void M_Begin(
+static void M_Open(
     const SELECT_ASSETS *const assets, const SPRITE_BANK *const portraits,
     const uint8_t cleared[2][5])
 {
@@ -299,7 +299,7 @@ static void M_Begin(
     M_CharacterBegin();
 }
 
-static SELECT_EVENTS M_Update(const INPUT_SAMPLE *const sample)
+static SELECT_EVENTS M_Run(const INPUT_SAMPLE *const sample)
 {
     ASSERT(m_Select.assets != nullptr);
     while (true) {
@@ -354,35 +354,30 @@ waiting:
     };
 }
 
-static void M_End(void)
+static void M_Update(void)
 {
-    memset(&m_Select, 0, sizeof(m_Select));
-}
-
-static void M_SceneUpdate(void)
-{
-    const SELECT_EVENTS result = M_Update(g_InputSample);
+    const SELECT_EVENTS result = M_Run(g_InputSample);
     if (result.complete) {
         Scene_Notify(result.cancelled ? SCENE_EVENT_DONE : SCENE_EVENT_START);
     }
 }
 
-static RESULT M_SceneBegin(const SCENE from)
+static RESULT M_Begin(const SCENE from)
 {
-    M_Begin(
+    M_Open(
         &g_Assets->selection, &g_Assets->opening.menu.picture,
         g_HighScores->cleared);
-    M_SceneUpdate();
+    M_Update();
     return OK;
 }
 
-static void M_SceneEnd(const SCENE next)
+static void M_End(const SCENE next)
 {
-    M_End();
+    memset(&m_Select, 0, sizeof(m_Select));
 }
 
 const SCENE_STRATEGY g_SceneSelect = {
-    .begin = M_SceneBegin,
-    .update = M_SceneUpdate,
-    .end = M_SceneEnd,
+    .begin = M_Begin,
+    .update = M_Update,
+    .end = M_End,
 };

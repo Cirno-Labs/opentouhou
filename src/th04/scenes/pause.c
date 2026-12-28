@@ -53,14 +53,14 @@ static void M_Poll(const INPUT_SAMPLE *const sample, const PAUSE_PHASE phase)
     m_Pause.phase = phase;
 }
 
-static void M_Begin(const PAUSE_ASSETS *const assets)
+static void M_Open(const PAUSE_ASSETS *const assets)
 {
     ASSERT(m_Pause.assets == nullptr);
     memset(&m_Pause, 0, sizeof(m_Pause));
     m_Pause.assets = assets;
 }
 
-static PAUSE_RESULT M_Update(const INPUT_SAMPLE *const sample)
+static PAUSE_RESULT M_Run(const INPUT_SAMPLE *const sample)
 {
     ASSERT(m_Pause.assets != nullptr);
     while (true) {
@@ -126,34 +126,29 @@ static PAUSE_RESULT M_Update(const INPUT_SAMPLE *const sample)
     }
 }
 
-static void M_End(void)
+static void M_Update(void)
 {
-    memset(&m_Pause, 0, sizeof(m_Pause));
-}
-
-static void M_SceneUpdate(void)
-{
-    const PAUSE_RESULT result = M_Update(g_InputSample);
+    const PAUSE_RESULT result = M_Run(g_InputSample);
     if (result != PAUSE_WAIT) {
         Scene_Notify(SCENE_EVENT_RESUME_GAME);
         Gameplay_ResumePause(result == PAUSE_QUIT);
     }
 }
 
-static RESULT M_SceneBegin(const SCENE from)
+static RESULT M_Begin(const SCENE from)
 {
-    M_Begin(&g_Assets->pause);
-    M_SceneUpdate();
+    M_Open(&g_Assets->pause);
+    M_Update();
     return OK;
 }
 
-static void M_SceneEnd(const SCENE next)
+static void M_End(const SCENE next)
 {
-    M_End();
+    memset(&m_Pause, 0, sizeof(m_Pause));
 }
 
 const SCENE_STRATEGY g_ScenePause = {
-    .begin = M_SceneBegin,
-    .update = M_SceneUpdate,
-    .end = M_SceneEnd,
+    .begin = M_Begin,
+    .update = M_Update,
+    .end = M_End,
 };

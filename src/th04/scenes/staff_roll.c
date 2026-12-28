@@ -241,7 +241,7 @@ static void M_Measure(
     m_Staff.phase = phase;
 }
 
-static void M_Update(void)
+static void M_Run(void)
 {
     while (true) {
         if (!Wait_Ready(&m_Staff.wait)
@@ -412,7 +412,7 @@ static void M_Update(void)
     }
 }
 
-static void M_Begin(const STAFF_ROLL_ASSETS *const assets)
+static void M_Open(const STAFF_ROLL_ASSETS *const assets)
 {
     ASSERT(m_Staff.assets == nullptr && assets->data != nullptr);
     memset(&m_Staff, 0, sizeof(m_Staff));
@@ -422,36 +422,31 @@ static void M_Begin(const STAFF_ROLL_ASSETS *const assets)
 static bool M_Step(void)
 {
     ASSERT(m_Staff.assets != nullptr);
-    M_Update();
+    M_Run();
     return m_Staff.phase == STAFF_COMPLETE;
 }
 
-static void M_End(void)
-{
-    memset(&m_Staff, 0, sizeof(m_Staff));
-}
-
-static void M_SceneUpdate(void)
+static void M_Update(void)
 {
     if (M_Step()) {
         Scene_Notify(SCENE_EVENT_OPEN_VERDICT);
     }
 }
 
-static RESULT M_SceneBegin(const SCENE from)
+static RESULT M_Begin(const SCENE from)
 {
-    M_Begin(&g_Assets->staff_roll);
-    M_SceneUpdate();
+    M_Open(&g_Assets->staff_roll);
+    M_Update();
     return OK;
 }
 
-static void M_SceneEnd(const SCENE next)
+static void M_End(const SCENE next)
 {
-    M_End();
+    memset(&m_Staff, 0, sizeof(m_Staff));
 }
 
 const SCENE_STRATEGY g_SceneStaffRoll = {
-    .begin = M_SceneBegin,
-    .update = M_SceneUpdate,
-    .end = M_SceneEnd,
+    .begin = M_Begin,
+    .update = M_Update,
+    .end = M_End,
 };

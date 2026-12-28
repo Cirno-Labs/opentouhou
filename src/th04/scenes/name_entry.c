@@ -277,7 +277,7 @@ static RESULT M_Start(void)
     return OK;
 }
 
-static RESULT M_Update(const INPUT_SAMPLE *const sample)
+static RESULT M_Run(const INPUT_SAMPLE *const sample)
 {
     while (true) {
         if (!Wait_Ready(&m_NameEntry.wait)) {
@@ -349,7 +349,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
     }
 }
 
-static void M_Begin(
+static void M_Open(
     const NAME_ENTRY_ASSETS *const assets, const TEXT_GLYPH gaiji[256])
 {
     const SESSION *const session = g_Session;
@@ -368,18 +368,13 @@ static RESULT M_Step(const INPUT_SAMPLE *const sample, bool *const complete)
     ASSERT(m_NameEntry.assets != nullptr);
     *complete = false;
     FAIL_IF(m_NameEntry.failed, "NameEntry requires End after failure");
-    const RESULT status = M_Update(sample);
+    const RESULT status = M_Run(sample);
     m_NameEntry.failed = !IS_OK(status);
     *complete = m_NameEntry.phase == NAME_ENTRY_COMPLETE;
     return status;
 }
 
-static void M_End(void)
-{
-    memset(&m_NameEntry, 0, sizeof(m_NameEntry));
-}
-
-static void M_SceneUpdate(void)
+static void M_Update(void)
 {
     bool complete;
     const RESULT result = M_Step(g_InputSample, &complete);
@@ -402,20 +397,20 @@ static void M_SceneUpdate(void)
     }
 }
 
-static RESULT M_SceneBegin(const SCENE from)
+static RESULT M_Begin(const SCENE from)
 {
-    M_Begin(&g_Assets->name_entry, g_Assets->opening.gaiji);
-    M_SceneUpdate();
+    M_Open(&g_Assets->name_entry, g_Assets->opening.gaiji);
+    M_Update();
     return OK;
 }
 
-static void M_SceneEnd(const SCENE next)
+static void M_End(const SCENE next)
 {
-    M_End();
+    memset(&m_NameEntry, 0, sizeof(m_NameEntry));
 }
 
 const SCENE_STRATEGY g_SceneNameEntry = {
-    .begin = M_SceneBegin,
-    .update = M_SceneUpdate,
-    .end = M_SceneEnd,
+    .begin = M_Begin,
+    .update = M_Update,
+    .end = M_End,
 };
