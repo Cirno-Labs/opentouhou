@@ -4,7 +4,6 @@
 #include "th03/assets/loaders/data.h"
 #include "th03/assets/loaders/font_assets.h"
 #include "th03/assets/loaders/gameplay.h"
-#include "th03/assets/loaders/saves.h"
 #include "th03/assets/state.h"
 #include "th03/assets/translator/apply.h"
 #include "th03/audio.h"
@@ -14,6 +13,7 @@
 #include "th03/input.h"
 #include "th03/scene.h"
 #include "th03/scenes/title.h"
+#include "th03/settings.h"
 #include "th03/strings.h"
 #include "th03/version.h"
 #include "th03/wait.h"
@@ -59,7 +59,8 @@ const PROGRAM_ASSETS *const g_Assets = &m_Assets;
 static RESULT M_ImportSettings(void)
 {
     SETTINGS settings = *g_Settings;
-    MUST(Saves_ImportSettings(Host_GetFiles(), Host_GetUserFiles(), &settings));
+    MUST(Settings_ImportOriginal(
+        Host_GetFiles(), Host_GetUserFiles(), &settings));
     Settings_Set(&settings);
     return OK;
 }

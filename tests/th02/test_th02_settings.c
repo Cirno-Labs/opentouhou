@@ -1,6 +1,5 @@
 #include "tests/test.h"
 #include "tests/test_dir.h"
-#include "th02/assets/loaders/saves.h"
 #include "th02/settings.h"
 
 #include "core/base/memory.h"
@@ -77,7 +76,7 @@ static RESULT M_Read(const uint8_t *bytes, size_t size, SETTINGS *out)
     VFS *const original = Vfs_Create(&g_HeapAllocator);
     VFS *const user = Vfs_Create(&g_HeapAllocator);
     Vfs_MountSource(original, "", &source->base, 0);
-    const RESULT result = Saves_ImportSettings(original, user, out);
+    const RESULT result = Settings_ImportOriginal(original, user, out);
     Vfs_Destroy(user);
     Vfs_Destroy(original);
     return result;
@@ -201,7 +200,8 @@ TEST(first_import_reads_only_originals_and_native_config_always_takes_priority)
             Result_Ignore(Vfs_MountDir(original, "", original_dir, 0, false)));
         CHECK(Result_Ignore(Vfs_MountDir(user, "", user_dir, 0, false)));
         SETTINGS settings = M_Defaults();
-        CHECK(Result_Ignore(Saves_ImportSettings(original, user, &settings)));
+        CHECK(
+            Result_Ignore(Settings_ImportOriginal(original, user, &settings)));
         const SETTINGS expected = names[i] == nullptr
             ? (SETTINGS) { 3, 2, 1, 4, true, true, true }
             : M_Defaults();
@@ -224,7 +224,7 @@ TEST(first_import_reads_only_originals_and_native_config_always_takes_priority)
     VFS *empty = Vfs_Create(&g_HeapAllocator);
     SETTINGS settings = M_Defaults();
     const SETTINGS before = settings;
-    CHECK(Result_Ignore(Saves_ImportSettings(empty, empty, &settings)));
+    CHECK(Result_Ignore(Settings_ImportOriginal(empty, empty, &settings)));
     M_Check(&settings, &before);
     Vfs_Destroy(empty);
 }
@@ -240,7 +240,7 @@ TEST(invalid_optional_import_reports_failure_without_changing_settings)
     CHECK(Result_Ignore(Vfs_MountDir(original, "", directory, 0, false)));
     SETTINGS settings = M_Defaults();
     const SETTINGS before = settings;
-    CHECK(!Result_Ignore(Saves_ImportSettings(original, user, &settings)));
+    CHECK(!Result_Ignore(Settings_ImportOriginal(original, user, &settings)));
     M_Check(&settings, &before);
     Vfs_Destroy(user);
     Vfs_Destroy(original);

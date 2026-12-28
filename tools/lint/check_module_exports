@@ -17,7 +17,8 @@ a floor, not a full linker-level audit.
 Every export must also have its name appear in a src or replay file other
 than its own .c and .h, leaving out the other games' directories: an
 export that only tests reach belongs in the .c as a static. The SDL entry
-points of entry.c are called by SDL.
+points of entry.c are called by SDL, and the settings schema is exported
+for the tests, as in the other PC-98 games.
 
 The prefix is the file's stem in CamelCase (music_room.c: MusicRoom). An
 exported function is named <Prefix>_<Name>, and an exported variable
@@ -38,6 +39,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 CALLED_BY_SDL = {"SDL_AppInit", "SDL_AppIterate", "SDL_AppEvent", "SDL_AppQuit"}
+TESTED_ONLY = {"g_SettingsSchema"}
 WORD_RE = re.compile(r"\b[A-Za-z_]\w*\b")
 OTHER_GAME_RE = re.compile(r"^th\d\d$")
 
@@ -142,7 +144,7 @@ def main(argv: list[str] | None = None) -> int:
                 )
                 failed = True
             own = {path.resolve(), header.resolve()}
-            if export_name not in CALLED_BY_SDL and not (
+            if export_name not in CALLED_BY_SDL | TESTED_ONLY and not (
                 users().get(export_name, set()) - own
             ):
                 print(
