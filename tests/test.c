@@ -1,4 +1,4 @@
-// clock_gettime is POSIX, which strict C23 hides.
+// getrusage is POSIX, which strict C23 hides.
 #define _POSIX_C_SOURCE 200809L
 
 // The case registry, the failure counter, the running-case name, the skip
@@ -10,14 +10,15 @@
 
 #include <setjmp.h>
 #include <signal.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <time.h>
 
 #ifdef _WIN32
     #include <windows.h>
 #else
+    #include <sys/resource.h>
     #include <unistd.h>
 #endif
 #if __has_include(<execinfo.h>)
@@ -97,19 +98,32 @@ int fsync(int)
 }
 #endif
 
-// Returns the seconds of a monotonic clock: core's clocks are the host's.
-static double M_Seconds(void)
+// Returns the CPU seconds of this process and, outside Windows, of the
+// children it has waited for. A busy machine stretches a case's time on
+// the clock, not these.
+static double M_CpuSeconds(void)
 {
 #ifdef _WIN32
-    LARGE_INTEGER count;
-    LARGE_INTEGER frequency;
-    QueryPerformanceCounter(&count);
-    QueryPerformanceFrequency(&frequency);
-    return (double)count.QuadPart / (double)frequency.QuadPart;
+    FILETIME creation;
+    FILETIME exited;
+    FILETIME kernel;
+    FILETIME user;
+    GetProcessTimes(GetCurrentProcess(), &creation, &exited, &kernel, &user);
+    // A FILETIME counts 100 ns units in two halves.
+    const uint64_t units =
+        ((uint64_t)kernel.dwHighDateTime << 32 | kernel.dwLowDateTime)
+        + ((uint64_t)user.dwHighDateTime << 32 | user.dwLowDateTime);
+    return (double)units / 1e7;
 #else
-    struct timespec now;
-    clock_gettime(CLOCK_MONOTONIC, &now);
-    return (double)now.tv_sec + (double)now.tv_nsec / 1e9;
+    double seconds = 0.0;
+    const int whos[] = { RUSAGE_SELF, RUSAGE_CHILDREN };
+    for (size_t i = 0; i < sizeof(whos) / sizeof(whos[0]); i++) {
+        struct rusage usage = {};
+        getrusage(whos[i], &usage);
+        seconds += (double)usage.ru_utime.tv_sec + (double)usage.ru_stime.tv_sec
+            + (double)(usage.ru_utime.tv_usec + usage.ru_stime.tv_usec) / 1e6;
+    }
+    return seconds;
 #endif
 }
 
@@ -124,9 +138,9 @@ int main(void)
     for (int i = 0; i < g_TestCaseCount; i++) {
         const int failures_before = g_TestFailures;
         g_TestRunning = g_TestCases[i].name;
-        const double start = M_Seconds();
+        const double start = M_CpuSeconds();
         const bool was_skipped = !M_Run(g_TestCases[i].func);
-        const double seconds = M_Seconds() - start;
+        const double seconds = M_CpuSeconds() - start;
         const char *status = "PASS";
         if (g_TestFailures != failures_before) {
             status = "FAIL";

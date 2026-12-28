@@ -3,27 +3,31 @@
 
 Reads each build directory's last test run from its
 meson-logs/testlog.json, which Meson and tools/run_tests write with the
-output of each test. A test binary of tests/test.h prints the time of
-each of its cases, as tests/run_cases.py does for a Python test, and
+output of each test. A test binary of tests/test.h prints the CPU time
+of each of its cases, as tests/run_cases.py does for a Python test, and
 each case that passed counts on its own; the test as a whole does not.
 A test that prints no cases, such as one that checks a fatal error
-through tests/expect_fatal.py, counts as a whole.
+through tests/expect_fatal.py, counts as a whole, by the time of its
+run in the testlog.
 
 A case or test that took longer than --limit seconds runs three more
 times through the runner of tools/run_tests, its whole binary for a
 case, with the other slow ones one at a time, and counts by its fastest
-run: a loaded machine only ever adds time, so one that was slow only on
-a busy machine passes. Those over the limit again, or that fail a run,
-print with both durations, and the exit status is 1.
+run. A rerun of a whole test counts its CPU time too. Those over the
+limit again, or that fail a run, print with both durations, and the
+exit status is 1.
 """
 
 import argparse
+import dataclasses
 import importlib.machinery
 import importlib.util
 import json
 import re
+import resource
 import sys
 from pathlib import Path
+from typing import Any
 
 REPO_DIR = Path(__file__).resolve().parents[1]
 
@@ -78,6 +82,23 @@ def read_testlog(path: Path) -> dict[Key, float]:
     return times
 
 
+def cpu_seconds() -> float:
+    """Return the CPU seconds of the children this process has waited
+    for."""
+    usage = resource.getrusage(resource.RUSAGE_CHILDREN)
+    return usage.ru_utime + usage.ru_stime
+
+
+def run_test(test: Any) -> Any:
+    """Run a test through tools/run_tests and return its outcome, with the
+    CPU seconds that it and its children took as its seconds."""
+    # The children's CPU time counts every child reaped meanwhile, so the
+    # reruns stay one at a time.
+    start = cpu_seconds()
+    outcome = RUN_TESTS.run_test(test)
+    return dataclasses.replace(outcome, seconds=cpu_seconds() - start)
+
+
 def rerun(build_dir: Path, names: list[str]) -> list[dict[Key, float]]:
     """Run the tests names of build_dir again RERUNS times, one at a time,
     and return the times of those that ran to their end, one dict per
@@ -88,7 +109,7 @@ def rerun(build_dir: Path, names: list[str]) -> list[dict[Key, float]]:
     for _ in range(RERUNS):
         times = {}
         for test in wanted:
-            outcome = RUN_TESTS.run_test(test)
+            outcome = run_test(test)
             if outcome.status in RESULTS:
                 times |= read_times(test.name, outcome.seconds, outcome.output)
         runs.append(times)

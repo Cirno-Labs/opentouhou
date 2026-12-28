@@ -56,9 +56,10 @@ prek -a             # run the checks on the whole tree
   loader.
 - A change to code in `stg/` or `core/` that a released game uses runs
   that game's replay cases.
-- A unit test case takes at most half a second in a debug build, in C
-  and in Python. `just test` fails, listing them, when one takes longer
-  in its run and in the fastest of three runs after it.
+- A unit test case takes at most half a second of CPU time in a debug
+  build, in C and in Python. `just test` fails, listing them, when one
+  takes longer in its run and in the fastest of three runs after it.
+  Time a case spends waiting, as on a sleep or a lock, is not counted.
 
 ## Sending a change
 

@@ -46,6 +46,8 @@ class SlowTestsTest(unittest.TestCase):
         self.slow_runs: set[int] = set()
         self.slow_runs_file = self.dir / "slow_runs"
         self.cases = self.dir / "cases"
+        # The seconds that the test sleeps before it exits, when it exists.
+        self.sleep = self.dir / "sleep"
         program.write_text(
             "#!/bin/sh\n"
             f"run=$(($(cat '{self.runs}') + 1))\n"
@@ -58,6 +60,7 @@ class SlowTestsTest(unittest.TestCase):
             '    echo "  PASS  slow  0.100 s"\n'
             "  fi\n"
             "fi\n"
+            f"if [ -e '{self.sleep}' ]; then sleep $(cat '{self.sleep}'); fi\n"
             f"exit $(cat '{self.status}')\n"
         )
         program.chmod(0o755)
@@ -94,8 +97,7 @@ class SlowTestsTest(unittest.TestCase):
         argv = ["slow_tests", str(self.build), *flags]
         self.slow_runs_file.write_text("".join(f"{run}\n" for run in self.slow_runs))
         output = io.StringIO()
-        run_tests = SLOW_TESTS.RUN_TESTS
-        run_test = run_tests.run_test
+        run_test = SLOW_TESTS.RUN_TESTS.run_test
 
         def timed_run(test: Any) -> Any:
             outcome = run_test(test)
@@ -105,7 +107,7 @@ class SlowTestsTest(unittest.TestCase):
 
         with (
             unittest.mock.patch.object(sys, "argv", argv),
-            unittest.mock.patch.object(run_tests, "run_test", timed_run),
+            unittest.mock.patch.object(SLOW_TESTS, "run_test", timed_run),
             contextlib.redirect_stdout(output),
         ):
             status = SLOW_TESTS.main()
@@ -126,6 +128,15 @@ class SlowTestsTest(unittest.TestCase):
         self.assertEqual(entry["result"], "OK")
         self.assertLess(entry["duration"], 30)
         self.assertIn("  PASS  slow  0.100 s\n", entry["stdout"])
+
+    def test_a_rerun_counts_cpu_time_and_not_waits(self) -> None:
+        # The reruns of a test that sleeps take no CPU time to speak of,
+        # so a loaded machine, which makes a test wait, cannot fail them.
+        self.sleep.write_text("1")
+        tests = SLOW_TESTS.RUN_TESTS.load_tests(self.build, self.dir, [])
+        outcome = SLOW_TESTS.run_test(tests[0])
+        self.assertEqual(outcome.status, "OK")
+        self.assertLess(outcome.seconds, 0.2)
 
     def test_passes_without_a_slow_test(self) -> None:
         self.write_testlog(0.1)
