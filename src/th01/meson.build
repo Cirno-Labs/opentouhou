@@ -13,7 +13,6 @@ th01_lib = static_library(
   'display/sprite.c',
   'display/shape.c',
   'particle_pool.c',
-  'display/interleave.c',
   'transition.c',
   'item_pool.c',
   'stage_bonus.c',

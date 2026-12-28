@@ -61,7 +61,6 @@ th01_tests = [
   {'name': 'sprite', 'host': false, 'files': true},
   {'name': 'shape', 'host': false, 'files': true},
   {'name': 'particle_pool', 'host': false, 'files': true},
-  {'name': 'interleave', 'host': false, 'files': true},
   {'name': 'transition', 'host': false, 'files': true},
   {'name': 'hud', 'host': false, 'files': true},
   {'name': 'hud_hp', 'host': false, 'files': true},
