@@ -5,7 +5,6 @@
 #include "th095/replay.h"
 #include "th095/saves.h"
 #include "th095/scenes/replays.h"
-#include "th095/strings.h"
 
 #include "core/base/memory.h"
 #include "core/io/writer.h"
@@ -73,7 +72,8 @@ TEST(the_list_shows_empty_rows_until_the_browser_has_read_the_replays)
     CHECK_EQ_INT(g_Menu->cursor.selection, M_ENTRY_REPLAY);
     MenuSetup_Tick(m_Photo);
     CHECK(Scene_IsOpen(SCENE_REPLAYS));
-    CHECK_EQ_STR(M_FirstRow(), g_Strings[STRING_MENU_REPLAY_USER_EMPTY]);
+    CHECK_EQ_STR(
+        M_FirstRow(), "User---- --------  *-* --/--/-- --:-- ------ --.-%");
     MenuSetup_Tick(g_MenuNoInput);
     CHECK_EQ_STR(M_FirstRow(), "No.01 --------  *-* --/--/-- --:-- ------ --%");
     MenuSetup_Tick(g_MenuNoInput);

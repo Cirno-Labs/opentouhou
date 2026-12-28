@@ -1,5 +1,6 @@
 #include "tests/test.h"
 #include "tests/test_dir.h"
+#include "th095/ascii.h"
 #include "th095/buttons.h"
 #include "th095/progress.h"
 #include "th095/replay.h"
@@ -69,6 +70,23 @@ static bool M_Press(const BUTTONS_SAMPLE sample)
 
 static const BUTTONS_SAMPLE m_Ok = { .photo = true };
 static const BUTTONS_SAMPLE m_Cancel = { .menu = true };
+
+TEST(an_empty_slot_shows_dashes)
+{
+    M_Setup("empty");
+    ReplaySave_Open(946684800u);
+    ReplaySave_Draw();
+    const char *row = nullptr;
+    for (int32_t i = 0; i < g_AsciiText->string_count; i++) {
+        const char *const text = g_AsciiText->strings[i].text;
+        if (strncmp(text, "No.01", 5) == 0) {
+            row = text;
+        }
+    }
+    CHECK(row != nullptr);
+    CHECK_EQ_STR(row, "No.01 -------- ---- --/-- --:-- ------");
+    M_Teardown();
+}
 
 TEST(the_end_key_saves_the_typed_name_to_the_slot_picked)
 {
