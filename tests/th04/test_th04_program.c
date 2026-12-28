@@ -7,11 +7,11 @@
 #include "tests/th04/fakes/font_assets.h"
 #include "tests/th04/fakes/game_over.h"
 #include "tests/th04/fakes/gameplay.h"
+#include "tests/th04/fakes/high_scores.h"
 #include "tests/th04/fakes/music_room.h"
 #include "tests/th04/fakes/name_entry.h"
 #include "tests/th04/fakes/opening.h"
 #include "tests/th04/fakes/present.h"
-#include "tests/th04/fakes/scores.h"
 #include "tests/th04/fakes/select.h"
 #include "th04/display/text.h"
 #include "th04/display/video.h"
@@ -45,7 +45,7 @@ static void M_Reset(void)
     FakeEnding_Reset();
     FakeOpening_Reset();
     FakeSelect_Reset();
-    FakeScores_Reset();
+    FakeHighScores_Reset();
     FakeMusicRoom_Reset();
     FakeAudioOutput_Reset();
     FakeFontAssets_FailLoad(false);
@@ -396,18 +396,18 @@ TEST(scores_and_music_suspend_opening_and_return_the_shared_latch)
         CHECK(M_Tick(&input));
         CHECK(
             action == OPENING_SCORES //
-                ? FakeScores_IsActive()
+                ? FakeHighScores_IsActive()
                 : FakeMusicRoom_IsActive());
         const size_t steps = FakeOpening_GetSteps();
         CHECK(M_Tick(&input));
         CHECK_EQ_INT(FakeOpening_GetSteps(), steps);
         if (action == OPENING_SCORES) {
-            FakeScores_Complete();
+            FakeHighScores_Complete();
         } else {
             FakeMusicRoom_Complete();
         }
         CHECK(M_Tick(&input));
-        CHECK(!FakeScores_IsActive() && !FakeMusicRoom_IsActive());
+        CHECK(!FakeHighScores_IsActive() && !FakeMusicRoom_IsActive());
         CHECK(FakeOpening_GetSteps() > steps);
         CHECK_EQ_INT(FakeOpening_GetStep(steps).actions, GAME_KEY_OK);
         g_GameDesc.shutdown();
@@ -420,19 +420,19 @@ TEST(scores_and_music_failures_release_partial_and_active_screens)
     for (unsigned stage = 0; stage < 4; stage++) {
         M_Reset();
         if (stage < 2) {
-            FakeScores_FailLoad(stage == 0);
+            FakeHighScores_FailLoad(stage == 0);
             FakeMusicRoom_FailLoad(stage == 1);
             CHECK(!Result_Ignore(g_GameDesc.init()));
         } else {
             CHECK(Result_Ignore(g_GameDesc.init()));
             FakeOpening_SetAction(stage == 2 ? OPENING_SCORES : OPENING_MUSIC);
-            FakeScores_FailUpdate(stage == 2);
+            FakeHighScores_FailUpdate(stage == 2);
             FakeMusicRoom_FailUpdate(stage == 3);
             const INPUT_SAMPLE sample = {};
             CHECK(!M_Tick(&sample));
         }
         g_GameDesc.shutdown();
-        CHECK(!FakeScores_IsActive() && !FakeMusicRoom_IsActive());
+        CHECK(!FakeHighScores_IsActive() && !FakeMusicRoom_IsActive());
         CHECK(!FakeFontAssets_IsLoaded());
         NullHost_CloseFiles();
         M_Reset();
