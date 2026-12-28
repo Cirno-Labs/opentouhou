@@ -197,9 +197,13 @@ jobs:
         env:
           GAMES: ${{ needs.plan.outputs.games }}
         run: |
+          # download-artifact puts a lone artifact straight in packages/
+          # and several in a folder each.
           for entry in $GAMES; do
             IFS=: read -r game version commit <<< "$entry"
-            tools/release_index add --program "$game" --version "$version" --packages "packages/packages-games-mac-release-$commit"
+            dir=packages/packages-games-mac-release-$commit
+            [ -d "$dir" ] || dir=packages
+            tools/release_index add --program "$game" --version "$version" --packages "$dir"
           done
 
   delete:
