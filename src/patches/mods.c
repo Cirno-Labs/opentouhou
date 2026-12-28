@@ -24,6 +24,7 @@ static const OVERLAY_GAME m_Games[] = {
     { .id = "th07", .by_last_component = true, .embeds_images = true },
     { .id = "th08", .by_last_component = true, .embeds_images = true },
     { .id = "th09", .by_last_component = true, .embeds_images = true },
+    { .id = "th095", .by_last_component = true, .embeds_images = true },
     { .id = "th10", .by_last_component = true, .embeds_images = true },
 };
 
