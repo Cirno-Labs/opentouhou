@@ -238,6 +238,14 @@ static RESULT M_Init(void)
     return OK;
 }
 
+// Logs an audio failure and fails the program.
+static bool M_CheckAudio(const RESULT result)
+{
+    const bool success = Result_Log(result, LOG_LEVEL_ERROR);
+    m_Program.failed |= !success;
+    return success;
+}
+
 static bool M_Update(const void *const input)
 {
     const INPUT_SAMPLE *const raw = input;
@@ -254,12 +262,12 @@ static bool M_Update(const void *const input)
         }
     }
     Input_Store(raw);
-    if (!Scene_Update()) {
-        return false;
+    const bool running = Scene_Update();
+    if (running) {
+        Text_SetVisible(!Scene_IsOpen(SCENE_LOGO));
     }
-    Text_SetVisible(!Scene_IsOpen(SCENE_LOGO));
-    Audio_End();
-    if (Audio_Failed()) {
+    // A quitting tick ends its audio too, to report what its calls hit.
+    if (!M_CheckAudio(Audio_End()) || !running) {
         return false;
     }
     const PRESENT_SCANOUT text = g_Text->visible ? Text_Scanout : nullptr;
@@ -272,12 +280,7 @@ static bool M_FinishTick(void)
     if (!m_Program.initialized) {
         return true;
     }
-    bool success = Result_Log(HighScores_FlushSaves(), LOG_LEVEL_ERROR);
-    if (Audio_Failed()) {
-        const RESULT error = Audio_TakeError();
-        Result_Log(error, LOG_LEVEL_ERROR);
-        success = false;
-    }
+    const bool success = Result_Log(HighScores_FlushSaves(), LOG_LEVEL_ERROR);
     m_Program.failed |= !success;
     return success;
 }
@@ -289,8 +292,8 @@ static bool M_Tick(const void *const input)
     }
     INPUT_SAMPLE raw = *(const INPUT_SAMPLE *)input;
     M_PrepareInput(&raw);
-    Audio_Begin(raw.clocks, raw.clock_count);
-    const bool running = !Audio_Failed() && M_Update(&raw);
+    const bool running = M_CheckAudio(Audio_Begin(raw.clocks, raw.clock_count))
+        && M_Update(&raw);
     const bool success = M_FinishTick();
     return running && success;
 }

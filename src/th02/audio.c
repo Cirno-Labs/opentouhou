@@ -123,7 +123,19 @@ static void M_AdvanceKind(const INPUT_TIME_KIND kind)
     }
 }
 
-void Audio_Begin(const INPUT_TIME_SAMPLE *const samples, const size_t count)
+static bool M_Failed(void)
+{
+    return !IS_OK(m_AudioClock.error);
+}
+
+static RESULT M_TakeError(void)
+{
+    const RESULT error = m_AudioClock.error;
+    memset(&m_AudioClock.error, 0, sizeof(m_AudioClock.error));
+    return error;
+}
+
+RESULT Audio_Begin(const INPUT_TIME_SAMPLE *const samples, const size_t count)
 {
     m_AudioClock.samples = samples;
     m_AudioClock.count = count;
@@ -137,11 +149,12 @@ void Audio_Begin(const INPUT_TIME_SAMPLE *const samples, const size_t count)
             if (IS_OK(m_AudioClock.error)) {
                 m_AudioClock.error = FAIL("Music clock has no origin");
             }
-            return;
+            return M_TakeError();
         }
         m_AudioClock.initialized = true;
     }
     M_AdvanceKind(INPUT_TIME_FRAME);
+    return M_TakeError();
 }
 
 static void M_Effect(PMD *const pmd)
@@ -157,7 +170,7 @@ static void M_Effect(PMD *const pmd)
     }
 }
 
-void Audio_End(void)
+RESULT Audio_End(void)
 {
     if (m_AudioClock.active) {
         M_AdvanceKind(INPUT_TIME_FRAME);
@@ -165,18 +178,7 @@ void Audio_End(void)
         M_AdvanceFade(&m_Music.fade, (uint64_t)800 * M_SAMPLE_PERIOD);
         M_Render(800);
     }
-}
-
-bool Audio_Failed(void)
-{
-    return !IS_OK(m_AudioClock.error);
-}
-
-RESULT Audio_TakeError(void)
-{
-    const RESULT error = m_AudioClock.error;
-    memset(&m_AudioClock.error, 0, sizeof(m_AudioClock.error));
-    return error;
+    return M_TakeError();
 }
 
 void Audio_InitMusic(
@@ -194,7 +196,7 @@ void Audio_InitMusic(
 
 void Audio_LoadSong(const MUSIC_ID song)
 {
-    if (m_AudioClock.pmd != nullptr && !Audio_Failed()) {
+    if (m_AudioClock.pmd != nullptr && !M_Failed()) {
         M_AdvanceKind(INPUT_TIME_LOAD);
         M_MuteFade(&m_Music.fade);
         m_Music.loaded = true;
@@ -204,7 +206,7 @@ void Audio_LoadSong(const MUSIC_ID song)
 
 void Audio_StartSong(void)
 {
-    if (m_AudioClock.pmd == nullptr || Audio_Failed()) {
+    if (m_AudioClock.pmd == nullptr || M_Failed()) {
         return;
     }
     if (m_Music.on && m_Music.loaded) {

@@ -67,9 +67,8 @@ static void M_Advance(FIXTURE *const fixture, const uint32_t frames)
         .key = INPUT_TIME_FRAME,
         .microseconds = (fixture->rendered * 125 + 5) / 6,
     };
-    Audio_Begin(fixture->samples, ARRAY_SIZE(fixture->samples));
-    Audio_End();
-    CHECK(!Audio_Failed());
+    CHECK(IS_OK(Audio_Begin(fixture->samples, ARRAY_SIZE(fixture->samples))));
+    CHECK(IS_OK(Audio_End()));
 }
 
 // The fades start at each driver phase, after each start count, at the

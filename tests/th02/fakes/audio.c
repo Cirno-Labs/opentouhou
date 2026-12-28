@@ -76,28 +76,18 @@ void Audio_RestartMusic(bool on)
     Fake_SetReturn("Audio_RestartMusic:on", on);
 }
 
-void Audio_Begin(const INPUT_TIME_SAMPLE *samples, size_t count)
+RESULT Audio_Begin(const INPUT_TIME_SAMPLE *samples, size_t count)
 {
     Fake_Called("Audio_Begin");
+    const bool failed = Fake_GetReturn("Audio_Begin", 0) != 0;
+    return failed ? FAIL("Audio_Begin fake failure") : OK;
 }
 
-void Audio_End(void)
+RESULT Audio_End(void)
 {
     Fake_Called("Audio_End");
-}
-
-bool Audio_Failed(void)
-{
-    Fake_Called("Audio_Failed");
-    return Fake_GetReturn("Audio_Failed", 0) != 0;
-}
-
-RESULT Audio_TakeError(void)
-{
-    Fake_Called("Audio_TakeError");
-    return Fake_GetReturn("Audio_TakeError", 0) != 0
-        ? FAIL("Audio_TakeError fake failure")
-        : OK;
+    const bool failed = Fake_GetReturn("Audio_End", 0) != 0;
+    return failed ? FAIL("Audio_End fake failure") : OK;
 }
 
 void Audio_InitEffects(PMD *pmd)
