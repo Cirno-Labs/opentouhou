@@ -414,6 +414,29 @@ TEST(a_fade_out_holds_its_last_color)
     M_Teardown();
 }
 
+TEST(a_white_fade_in_lowers_its_alpha)
+{
+    M_Setup("fade_white");
+    M_RUN(
+        "@2"
+        "2\0\r\n@r100\0"
+        "100\0\r\n");
+    M_BeginEnding();
+    GFX_COLOR colors[3] = {};
+    for (int32_t i = 1; i < 3; i++) {
+        M_Tick();
+        const int32_t count = GfxRecorder_QuadCount();
+        if (count > 0) {
+            colors[i] = GfxRecorder_Quad(count - 1)->vertices[0].color;
+        }
+    }
+    CHECK_EQ_INT(colors[1].alpha, 255);
+    CHECK_EQ_INT(colors[2].alpha, 128);
+    CHECK_EQ_INT(colors[2].red, 255);
+    CHECK_EQ_INT(colors[2].blue, 255);
+    M_Teardown();
+}
+
 TEST(a_script_without_its_end_command_ends_at_its_last_byte)
 {
     M_Setup("no_end");
