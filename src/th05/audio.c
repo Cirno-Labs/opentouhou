@@ -298,12 +298,12 @@ RESULT Audio_Configure(const SETTINGS *const settings)
 {
     ASSERT(m_Driver.pmd != nullptr);
     FAIL_IF(
-        settings == nullptr || settings->bgm < 0 || settings->bgm > 2
+        settings == nullptr || settings->music < 0 || settings->music > 2
             || settings->sound_effects < 0 || settings->sound_effects > 2,
         "Invalid TH05 sound modes");
-    m_Audio.music = settings->bgm == 0 //
+    m_Audio.music = settings->music == 0 //
         ? MUSIC_OFF
-        : settings->bgm == 1 || m_Driver.board == PMD_BOARD_26 //
+        : settings->music == 1 || m_Driver.board == PMD_BOARD_26 //
             ? MUSIC_FM26
             : MUSIC_FM86;
     m_Audio.effects = (EFFECTS_MODE)settings->sound_effects;

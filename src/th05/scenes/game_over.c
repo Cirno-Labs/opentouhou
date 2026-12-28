@@ -126,8 +126,8 @@ static RESULT M_Continue(void)
 {
     const SESSION *const session = g_Session;
     HighScores_SaveContinue(
-        session->character, (uint8_t)session->options.rank, session->stage,
-        session->options.turbo, g_Score->digits);
+        session->character, (uint8_t)session->options.difficulty,
+        session->stage, session->options.turbo, g_Score->digits);
     ShotPool_SetPower(1);
     ItemPool_ResetDream();
     Session_SetResources(session->credit_lives, session->credit_bombs);

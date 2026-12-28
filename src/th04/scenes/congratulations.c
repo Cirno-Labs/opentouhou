@@ -41,7 +41,7 @@ static void M_Begin(const CONGRATULATIONS_ASSETS *const assets)
     ASSERT(m_Congratulations.assets == nullptr && assets->data != nullptr);
     const uint8_t rank = session->end_sequence == END_SEQUENCE_EXTRA
         ? 4
-        : (uint8_t)session->options.rank;
+        : (uint8_t)session->options.difficulty;
     memset(&m_Congratulations, 0, sizeof(m_Congratulations));
     m_Congratulations.assets = assets;
     m_Congratulations.picture =

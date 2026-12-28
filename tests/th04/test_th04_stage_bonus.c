@@ -96,7 +96,7 @@ static void M_Begin(void)
     m_Session = TestSession_Edit();
     memset(m_Session, 0, sizeof(*m_Session));
     m_Session->stage = STAGE_THREE;
-    m_Session->options.rank = 2;
+    m_Session->options.difficulty = 2;
     m_Session->credit_lives = 4;
     m_Session->lives = 3;
     m_Session->bombs = 3;
@@ -180,7 +180,7 @@ TEST(extra_all_clear_disables_extends_and_keeps_word_life_underflow)
 {
     M_Begin();
     m_Session->stage = STAGE_EXTRA;
-    m_Session->options.rank = 1;
+    m_Session->options.difficulty = 1;
     m_Session->credit_lives = 3;
     m_Session->lives = 0;
     m_Score.digits[0] = 0;
@@ -201,7 +201,7 @@ TEST(extra_all_clear_ignores_configured_difficulty)
     for (int8_t rank = 0; rank < 4; rank++) {
         M_Begin();
         m_Session->stage = STAGE_EXTRA;
-        m_Session->options.rank = rank;
+        m_Session->options.difficulty = rank;
         m_Session->credit_lives = 3;
         m_Session->lives = 2;
         m_Score.digits[0] = 0;

@@ -4,10 +4,10 @@
 #include "pc98/zun/random.h"
 
 static const SETTINGS m_Options = {
-    .rank = 2,
+    .difficulty = 2,
     .lives = 6,
     .bombs = 0,
-    .bgm = 2,
+    .music = 2,
     .sound_effects = 1,
     .turbo = true,
 };
@@ -184,7 +184,7 @@ TEST(demo_preparation_has_a_separate_live_and_resource_stage)
         CHECK_EQ_INT(session->stage, m_DemoStages[at]);
         CHECK_EQ_INT(g_Random->seed, 318);
         Session_ReturnToOpening(&m_Statistics);
-        CHECK_EQ_INT(session->options.rank, 2);
+        CHECK_EQ_INT(session->options.difficulty, 2);
     }
 }
 

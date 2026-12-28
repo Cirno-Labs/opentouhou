@@ -134,9 +134,9 @@ static RESULT M_Load(void)
 {
     const SETTINGS *const settings = g_Settings;
     FAIL_IF(
-        settings->rank < 0 || settings->rank > 3 || settings->lives < 1
-            || settings->lives > 6 || settings->bombs < 0 || settings->bombs > 2
-            || settings->bgm < 0 || settings->bgm > 2
+        settings->difficulty < 0 || settings->difficulty > 3
+            || settings->lives < 1 || settings->lives > 6 || settings->bombs < 0
+            || settings->bombs > 2 || settings->music < 0 || settings->music > 2
             || settings->sound_effects < 0 || settings->sound_effects > 2,
         "Invalid TH04 settings");
     MUST(M_ImportSettings());

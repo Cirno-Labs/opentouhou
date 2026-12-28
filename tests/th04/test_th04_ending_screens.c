@@ -215,7 +215,7 @@ static void M_Init(void)
     Wait_BeginApplication();
     Wait_BeginProgram();
     Palette_Bind(Video_SetDac);
-    const SETTINGS settings = { .rank = 1, .lives = 3, .bombs = 2 };
+    const SETTINGS settings = { .difficulty = 1, .lives = 3, .bombs = 2 };
     Settings_Set(&settings);
     Session_Init();
     m_Session = TestSession_Edit();
@@ -644,7 +644,7 @@ static void M_CheckNext(
     const int32_t rank, const SCENE_EVENT event, const int8_t fade)
 {
     TestSession_Edit()->end_sequence = sequence;
-    TestSession_Edit()->options.rank = rank;
+    TestSession_Edit()->options.difficulty = rank;
     fake_Scene.notifies = 0;
     m_Fade = 0;
     scene->update();

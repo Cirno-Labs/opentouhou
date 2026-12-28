@@ -4,10 +4,10 @@
 #include "core/vfs.h"
 
 typedef struct {
-    int32_t rank;
+    int32_t difficulty;
     int32_t lives;
     int32_t bombs;
-    int32_t bgm;
+    int32_t music;
     int32_t sound_effects;
     bool turbo;
     bool setup_complete;

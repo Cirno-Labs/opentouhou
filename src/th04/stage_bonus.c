@@ -118,7 +118,7 @@ static void M_Modify(
     if (session->stage == STAGE_EXTRA) {
         return;
     }
-    switch (session->options.rank) {
+    switch (session->options.difficulty) {
     case 0:
         M_Factor(assets, 20, 7, 5, points);
         break;

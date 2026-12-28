@@ -307,7 +307,8 @@ static RESULT M_SceneBegin(const SCENE from)
     M_Begin(
         &g_Assets->scores, &g_Assets->opening.title.background,
         g_Assets->opening.gaiji, &g_Assets->opening.score_numerals,
-        &g_Assets->opening.score_labels, (uint8_t)g_Session->options.rank);
+        &g_Assets->opening.score_labels,
+        (uint8_t)g_Session->options.difficulty);
     M_SceneUpdate();
     return OK;
 }

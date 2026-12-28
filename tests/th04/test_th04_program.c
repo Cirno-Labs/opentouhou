@@ -117,7 +117,7 @@ TEST(host_rejects_invalid_settings_before_initialization)
     M_Reset();
     const SETTINGS saved = *g_Settings;
     SETTINGS settings = saved;
-    settings.rank = 4;
+    settings.difficulty = 4;
     Settings_Set(&settings);
     CHECK(!Result_Ignore(g_GameDesc.init()));
     g_GameDesc.shutdown();
@@ -764,7 +764,7 @@ TEST(normal_endings_run_cutscene_staff_verdict_then_name_entry)
     const SETTINGS saved = *g_Settings;
     for (unsigned variant = 0; variant < 3; variant++) {
         SETTINGS settings = saved;
-        settings.rank = variant == 2 ? 0 : 1;
+        settings.difficulty = variant == 2 ? 0 : 1;
         Settings_Set(&settings);
         const END_SEQUENCE sequence =
             variant == 0 ? END_SEQUENCE_GOOD : END_SEQUENCE_BAD;

@@ -6,7 +6,7 @@
 
 #include "pc98/pmd/state.h"
 
-static SETTINGS m_Settings = { .bgm = 2, .sound_effects = 1 };
+static SETTINGS m_Settings = { .music = 2, .sound_effects = 1 };
 
 static void M_Begin(const PMD_BOARD board, const SETTINGS *const settings)
 {
@@ -65,7 +65,7 @@ TEST(arrangements_load_m_and_m2_and_fall_back_to_m)
     const PMD_SONG *const logo = driver->sequence.song;
     CHECK(logo != nullptr && logo != fm86);
     SETTINGS settings = m_Settings;
-    settings.bgm = 1;
+    settings.music = 1;
     CHECK(Result_Ignore(Audio_Configure(&settings)));
     Audio_LoadSong(MUSIC_OP);
     CHECK(driver->sequence.song != fm86);
@@ -82,18 +82,18 @@ TEST(fm86_request_plays_fm26_on_board_26)
     CHECK_EQ_INT(g_Audio->effects, EFFECTS_FM);
     CHECK(Audio_IsMusicOn());
     CHECK(Audio_AreEffectsOn());
-    SETTINGS settings = { .bgm = 0, .sound_effects = 0 };
+    SETTINGS settings = { .music = 0, .sound_effects = 0 };
     CHECK(Result_Ignore(Audio_Configure(&settings)));
     CHECK(!Audio_IsMusicOn());
     CHECK(!Audio_AreEffectsOn());
-    settings.bgm = 3;
+    settings.music = 3;
     CHECK(!Result_Ignore(Audio_Configure(&settings)));
     Audio_ShutdownDriver();
 }
 
 TEST(effects_hold_by_priority_for_their_frame_limits)
 {
-    SETTINGS settings = { .bgm = 0, .sound_effects = 1 };
+    SETTINGS settings = { .music = 0, .sound_effects = 1 };
     M_Begin(PMD_BOARD_86, &settings);
     PMD *const driver = FakeAudioOutput_GetDriver();
     Audio_PlayEffect(AUDIO_EFFECT_HIT);
@@ -122,7 +122,7 @@ TEST(effects_hold_by_priority_for_their_frame_limits)
 
 TEST(ending_loads_the_beeper_effects)
 {
-    SETTINGS settings = { .bgm = 0, .sound_effects = 2 };
+    SETTINGS settings = { .music = 0, .sound_effects = 2 };
     M_Begin(PMD_BOARD_86, &settings);
     Audio_EndProcess();
     CHECK(Result_Ignore(Audio_BeginProcess(PROGRAM_ENDING, &settings)));

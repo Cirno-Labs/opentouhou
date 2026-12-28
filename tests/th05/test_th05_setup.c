@@ -67,7 +67,7 @@ static void M_Begin(FIXTURE *const f)
     Wait_BeginApplication();
     Wait_BeginProgram();
     f->saved = *g_Settings;
-    const SETTINGS settings = { .rank = 3, .lives = 3, .bombs = 2 };
+    const SETTINGS settings = { .difficulty = 3, .lives = 3, .bombs = 2 };
     Settings_Set(&settings);
     Session_Init();
     memset(&fake_Scene, 0, sizeof(fake_Scene));
@@ -103,10 +103,10 @@ static SETUP_EVENTS M_Update(void)
     const bool complete =
         fake_Scene.notifies > 0 && fake_Scene.event == SCENE_EVENT_DONE;
     CHECK_EQ_INT(complete, g_Settings->setup_complete);
-    CHECK_EQ_INT(g_Session->options.bgm, g_Settings->bgm);
+    CHECK_EQ_INT(g_Session->options.music, g_Settings->music);
     return (SETUP_EVENTS) {
         .complete = complete,
-        .bgm = g_Settings->bgm,
+        .bgm = g_Settings->music,
         .sound_effects = g_Settings->sound_effects,
     };
 }

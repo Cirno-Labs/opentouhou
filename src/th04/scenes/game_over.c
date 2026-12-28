@@ -124,9 +124,9 @@ static void M_Menu(void)
 static RESULT M_Continue(void)
 {
     const SESSION *const session = g_Session;
+    const uint8_t difficulty = (uint8_t)session->options.difficulty;
     HighScores_SaveContinue(
-        session->character,
-        session->stage == STAGE_EXTRA ? 4 : (uint8_t)session->options.rank,
+        session->character, session->stage == STAGE_EXTRA ? 4 : difficulty,
         session->stage, session->options.turbo, g_Score->digits);
     ShotPool_SetPower(1);
     ItemPool_ResetDreamCount();

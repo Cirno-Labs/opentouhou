@@ -132,7 +132,7 @@ static void M_CharacterPicture(void)
 static void M_ShotTitles(void)
 {
     const int rank =
-        g_Session->stage == STAGE_EXTRA ? 4 : g_Session->options.rank;
+        g_Session->stage == STAGE_EXTRA ? 4 : g_Session->options.difficulty;
     for (int i = 0; i < 2; i++) {
         const SHOT_TYPE shot = i == 0 ? m_Select.shot : 1 - m_Select.shot;
         const int16_t top = 316 + shot * 24;
@@ -275,7 +275,7 @@ static void M_Begin(
     const SESSION *const session = g_Session;
     ASSERT(m_Select.assets == nullptr);
     ASSERT(session->stage == STAGE_ONE || session->stage == STAGE_EXTRA);
-    ASSERT(session->options.rank >= 0 && session->options.rank < 4);
+    ASSERT(session->options.difficulty >= 0 && session->options.difficulty < 4);
     ASSERT(portraits->width == 256 && portraits->height == 244);
     ASSERT(portraits->count >= 2 && portraits->layout == CDG_COLORS);
     memset(&m_Select, 0, sizeof(m_Select));

@@ -65,8 +65,8 @@ static void M_Sample(void *const context, uint32_t *const row)
     row[TH04_COLUMN_random_ring_crc] =
         Crc32_Compute(g_Random->ring, sizeof(g_Random->ring));
     row[TH04_COLUMN_random_cursor] = g_Random->cursor;
-    row[TH04_COLUMN_rank] = (uint32_t)session->options.rank;
-    row[TH04_COLUMN_music] = (uint32_t)session->options.bgm;
+    row[TH04_COLUMN_rank] = (uint32_t)session->options.difficulty;
+    row[TH04_COLUMN_music] = (uint32_t)session->options.music;
     row[TH04_COLUMN_effects] = (uint32_t)session->options.sound_effects;
     row[TH04_COLUMN_turbo] = session->options.turbo;
     row[TH04_COLUMN_character] = session->character;

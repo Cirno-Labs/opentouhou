@@ -186,7 +186,7 @@ static void M_Init(void)
     m_AudioBegins = m_AudioEnds = m_SaveBegins = m_SaveEnds = m_Songs = 0;
     m_ExpectedSong = MUSIC_ST00;
     Input_Clear();
-    const SETTINGS settings = { .rank = 1, .lives = 3, .bombs = 2 };
+    const SETTINGS settings = { .difficulty = 1, .lives = 3, .bombs = 2 };
     Settings_Set(&settings);
     Session_Init();
     m_Session = TestSession_Edit();

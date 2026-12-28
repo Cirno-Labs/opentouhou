@@ -61,10 +61,10 @@ TEST(host_imports_the_factory_options_without_original_files)
 {
     CHECK(Result_Ignore(M_Init()));
     CHECK_EQ_INT(g_Settings->bombs, 3);
-    CHECK_EQ_INT(g_Settings->bgm, 1);
+    CHECK_EQ_INT(g_Settings->music, 1);
     CHECK(!g_Settings->setup_complete);
     CHECK_EQ_INT(g_Session->options.bombs, 3);
-    CHECK_EQ_INT(g_Session->options.bgm, 1);
+    CHECK_EQ_INT(g_Session->options.music, 1);
     g_GameDesc.shutdown();
 }
 

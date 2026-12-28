@@ -134,7 +134,7 @@ static void M_Init(const char *const script)
     Wait_BeginApplication();
     Wait_BeginProgram();
     Palette_Bind(Video_SetDac);
-    const SETTINGS settings = { .rank = 1, .lives = 3, .bombs = 2 };
+    const SETTINGS settings = { .difficulty = 1, .lives = 3, .bombs = 2 };
     Settings_Set(&settings);
     Session_Init();
     m_Session = TestSession_Edit();

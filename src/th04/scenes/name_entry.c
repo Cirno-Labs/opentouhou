@@ -358,8 +358,9 @@ static void M_Begin(
     m_NameEntry.assets = assets;
     m_NameEntry.gaiji = gaiji;
     m_NameEntry.place = HIGH_SCORE_NO_ENTRY;
-    m_NameEntry.rank =
-        session->stage == STAGE_EXTRA ? 4 : (uint8_t)session->options.rank;
+    m_NameEntry.rank = session->stage == STAGE_EXTRA
+        ? 4
+        : (uint8_t)session->options.difficulty;
 }
 
 static RESULT M_Step(const INPUT_SAMPLE *const sample, bool *const complete)

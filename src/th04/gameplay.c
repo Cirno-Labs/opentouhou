@@ -209,14 +209,15 @@ static RESULT M_Begin(const GAMEPLAY_ASSETS *const assets)
         (session->stage != STAGE_ONE && session->stage != STAGE_EXTRA)
             || session->character < CHARACTER_REIMU
             || session->character >= CHARACTER_COUNT || session->shot < SHOT_A
-            || session->shot >= SHOT_COUNT || session->options.rank < 0
-            || session->options.rank > 3,
+            || session->shot >= SHOT_COUNT || session->options.difficulty < 0
+            || session->options.difficulty > 3,
         "Invalid fresh MAIN session");
     m_Gameplay.irq_started = true;
     Video_ScrollUp(0);
     Video_ShowPage(0);
     Wait_ResetCount2();
-    m_Gameplay.eye = session->stage == STAGE_EXTRA ? 4 : session->options.rank;
+    m_Gameplay.eye =
+        session->stage == STAGE_EXTRA ? 4 : session->options.difficulty;
     Text_Clear(TEXT_WHITE);
     Text_SetFont(assets->font);
     Text_SetGaiji(assets->gaiji);
@@ -237,7 +238,7 @@ static RESULT M_Begin(const GAMEPLAY_ASSETS *const assets)
         ? 2
         : session->stage == STAGE_EXTRA //
             ? 4
-            : (uint8_t)session->options.rank;
+            : (uint8_t)session->options.difficulty;
     m_Gameplay.score_started = true;
     MUST(Score_Begin(session->character, m_Gameplay.counters.rank));
     Performance_Begin(m_Gameplay.counters.rank);
@@ -414,7 +415,7 @@ static RESULT M_Boss(void)
             M_ClearStagePatterns();
         }
         const bool easy_or_continued =
-            g_Score->digits[0] != 0 || g_Session->options.rank == 0;
+            g_Score->digits[0] != 0 || g_Session->options.difficulty == 0;
         const bool bad = m_Gameplay.stage == STAGE_FIVE && easy_or_continued;
         m_Gameplay.event =
             bad ? GAMEPLAY_BAD_ENDING : GAMEPLAY_DIALOGUE_AFTER_BOSS;

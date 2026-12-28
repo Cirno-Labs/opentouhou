@@ -178,7 +178,7 @@ void Audio_FadeSong(const int8_t speed)
 
 RESULT Audio_Configure(const SETTINGS *const settings)
 {
-    m_Audio.music = (MUSIC_MODE)settings->bgm;
+    m_Audio.music = (MUSIC_MODE)settings->music;
     m_Audio.effects = (EFFECTS_MODE)settings->sound_effects;
     return OK;
 }
@@ -323,10 +323,10 @@ static void M_Init(
     f->assets->gaiji[1].rows[0] = 0x8000;
     f->assets->gaiji[1].advance = 16;
     const SETTINGS settings = {
-        .rank = 3,
+        .difficulty = 3,
         .lives = 3,
         .bombs = 2,
-        .bgm = 0,
+        .music = 0,
         .sound_effects = 1,
         .turbo = true,
         .setup_complete = setup_complete,
@@ -572,9 +572,9 @@ TEST(setup_finishes_before_audio_and_logo_flag_waits_for_completion)
     CHECK_EQ_INT(m_AudioBegins, 1);
     CHECK_EQ_INT(m_LogoLoads, 1);
     CHECK_EQ_INT(m_Stops, 0);
-    CHECK_EQ_INT(f.session->options.rank, 1);
-    CHECK_EQ_INT(g_Settings->rank, 1);
-    CHECK_EQ_INT(g_Settings->bgm, 2);
+    CHECK_EQ_INT(f.session->options.difficulty, 1);
+    CHECK_EQ_INT(g_Settings->difficulty, 1);
+    CHECK_EQ_INT(g_Settings->music, 2);
     CHECK_EQ_INT(g_Settings->sound_effects, 1);
     CHECK(g_Settings->setup_complete);
     CHECK(!f.session->logo_shown);
