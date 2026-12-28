@@ -2,7 +2,6 @@
 
 #include "tests/th01/th01_session.h"
 #include "th01/bomb.h"
-#include "th01/bonus.h"
 #include "th01/boss.h"
 #include "th01/display/colors.h"
 #include "th01/extend.h"
@@ -20,6 +19,7 @@
 #include "th01/shootout_laser_pool.h"
 #include "th01/shot_pool.h"
 #include "th01/stage.h"
+#include "th01/stage_bonus.h"
 #include "th01/stage_objects.h"
 
 #include "pc98/zun/random.h"
@@ -47,7 +47,7 @@ static inline void Th01Test_ResetWorld(void)
     Bomb_Init();
     Miss_Init();
     StageObjects_InitGroup();
-    Bonus_Init();
+    StageBonus_Init();
     Extend_Reset(0);
     TestSession_Edit()->resident_lives = 0;
     TestSession_Edit()->lives = 0;

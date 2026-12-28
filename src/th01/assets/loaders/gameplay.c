@@ -25,7 +25,7 @@ static RESULT M_Fonts(
 {
     MUST(Hud_LoadFont(font, allocator, &out->hud_font));
     MUST(ItemPool_LoadFont(font, allocator, &out->item_font));
-    MUST(Bonus_LoadFont(font, allocator, &out->bonus_font));
+    MUST(StageBonus_LoadFont(font, allocator, &out->bonus_font));
     MUST(RouteSelectAssets_LoadFont(font, allocator, &out->route_font));
     return FontAssets_LoadGameText(
         font,
@@ -59,10 +59,10 @@ RESULT GameplayAssets_Load(
         MUST(opponent->load_assets(files, allocator, assets));
         out->bosses[boss] = assets;
     }
-    MUST(Bonus_LoadTotalAssets(files, allocator, &out->total));
+    MUST(StageBonus_LoadTotalAssets(files, allocator, &out->total));
     MUST(SpriteAssets_LoadPellets(files, allocator, &out->pellets));
     MUST(ShootoutLaserPool_LoadAssets(files, allocator, &out->lasers));
-    MUST(Bonus_LoadStageAssets(files, allocator, &out->bonus));
+    MUST(StageBonus_LoadAssets(files, allocator, &out->bonus));
     MUST(Invincibility_LoadAssets(files, &out->invincibility));
     MUST(M_Fonts(font, allocator, out));
     MUST(Data_LoadMusic(files, allocator, &out->music));
@@ -88,6 +88,6 @@ RESULT GameplayAssets_Load(
         .jigoku = &out->groups[2],
     };
     MUST(RouteSelectAssets_Validate(&route));
-    MUST(Bonus_ValidateStageAssets(out->bonus, &out->bonus_font));
+    MUST(StageBonus_ValidateAssets(out->bonus, &out->bonus_font));
     return OK;
 }

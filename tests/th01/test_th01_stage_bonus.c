@@ -4,7 +4,6 @@
 #include "tests/th01/th01_video.h"
 #include "tests/th01/th01_world.h"
 #include "th01/assets/loaders/font_assets.h"
-#include "th01/bonus.h"
 #include "th01/display/draw.h"
 #include "th01/hud.h"
 #include "th01/input.h"
@@ -15,6 +14,7 @@
 #include "th01/session.h"
 #include "th01/shot_pool.h"
 #include "th01/stage.h"
+#include "th01/stage_bonus.h"
 #include "th01/stage_objects.h"
 #include "th01/stage_timer.h"
 #include "th01/wait.h"
@@ -74,7 +74,7 @@ static void M_MaximumCombo(const ALLOCATOR *const a, const int32_t count)
 }
 
 typedef struct {
-    BONUS_STAGE_ASSETS assets;
+    STAGE_BONUS_ASSETS assets;
     GRF mask;
     PTN sprites;
     FONTS_TEXT font;
@@ -106,7 +106,7 @@ static void M_Init(FIXTURE *const f, const ALLOCATOR *const a)
     memset(
         TestSession_Edit()->bonus_per_stage, 0,
         sizeof(g_Session->bonus_per_stage));
-    CHECK(Result_Ignore(Bonus_ValidateStageAssets(&f->assets, &f->font)));
+    CHECK(Result_Ignore(StageBonus_ValidateAssets(&f->assets, &f->font)));
     memset(f->assets.box, 0xff, sizeof(f->assets.box));
     Extend_Reset(0);
 }
@@ -132,7 +132,7 @@ TEST(stage_box_exact_rows_score_hud_extend_and_release_wait)
     Video_AccessPage(1);
     Wait_BeginApplication();
     INPUT_SAMPLE raw = {};
-    CHECK(!Bonus_BeginStage(&f.assets, &f.font, 4, &raw));
+    CHECK(!StageBonus_Begin(&f.assets, &f.font, 4, &raw));
     CHECK_EQ_INT(Th01Test_Pixel(1, 32, 180), 0);
     CHECK_EQ_INT(Th01Test_Pixel(0, 32, 180), 5);
     CHECK_EQ_INT(Th01Test_Pixel(1, 32, 179), 6);
@@ -142,11 +142,11 @@ TEST(stage_box_exact_rows_score_hud_extend_and_release_wait)
     for (int32_t delay = 0; delay < 24; delay++) {
         const uint32_t score = g_Score->value;
         memcpy(frozen, g_Video->pages[1], VIDEO_PAGE_SIZE);
-        CHECK(!Bonus_Resume(&f.assets, &f.font, &raw));
+        CHECK(!StageBonus_Resume(&f.assets, &f.font, &raw));
         CHECK_EQ_INT(g_Score->value, score);
         CHECK(memcmp(frozen, g_Video->pages[1], VIDEO_PAGE_SIZE) == 0);
         M_Ready(1);
-        CHECK(!Bonus_Resume(&f.assets, &f.font, &raw));
+        CHECK(!StageBonus_Resume(&f.assets, &f.font, &raw));
     }
     CHECK_EQ_INT(g_Score->value, 410000);
     CHECK_EQ_INT(g_Session->bonus_per_stage[3], 17000);
@@ -159,14 +159,14 @@ TEST(stage_box_exact_rows_score_hud_extend_and_release_wait)
     CHECK_EQ_INT(Th01Test_Pixel(1, 64, 80), 10);
     CHECK_EQ_INT(Th01Test_Pixel(1, 256, 128), 7);
     CHECK_EQ_INT(Th01Test_Pixel(0, 64, 80), 5);
-    CHECK(!Bonus_Resume(&f.assets, &f.font, &raw));
+    CHECK(!StageBonus_Resume(&f.assets, &f.font, &raw));
     raw.shot = true;
-    CHECK(!Bonus_Resume(&f.assets, &f.font, &raw));
+    CHECK(!StageBonus_Resume(&f.assets, &f.font, &raw));
     CHECK_EQ_INT(g_Input->shot_presses, 1);
     raw.shot = false;
-    CHECK(Bonus_Resume(&f.assets, &f.font, &raw));
+    CHECK(StageBonus_Resume(&f.assets, &f.font, &raw));
     CHECK_EQ_INT(g_Input->bomb_frame, 0);
-    CHECK(Bonus_Resume(&f.assets, &f.font, &raw));
+    CHECK(StageBonus_Resume(&f.assets, &f.font, &raw));
     Arena_Free(&arena);
 }
 
@@ -184,10 +184,10 @@ TEST(stage_wrap_clamp_and_pending_bonus_accumulator)
     Wait_BeginApplication();
     M_Ready(100);
     const INPUT_SAMPLE raw = { .ok = true };
-    CHECK(!Bonus_BeginStage(&f.assets, &f.font, 19, &raw));
+    CHECK(!StageBonus_Begin(&f.assets, &f.font, 19, &raw));
     for (int32_t i = 0; i < 24; i++) {
         M_Ready(1);
-        CHECK(!Bonus_Resume(&f.assets, &f.font, &raw));
+        CHECK(!StageBonus_Resume(&f.assets, &f.font, &raw));
     }
     // Signed timer product wraps to -5536; combo clamps to 6553.
     const uint32_t expected = (uint32_t)(-5536 * 10) + 65530 + 12000 + 36000;
@@ -195,13 +195,13 @@ TEST(stage_wrap_clamp_and_pending_bonus_accumulator)
     CHECK_EQ_INT(g_Score->value, UINT32_MAX - 1000 + expected);
     CHECK_EQ_INT(g_Input->bomb_frame, 0);
     INPUT_SAMPLE released = {};
-    CHECK(Bonus_Resume(&f.assets, &f.font, &released));
+    CHECK(StageBonus_Resume(&f.assets, &f.font, &released));
     Arena_Free(&arena);
 }
 
 typedef struct {
     FIXTURE common;
-    BONUS_TOTAL_ASSETS assets;
+    STAGE_BONUS_TOTAL_ASSETS assets;
 } TOTAL_FIXTURE;
 
 static void M_InitTotal(TOTAL_FIXTURE *const f, const ALLOCATOR *const a)
@@ -238,9 +238,9 @@ static void M_InitTotal(TOTAL_FIXTURE *const f, const ALLOCATOR *const a)
 static void M_StartTransition(TOTAL_FIXTURE *const f, INPUT_SAMPLE *const raw)
 {
     Wait_BeginApplication();
-    CHECK(!Bonus_BeginTotal(&f->assets, 5, raw, 0));
+    CHECK(!StageBonus_BeginTotal(&f->assets, 5, raw, 0));
     M_Ready(50);
-    CHECK(!Bonus_ResumeTotal(&f->assets, raw, 0));
+    CHECK(!StageBonus_ResumeTotal(&f->assets, raw, 0));
 }
 
 TEST(rowshift_preserves_pixel_order_and_source)
@@ -260,7 +260,7 @@ TEST(rowshift_preserves_pixel_order_and_source)
     M_StartTransition(&f, &raw);
     for (uint16_t step = 0; step < 20; step++) {
         M_Ready(2);
-        CHECK(!Bonus_ResumeTotal(&f.assets, &raw, 0));
+        CHECK(!StageBonus_ResumeTotal(&f.assets, &raw, 0));
         for (uint16_t y = 0; y < 2; y++) {
             const int32_t inserted = (step + 1) * 32;
             for (int32_t x = 0; x < VIDEO_WIDTH; x++) {
@@ -294,10 +294,10 @@ TEST(row_transition_empty_scan_fades_and_final_delay)
     static uint8_t frozen[VIDEO_PAGE_SIZE];
     for (int32_t step = 0; step < 70; step++) {
         memcpy(frozen, g_Video->pages[0], VIDEO_PAGE_SIZE);
-        CHECK(!Bonus_ResumeTotal(&f.assets, &raw, 0));
+        CHECK(!StageBonus_ResumeTotal(&f.assets, &raw, 0));
         CHECK(memcmp(frozen, g_Video->pages[0], VIDEO_PAGE_SIZE) == 0);
         M_Ready(2);
-        CHECK(!Bonus_ResumeTotal(&f.assets, &raw, 0));
+        CHECK(!StageBonus_ResumeTotal(&f.assets, &raw, 0));
         // The stage numerals follow the transition's last delay.
         CHECK((Th01Test_Pixel(0, 224, 14) == 0) == (step == 69));
         CHECK_EQ_INT(g_WaitVSync->count1, 0);
@@ -332,25 +332,25 @@ TEST(total_resets_transfers_animates_awards_and_records_continues)
     memset(g_Video->pages[1], 6, VIDEO_PAGE_SIZE);
     Wait_BeginApplication();
     INPUT_SAMPLE raw = {};
-    CHECK(!Bonus_BeginTotal(&f.assets, 5, &raw, 0));
+    CHECK(!StageBonus_BeginTotal(&f.assets, 5, &raw, 0));
     CHECK(!g_ShotPool->slots[0].moving);
     for (int32_t i = 0; i < PELLETS_COUNT; i++) {
         CHECK(!g_PelletPool->slots[i].moving);
     }
     CHECK_EQ_INT(Th01Test_Pixel(1, 0, 0), 6);
     M_Ready(50);
-    CHECK(!Bonus_ResumeTotal(&f.assets, &raw, 0));
+    CHECK(!StageBonus_ResumeTotal(&f.assets, &raw, 0));
     CHECK_EQ_INT(Th01Test_Pixel(1, 0, 0), 14);
     CHECK_EQ_INT(g_Colors->resource.colors[0][0], 13);
     for (int32_t i = 0; i < 70; i++) {
         M_Ready(2);
-        CHECK(!Bonus_ResumeTotal(&f.assets, &raw, 0));
+        CHECK(!StageBonus_ResumeTotal(&f.assets, &raw, 0));
     }
     CHECK_EQ_INT(Th01Test_Pixel(0, 224, 14), 0);
     CHECK_EQ_INT(Th01Test_Pixel(0, 256, 14), 5);
     CHECK_EQ_INT(g_Colors->saved.colors[0][0], 13);
     M_Ready(30);
-    CHECK(!Bonus_ResumeTotal(&f.assets, &raw, 0));
+    CHECK(!StageBonus_ResumeTotal(&f.assets, &raw, 0));
     CHECK_EQ_INT(g_Score->value, 390000);
     // The sum goes on the screen and into the score at the last metric;
     // ok held keeps the total open.
@@ -360,13 +360,13 @@ TEST(total_resets_transfers_animates_awards_and_records_continues)
     static uint8_t frozen[VIDEO_PAGE_SIZE];
     while (g_Session->continues_per_group[0] == 0 && ticks < 1000) {
         memcpy(frozen, g_Video->pages[0], VIDEO_PAGE_SIZE);
-        CHECK(!Bonus_ResumeTotal(&f.assets, &raw, (uint64_t)ticks));
+        CHECK(!StageBonus_ResumeTotal(&f.assets, &raw, (uint64_t)ticks));
         CHECK(memcmp(frozen, g_Video->pages[0], VIDEO_PAGE_SIZE) == 0);
         ticks++;
         if (VSync_Advance(&clock)) {
             Wait_VSync();
         }
-        CHECK(!Bonus_ResumeTotal(&f.assets, &raw, (uint64_t)ticks));
+        CHECK(!StageBonus_ResumeTotal(&f.assets, &raw, (uint64_t)ticks));
     }
     CHECK(ticks < 1000);
     CHECK_EQ_INT(g_Score->value, 486000);
@@ -379,10 +379,10 @@ TEST(total_resets_transfers_animates_awards_and_records_continues)
         CHECK_EQ_INT(Th01Test_Pixel(0, 208 + i * 16, 196), sum_digits[i]);
         CHECK_EQ_INT(Th01Test_Pixel(1, 208 + i * 16, 196), 14);
     }
-    CHECK(!Bonus_ResumeTotal(&f.assets, &raw, (uint64_t)ticks));
+    CHECK(!StageBonus_ResumeTotal(&f.assets, &raw, (uint64_t)ticks));
     raw.ok = false;
-    CHECK(Bonus_ResumeTotal(&f.assets, &raw, (uint64_t)ticks));
-    CHECK(Bonus_ResumeTotal(&f.assets, &raw, (uint64_t)ticks));
+    CHECK(StageBonus_ResumeTotal(&f.assets, &raw, (uint64_t)ticks));
+    CHECK(StageBonus_ResumeTotal(&f.assets, &raw, (uint64_t)ticks));
     Arena_Free(&arena);
 }
 
@@ -393,12 +393,12 @@ static void M_RunTotal(TOTAL_FIXTURE *const f, const int16_t stage_number)
     INPUT_SAMPLE raw = {};
     Wait_BeginApplication();
     uint64_t tick = 0;
-    bool done = Bonus_BeginTotal(&f->assets, stage_number, &raw, tick);
+    bool done = StageBonus_BeginTotal(&f->assets, stage_number, &raw, tick);
     while (!done && tick < 10000) {
         tick++;
         raw.ok = tick % 2 == 0;
         Wait_VSync();
-        done = Bonus_ResumeTotal(&f->assets, &raw, tick);
+        done = StageBonus_ResumeTotal(&f->assets, &raw, tick);
     }
     CHECK(done);
 }
@@ -430,18 +430,18 @@ TEST(total_metric_widths_clamp_after_wrapping_and_sum_wraps)
 TEST(resource_validation_rejects_missing_inputs)
 {
     VFS *const vfs = Vfs_Create(&g_HeapAllocator);
-    BONUS_STAGE_ASSETS *stage = nullptr;
-    CHECK(!Result_Ignore(Bonus_LoadStageAssets(vfs, nullptr, &stage)));
+    STAGE_BONUS_ASSETS *stage = nullptr;
+    CHECK(!Result_Ignore(StageBonus_LoadAssets(vfs, nullptr, &stage)));
     CHECK(stage == nullptr);
     Vfs_Destroy(vfs);
-    CHECK(!Result_Ignore(Bonus_ValidateStageAssets(nullptr, nullptr)));
+    CHECK(!Result_Ignore(StageBonus_ValidateAssets(nullptr, nullptr)));
 }
 
 TEST(loads_the_stage_box_from_the_built_in_sheet)
 {
     VFS *const vfs = Th01Test_Sprites();
-    BONUS_STAGE_ASSETS *stage = nullptr;
-    CHECK(IS_OK(Bonus_LoadStageAssets(vfs, &g_HeapAllocator, &stage)));
+    STAGE_BONUS_ASSETS *stage = nullptr;
+    CHECK(IS_OK(StageBonus_LoadAssets(vfs, &g_HeapAllocator, &stage)));
     const uint8_t box[4] = { 0xee, 0xff, 0xbb, 0xff };
     CHECK(memcmp(stage->box, box, sizeof(box)) == 0);
     Mem_Free(stage);

@@ -733,7 +733,7 @@ static void M_Reset(void)
     Bomb_Init();
     Miss_Init();
     StageObjects_InitGroup();
-    Bonus_Init();
+    StageBonus_Init();
     Hud_Reset();
     Hud_ResetHp();
     Input_Clear();

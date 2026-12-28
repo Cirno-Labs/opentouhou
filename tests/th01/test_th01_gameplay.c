@@ -5,7 +5,6 @@
 #include "tests/th01/th01_session.h"
 #include "tests/th01/th01_world.h"
 #include "th01/audio.h"
-#include "th01/bonus.h"
 #include "th01/display/text.h"
 #include "th01/orb.h"
 #include "th01/player.h"
@@ -16,6 +15,7 @@
 #include "th01/scenes/pause.h"
 #include "th01/session.h"
 #include "th01/stage.h"
+#include "th01/stage_bonus.h"
 #include "th01/wait.h"
 
 #include "core/base/arena.h"
@@ -24,7 +24,7 @@
 typedef struct {
     ARENA arena;
     GAMEPLAY_ASSETS *assets;
-    BONUS_STAGE_ASSETS bonus;
+    STAGE_BONUS_ASSETS bonus;
 } FIXTURE;
 
 static RESULT M_BeginNothing(const SCENE from)

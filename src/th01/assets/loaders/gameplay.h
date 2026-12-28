@@ -4,12 +4,12 @@
 #include "th01/assets/loaders/font_assets.h"
 #include "th01/assets/loaders/stage_assets.h"
 #include "th01/bomb.h"
-#include "th01/bonus.h"
 #include "th01/boss.h"
 #include "th01/display/draw.h"
 #include "th01/invincibility.h"
 #include "th01/pellet_pool.h"
 #include "th01/shootout_laser_pool.h"
+#include "th01/stage_bonus.h"
 
 #include "pc98/mdrv.h"
 
@@ -26,8 +26,8 @@ typedef struct {
     BOMB_ASSETS bomb;
     // Each opponent's own assets, indexed by BOSS.
     const void *bosses[BOSS_COUNT];
-    BONUS_TOTAL_ASSETS total;
-    BONUS_STAGE_ASSETS *bonus;
+    STAGE_BONUS_TOTAL_ASSETS total;
+    STAGE_BONUS_ASSETS *bonus;
     PELLET_ASSETS *pellets;
     SHOOTOUT_LASERS_ASSETS *lasers;
     FONTS_TEXT hud_font;

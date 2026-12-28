@@ -16,7 +16,7 @@ th01_lib = static_library(
   'display/interleave.c',
   'transition.c',
   'item_pool.c',
-  'bonus.c',
+  'stage_bonus.c',
   'hud.c',
   'stage_timer.c',
   'extend.c',

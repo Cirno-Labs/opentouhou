@@ -1,4 +1,4 @@
-#include "th01/bonus.h"
+#include "th01/stage_bonus.h"
 
 #include "th01/assets/loaders/font_assets.h"
 #include "th01/audio.h"
@@ -274,7 +274,7 @@ static void M_StageCommit(const FONTS_TEXT *const font)
 }
 
 static void M_PutDigit(
-    const BONUS_TOTAL_ASSETS *const assets, const int16_t digit)
+    const STAGE_BONUS_TOTAL_ASSETS *const assets, const int16_t digit)
 {
     const int16_t left =
         (int16_t)(224 + (m_Total.place - (m_Total.digit_count == 6)) * 16);
@@ -343,34 +343,34 @@ static void M_Prepare(const uint64_t host_tick)
     m_Total.phase = BONUS_TOTAL_DIGIT;
 }
 
-void Bonus_Init(void)
+void StageBonus_Init(void)
 {
     memset(&m_Bonus, 0, sizeof(m_Bonus));
-    Bonus_InitTotal();
+    StageBonus_InitTotal();
 }
 
-RESULT Bonus_LoadStageAssets(
+RESULT StageBonus_LoadAssets(
     VFS *const files, const ALLOCATOR *const allocator,
-    BONUS_STAGE_ASSETS **const out)
+    STAGE_BONUS_ASSETS **const out)
 {
     *out = nullptr;
     uint8_t *box;
     size_t size;
     MUST(SpriteSheet_Load(files, "bonusbox.bmp", 8, 4, allocator, &box, &size));
-    FAIL_IF(size != sizeof(BONUS_STAGE_ASSETS), "Invalid bonusbox.bmp size");
-    *out = (BONUS_STAGE_ASSETS *)box;
+    FAIL_IF(size != sizeof(STAGE_BONUS_ASSETS), "Invalid bonusbox.bmp size");
+    *out = (STAGE_BONUS_ASSETS *)box;
     return OK;
 }
 
-RESULT Bonus_LoadFont(
+RESULT StageBonus_LoadFont(
     const TEXT_FONT *const font, const ALLOCATOR *const allocator,
     FONTS_TEXT *const out)
 {
     return FontAssets_LoadGameText(font, m_CodePoints, allocator, out);
 }
 
-RESULT Bonus_ValidateStageAssets(
-    const BONUS_STAGE_ASSETS *const assets, const FONTS_TEXT *const font)
+RESULT StageBonus_ValidateAssets(
+    const STAGE_BONUS_ASSETS *const assets, const FONTS_TEXT *const font)
 {
     FAIL_IF(assets == nullptr || font == nullptr, "Missing stage bonus assets");
     for (const uint8_t *p = (const uint8_t *)m_CodePoints; *p != 0;) {
@@ -390,8 +390,8 @@ RESULT Bonus_ValidateStageAssets(
     return OK;
 }
 
-bool Bonus_BeginStage(
-    const BONUS_STAGE_ASSETS *const stage, const FONTS_TEXT *const font,
+bool StageBonus_Begin(
+    const STAGE_BONUS_ASSETS *const stage, const FONTS_TEXT *const font,
     const int16_t stage_number, const INPUT_SAMPLE *const raw)
 {
     ASSERT(
@@ -401,11 +401,11 @@ bool Bonus_BeginStage(
     m_Bonus.run.phase = BONUS_STAGE_BOX;
     m_Bonus.run.stage_number = stage_number;
     Colors_Set(g_StageColors);
-    return Bonus_Resume(stage, font, raw);
+    return StageBonus_Resume(stage, font, raw);
 }
 
-bool Bonus_Resume(
-    const BONUS_STAGE_ASSETS *const stage, const FONTS_TEXT *const font,
+bool StageBonus_Resume(
+    const STAGE_BONUS_ASSETS *const stage, const FONTS_TEXT *const font,
     const INPUT_SAMPLE *const raw)
 {
     while (true) {
@@ -447,7 +447,7 @@ bool Bonus_Resume(
     }
 }
 
-static RESULT M_ValidateTotalAssets(const BONUS_TOTAL_ASSETS *const a)
+static RESULT M_ValidateTotalAssets(const STAGE_BONUS_TOTAL_ASSETS *const a)
 {
     FAIL_IF(
         a == nullptr || a->background.pixels == nullptr
@@ -459,12 +459,12 @@ static RESULT M_ValidateTotalAssets(const BONUS_TOTAL_ASSETS *const a)
     return OK;
 }
 
-RESULT Bonus_LoadTotalAssets(
+RESULT StageBonus_LoadTotalAssets(
     VFS *const files, const ALLOCATOR *const allocator,
-    BONUS_TOTAL_ASSETS *const out)
+    STAGE_BONUS_TOTAL_ASSETS *const out)
 {
-    *out = (BONUS_TOTAL_ASSETS) {};
-    BONUS_TOTAL_ASSETS loaded = {};
+    *out = (STAGE_BONUS_TOTAL_ASSETS) {};
+    STAGE_BONUS_TOTAL_ASSETS loaded = {};
     READER reader;
     MUST(Vfs_Open(files, "CLEAR3.GRP", VFS_IN_MEMORY, &reader));
     RESULT result = Pi_Load(&reader, allocator, &loaded.background);
@@ -480,30 +480,30 @@ RESULT Bonus_LoadTotalAssets(
     return OK;
 }
 
-void Bonus_InitTotal(void)
+void StageBonus_InitTotal(void)
 {
     memset(&m_Total, 0, sizeof(m_Total));
     M_InitRowTransition();
 }
 
-bool Bonus_BeginTotal(
-    const BONUS_TOTAL_ASSETS *const assets, const int16_t stage_number,
+bool StageBonus_BeginTotal(
+    const STAGE_BONUS_TOTAL_ASSETS *const assets, const int16_t stage_number,
     const INPUT_SAMPLE *const raw, const uint64_t host_tick)
 {
     ASSERT(
         m_Total.phase == BONUS_TOTAL_DONE && stage_number >= 5
         && stage_number <= 20 && stage_number % 5 == 0);
-    Bonus_InitTotal();
+    StageBonus_InitTotal();
     m_Total.phase = BONUS_TOTAL_INITIAL_WAIT;
     m_Total.stage_number = stage_number;
     m_Total.last_tick = host_tick;
     ShotPool_EraseAndReset();
     PelletPool_EraseAndResetMoving();
-    return Bonus_ResumeTotal(assets, raw, host_tick);
+    return StageBonus_ResumeTotal(assets, raw, host_tick);
 }
 
-bool Bonus_ResumeTotal(
-    const BONUS_TOTAL_ASSETS *const assets, const INPUT_SAMPLE *const raw,
+bool StageBonus_ResumeTotal(
+    const STAGE_BONUS_TOTAL_ASSETS *const assets, const INPUT_SAMPLE *const raw,
     const uint64_t host_tick)
 {
     while (true) {

@@ -68,7 +68,7 @@ th01_tests = [
   {'name': 'extend', 'host': false, 'files': true},
   {'name': 'stage_timer', 'host': false, 'files': true},
   {'name': 'item_pool', 'host': false, 'files': true},
-  {'name': 'bonus', 'host': false, 'files': true},
+  {'name': 'stage_bonus', 'host': false, 'files': true},
   {'name': 'shot_pool', 'host': false, 'files': true},
   {'name': 'sprite_assets', 'host': false, 'files': true},
   {'name': 'shootout_laser_pool', 'host': false, 'files': true},

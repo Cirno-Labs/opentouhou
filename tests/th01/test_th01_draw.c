@@ -4,10 +4,10 @@
 #include "tests/th01/th01_video.h"
 #include "th01/assets/loaders/font_assets.h"
 #include "th01/assets/loaders/route_select.h"
-#include "th01/bonus.h"
 #include "th01/display/draw.h"
 #include "th01/hud.h"
 #include "th01/item_pool.h"
+#include "th01/stage_bonus.h"
 #include "th01/strings.h"
 
 #include "core/base/arena.h"
@@ -670,7 +670,7 @@ TEST(built_in_shinonome_inks_every_code_point_that_th01_draws)
     M_CheckInked(&font);
     CHECK(IS_OK(ItemPool_LoadFont(&text_font, allocator, &font)));
     M_CheckInked(&font);
-    CHECK(IS_OK(Bonus_LoadFont(&text_font, allocator, &font)));
+    CHECK(IS_OK(StageBonus_LoadFont(&text_font, allocator, &font)));
     M_CheckInked(&font);
     CHECK(IS_OK(RouteSelectAssets_LoadFont(&text_font, allocator, &font)));
     M_CheckInked(&font);
