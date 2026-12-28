@@ -240,7 +240,7 @@ static bool M_Draw(void)
         M_Text(i, 16, i == VERDICT_SKILL ? 336 : 48 + i * 24, 15);
     }
     const bool extra = session->stage == STAGE_EXTRA;
-    m_Verdict.rank = extra ? 4 : (uint8_t)session->options.rank;
+    m_Verdict.rank = extra ? 4 : (uint8_t)session->options.difficulty;
     M_Gaiji(m_Ranks[m_Verdict.rank], 7, 176, 72);
     uint8_t score[8];
     uint8_t seen = 0;
@@ -387,7 +387,7 @@ static void M_SceneUpdate(void)
     const SESSION *const session = g_Session;
     if (session->end_sequence == END_SEQUENCE_GOOD
         || (session->end_sequence == END_SEQUENCE_BAD
-            && session->options.rank == 0)) {
+            && session->options.difficulty == 0)) {
         Scene_Notify(SCENE_EVENT_OPEN_CONGRATULATIONS);
     } else {
         Audio_FadeSong(4);

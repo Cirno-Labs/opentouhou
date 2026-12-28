@@ -35,7 +35,7 @@ const HIGH_SCORES *const g_HighScores = &m_HighScores;
 static int16_t m_Effects[128];
 static size_t m_EffectCount;
 static unsigned m_ForceStep;
-static const SETTINGS m_Options = { .rank = 1, .lives = 6, .bombs = 0 };
+static const SETTINGS m_Options = { .difficulty = 1, .lives = 6, .bombs = 0 };
 static const TEXT_GLYPH m_Glyph = {
     .rows = { 0x4000 },
     .selector = 0x3021,

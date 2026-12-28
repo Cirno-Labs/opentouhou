@@ -118,7 +118,7 @@ static void M_Prepare(FIXTURE *const f)
 static void M_Init(FIXTURE *const f, const uint8_t rank)
 {
     M_Prepare(f);
-    TestSession_Edit()->options.rank = rank;
+    TestSession_Edit()->options.difficulty = rank;
     fake_Assets.scores = f->assets;
     fake_Assets.opening.title.background = f->menu;
     memcpy(fake_Assets.opening.gaiji, f->gaiji, sizeof(f->gaiji));

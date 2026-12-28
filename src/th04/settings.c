@@ -9,10 +9,10 @@ static const char *const m_Music[] = { "off", "fm26", "fm86", nullptr };
 static const char *const m_Effects[] = { "off", "fm", "beep", nullptr };
 
 static const CONFIG_OPTION m_Options[] = {
-    CONFIG_ENUM(SETTINGS, "game", "rank", rank, 1, m_Ranks),
+    CONFIG_ENUM(SETTINGS, "game", "rank", difficulty, 1, m_Ranks),
     CONFIG_INT(SETTINGS, "game", "lives", lives, 3, 1, 6),
     CONFIG_INT(SETTINGS, "game", "bombs", bombs, 2, 0, 2),
-    CONFIG_ENUM(SETTINGS, "game", "music", bgm, 2, m_Music),
+    CONFIG_ENUM(SETTINGS, "game", "music", music, 2, m_Music),
     CONFIG_ENUM(SETTINGS, "game", "sound_effects", sound_effects, 1, m_Effects),
     CONFIG_BOOL(SETTINGS, "game", "turbo", turbo, true),
     CONFIG_BOOL(SETTINGS, "game", "setup_complete", setup_complete, false),
@@ -20,19 +20,19 @@ static const CONFIG_OPTION m_Options[] = {
 };
 
 static const SETTINGS m_OriginalDefaults = {
-    .rank = 1,
+    .difficulty = 1,
     .lives = 3,
     .bombs = 2,
-    .bgm = 1,
+    .music = 1,
     .sound_effects = 1,
     .turbo = true,
 };
 
 static SETTINGS m_Settings = {
-    .rank = 1,
+    .difficulty = 1,
     .lives = 3,
     .bombs = 2,
-    .bgm = 2,
+    .music = 2,
     .sound_effects = 1,
     .turbo = true,
     .fix_bold_text = true,
@@ -78,10 +78,10 @@ RESULT Settings_ImportOriginal(
         }
         if (complete && checksum == bytes[9]
             && (bytes[0] < 4 || bytes[0] == 255) && bytes[5] < 2) {
-            imported.rank = bytes[0] == 255 ? 1 : bytes[0];
+            imported.difficulty = bytes[0] == 255 ? 1 : bytes[0];
             imported.lives = bytes[1] == 0 || bytes[1] > 6 ? 3 : bytes[1];
             imported.bombs = bytes[2] > 2 ? 2 : bytes[2];
-            imported.bgm = bytes[3] >= 3 ? 0 : bytes[3];
+            imported.music = bytes[3] >= 3 ? 0 : bytes[3];
             imported.sound_effects = bytes[4] >= 3 ? 0 : bytes[4];
             imported.turbo = bytes[5] != 0;
             imported.setup_complete = bytes[0] != 255;

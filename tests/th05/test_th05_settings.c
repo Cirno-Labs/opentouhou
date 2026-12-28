@@ -9,10 +9,10 @@
 static SETTINGS M_Native(void)
 {
     return (SETTINGS) {
-        .rank = 3,
+        .difficulty = 3,
         .lives = 6,
         .bombs = 0,
-        .bgm = 0,
+        .music = 0,
         .sound_effects = 2,
         .turbo = false,
         .setup_complete = true,
@@ -53,10 +53,10 @@ static void M_Checksum(uint8_t bytes[10])
 
 static void M_CheckFactory(const SETTINGS *const settings)
 {
-    CHECK_EQ_INT(settings->rank, 1);
+    CHECK_EQ_INT(settings->difficulty, 1);
     CHECK_EQ_INT(settings->lives, 3);
     CHECK_EQ_INT(settings->bombs, 3);
-    CHECK_EQ_INT(settings->bgm, 1);
+    CHECK_EQ_INT(settings->music, 1);
     CHECK_EQ_INT(settings->sound_effects, 1);
     CHECK(settings->turbo);
     CHECK(!settings->setup_complete);
@@ -65,10 +65,10 @@ static void M_CheckFactory(const SETTINGS *const settings)
 TEST(defaults_allow_three_bombs)
 {
     Settings_Reset();
-    CHECK_EQ_INT(g_Settings->rank, 1);
+    CHECK_EQ_INT(g_Settings->difficulty, 1);
     CHECK_EQ_INT(g_Settings->lives, 3);
     CHECK_EQ_INT(g_Settings->bombs, 3);
-    CHECK_EQ_INT(g_Settings->bgm, 2);
+    CHECK_EQ_INT(g_Settings->music, 2);
     CHECK_EQ_INT(g_Settings->sound_effects, 1);
     CHECK(g_Settings->turbo);
     CHECK(!g_Settings->setup_complete);
@@ -89,10 +89,10 @@ TEST(valid_record_replaces_the_options)
     SETTINGS settings = M_Native();
     CHECK(Result_Log(
         M_Import("valid", bytes, sizeof(bytes), &settings), LOG_LEVEL_ERROR));
-    CHECK_EQ_INT(settings.rank, 2);
+    CHECK_EQ_INT(settings.difficulty, 2);
     CHECK_EQ_INT(settings.lives, 5);
     CHECK_EQ_INT(settings.bombs, 3);
-    CHECK_EQ_INT(settings.bgm, 2);
+    CHECK_EQ_INT(settings.music, 2);
     CHECK_EQ_INT(settings.sound_effects, 2);
     CHECK(!settings.turbo);
     CHECK(settings.setup_complete);
@@ -105,7 +105,7 @@ TEST(setup_rank_keeps_the_options_and_requests_setup)
     SETTINGS settings = M_Native();
     CHECK(Result_Log(
         M_Import("setup", bytes, sizeof(bytes), &settings), LOG_LEVEL_ERROR));
-    CHECK_EQ_INT(settings.rank, 1);
+    CHECK_EQ_INT(settings.difficulty, 1);
     CHECK_EQ_INT(settings.lives, 4);
     CHECK_EQ_INT(settings.bombs, 1);
     CHECK(!settings.setup_complete);
@@ -162,7 +162,7 @@ TEST(native_config_keeps_the_settings)
     CHECK(Result_Log(
         Settings_ImportOriginal(files, user_files, &settings),
         LOG_LEVEL_ERROR));
-    CHECK_EQ_INT(settings.rank, 3);
+    CHECK_EQ_INT(settings.difficulty, 3);
     CHECK_EQ_INT(settings.lives, 6);
     CHECK_EQ_INT(settings.bombs, 0);
     CHECK(!settings.turbo);

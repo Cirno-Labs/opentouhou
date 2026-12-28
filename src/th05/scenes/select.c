@@ -195,11 +195,11 @@ static void M_Begin(
     const bool extra = session->stage == STAGE_EXTRA;
     ASSERT(m_Select.assets == nullptr);
     ASSERT(session->stage == STAGE_ONE || extra);
-    ASSERT(session->options.rank >= 0 && session->options.rank < 4);
+    ASSERT(session->options.difficulty >= 0 && session->options.difficulty < 4);
     memset(&m_Select, 0, sizeof(m_Select));
     m_Select.assets = assets;
     m_Select.previous = 9;
-    m_Select.rank = extra ? 4 : (uint8_t)session->options.rank;
+    m_Select.rank = extra ? 4 : (uint8_t)session->options.difficulty;
     m_Select.character = CHARACTER_COUNT;
     for (CHARACTER character = CHARACTER_REIMU; character < CHARACTER_COUNT;
          character++) {

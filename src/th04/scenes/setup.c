@@ -314,13 +314,13 @@ static void M_Commit(void)
     const bool complete = m_Setup.phase == SETUP_COMPLETE;
     SETTINGS settings = g_Session->options;
     if (m_Setup.bgm_committed) {
-        settings.bgm = m_Setup.bgm;
+        settings.music = m_Setup.bgm;
     }
     if (m_Setup.sound_effects_committed) {
         settings.sound_effects = m_Setup.sound_effects;
     }
     if (complete) {
-        settings.rank = 1;
+        settings.difficulty = 1;
         settings.setup_complete = true;
     }
     Session_ApplyOptions(&settings);

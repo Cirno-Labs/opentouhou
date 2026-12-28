@@ -271,7 +271,7 @@ static void M_VerdictUpdate(void)
     const SESSION *const session = g_Session;
     if (session->end_sequence == END_SEQUENCE_GOOD
         || (session->end_sequence == END_SEQUENCE_BAD
-            && session->options.rank == 0)) {
+            && session->options.difficulty == 0)) {
         Scene_Notify(SCENE_EVENT_OPEN_CONGRATULATIONS);
     } else if (session->end_sequence == END_SEQUENCE_BAD) {
         Scene_Notify(SCENE_EVENT_ENTER_SCORE);

@@ -118,7 +118,7 @@ static void M_Init(FIXTURE *const f, const bool turbo)
     m_Audio[0] = 0;
     m_Fade = 0;
     const SETTINGS settings = {
-        .rank = 1,
+        .difficulty = 1,
         .lives = 3,
         .bombs = 2,
         .turbo = turbo,

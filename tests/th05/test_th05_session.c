@@ -8,10 +8,10 @@
 #include <string.h>
 
 static const SETTINGS m_Options = {
-    .rank = 2,
+    .difficulty = 2,
     .lives = 5,
     .bombs = 1,
-    .bgm = 2,
+    .music = 2,
     .sound_effects = 1,
     .turbo = true,
     .setup_complete = true,
@@ -70,7 +70,7 @@ TEST(init_copies_the_settings_and_clears_the_run)
 {
     M_Begin();
     const SESSION *const session = g_Session;
-    CHECK_EQ_INT(session->options.rank, 2);
+    CHECK_EQ_INT(session->options.difficulty, 2);
     CHECK_EQ_INT(session->options.lives, 5);
     CHECK_EQ_INT(session->character, CHARACTER_REIMU);
     CHECK_EQ_INT(session->stage, STAGE_ONE);

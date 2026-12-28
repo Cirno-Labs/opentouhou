@@ -32,7 +32,7 @@ TEST(real_live_outputs_preserve_the_silent_simulation_schedule)
             Audio_InitDriver(files, PMD_BOARD_86, false, live != 0),
             LOG_LEVEL_ERROR));
         Vfs_Destroy(files);
-        const SETTINGS settings = { .bgm = 2, .sound_effects = 2 };
+        const SETTINGS settings = { .music = 2, .sound_effects = 2 };
         CHECK(Result_Ignore(Audio_BeginProcess(PROGRAM_OPENING, &settings)));
         Audio_LoadSong(MUSIC_OP);
         Audio_StartSong();
@@ -78,7 +78,7 @@ TEST(live_initialization_failure_can_retry_after_core_audio_starts)
     Audio_ShutdownDriver();
     CHECK(Result_Ignore(Audio_Init()));
     CHECK(Result_Ignore(Audio_InitDriver(files, PMD_BOARD_26, true, true)));
-    const SETTINGS settings = { .bgm = 1, .sound_effects = 1 };
+    const SETTINGS settings = { .music = 1, .sound_effects = 1 };
     CHECK(Result_Ignore(Audio_BeginProcess(PROGRAM_OPENING, &settings)));
     Audio_PlayEffect(AUDIO_EFFECT_EXTEND);
     Audio_UpdateEffects();
@@ -94,7 +94,7 @@ TEST(beeper_live_bus_is_audible_without_music_and_empty_after_process_change)
     VFS *const files = TestSound_CreateFiles(TEST_SOUND_VALID);
     CHECK(Result_Ignore(Audio_InitDriver(files, PMD_BOARD_86, false, true)));
     Vfs_Destroy(files);
-    const SETTINGS settings = { .bgm = 0, .sound_effects = 2 };
+    const SETTINGS settings = { .music = 0, .sound_effects = 2 };
     CHECK(Result_Ignore(Audio_BeginProcess(PROGRAM_OPENING, &settings)));
     Audio_PlayEffect(AUDIO_EFFECT_SHOT);
     Audio_UpdateEffects();

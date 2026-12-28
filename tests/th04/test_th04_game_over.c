@@ -94,7 +94,7 @@ static void M_Prepare(FIXTURE *const f)
     m_Saves = m_Fades = m_Resumes = 0;
     f->assets.erase = (FONTS_TEXT) { m_Spaces, 2 };
     const SETTINGS settings = {
-        .rank = 1,
+        .difficulty = 1,
         .lives = 3,
         .bombs = 2,
         .turbo = true,

@@ -8,7 +8,7 @@
 
 #include <string.h>
 
-static SETTINGS m_Settings = { .bgm = 2, .sound_effects = 1 };
+static SETTINGS m_Settings = { .music = 2, .sound_effects = 1 };
 
 static void M_Begin(const PMD_BOARD board, const SETTINGS *const settings)
 {
@@ -31,7 +31,10 @@ TEST(modes_choose_arrangements_without_changing_physical_effect_voice)
             driver->effect.channel.fm.channel, board == PMD_BOARD_26 ? 2 : 5);
         for (int32_t music = 0; music < 3; music++) {
             for (int32_t effects = 0; effects < 3; effects++) {
-                SETTINGS settings = { .bgm = music, .sound_effects = effects };
+                SETTINGS settings = {
+                    .music = music,
+                    .sound_effects = effects,
+                };
                 CHECK(Result_Ignore(Audio_Configure(&settings)));
                 CHECK_EQ_INT(
                     g_Audio->music,
@@ -50,7 +53,7 @@ TEST(modes_choose_arrangements_without_changing_physical_effect_voice)
 
 TEST(effect_priority_inclusive_duration_reset_and_music_off)
 {
-    SETTINGS settings = { .bgm = 0, .sound_effects = 1 };
+    SETTINGS settings = { .music = 0, .sound_effects = 1 };
     M_Begin(PMD_BOARD_86, &settings);
     PMD *const driver = FakeAudioOutput_GetDriver();
     Audio_PlayEffect(4);
@@ -94,7 +97,7 @@ TEST(arrangement_switches_change_music_without_reinstalling_the_board)
     CHECK(Result_Ignore(Audio_Advance(100000000)));
     const uint64_t fm86_hash = FakeAudioOutput_GetHash();
     SETTINGS settings = m_Settings;
-    settings.bgm = 1;
+    settings.music = 1;
     CHECK(Result_Ignore(Audio_Configure(&settings)));
     Audio_LoadSong(MUSIC_OP);
     CHECK(driver->sequence.song != fm86);
@@ -269,7 +272,7 @@ TEST(disabled_music_skips_load_stop_start_and_fade)
     Audio_StartSong();
     PMD *const driver = FakeAudioOutput_GetDriver();
     SETTINGS settings = m_Settings;
-    settings.bgm = 0;
+    settings.music = 0;
     CHECK(Result_Ignore(Audio_Configure(&settings)));
     const PMD before = *driver;
     Audio_LoadSong(MUSIC_NAME);
@@ -282,7 +285,7 @@ TEST(disabled_music_skips_load_stop_start_and_fade)
 
 TEST(fresh_ending_beeper_is_empty_and_configure_does_not_reload_it)
 {
-    SETTINGS settings = { .bgm = 0, .sound_effects = 2 };
+    SETTINGS settings = { .music = 0, .sound_effects = 2 };
     M_Begin(PMD_BOARD_86, &settings);
     Audio_PlayEffect(1);
     Audio_UpdateEffects();
@@ -349,7 +352,7 @@ TEST(failed_loads_release_resources_and_allow_retry)
     CHECK(!Result_Ignore(Audio_FindSong("missing", &song)));
     Audio_LoadSong(MUSIC_NAME);
     SETTINGS bad = m_Settings;
-    bad.bgm = 3;
+    bad.music = 3;
     CHECK(!Result_Ignore(Audio_Configure(&bad)));
     CHECK_EQ_INT(g_Audio->music, MUSIC_FM86);
     Audio_ShutdownDriver();

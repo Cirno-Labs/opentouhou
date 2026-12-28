@@ -732,7 +732,7 @@ static RESULT M_SceneBegin(const SCENE from)
     m_NameEntry.place = HIGH_SCORE_NO_ENTRY;
     m_NameEntry.rank = session->stage == STAGE_EXTRA
         ? HIGH_SCORE_RANK_EXTRA
-        : (uint8_t)session->options.rank;
+        : (uint8_t)session->options.difficulty;
     Input_BeginKeyFrames(&m_NameEntry.key, g_InputSample);
     M_SceneUpdate();
     return OK;

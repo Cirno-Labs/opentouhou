@@ -53,7 +53,7 @@ void FakeGameplay_Request(const GAMEPLAY_EVENT event)
 void FakeGameplay_PrepareEnding(const END_SEQUENCE sequence, const int32_t rank)
 {
     CHECK(m_Active);
-    m_Session->options.rank = rank;
+    m_Session->options.difficulty = rank;
     if (sequence == END_SEQUENCE_EXTRA) {
         m_Session->stage = m_Session->resource_stage = STAGE_EXTRA;
         Session_PrepareExtra();

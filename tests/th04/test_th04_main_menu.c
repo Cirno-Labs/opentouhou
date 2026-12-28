@@ -127,10 +127,10 @@ static void M_Begin(FIXTURE *const f, const bool extra)
         };
     }
     const SETTINGS settings = {
-        .rank = 1,
+        .difficulty = 1,
         .lives = 3,
         .bombs = 2,
-        .bgm = 2,
+        .music = 2,
         .sound_effects = 1,
         .turbo = true,
         .setup_complete = true,
@@ -307,12 +307,12 @@ TEST(option_wraps_confirm_priority_deferred_effects_and_reset)
     M_Options();
     for (int32_t rank = 0; rank < 4; rank++) {
         M_Press(GAME_KEY_RIGHT);
-        CHECK_EQ_INT(f.session->options.rank, (rank + 2) % 4);
+        CHECK_EQ_INT(f.session->options.difficulty, (rank + 2) % 4);
     }
     M_Press(GAME_KEY_OK | GAME_KEY_RIGHT);
-    CHECK_EQ_INT(f.session->options.rank, 2);
+    CHECK_EQ_INT(f.session->options.difficulty, 2);
     M_Press(GAME_KEY_OK | GAME_KEY_LEFT);
-    CHECK_EQ_INT(f.session->options.rank, 2);
+    CHECK_EQ_INT(f.session->options.difficulty, 2);
     M_Press(GAME_KEY_DOWN);
     for (int32_t i = 0; i < 4; i++) {
         M_Press(GAME_KEY_RIGHT);
@@ -328,8 +328,8 @@ TEST(option_wraps_confirm_priority_deferred_effects_and_reset)
     M_Press(GAME_KEY_DOWN);
     M_ClearCalls();
     M_Press(GAME_KEY_RIGHT);
-    CHECK_EQ_INT(f.session->options.bgm, 0);
-    CHECK_EQ_INT(m_Configured.bgm, 0);
+    CHECK_EQ_INT(f.session->options.music, 0);
+    CHECK_EQ_INT(m_Configured.music, 0);
     CHECK_EQ_STR(m_Calls, "sclp");
     M_Press(GAME_KEY_DOWN);
     M_ClearCalls();
@@ -351,10 +351,10 @@ TEST(option_wraps_confirm_priority_deferred_effects_and_reset)
     const MAIN_MENU_EVENTS reset = M_Press(GAME_KEY_OK);
     CHECK(!reset.main_iteration);
     CHECK_EQ_STR(m_Calls, "sclp");
-    CHECK_EQ_INT(f.session->options.rank, 1);
+    CHECK_EQ_INT(f.session->options.difficulty, 1);
     CHECK_EQ_INT(f.session->options.lives, 3);
     CHECK_EQ_INT(f.session->options.bombs, 2);
-    CHECK_EQ_INT(f.session->options.bgm, 2);
+    CHECK_EQ_INT(f.session->options.music, 2);
     CHECK_EQ_INT(f.session->options.sound_effects, 1);
     CHECK(f.session->options.turbo);
     CHECK(f.session->options.setup_complete);
@@ -401,7 +401,7 @@ TEST(audio_restart_failure_stops_after_the_failed_command)
     m_FailConfigure = true;
     MAIN_MENU_EVENTS events;
     CHECK(!Result_Ignore(MainMenu_Update(GAME_KEY_RIGHT, &events)));
-    CHECK_EQ_INT(f.session->options.bgm, 0);
+    CHECK_EQ_INT(f.session->options.music, 0);
     CHECK_EQ_STR(m_Calls, "sc");
     M_End(&f);
 }

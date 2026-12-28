@@ -82,10 +82,10 @@ static void M_Checksum(CONFIG_SOURCE *const config)
 
 static void M_CheckDefaults(const SETTINGS *const settings)
 {
-    CHECK_EQ_INT(settings->rank, 1);
+    CHECK_EQ_INT(settings->difficulty, 1);
     CHECK_EQ_INT(settings->lives, 3);
     CHECK_EQ_INT(settings->bombs, 2);
-    CHECK_EQ_INT(settings->bgm, 1);
+    CHECK_EQ_INT(settings->music, 1);
     CHECK_EQ_INT(settings->sound_effects, 1);
     CHECK(settings->turbo);
     CHECK(!settings->setup_complete);
@@ -110,13 +110,14 @@ TEST(original_unsigned_option_clamps_cover_every_byte_value)
             CHECK(Result_Log(
                 Settings_ImportOriginal(data, native, &settings),
                 LOG_LEVEL_ERROR));
-            CHECK_EQ_INT(settings.rank, 2);
+            CHECK_EQ_INT(settings.difficulty, 2);
             CHECK_EQ_INT(
                 settings.lives,
                 field == 1 ? value == 0 || value > 6 ? 3 : value : 4);
             CHECK_EQ_INT(
                 settings.bombs, field == 2 ? value > 2 ? 2 : value : 1);
-            CHECK_EQ_INT(settings.bgm, field == 3 ? value >= 3 ? 0 : value : 2);
+            CHECK_EQ_INT(
+                settings.music, field == 3 ? value >= 3 ? 0 : value : 2);
             CHECK_EQ_INT(
                 settings.sound_effects,
                 field == 4 ? value >= 3 ? 0 : value : 1);
@@ -155,8 +156,9 @@ TEST(rank_and_turbo_admission_preserve_setup_without_unsafe_menu_values)
                 M_CheckDefaults(&settings);
             } else {
                 CHECK_EQ_INT(
-                    settings.rank, field == 0 && value != 255 ? value : 1);
-                CHECK_EQ_INT(settings.bgm, 2);
+                    settings.difficulty,
+                    field == 0 && value != 255 ? value : 1);
+                CHECK_EQ_INT(settings.music, 2);
                 CHECK_EQ_INT(settings.sound_effects, 2);
                 CHECK_EQ_INT(settings.turbo, field == 5 && value != 0);
                 CHECK_EQ_INT(
@@ -200,10 +202,10 @@ TEST(empty_native_config_blocks_import_and_io_failures_leave_settings_unchanged)
     VFS *const data = M_Files(&original, false);
     VFS *const native = M_Files(&user, true);
     const SETTINGS saved = {
-        .rank = 3,
+        .difficulty = 3,
         .lives = 6,
         .bombs = 0,
-        .bgm = 0,
+        .music = 0,
         .sound_effects = 2,
         .turbo = false,
         .setup_complete = true,
@@ -243,7 +245,7 @@ TEST(pending_setup_survives_native_configuration_save_and_reload)
     Config_Save(&g_SettingsSchema, ini, &settings);
     SETTINGS restored = {};
     Config_Load(&g_SettingsSchema, ini, &restored);
-    CHECK_EQ_INT(restored.rank, 1);
+    CHECK_EQ_INT(restored.difficulty, 1);
     CHECK(!restored.setup_complete);
     restored.setup_complete = true;
     Config_Save(&g_SettingsSchema, ini, &restored);

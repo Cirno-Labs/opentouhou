@@ -239,7 +239,7 @@ static uint8_t M_CommentId(void)
     const SESSION *const session = g_Session;
     const END_SEQUENCE sequence = session->end_sequence;
     if (sequence == END_SEQUENCE_GOOD || sequence == END_SEQUENCE_EXTRA) {
-        if (session->options.rank == 0) {
+        if (session->options.difficulty == 0) {
             return 4;
         }
         if (session->score[7] <= 7) {
@@ -288,7 +288,7 @@ void Verdict_Draw(const VERDICT_LAYOUT *const layout)
         M_Label(i, left, top + row);
     }
     const bool extra = session->stage == STAGE_EXTRA;
-    m_Verdict.rank = extra ? 4 : (uint8_t)session->options.rank;
+    m_Verdict.rank = extra ? 4 : (uint8_t)session->options.difficulty;
     M_Gaiji(m_Ranks[m_Verdict.rank], 7, left + 160, top + 24);
     M_Score(left + 128, top + 48, session->score);
     M_Number(left + 224, top + 72, session->misses, false);

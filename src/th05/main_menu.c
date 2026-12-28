@@ -103,7 +103,7 @@ static void M_MainRow(const int8_t choice, const uint8_t color)
         Draw_Sprite(&m_Menu.assets->cursors, 0, 256, top);
         Draw_Sprite(&m_Menu.assets->cursors, 1, 352, top);
         M_Description(
-            choice == MAIN_GAME ? 22 + g_Session->options.rank : choice);
+            choice == MAIN_GAME ? 22 + g_Session->options.difficulty : choice);
     }
 }
 
@@ -117,8 +117,8 @@ static void M_OptionRow(const int8_t choice, const uint8_t color)
     switch (choice) {
     case OPTION_RANK:
         M_Label(16, 224, top, color);
-        M_Label(21 + options->rank, 320, top, color);
-        description = 6 + options->rank;
+        M_Label(21 + options->difficulty, 320, top, color);
+        description = 6 + options->difficulty;
         break;
     case OPTION_LIVES:
         M_Label(17, 224, top, color);
@@ -132,8 +132,9 @@ static void M_OptionRow(const int8_t choice, const uint8_t color)
         break;
     case OPTION_BGM:
         M_Label(19, 224, top, color);
-        M_Label(options->bgm == 0 ? 28 : 24 + options->bgm, 320, top, color);
-        description = 12 + options->bgm;
+        M_Label(
+            options->music == 0 ? 28 : 24 + options->music, 320, top, color);
+        description = 12 + options->music;
         break;
     case OPTION_EFFECTS:
         M_Label(20, 224, top, color);
@@ -233,7 +234,7 @@ static RESULT M_ChangeOption(const bool right)
     SETTINGS options = g_Session->options;
     switch (selection) {
     case OPTION_RANK:
-        options.rank = (options.rank + (right ? 1 : 3)) % 4;
+        options.difficulty = (options.difficulty + (right ? 1 : 3)) % 4;
         break;
     case OPTION_LIVES:
         options.lives = (options.lives - 1 + (right ? 1 : 5)) % 6 + 1;
@@ -242,7 +243,7 @@ static RESULT M_ChangeOption(const bool right)
         options.bombs = (options.bombs + (right ? 1 : 3)) % 4;
         break;
     case OPTION_BGM:
-        options.bgm = (options.bgm + (right ? 1 : 2)) % 3;
+        options.music = (options.music + (right ? 1 : 2)) % 3;
         break;
     case OPTION_EFFECTS:
         options.sound_effects = (options.sound_effects + (right ? 2 : 1)) % 3;
@@ -270,10 +271,10 @@ static RESULT M_Options(const MENU_EVENTS *const events)
         events->adjust == -1 || events->adjust == MENU_ADJUST_BOTH;
     if (events->chosen == OPTION_RESET) {
         SETTINGS options = g_Session->options;
-        options.rank = 1;
+        options.difficulty = 1;
         options.lives = 3;
         options.bombs = 3;
-        options.bgm = 2;
+        options.music = 2;
         options.sound_effects = 1;
         options.turbo = true;
         Session_ApplyOptions(&options);

@@ -26,7 +26,7 @@ const HIGH_SCORES *const g_HighScores = &m_HighScores;
 
 static int16_t m_Effects[32];
 static size_t m_EffectCount;
-static const SETTINGS m_Options = { .rank = 1, .lives = 4, .bombs = 2 };
+static const SETTINGS m_Options = { .difficulty = 1, .lives = 4, .bombs = 2 };
 
 void Audio_ForceEffect(const AUDIO_EFFECT id)
 {

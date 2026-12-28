@@ -205,7 +205,8 @@ static RESULT M_Begin(const GAMEPLAY_ASSETS *const assets)
         (session->stage != STAGE_ONE && session->stage != STAGE_EXTRA)
             || session->character < CHARACTER_REIMU
             || session->character >= CHARACTER_COUNT
-            || session->options.rank < 0 || session->options.rank > 3,
+            || session->options.difficulty < 0
+            || session->options.difficulty > 3,
         "Invalid fresh MAIN session");
     const uint8_t demo = session->demo;
     FAIL_IF(demo > SESSION_DEMO_COUNT, "Invalid MAIN demo");
@@ -231,7 +232,7 @@ static RESULT M_Begin(const GAMEPLAY_ASSETS *const assets)
     }
     const bool extra_demo = demo == SESSION_DEMO_COUNT;
     const bool extra = session->stage == STAGE_EXTRA || extra_demo;
-    uint8_t rank = (uint8_t)session->options.rank;
+    uint8_t rank = (uint8_t)session->options.difficulty;
     if (extra) {
         rank = 4;
     } else if (demo != 0) {

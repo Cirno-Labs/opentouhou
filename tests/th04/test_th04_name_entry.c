@@ -189,7 +189,7 @@ static void M_Init(FIXTURE *const f)
     M_Save();
     HighScores_EndProcess();
     const SETTINGS settings = {
-        .rank = 1,
+        .difficulty = 1,
         .lives = 3,
         .bombs = 2,
         .turbo = true,
@@ -342,7 +342,7 @@ TEST(unranked_save_precedes_acknowledgement_and_retains_easy_clear)
 {
     FIXTURE f;
     M_Init(&f);
-    f.session->options.rank = 0;
+    f.session->options.difficulty = 0;
     f.session->options.turbo = false;
     f.session->shot = SHOT_B;
     M_Begin(&f);
@@ -623,7 +623,7 @@ TEST(scene_opens_the_next_screen_by_the_ending)
     for (unsigned variant = 0; variant < 3; variant++) {
         FIXTURE f;
         M_Init(&f);
-        f.session->options.rank = 0;
+        f.session->options.difficulty = 0;
         f.session->options.turbo = false;
         f.session->shot = SHOT_B;
         M_Begin(&f);
