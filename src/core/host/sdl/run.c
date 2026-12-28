@@ -140,6 +140,7 @@ static RESULT M_Init(const int argc, char *const argv[], bool *const done)
     if (IS_OK(result) && help) {
         Result_Log(
             SdlHost_FindFolders(&args.folders, m_Desc->id), LOG_LEVEL_ERROR);
+        Result_Log(SdlHost_FindData(m_Desc), LOG_LEVEL_ERROR);
         M_PrintHelp(&schema, SdlHost_GetFolders());
     }
     Mem_Free(summary);
@@ -167,6 +168,7 @@ static RESULT M_Init(const int argc, char *const argv[], bool *const done)
     }
     FAIL_IF(
         folders->data_dir == nullptr, "Cannot find the executable's directory");
+    MUST(SdlHost_FindData(m_Desc));
     LOG_INFO("%s %s", m_Desc->id, m_Desc->version);
     LOG_INFO("Folder mode: %s", Folders_GetModeName(folders->mode));
     MUST(SdlHost_OpenFiles(m_Desc));

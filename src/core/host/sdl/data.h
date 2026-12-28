@@ -20,3 +20,12 @@ char *SdlHost_FindDataRoot(const ARCHIVE *archive);
 // In an archive, the root is the shallowest directory that holds marker, such
 // as "reiiden.cfg", or else SdlHost_FindDataRoot's root.
 RESULT SdlHost_MountData(VFS *files, const char *path, const char *marker);
+
+// Returns whether path holds marker once SdlHost_MountData mounts it.
+bool SdlHost_HoldsData(const char *path, const char *marker);
+
+// Looks in dir for the files ending in .hdi or .zip that hold marker, as
+// SdlHost_HoldsData tells. Sets *out to the path of the one such file, or
+// to nullptr when there is none or dir cannot be listed; Mem_Free releases
+// it. Reports failure, naming every such file, when there are several.
+RESULT SdlHost_FindDataBeside(const char *dir, const char *marker, char **out);

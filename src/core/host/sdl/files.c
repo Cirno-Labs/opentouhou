@@ -11,6 +11,7 @@
 #include <stddef.h>
 
 static FOLDERS m_Folders;
+static bool m_DataGiven;
 static VFS *m_Files;
 static VFS *m_UserFiles;
 static const char *m_MissingDataFile;
@@ -18,7 +19,28 @@ static const char *m_MissingDataFile;
 RESULT SdlHost_FindFolders(
     const FOLDERS_INPUT *const input, const char *const game_id)
 {
+    m_DataGiven = input->data_dir != nullptr;
     return Folders_Load(input, game_id, &m_Folders);
+}
+
+RESULT SdlHost_FindData(const GAME_DESC *const desc)
+{
+    if (m_DataGiven || desc->data_file_count == 0
+        || m_Folders.program_dir == nullptr) {
+        return OK;
+    }
+    const char *const marker = desc->data_files[0];
+    if (SdlHost_HoldsData(m_Folders.data_dir, marker)) {
+        return OK;
+    }
+    char *found;
+    MUST(SdlHost_FindDataBeside(m_Folders.program_dir, marker, &found));
+    if (found != nullptr) {
+        LOG_INFO("Found the game's data in %s", found);
+        Mem_Free(m_Folders.data_dir);
+        m_Folders.data_dir = found;
+    }
+    return OK;
 }
 
 const FOLDERS *SdlHost_GetFolders(void)

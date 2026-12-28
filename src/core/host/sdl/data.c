@@ -2,10 +2,13 @@
 
 #include "core/archive/formats/hdi.h"
 #include "core/archive/formats/zip.h"
+#include "core/base/log.h"
 #include "core/base/memory.h"
 #include "core/base/string.h"
 #include "core/io/file.h"
+#include "core/io/path.h"
 #include "core/io/reader.h"
+#include "core/vfs.h"
 
 #include <string.h>
 
@@ -44,10 +47,17 @@ char *SdlHost_FindDataRoot(const ARCHIVE *const archive)
 
 #define M_ZIP_SIGNATURE 0x4B50
 
-static bool M_IsImage(const char *const name)
+static bool M_HasExtension(const char *const name, const char *const extension)
 {
     const size_t size = strlen(name);
-    return size >= 4 && Str_EqualIgnoreCase(name + size - 4, ".hdi");
+    const size_t extension_size = strlen(extension);
+    return size >= extension_size
+        && Str_EqualIgnoreCase(name + size - extension_size, extension);
+}
+
+static bool M_IsImage(const char *const name)
+{
+    return M_HasExtension(name, ".hdi");
 }
 
 static char *M_FindMarker(
@@ -137,4 +147,57 @@ RESULT SdlHost_MountData(
         files, "", Archive_ToSource(archive, root), SDLHOST_DATA_PRIORITY);
     Mem_Free(root);
     return OK;
+}
+
+bool SdlHost_HoldsData(const char *const path, const char *const marker)
+{
+    VFS *const files = Vfs_Create(&g_HeapAllocator);
+    const RESULT mounted = SdlHost_MountData(files, path, marker);
+    const bool holds = Result_Ignore(mounted) && Vfs_Exists(files, marker);
+    Vfs_Destroy(files);
+    return holds;
+}
+
+RESULT SdlHost_FindDataBeside(
+    const char *const dir, const char *const marker, char **const out)
+{
+    *out = nullptr;
+    FILE_LIST list;
+    const RESULT listed = File_ListDir(dir, &g_HeapAllocator, &list);
+    Result_Log(listed, LOG_LEVEL_WARNING);
+    char *names = nullptr;
+    int32_t found = 0;
+    for (int32_t i = 0; i < list.count; i++) {
+        const char *const name = list.items[i];
+        if (!M_HasExtension(name, ".hdi") && !M_HasExtension(name, ".zip")) {
+            continue;
+        }
+        char *const path = Path_Join(&g_HeapAllocator, dir, name);
+        if (!SdlHost_HoldsData(path, marker)) {
+            Mem_Free(path);
+            continue;
+        }
+        found++;
+        if (*out == nullptr) {
+            *out = path;
+            names = Str_Dup(name);
+            continue;
+        }
+        Mem_Free(path);
+        char *const joined = Str_Format("%s, %s", names, name);
+        Mem_Free(names);
+        names = joined;
+    }
+    File_FreeList(&list);
+    if (found < 2) {
+        Mem_Free(names);
+        return OK;
+    }
+    Mem_Free(*out);
+    *out = nullptr;
+    const RESULT result = FAIL(
+        "Several files in %s hold the game's data: %s. Pick one with --data.",
+        dir, names);
+    Mem_Free(names);
+    return result;
 }
