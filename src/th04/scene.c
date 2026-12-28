@@ -30,7 +30,6 @@ static const SCENE_STRATEGY *const m_Scenes[SCENE_COUNT] = {
     [SCENE_GAMEPLAY] = &g_SceneGameplay,
     [SCENE_PAUSE] = &g_ScenePause,
     [SCENE_DIALOGUE] = &g_SceneDialogue,
-    [SCENE_DIALOGUE_BAD] = &g_SceneDialogue,
     [SCENE_GAME_OVER] = &g_SceneGameOver,
     [SCENE_MAIN_END_FADE] = &g_SceneMainEndFade,
     [SCENE_ENDING] = &g_SceneEnding,
@@ -62,7 +61,6 @@ static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
     [SCENE_GAMEPLAY] = SCENE_EDGES_OF(
         { .on = SCENE_EVENT_PAUSE, .push = SCENE_PAUSE },
         { .on = SCENE_EVENT_DIALOGUE, .push = SCENE_DIALOGUE },
-        { .on = SCENE_EVENT_BAD_ENDING, .push = SCENE_DIALOGUE_BAD },
         { .on = SCENE_EVENT_OUT_OF_LIVES, .push = SCENE_GAME_OVER },
         { .on = SCENE_EVENT_GAME_CLEAR, .push = SCENE_MAIN_END_FADE },
         { .on = SCENE_EVENT_ABORT_GAME, .switch_to = SCENE_OPENING },
@@ -73,8 +71,6 @@ static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
     [SCENE_PAUSE] =
         SCENE_EDGES_OF({ .on = SCENE_EVENT_RESUME_GAME, .pop = true }),
     [SCENE_DIALOGUE] = SCENE_EDGES_OF({ .on = SCENE_EVENT_DONE, .pop = true }),
-    [SCENE_DIALOGUE_BAD] =
-        SCENE_EDGES_OF({ .on = SCENE_EVENT_DONE, .pop = true }),
     [SCENE_GAME_OVER] = SCENE_EDGES_OF(
         { .on = SCENE_EVENT_CONTINUE, .pop = true },
         { .on = SCENE_EVENT_BAD_ENDING, .push = SCENE_MAIN_END_FADE }),

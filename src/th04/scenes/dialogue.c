@@ -488,8 +488,9 @@ static RESULT M_SceneBegin(const SCENE from)
 {
     const SESSION *const session = g_Session;
     const DIALOGUE_ASSETS *const assets = &g_Assets->dialogue;
+    const SCENE_EVENT_DIALOGUE_ARGS *const args = g_SceneStack->payload;
     M_Start(
-        Scene_IsOpen(SCENE_DIALOGUE_BAD)
+        args != nullptr && args->bad_ending
             ? assets->bad[session->character]
             : assets->stage[session->character][session->stage]);
     M_SceneUpdate();

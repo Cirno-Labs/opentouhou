@@ -292,11 +292,13 @@ static bool M_Done(void)
 static bool M_Start(
     const DIALOGUE_SCRIPT *const script, const INPUT_SAMPLE *const sample)
 {
-    const bool bad = script == m_Assets.bad[script->character];
+    static SCENE_EVENT_DIALOGUE_ARGS args;
+    args.bad_ending = script == m_Assets.bad[script->character];
     TestSession_Edit()->character = script->character;
     TestSession_Edit()->stage = script->stage;
     fake_Scene = (FAKE_SCENE) {
-        .top = bad ? SCENE_DIALOGUE_BAD : SCENE_DIALOGUE,
+        .top = SCENE_DIALOGUE,
+        .stack.payload = &args,
     };
     Input_Store(sample);
     CHECK(Result_Ignore(g_SceneDialogue.begin(SCENE_GAMEPLAY)));
@@ -597,11 +599,16 @@ TEST(dialogue_commands_keep_raw_palette_roll_and_service_order)
 }
 
 // Runs the dialogue scene from begin to its close, as the top scene top.
-static void M_RunScene(const SCENE top)
+static void M_RunScene(const bool bad_ending)
 {
     const INPUT_SAMPLE released = {};
     Input_Store(&released);
-    fake_Scene = (FAKE_SCENE) { .top = top };
+    static SCENE_EVENT_DIALOGUE_ARGS args;
+    args.bad_ending = bad_ending;
+    fake_Scene = (FAKE_SCENE) {
+        .top = SCENE_DIALOGUE,
+        .stack.payload = &args,
+    };
     const unsigned resumes = m_DialogueResumes;
     CHECK(Result_Ignore(g_SceneDialogue.begin(SCENE_GAMEPLAY)));
     for (size_t edge = 0; edge < 2000 && fake_Scene.notifies == 0; edge++) {
@@ -627,9 +634,9 @@ TEST(dialogue_scene_starts_the_stage_or_bad_script_and_resumes_main)
     TestSession_Edit()->character = CHARACTER_REIMU;
     TestSession_Edit()->stage = STAGE_ONE;
     Palette_SetTone(100);
-    M_RunScene(SCENE_DIALOGUE_BAD);
+    M_RunScene(true);
     CHECK_EQ_INT(g_Palette->tone, 100);
-    M_RunScene(SCENE_DIALOGUE);
+    M_RunScene(false);
     CHECK_EQ_INT(g_Palette->tone, 37);
     M_Free();
 }

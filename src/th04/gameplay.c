@@ -419,7 +419,8 @@ static RESULT M_Boss(void)
         const bool bad = m_Gameplay.stage == STAGE_FIVE && easy_or_continued;
         m_Gameplay.event =
             bad ? GAMEPLAY_BAD_ENDING : GAMEPLAY_DIALOGUE_AFTER_BOSS;
-        Scene_Notify(bad ? SCENE_EVENT_BAD_ENDING : SCENE_EVENT_DIALOGUE);
+        const SCENE_EVENT_DIALOGUE_ARGS args = { .bad_ending = bad };
+        Scene_NotifyWith(SCENE_EVENT_DIALOGUE, &args, sizeof(args));
         return OK;
     }
     case TRANSITION_BONUS:
