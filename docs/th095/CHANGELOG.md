@@ -6,6 +6,7 @@
 - Fixed the camera's charge showing a hundreds digit below 100%.
 - Fixed the dark edges of printed photos in the album and the result screens.
 - Fixed the edges of a print that is smaller than the one before it in its slot.
+- Fixed the seams of tilted stage floors falling on other pixels.
 
 ## 1.0.0 (2026-12-28)
 
