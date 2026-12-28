@@ -1,9 +1,11 @@
 #include "tests/test.h"
 #include "tests/th095/th095_menu_setup.h"
+#include "th095/ascii.h"
 #include "th095/menu.h"
 #include "th095/replay.h"
 #include "th095/saves.h"
 #include "th095/scenes/replays.h"
+#include "th095/strings.h"
 
 #include "core/base/memory.h"
 #include "core/io/writer.h"
@@ -15,6 +17,7 @@
 #define M_PAGE_COUNT 4
 // The calcs from the pick until the browser gives way to the scene.
 #define M_LAUNCH_CALCS 40
+#define M_LIST_Y 88.0f
 
 static const BUTTONS_SAMPLE m_Aim = { .aim = true };
 static const BUTTONS_SAMPLE m_Down = { .down = true };
@@ -48,6 +51,34 @@ static void M_PutReplay(const int32_t slot)
     char *const path = Saves_GetSlotPath(slot);
     Saves_PutReplayFile(path, copy, size);
     Mem_Free(path);
+}
+
+// Returns the text of the first list row drawn, or "" with none.
+static const char *M_FirstRow(void)
+{
+    for (int32_t i = 0; i < g_AsciiText->string_count; i++) {
+        const ASCII_STRING *const string = &g_AsciiText->strings[i];
+        if (string->pos.y == M_LIST_Y) {
+            return string->text;
+        }
+    }
+    return "";
+}
+
+TEST(the_list_shows_empty_rows_until_the_browser_has_read_the_replays)
+{
+    MenuSetup_Start("opening");
+    M_PutReplay(0);
+    MenuSetup_Press(m_Down);
+    CHECK_EQ_INT(g_Menu->cursor.selection, M_ENTRY_REPLAY);
+    MenuSetup_Tick(m_Photo);
+    CHECK(Scene_IsOpen(SCENE_REPLAYS));
+    CHECK_EQ_STR(M_FirstRow(), g_Strings[STRING_MENU_REPLAY_USER_EMPTY]);
+    MenuSetup_Tick(g_MenuNoInput);
+    CHECK_EQ_STR(M_FirstRow(), "No.01 --------  *-* --/--/-- --:-- ------ --%");
+    MenuSetup_Tick(g_MenuNoInput);
+    CHECK(strncmp(M_FirstRow(), "No.01 AYA ", 10) == 0);
+    MenuSetup_Stop();
 }
 
 TEST(cancel_returns_to_the_title_on_the_replay_entry)

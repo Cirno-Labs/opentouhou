@@ -136,6 +136,7 @@ static void M_ChooseEntry(void)
     case M_ENTRY_REPLAY:
         M_CloseMenu();
         Menu_SetScreen(MENU_SCREEN_REPLAYS);
+        Scene_Notify(SCENE_EVENT_OPEN_REPLAYS);
         break;
     case M_ENTRY_MUSIC_ROOM:
         M_CloseMenu();
@@ -211,6 +212,7 @@ static void M_Enter(void)
         m_AfterScene = false;
         Menu_Select(M_ENTRY_REPLAY);
         Menu_SetScreen(MENU_SCREEN_REPLAYS);
+        Scene_Notify(SCENE_EVENT_OPEN_REPLAYS);
         return;
     }
     if (m_AfterScene) {
@@ -222,8 +224,9 @@ static void M_Enter(void)
     M_UpdateMenu();
 }
 
-// Opens the scene of a submenu screen in the calc after the menu chose it.
-// Returns whether a submenu runs the screen.
+// Opens the scene of a submenu screen in the calc after the menu chose it,
+// unless it opened in that calc, as the replay browser does. Returns
+// whether a submenu runs the screen.
 static bool M_OpenSubmenu(void)
 {
     for (size_t i = 0; i < ARRAY_SIZE(m_Submenus); i++) {

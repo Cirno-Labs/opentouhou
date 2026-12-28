@@ -18,6 +18,8 @@
 
 #define M_CALC_PRIORITY 4
 #define M_DRAW_PRIORITY 1
+// The calcs from the begin until the browser has read the replays.
+#define M_READING_CALCS 2
 
 #define M_OPEN_CALCS 30
 #define M_LAUNCH_CALCS 40 // the stage's load runs while the browser fades
@@ -50,6 +52,10 @@ typedef enum {
 typedef struct {
     int32_t row;
     int32_t picked; // the slot that confirm played
+    // The calcs since the browser began. It begins in the title's calc
+    // that picks it and reads the replays in its own first calc; the list
+    // shows every row empty in both.
+    int32_t calcs;
 } M_REPLAYS;
 
 static M_REPLAYS m_Replays;
@@ -185,6 +191,10 @@ static RESULT M_Begin(const SCENE from)
 
 static CHAIN_STATUS M_Update(void)
 {
+    // The calc that begins the browser is the title's.
+    if (m_Replays.calcs++ == 0) {
+        return CHAIN_CONTINUE;
+    }
     if (g_Menu->screen == MENU_SCREEN_LAUNCH_REPLAY) {
         M_UpdateLaunch();
     } else if (g_Menu->screen == MENU_SCREEN_REPLAYS) {
@@ -220,11 +230,13 @@ static void M_FormatUserId(
     }
 }
 
-static void M_AddRow(const VEC3 pos, const int32_t slot)
+// Adds the row of slot, empty when empty is set or the slot holds no
+// replay.
+static void M_AddRow(const VEC3 pos, const int32_t slot, const bool empty)
 {
-    const SAVED_REPLAY *const replay = Saves_GetSlot(slot);
     const bool numbered = slot < SAVED_REPLAY_SLOT_COUNT;
-    if (!replay->valid) {
+    const SAVED_REPLAY *const replay = empty ? nullptr : Saves_GetSlot(slot);
+    if (replay == nullptr || !replay->valid) {
         if (numbered) {
             Ascii_AddFormat(pos, g_Strings[STRING_MENU_REPLAY_EMPTY], slot + 1);
         } else {
@@ -255,20 +267,24 @@ static void M_AddRow(const VEC3 pos, const int32_t slot)
         local->tm_hour, local->tm_min, summary->score, slowdown);
 }
 
+static void M_DrawList(const int32_t page, const bool empty)
+{
+    VEC3 pos = { M_LIST_X, M_LIST_Y, 0.0f };
+    for (int32_t row = 0; row < M_ROW_COUNT; row++) {
+        const bool selected = row == m_Replays.row;
+        Ascii_SetColor(selected ? COLOR_WHITE : M_UNSELECTED_COLOR);
+        M_AddRow(pos, page * M_ROW_COUNT + row, empty);
+        pos.y += M_LINE_HEIGHT;
+    }
+    Ascii_SetColor(COLOR_WHITE);
+}
+
 static void M_Draw(void)
 {
     if (g_Menu->screen != MENU_SCREEN_REPLAYS) {
         return;
     }
-    const int32_t page = g_Menu->cursor.selection;
-    VEC3 pos = { M_LIST_X, M_LIST_Y, 0.0f };
-    for (int32_t row = 0; row < M_ROW_COUNT; row++) {
-        const bool selected = row == m_Replays.row;
-        Ascii_SetColor(selected ? COLOR_WHITE : M_UNSELECTED_COLOR);
-        M_AddRow(pos, page * M_ROW_COUNT + row);
-        pos.y += M_LINE_HEIGHT;
-    }
-    Ascii_SetColor(COLOR_WHITE);
+    M_DrawList(g_Menu->cursor.selection, m_Replays.calcs <= M_READING_CALCS);
 }
 
 const SCENE_STRATEGY g_SceneReplays = {

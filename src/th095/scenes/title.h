@@ -13,4 +13,5 @@
 // The option menu, the music room and the help open over it in the calc
 // after the menu chose them, and run its screen until they close. After a
 // scene of the photo game the select opens over it in its third calc.
+// The replay browser opens over it in the calc that picks it.
 extern const SCENE_STRATEGY g_SceneTitle;
