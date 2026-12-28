@@ -327,6 +327,84 @@ class ReleaseIndexTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("Published", result.stdout)
 
+    def add(self, program: str, version: str) -> subprocess.CompletedProcess:
+        return self.run_tool(
+            "add",
+            "--program",
+            program,
+            "--version",
+            version,
+            "--packages",
+            str(self.root / "packages"),
+        )
+
+    def test_add_gives_a_release_a_missing_platform(self) -> None:
+        self.package("othpatch-0.1.1-Linux", b"linux")
+        self.package("othpatch-0.1.1-Windows.exe", b"windows")
+        self.assertEqual(self.publish("othpatch", "0.1.1").returncode, 0)
+        before = self.index()["programs"]["othpatch"][0]
+        self.package("othpatch-0.1.1-macOS", b"mac")
+        result = self.add("othpatch", "0.1.1")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        release = self.index()["programs"]["othpatch"][0]
+        self.assertEqual(list(release["files"]), ["Linux", "Windows", "macOS"])
+        self.assertEqual(release["files"]["Linux"], before["files"]["Linux"])
+        self.assertEqual(
+            release["files"]["macOS"]["url"],
+            f"{PUBLIC_URL}/othpatch/0.1.1/othpatch-0.1.1-macOS",
+        )
+        self.assertEqual(release["published"], before["published"])
+        self.assertEqual(release["checksums"], before["checksums"])
+        folder = self.folder("othpatch/0.1.1/")
+        self.assertEqual(folder["othpatch-0.1.1-macOS"], b"mac")
+        sums = folder["SHA256SUMS"].decode().splitlines()
+        self.assertEqual(
+            [line.split("  ")[1] for line in sums],
+            [
+                "othpatch-0.1.1-Linux",
+                "othpatch-0.1.1-Windows.exe",
+                "othpatch-0.1.1-macOS",
+            ],
+        )
+        self.assertIn(hashlib.sha1(b"mac").hexdigest(), folder["SHA1SUMS"].decode())
+        self.assertIn("s3://bucket/releases.json", self.r2.log[-1])
+
+    def test_add_never_replaces_a_file(self) -> None:
+        self.package("othpatch-0.1.1-Linux", b"old")
+        self.assertEqual(self.publish("othpatch", "0.1.1").returncode, 0)
+        before = dict(self.r2.objects)
+        self.package("othpatch-0.1.1-Linux", b"new")
+        self.package("othpatch-0.1.1-macOS")
+        result = self.add("othpatch", "0.1.1")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("has a different othpatch-0.1.1-Linux already", result.stderr)
+        self.assertEqual(self.r2.objects, before)
+
+    def test_add_needs_a_published_release(self) -> None:
+        self.package("othpatch-0.1.1-macOS")
+        result = self.add("othpatch", "0.1.1")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("othpatch 0.1.1 is not published", result.stderr)
+        self.assertNotIn("othpatch/0.1.1/othpatch-0.1.1-macOS", self.r2.objects)
+
+    def test_add_skips_the_files_of_the_release(self) -> None:
+        self.package("othpatch-0.1.1-Linux")
+        self.assertEqual(self.publish("othpatch", "0.1.1").returncode, 0)
+        before = dict(self.r2.objects)
+        result = self.add("othpatch", "0.1.1")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("has every file", result.stdout)
+        self.assertEqual(self.r2.objects, before)
+
+    def test_add_needs_files_of_the_release(self) -> None:
+        self.package("othpatch-0.1.1-Linux")
+        self.assertEqual(self.publish("othpatch", "0.1.1").returncode, 0)
+        (self.root / "packages" / "othpatch-0.1.1-Linux").unlink()
+        self.package("othpatch-0.1.2-macOS")
+        result = self.add("othpatch", "0.1.1")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("has no files of othpatch 0.1.1", result.stderr)
+
     def plan(self, index: dict, *extra: str) -> subprocess.CompletedProcess:
         path = self.root / "plan.json"
         path.write_text(json.dumps(index))
@@ -431,6 +509,18 @@ class ReleaseIndexTest(unittest.TestCase):
         self.publish("othpatch", "0.1.1")
         self.assertEqual(self.run_tool("has", "othpatch", "0.1.1").returncode, 0)
         self.assertEqual(self.run_tool("has", "othpatch", "0.1.2").returncode, 1)
+
+    def test_newest_prints_the_newest_release(self) -> None:
+        result = self.run_tool("newest", "othpatch")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("othpatch has no release", result.stderr)
+        self.package("othpatch-0.1.2-Linux")
+        self.package("othpatch-0.1.1-Linux")
+        for version in ["0.1.2", "0.1.1"]:
+            self.assertEqual(self.publish("othpatch", version).returncode, 0)
+        result = self.run_tool("newest", "othpatch")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, "0.1.2\n")
 
     def test_reset_deletes_the_releases_and_keeps_the_snapshot(self) -> None:
         self.package("othpatch-0.1.1-Linux")
