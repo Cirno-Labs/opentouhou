@@ -138,9 +138,10 @@ TEST(a_mod_may_need_the_chosen_language)
     PatchBuilder_AddPatch(dir, "de", "language = de\nneeds = en\n");
     PatchBuilder_AddPatch(dir, "en", "language = en\n");
     PatchBuilder_AddPatch(dir, "mod", "needs = en\n");
+    const PATCH_CHOICE choice = { .enabled = true, .language = "de" };
     M_CheckDescription(
-        dir, nullptr,
-        "  language: de (the only installed language)\n"
+        dir, &choice,
+        "  language: de ([patches] language = de)\n"
         "  load  de                               language\n"
         "  load  en                               library, needed by "
         "de, mod\n"
@@ -243,9 +244,26 @@ TEST(a_japanese_locale_chooses_the_original)
     Mem_Free(dir);
 }
 
-TEST(a_language_under_another_is_not_top_level)
+// Chooses among en, en-gb (which needs en) and de for the given locale.
+static void M_CheckLocale(
+    const char *const name, const LOCALE locale, const char *const expected)
 {
-    char *const dir = M_Prepare("top_level");
+    char *const dir = M_Prepare(name);
+    PatchBuilder_AddPatch(dir, "de", "language = de\nneeds = en\n");
+    PatchBuilder_AddPatch(dir, "en", "language = en\n");
+    PatchBuilder_AddPatch(dir, "en-gb", "language = en-gb\nneeds = en\n");
+    const PATCH_CHOICE choice = {
+        .enabled = true,
+        .locales = &locale,
+        .locale_count = 1,
+    };
+    M_CheckDescription(dir, &choice, expected);
+    Mem_Free(dir);
+}
+
+TEST(a_language_another_needs_follows_the_locale)
+{
+    char *const dir = M_Prepare("needed_language");
     PatchBuilder_AddPatch(dir, "de", "language = de\nneeds = en\n");
     PatchBuilder_AddPatch(dir, "en", "language = en\n");
     const LOCALE locales[] = { M_Locale("en", "US") };
@@ -256,11 +274,85 @@ TEST(a_language_under_another_is_not_top_level)
     };
     M_CheckDescription(
         dir, &choice,
-        "  language: de (the only installed language)\n"
+        "  language: en (system language en-US)\n"
+        "  load  en                               language\n"
+        "  skip  de                               language, not chosen\n"
+        "Load order: en\n");
+    Mem_Free(dir);
+}
+
+TEST(a_locale_chooses_its_most_specific_language)
+{
+    M_CheckLocale(
+        "most_specific_gb", M_Locale("en", "GB"),
+        "  language: en-gb (system language en-GB)\n"
+        "  load  en-gb                            language\n"
+        "  load  en                               library, needed by "
+        "en-gb\n"
+        "  skip  de                               language, not chosen\n"
+        "Load order: en, en-gb\n");
+    M_CheckLocale(
+        "most_specific_us", M_Locale("en", "US"),
+        "  language: en (system language en-US)\n"
+        "  load  en                               language\n"
+        "  skip  de                               language, not chosen\n"
+        "  skip  en-gb                            language, not chosen\n"
+        "Load order: en\n");
+    M_CheckLocale(
+        "most_specific_en", M_Locale("en", ""),
+        "  language: en (system language en)\n"
+        "  load  en                               language\n"
+        "  skip  de                               language, not chosen\n"
+        "  skip  en-gb                            language, not chosen\n"
+        "Load order: en\n");
+    M_CheckLocale(
+        "most_specific_de", M_Locale("de", "DE"),
+        "  language: de (system language de-DE)\n"
+        "  load  de                               language\n"
+        "  load  en                               library, needed by "
+        "de\n"
+        "  skip  en-gb                            language, not chosen\n"
+        "Load order: en, de\n");
+}
+
+TEST(an_unmatched_locale_chooses_the_only_top_level_language)
+{
+    char *const dir = M_Prepare("top_level");
+    PatchBuilder_AddPatch(dir, "de", "language = de\nneeds = en\n");
+    PatchBuilder_AddPatch(dir, "en", "language = en\n");
+    const LOCALE locales[] = { M_Locale("fr", "FR") };
+    const PATCH_CHOICE choice = {
+        .enabled = true,
+        .locales = locales,
+        .locale_count = 1,
+    };
+    M_CheckDescription(
+        dir, &choice,
+        "  language: de (the only top-level language)\n"
         "  load  de                               language\n"
         "  load  en                               library, needed by "
         "de\n"
         "Load order: en, de\n");
+    Mem_Free(dir);
+}
+
+TEST(a_single_language_over_a_library_is_the_only_language)
+{
+    char *const dir = M_Prepare("single_dependent");
+    PatchBuilder_AddPatch(dir, "de", "language = de\nneeds = latin\n");
+    PatchBuilder_AddPatch(dir, "latin", "");
+    const LOCALE locales[] = { M_Locale("fr", "FR") };
+    const PATCH_CHOICE choice = {
+        .enabled = true,
+        .locales = locales,
+        .locale_count = 1,
+    };
+    M_CheckDescription(
+        dir, &choice,
+        "  language: de (the only installed language)\n"
+        "  load  de                               language\n"
+        "  load  latin                            library, needed by de\n"
+        "Load order: latin, de\n");
     Mem_Free(dir);
 }
 

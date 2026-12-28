@@ -363,16 +363,17 @@ static void M_ChooseByCode(
     }
 }
 
-// Chooses the only top-level language pack, or of several, the first that
-// a preferred locale matches.
+// Chooses the only enabled language pack, or of several, the first that a
+// preferred locale matches, a pack that another needs included. When no
+// locale matches, chooses the only pack that no other language pack needs.
 static void M_ChooseByLocale(
     PATCH_SELECTION *const selection, const PATCH_CHOICE *const choice)
 {
     ARENA *const arena = &selection->arena;
     const M_PATCHES *const patches = &selection->patches;
-    bool *const top =
+    bool *const enabled =
         Arena_AllocArrZ(arena, (size_t)MAX(patches->count, 1), sizeof(bool));
-    int32_t top_count = 0;
+    int32_t enabled_count = 0;
     int32_t only = -1;
     bool any_pack = false;
     for (int32_t i = 0; i < patches->count; i++) {
@@ -381,19 +382,19 @@ static void M_ChooseByLocale(
             continue;
         }
         any_pack = true;
-        if (!patch->needed_by_language && !patch->disabled) {
-            top[i] = true;
-            top_count++;
+        if (!patch->disabled) {
+            enabled[i] = true;
+            enabled_count++;
             only = i;
         }
     }
-    if (top_count == 0) {
+    if (enabled_count == 0) {
         selection->language_line = any_pack
             ? "original (every language is disabled)"
             : "original (no language installed)";
         return;
     }
-    if (top_count == 1) {
+    if (enabled_count == 1) {
         selection->language = only;
         selection->language_line = M_Format(
             arena, "%s (the only installed language)",
@@ -412,7 +413,7 @@ static void M_ChooseByLocale(
         }
         for (int32_t j = 0; j < tag_count; j++) {
             const int32_t found =
-                M_FindLanguage(patches, tags[j], top, nullptr);
+                M_FindLanguage(patches, tags[j], enabled, nullptr);
             if (found >= 0) {
                 selection->language = found;
                 selection->language_line = M_Format(
@@ -421,6 +422,23 @@ static void M_ChooseByLocale(
                 return;
             }
         }
+    }
+    // A player who installed one language, with the packs it needs, keeps
+    // it under any locale.
+    int32_t top = -1;
+    int32_t top_count = 0;
+    for (int32_t i = 0; i < patches->count; i++) {
+        if (enabled[i] && !patches->items[i].needed_by_language) {
+            top = i;
+            top_count++;
+        }
+    }
+    if (top_count == 1) {
+        selection->language = top;
+        selection->language_line = M_Format(
+            arena, "%s (the only top-level language)",
+            patches->items[top].entry.name);
+        return;
     }
     selection->language_line =
         "original (no installed language matches the system languages)";

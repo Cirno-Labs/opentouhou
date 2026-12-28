@@ -4,6 +4,8 @@
 
 - Added reading the data from a zip beside the program.
 - Added dropping the data on the program.
+- Changed the choice of language by the system language to include a
+  language pack that another pack needs, such as English under German.
 
 ## 1.1.0 (2026-12-27)
 
