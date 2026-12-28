@@ -10,6 +10,8 @@
 #include "core/base/memory.h"
 #include "core/math/common.h"
 
+#include <string.h>
+
 #define M_SLOT 2
 
 static const TH095_DATA_FILE m_Version = { "th095_0102a.ver", "0102a" };
@@ -207,6 +209,28 @@ TEST(projected_sprites_fade_with_distance)
     const float width =
         quad->vertices[1].position.x - quad->vertices[0].position.x;
     CHECK(width > 48.0f * 160.0f - 0.5f && width < 48.0f * 160.0f + 0.5f);
+    M_Teardown();
+}
+
+TEST(sprites_tilted_about_x_take_the_sse_sine_and_cosine)
+{
+    M_Setup("tilt");
+    const ANM_DRAW draw = Anm_GetScreenDraw();
+    ANM_VM vm = M_Vm(ANM_DRAW_MODE_PROJECTED_3D);
+    vm.matrix = Mat4_Identity();
+    vm.scale_x = 1.0f;
+    vm.scale_y = 1.0f;
+    // pi/4, whose cosine D3DX8 rounds an ulp below fsincos's.
+    vm.rotation.x = MATH_QUARTER_PI;
+    vm.rotation_changed = true;
+    Anm_DrawSprite(&vm, &draw);
+    Gfx_EndTick();
+    uint32_t sine = 0;
+    uint32_t cosine = 0;
+    memcpy(&sine, &vm.draw_matrix.m[1][2], sizeof(sine));
+    memcpy(&cosine, &vm.draw_matrix.m[1][1], sizeof(cosine));
+    CHECK_EQ_INT(sine, 0x3f3504f3u);
+    CHECK_EQ_INT(cosine, 0x3f3504f2u);
     M_Teardown();
 }
 
