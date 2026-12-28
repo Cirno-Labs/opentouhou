@@ -20,8 +20,8 @@ typedef enum {
 // Runs OP; begin(from) resumes the menu from the score browse or music room.
 extern const SCENE_STRATEGY g_SceneTitle;
 
-// Restarts OP after MAIN or MAINE, at the title or a demo's score browse.
-extern const SCENE_STRATEGY g_SceneOpening;
+// Shows page 0 and starts OP's program again at the title.
+void Title_Restart(void);
 
 // The keys and rules of the title's menus, which the scene sets up.
 extern const MENU_STRATEGY g_TitleMenu;

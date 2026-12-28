@@ -608,6 +608,12 @@ static void M_BeginProgram(void)
     M_EnterTitle();
 }
 
+void Title_Restart(void)
+{
+    M_BeginDisplay();
+    M_BeginProgram();
+}
+
 static void M_Clear(void)
 {
     memset(&m_Opening, 0, sizeof(m_Opening));
@@ -661,8 +667,7 @@ static RESULT M_Begin(const SCENE from)
         M_RunScreen();
     } else {
         if (from == SCENE_LOGO) {
-            M_BeginDisplay();
-            M_BeginProgram();
+            Title_Restart();
         }
         M_Run(Input_Sense(g_InputSample));
     }
@@ -696,26 +701,4 @@ const SCENE_STRATEGY g_SceneTitle = {
     .init = M_Init,
     .begin = M_Begin,
     .update = M_Update,
-};
-
-static RESULT M_OpeningBegin(const SCENE from)
-{
-    Palette_SetTone(0);
-    Text_ClearConsole();
-    Draw_ClipReset();
-    Text_SetGaiji(g_Assets->title.gaiji);
-    M_BeginDisplay();
-    M_BeginProgram();
-    const bool demo = from == SCENE_GAMEPLAY && g_Session->demo_num != 0;
-    Scene_Notify(demo ? SCENE_EVENT_OPEN_SCORES : SCENE_EVENT_DONE);
-    return OK;
-}
-
-static void M_OpeningUpdate(void)
-{
-}
-
-const SCENE_STRATEGY g_SceneOpening = {
-    .begin = M_OpeningBegin,
-    .update = M_OpeningUpdate,
 };

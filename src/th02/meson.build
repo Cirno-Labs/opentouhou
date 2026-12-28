@@ -90,6 +90,7 @@ th02_main_lib = static_library(
   'scenes/gameplay.c',
   'scenes/logo.c',
   'scenes/music_room.c',
+  'scenes/opening.c',
   'scenes/options.c',
   'scenes/pause.c',
   'scenes/high_scores.c',

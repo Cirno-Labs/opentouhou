@@ -44,21 +44,5 @@ const SCENE_STRATEGY g_SceneTitle = {
     .update = M_Update,
 };
 
-static RESULT M_OpeningBegin(const SCENE from)
-{
-    const bool demo = from == SCENE_GAMEPLAY && g_Session->demo_num != 0;
-    Scene_Notify(demo ? SCENE_EVENT_OPEN_SCORES : SCENE_EVENT_DONE);
-    return OK;
-}
-
-static void M_OpeningUpdate(void)
-{
-}
-
-const SCENE_STRATEGY g_SceneOpening = {
-    .begin = M_OpeningBegin,
-    .update = M_OpeningUpdate,
-};
-
 // No menu runs over the fake title.
 const MENU_STRATEGY g_TitleMenu = {};
