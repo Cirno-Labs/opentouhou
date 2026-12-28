@@ -205,6 +205,8 @@
   // Whether the English patch covers this game; else English is the page's
   // language only.
   const ENGLISH_PATCH = @ENGLISH_PATCH@;
+  // Whether the English is the Touhou Patch Center's, which the page credits.
+  const THPATCH_CREDIT = @THPATCH_CREDIT@;
   // Whether the page offers a PC-98 disk image; every page takes one.
   const HDI = @HDI@;
   @GAME_DATA@
@@ -984,8 +986,8 @@
     console.error('Cannot open the stored game data:', error);
     show($(GAME_DATA_URL ? 'remembered' : 'drop'), true);
   });
-  // Keeps its line without the English patch, so every game's card has one shape.
-  $('credit').style.visibility = ENGLISH_PATCH ? '' : 'hidden';
+  // Keeps its line without the credit, so every game's card has one shape.
+  $('credit').style.visibility = THPATCH_CREDIT ? '' : 'hidden';
   requestAnimationFrame(() => show($('setup'), true));
   if (LOADER_DEMO) {
     setTimeout(playLoaderDemo, 600);

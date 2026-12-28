@@ -224,6 +224,7 @@ if build_games
           'TITLE_EN': game['title_en'],
           'SUBTITLE_EN': game['subtitle_en'],
           'ENGLISH_PATCH': mods_games.contains(name).to_string(),
+          'THPATCH_CREDIT': thpatch_games.contains(name).to_string(),
           'MODS_DIR': mods_dir,
           'ASPECT': game.get('aspect', '4 / 3'),
           'CONTROLS': game.get('controls', 'stg'),
