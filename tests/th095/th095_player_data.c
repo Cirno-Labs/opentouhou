@@ -6,8 +6,8 @@
 #include <stdint.h>
 #include <string.h>
 
-// bullet.anm's scripts run up to the focused charge's particle, 0x124.
-#define M_BULLET_SCRIPTS 0x125
+// bullet.anm's scripts run up to the photo pulse's, 0x125.
+#define M_BULLET_SCRIPTS 0x126
 // photo.anm's scripts run up to the charge glyph's, 0x24, and its sprites
 // up to the breakdown's last label, 0x32, each in its own cell of 8 by 8
 // so that a quad's uv names its sprite.

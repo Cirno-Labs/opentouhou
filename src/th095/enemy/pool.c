@@ -204,8 +204,8 @@ static void M_UpdateMarkers(ENEMY *const enemy)
     ANM_VM *const pulse = Anm_Find(m->pulse_vm);
     if (pulse != nullptr && m->pulse_timer.current > 0) {
         pulse->pos_offset = Player_ToScreen(enemy->pos);
-        const float scale = (float)m->pulse_timer.current
-            / (float)m->pulse_duration.current * M_PULSE_SCALE;
+        const float scale =
+            m->pulse_timer.elapsed / m->pulse_duration.elapsed * M_PULSE_SCALE;
         pulse->scale_x = scale;
         pulse->scale_y = scale;
     } else if (m->pulse_vm != 0) {

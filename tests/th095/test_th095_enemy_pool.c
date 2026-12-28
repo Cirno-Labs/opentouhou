@@ -285,6 +285,30 @@ TEST(a_photo_drops_items_from_an_enemy_and_removes_it_two_updates_on)
     M_Stop();
 }
 
+// The pulse shrinks with its timer's count, fractions of a slowed frame
+// included.
+TEST(a_slowed_photo_pulse_shrinks_by_part_of_a_frame)
+{
+    ECL_BUILDER b;
+    EclBuilder_Init(&b);
+    const int32_t sub = EclBuilder_BeginSub(&b);
+    ECL_BUILDER_INSTR(&b, sub, 0, ECL_OP_PHOTO_PULSE, 0, 4);
+    ECL_BUILDER_INSTR(&b, sub, 1000, ECL_OP_DELETE, 0, 0);
+    EclBuilder_Spawn(&b, 0, sub, 0.0f, 100.0f);
+    M_Start("pulse", &b);
+    Chain_RunCalc();
+    const ANM_VM *const pulse =
+        Anm_Find(g_EnemyPool->enemies[0].script.marker.pulse_vm);
+    CHECK(pulse != nullptr);
+    CHECK(pulse->scale_x == 1.5f);
+    GameTime_SlowDown(0.25f);
+    Chain_RunCalc();
+    CHECK(pulse->scale_x == 1.375f);
+    CHECK(pulse->scale_y == 1.375f);
+    GameTime_Resume();
+    M_Stop();
+}
+
 // Opcode 104 names the card "AB" in 12 words, each byte XORed with 0xaa;
 // its timer counts the time left and follows the enemy, and opcode 105
 // ends the card and removes the timer.
