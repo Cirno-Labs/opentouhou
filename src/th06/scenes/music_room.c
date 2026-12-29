@@ -11,6 +11,7 @@
 #include "core/base/cp932.h"
 #include "core/base/log.h"
 #include "core/base/memory.h"
+#include "core/base/string.h"
 #include "core/host.h"
 #include "core/vfs.h"
 #include "stg/chain.h"
@@ -164,16 +165,19 @@ static void M_ShowComment(M_ROOM *const room)
             vm->visible = true;
             if (translated != nullptr && i % 2 != 0) {
                 const ANM_SPRITE *const sprite = vm->sprite_data;
+                char *const shown = Str_Format(half);
                 Result_Log(
                     Anm_RenderTextToTextureIndex(
                         sprite->slot, -247, (int32_t)sprite->y0,
                         (int32_t)sprite->texture_width, vm->font_width,
-                        0xffe0c0, 0x300000, half),
+                        0xffe0c0, 0x300000, shown),
                     LOG_LEVEL_WARNING);
+                Mem_Free(shown);
                 vm->shown = true;
             } else {
                 Result_Log(
-                    Anm_RenderText(vm, 0xffe0c0, 0x300000, "%s", half),
+                    Anm_RenderTextFmt(
+                        vm, ANM_TEXT_LEFT, 0xffe0c0, 0x300000, half),
                     LOG_LEVEL_WARNING);
             }
         } else {
@@ -328,8 +332,8 @@ static RESULT M_Begin(const SCENE from)
         ANM_VM *const title = &room->titles[i];
         M_InitSprite(title, M_FIRST_TITLE_SPRITE + i);
         Result_Log(
-            Anm_RenderText(
-                title, 0xc0e0ff, 0x302080, "%s", M_GetTitle(room, i)),
+            Anm_RenderTextFmt(
+                title, ANM_TEXT_LEFT, 0xc0e0ff, 0x302080, M_GetTitle(room, i)),
             LOG_LEVEL_WARNING);
         title->pos =
             (VEC3) { 93.0f, 104.0f + (float)((i + 1) * 18) - 20.0f, 0.0f };

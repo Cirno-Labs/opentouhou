@@ -14,6 +14,8 @@
 #include "th06/stage.h"
 #include "th06/strings.h"
 
+#include "core/base/memory.h"
+#include "core/base/string.h"
 #include "core/base/utils.h"
 #include "core/host.h"
 #include "core/io/reader.h"
@@ -200,8 +202,9 @@ static void M_ShowLine(const MSG_INSTR *const instr)
     if (instr->index == 0 && m_Gui.msg.lines[1].script_index >= 0) {
         m_Gui.msg.line_texts[1] = " ";
         Result_Log(
-            Anm_RenderText(
-                &m_Gui.msg.lines[1], m_TextColors[instr->who], 0, "%s", " "),
+            Anm_RenderTextFmt(
+                &m_Gui.msg.lines[1], ANM_TEXT_LEFT, m_TextColors[instr->who], 0,
+                " "),
             LOG_LEVEL_WARNING);
     }
     ANM_VM *const line = &m_Gui.msg.lines[instr->index];
@@ -213,7 +216,8 @@ static void M_ShowLine(const MSG_INSTR *const instr)
         Note_Remove();
     }
     Result_Log(
-        Anm_RenderText(line, m_TextColors[instr->who], 0, "%s", instr->text),
+        Anm_RenderTextFmt(
+            line, ANM_TEXT_LEFT, m_TextColors[instr->who], 0, instr->text),
         LOG_LEVEL_WARNING);
     m_Gui.msg.wait_frames = 0;
 }
@@ -290,8 +294,8 @@ static M_RUN M_RunInstrs(GUI_RESULT *const result)
                 && g_Stage->data.song_names[instr->value] != nullptr
                 && !Gui_TextImageReplaces(M_SONG_NAME_SCRIPT)) {
                 Result_Log(
-                    Anm_RenderTextRightAligned(
-                        &m_Gui.banners.song_name, 0xe0ffff, 0,
+                    Anm_RenderTextFmt(
+                        &m_Gui.banners.song_name, ANM_TEXT_RIGHT, 0xe0ffff, 0,
                         g_Strings[STRING_SONG_NAME_FORMAT],
                         M_GetSongName(
                             g_Session->run.stage, instr->value,
@@ -311,8 +315,8 @@ static M_RUN M_RunInstrs(GUI_RESULT *const result)
                     Note_Remove();
                 }
                 Result_Log(
-                    Anm_RenderTextRightAligned(
-                        nameplate, m_TextColors[instr->who], 0, "%s",
+                    Anm_RenderTextFmt(
+                        nameplate, ANM_TEXT_RIGHT, m_TextColors[instr->who], 0,
                         instr->text),
                     LOG_LEVEL_WARNING);
             }
@@ -450,16 +454,16 @@ static void M_StartBanners(void)
     if (g_Stage->data.name != nullptr
         && !Gui_TextImageReplaces(M_STAGE_NAME_SCRIPT)) {
         Result_Log(
-            Anm_RenderTextCentered(
-                &m_Gui.banners.stage_name, 0xe0ffff, 0, "%s",
+            Anm_RenderTextFmt(
+                &m_Gui.banners.stage_name, ANM_TEXT_CENTER, 0xe0ffff, 0,
                 M_GetStageName(g_Session->run.stage, g_Stage->data.name)),
             LOG_LEVEL_WARNING);
     }
     if (g_Stage->data.song_names[0] != nullptr
         && !Gui_TextImageReplaces(M_SONG_NAME_SCRIPT)) {
         Result_Log(
-            Anm_RenderTextRightAligned(
-                &m_Gui.banners.song_name, 0xe0ffff, 0,
+            Anm_RenderTextFmt(
+                &m_Gui.banners.song_name, ANM_TEXT_RIGHT, 0xe0ffff, 0,
                 g_Strings[STRING_SONG_NAME_FORMAT],
                 M_GetSongName(
                     g_Session->run.stage, 0, g_Stage->data.song_names[0])),
@@ -602,11 +606,14 @@ bool Gui_IsLoadingShown(void)
     return m_Gui.loading.sprite >= 0 && m_Gui.loading.stopped;
 }
 
+// Measures name as Anm_RenderTextFmt shows it.
 static float M_BannerWidth(const ANM_VM *const vm, const char *const name)
 {
+    char *const shown = Str_Format(name);
     float width;
     Result_Log(
-        Anm_MeasureText(name, M_BANNER_FONT_SIZE, &width), LOG_LEVEL_WARNING);
+        Anm_MeasureText(shown, M_BANNER_FONT_SIZE, &width), LOG_LEVEL_WARNING);
+    Mem_Free(shown);
     if (g_EngineConfig->gui_layout.banner_crop && vm->sprite_data != nullptr) {
         const float extra =
             (float)g_EngineConfig->gui_layout.banner_name_width_extra;
@@ -625,7 +632,8 @@ void Gui_ShowBombName(const int32_t sprite, const char *const name)
     Anm_StartScript(&m_Gui.banners.bomb_name, M_BOMB_NAME_SCRIPT);
     m_Gui.banners.bomb_text = name;
     Result_Log(
-        Anm_RenderText(&m_Gui.banners.bomb_name, 0xf0f0ff, 0, "%s", name),
+        Anm_RenderTextFmt(
+            &m_Gui.banners.bomb_name, ANM_TEXT_LEFT, 0xf0f0ff, 0, name),
         LOG_LEVEL_WARNING);
     m_Gui.banners.bomb_width = M_BannerWidth(&m_Gui.banners.bomb_name, name);
     Gui_RedrawHud();
@@ -646,11 +654,11 @@ void Gui_ShowSpellCardName(const int32_t sprite, const char *const name)
     Anm_StartScript(&m_Gui.banners.spell_name, M_SPELL_NAME_SCRIPT);
     m_Gui.banners.spell_text = name;
     ANM_VM *const vm = &m_Gui.banners.spell_name;
+    const bool left =
+        g_EngineConfig->gui_layout.spell_name_align == ENGINE_CONFIG_ALIGN_LEFT;
+    const ANM_TEXT_ALIGN align = left ? ANM_TEXT_LEFT : ANM_TEXT_RIGHT;
     Result_Log(
-        g_EngineConfig->gui_layout.spell_name_align == ENGINE_CONFIG_ALIGN_LEFT
-            ? Anm_RenderText(vm, 0xfff0f0, 0, "%s", name)
-            : Anm_RenderTextRightAligned(vm, 0xfff0f0, 0, "%s", name),
-        LOG_LEVEL_WARNING);
+        Anm_RenderTextFmt(vm, align, 0xfff0f0, 0, name), LOG_LEVEL_WARNING);
     m_Gui.banners.spell_width = M_BannerWidth(vm, name);
     Sound_PlayEffect(SOUND_EFFECT_CARD);
 }

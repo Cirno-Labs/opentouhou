@@ -898,7 +898,8 @@ TEST(text_rows_align_by_measured_width_and_preserve_other_rows)
         .width = 128,
     };
     ANM_VM vm = { .sprite_data = &sprite, .font_width = 15 };
-    CHECK(IS_OK(Anm_RenderText(&vm, 0x001122ee, UINT32_MAX, "%s", "東")));
+    CHECK(IS_OK(
+        Anm_RenderText(&vm, ANM_TEXT_LEFT, 0x001122ee, UINT32_MAX, "東")));
     CHECK(vm.shown);
     const IMAGE *const image = GfxRecorder_TextureImage(Anm_GetTexture(100));
     const int32_t left = M_FirstTextPixel(image, 16);
@@ -912,16 +913,17 @@ TEST(text_rows_align_by_measured_width_and_preserve_other_rows)
         }
     }
     CHECK(colored);
-    CHECK(IS_OK(
-        Anm_RenderTextRightAligned(&vm, 0xffffff, UINT32_MAX, "%s", "東")));
+    CHECK(
+        IS_OK(Anm_RenderText(&vm, ANM_TEXT_RIGHT, 0xffffff, UINT32_MAX, "東")));
     const int32_t right =
         M_FirstTextPixel(GfxRecorder_TextureImage(Anm_GetTexture(100)), 16);
     CHECK(right - left >= 112 && right - left <= 114);
-    CHECK(IS_OK(Anm_RenderTextCentered(&vm, 0xffffff, UINT32_MAX, "%s", "東")));
+    CHECK(IS_OK(
+        Anm_RenderText(&vm, ANM_TEXT_CENTER, 0xffffff, UINT32_MAX, "東")));
     const int32_t center =
         M_FirstTextPixel(GfxRecorder_TextureImage(Anm_GetTexture(100)), 16);
     CHECK(center - left >= 56 && center - left <= 58);
-    CHECK(IS_OK(Anm_RenderText(&vm, 0xffffff, 0, "%s", " ")));
+    CHECK(IS_OK(Anm_RenderText(&vm, ANM_TEXT_LEFT, 0xffffff, 0, " ")));
     CHECK_EQ_INT(
         M_FirstTextPixel(GfxRecorder_TextureImage(Anm_GetTexture(100)), 16),
         -1);
@@ -946,15 +948,17 @@ TEST(text_rows_lay_out_markup)
         .width = 128,
     };
     ANM_VM vm = { .sprite_data = &sprite, .font_width = 15 };
-    CHECK(IS_OK(Anm_RenderText(&vm, 0xffffff, UINT32_MAX, "%s", "東")));
+    CHECK(
+        IS_OK(Anm_RenderText(&vm, ANM_TEXT_LEFT, 0xffffff, UINT32_MAX, "東")));
     const int32_t left =
         M_FirstTextPixel(GfxRecorder_TextureImage(Anm_GetTexture(100)), 16);
-    CHECK(IS_OK(Anm_RenderText(&vm, 0xffffff, UINT32_MAX, "%s", "<s$東>")));
+    CHECK(IS_OK(
+        Anm_RenderText(&vm, ANM_TEXT_LEFT, 0xffffff, UINT32_MAX, "<s$東>")));
     CHECK_EQ_INT(
         M_FirstTextPixel(GfxRecorder_TextureImage(Anm_GetTexture(100)), 16),
         -1);
-    CHECK(
-        IS_OK(Anm_RenderText(&vm, 0xffffff, UINT32_MAX, "%s", "<r$東$東東>")));
+    CHECK(IS_OK(Anm_RenderText(
+        &vm, ANM_TEXT_LEFT, 0xffffff, UINT32_MAX, "<r$東$東東>")));
     const int32_t right =
         M_FirstTextPixel(GfxRecorder_TextureImage(Anm_GetTexture(100)), 16);
     CHECK(right - left >= 14 && right - left <= 16);
@@ -982,20 +986,23 @@ TEST(text_aligns_by_the_drawn_width_and_fills_the_sprite_row)
     ANM_SPRITE moved = sprite;
     ANM_VM vm = { .sprite_data = &moved, .font_width = 15 };
     moved.x0 = 192.0f - 2 * 16 / 2;
-    CHECK(IS_OK(Anm_RenderText(&vm, 0xffffff, UINT32_MAX, "%s", "Ab")));
+    CHECK(
+        IS_OK(Anm_RenderText(&vm, ANM_TEXT_LEFT, 0xffffff, UINT32_MAX, "Ab")));
     const int32_t right =
         M_FirstTextPixel(GfxRecorder_TextureImage(Anm_GetTexture(100)), 16);
     moved.x0 = 192.0f / 2 - 2 * 16 / 4;
-    CHECK(IS_OK(Anm_RenderText(&vm, 0xffffff, UINT32_MAX, "%s", "Ab")));
+    CHECK(
+        IS_OK(Anm_RenderText(&vm, ANM_TEXT_LEFT, 0xffffff, UINT32_MAX, "Ab")));
     const int32_t center =
         M_FirstTextPixel(GfxRecorder_TextureImage(Anm_GetTexture(100)), 16);
     vm.sprite_data = &sprite;
-    CHECK(IS_OK(
-        Anm_RenderTextRightAligned(&vm, 0xffffff, UINT32_MAX, "%s", "Ab")));
+    CHECK(
+        IS_OK(Anm_RenderText(&vm, ANM_TEXT_RIGHT, 0xffffff, UINT32_MAX, "Ab")));
     const int32_t plain =
         M_FirstTextPixel(GfxRecorder_TextureImage(Anm_GetTexture(100)), 16);
     CHECK_EQ_INT(plain, right);
-    CHECK(IS_OK(Anm_RenderTextCentered(&vm, 0xffffff, UINT32_MAX, "%s", "Ab")));
+    CHECK(IS_OK(
+        Anm_RenderText(&vm, ANM_TEXT_CENTER, 0xffffff, UINT32_MAX, "Ab")));
     CHECK_EQ_INT(
         M_FirstTextPixel(GfxRecorder_TextureImage(Anm_GetTexture(100)), 16),
         center);
@@ -1003,12 +1010,13 @@ TEST(text_aligns_by_the_drawn_width_and_fills_the_sprite_row)
     CHECK(IS_OK(Anm_MeasureText("<l$Ab>", 15, &width)));
     moved.x0 = (float)(int32_t)(192.0f - width);
     vm.sprite_data = &moved;
-    CHECK(IS_OK(Anm_RenderText(&vm, 0xffffff, UINT32_MAX, "%s", "<l$Ab>")));
+    CHECK(IS_OK(
+        Anm_RenderText(&vm, ANM_TEXT_LEFT, 0xffffff, UINT32_MAX, "<l$Ab>")));
     const int32_t markup =
         M_FirstTextPixel(GfxRecorder_TextureImage(Anm_GetTexture(100)), 16);
     vm.sprite_data = &sprite;
     CHECK(IS_OK(
-        Anm_RenderTextRightAligned(&vm, 0xffffff, UINT32_MAX, "%s", "<l$Ab>")));
+        Anm_RenderText(&vm, ANM_TEXT_RIGHT, 0xffffff, UINT32_MAX, "<l$Ab>")));
     CHECK_EQ_INT(
         M_FirstTextPixel(GfxRecorder_TextureImage(Anm_GetTexture(100)), 16),
         markup);
@@ -1165,7 +1173,8 @@ TEST(text_takes_the_font_of_the_family)
         .width = 128,
     };
     ANM_VM vm = { .sprite_data = &sprite, .font_width = 15 };
-    CHECK(IS_OK(Anm_RenderText(&vm, 0xffffff, UINT32_MAX, "%s", "東")));
+    CHECK(
+        IS_OK(Anm_RenderText(&vm, ANM_TEXT_LEFT, 0xffffff, UINT32_MAX, "東")));
     CHECK(
         M_FirstTextPixel(GfxRecorder_TextureImage(Anm_GetTexture(100)), 16)
         >= 0);
@@ -1179,7 +1188,7 @@ TEST(headless_text_sets_shown_without_a_font_or_texture)
 {
     const ANM_SPRITE sprite = { .slot = 100, .texture_width = 128 };
     ANM_VM vm = { .sprite_data = &sprite };
-    CHECK(IS_OK(Anm_RenderTextCentered(&vm, 0xffffff, 0, "%s", "東方")));
+    CHECK(IS_OK(Anm_RenderText(&vm, ANM_TEXT_CENTER, 0xffffff, 0, "東方")));
     CHECK(vm.shown);
 }
 
@@ -1364,7 +1373,8 @@ TEST(text_without_a_font_draws_nothing)
         .width = 128,
     };
     ANM_VM vm = { .sprite_data = &sprite, .font_width = 15 };
-    CHECK(IS_OK(Anm_RenderText(&vm, 0xffffff, UINT32_MAX, "%s", "東")));
+    CHECK(
+        IS_OK(Anm_RenderText(&vm, ANM_TEXT_LEFT, 0xffffff, UINT32_MAX, "東")));
     CHECK(vm.shown);
     CHECK(
         M_FirstTextPixel(GfxRecorder_TextureImage(Anm_GetTexture(100)), 16)
