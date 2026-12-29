@@ -10,6 +10,7 @@
 #include "th09/scenes/gameplay.h"
 #include "th09/screen_effect.h"
 #include "th09/session.h"
+#include "th09/sound.h"
 
 #include "core/base/color.h"
 #include "core/base/log.h"
@@ -251,6 +252,9 @@ TEST(the_continue_menu_holds_the_match_and_yes_continues)
     CHECK_EQ_INT((int32_t)g_Session->sides[SIDE_P1].score.value, 0);
     CHECK_EQ_INT((int32_t)g_Session->sides[SIDE_P1].lives, 2);
     CHECK(g_Session->run.continued_this_stage);
+    // The stage music stops and plays on from where it stopped.
+    CHECK_EQ_INT(g_SoundEvents->music, SOUND_MUSIC_STOP);
+    CHECK_EQ_INT(g_SoundEvents->pause, SOUND_RESUME_MUSIC);
     // The round starts again.
     MenuSetup_Run(1);
     CHECK_EQ_INT((int32_t)g_Session->run.frames, 1);
