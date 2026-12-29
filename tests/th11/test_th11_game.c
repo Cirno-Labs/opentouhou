@@ -1,9 +1,8 @@
 #include "tests/host_fake.h"
 #include "tests/test.h"
+#include "th11/chain.h"
 #include "th11/game.h"
 #include "th11/game_time.h"
-
-#include "stg/chain.h"
 
 static uint32_t m_SeenWord;
 static char m_Log[8];

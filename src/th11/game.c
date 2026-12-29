@@ -1,18 +1,12 @@
 #include "th11/game.h"
 
+#include "th11/chain.h"
 #include "th11/game_time.h"
 
 #include "core/base/log.h"
 #include "core/host.h"
-#include "stg/chain.h"
 
 #define M_BUTTONS_PRIORITY 0
-
-static const CHAIN_ORDER m_ChainOrder = {
-    .add_ahead = true,
-    .added_first = true,
-    .next_first = true,
-};
 
 static CHAIN_ELEM m_ButtonsElem;
 
@@ -25,7 +19,6 @@ static CHAIN_STATUS M_Buttons(void *const arg)
 RESULT Game_Init(void)
 {
     Chain_Init();
-    Chain_SetOrder(&m_ChainOrder);
     GameTime_Resume();
     const BUTTONS_SAMPLE input = {};
     Buttons_Latch(&input);

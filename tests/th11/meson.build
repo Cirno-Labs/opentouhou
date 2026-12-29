@@ -4,6 +4,7 @@ th11_data_sources = [
 ]
 th11_tests = {
   'th11/buttons': {},
+  'th11/chain': {},
   'th11/data': {
     'sources': th11_data_sources,
     'env': ['TEST_DIR', 'XDG_DATA_HOME'],
@@ -12,10 +13,10 @@ th11_tests = {
   'th11/game': {},
   'th11/random': {},
   'th11/settings': {},
+  'th11/scene_strategy': {},
 }
 th11_test_libs = [
   th11_lib,
-  stg_chain_lib,
   stg_tha1_lib,
   stg_crypt_lib,
   stg_lzss_lib,
