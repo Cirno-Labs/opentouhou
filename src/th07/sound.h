@@ -72,6 +72,9 @@ typedef struct {
     // Holds the sound effects to play, in order, and -1 after the last.
     int32_t queue[SOUND_QUEUE_SIZE];
     SOUND_MUSIC_CHANGE music;
+    // Counts the stops that the tick asked for, also those that a later
+    // play replaced.
+    int32_t music_stops;
     // Holds the path of SOUND_MUSIC_PLAY with the extension "wav", such as
     // "bgm/th07_01.wav".
     char music_path[SOUND_PATH_SIZE];
