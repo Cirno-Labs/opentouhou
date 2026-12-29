@@ -31,6 +31,32 @@
 #define RETAIL_MEASURE_REFRESH_RATE 0x004386f3
 #define RETAIL_MEASURE_REFRESH_RATE_SIZE 659
 
+// The code section, which the music hooks search for their calls.
+#define RETAIL_TEXT 0x00401000
+#define RETAIL_TEXT_SIZE 0x0008bd38
+
+// App's music functions, thiscalls on g_App. Each _CALLS counts the calls
+// of its function in RETAIL_TEXT. LoadMidi takes (slot, path) and PlayMidi
+// takes (slot). PlayMusic takes (path) and FadeOutMusic takes (seconds).
+#define RETAIL_LOAD_MIDI 0x00439dd0
+#define RETAIL_LOAD_MIDI_CALLS 7
+#define RETAIL_PLAY_MIDI 0x00439ec1
+#define RETAIL_PLAY_MIDI_CALLS 8
+#define RETAIL_PLAY_MUSIC 0x00439f4d
+#define RETAIL_PLAY_MUSIC_CALLS 3
+#define RETAIL_STOP_MUSIC 0x0043a05f
+#define RETAIL_STOP_MUSIC_CALLS 7
+#define RETAIL_FADE_OUT_MUSIC 0x0043a0d6
+#define RETAIL_FADE_OUT_MUSIC_CALLS 4
+// SoundPlayer::QueueSoundCommand, a thiscall of (type, arg, path), and the
+// types that pause and resume the music.
+#define RETAIL_QUEUE_SOUND_COMMAND 0x0044d2f0
+#define RETAIL_QUEUE_SOUND_COMMAND_CALLS 12
+#define RETAIL_SOUND_COMMAND_PAUSE 6
+#define RETAIL_SOUND_COMMAND_RESUME 7
+// The slots of LoadMidi.
+#define RETAIL_MUSIC_SLOTS 0x10
+
 // ReadButtons, a fastcall without arguments, which App::OnUpdate calls
 // twice.
 #define RETAIL_READ_BUTTONS 0x00430b50
@@ -150,6 +176,16 @@ static_assert(offsetof(RETAIL_APP, cur_scene) == 0x154);
 static_assert(offsetof(RETAIL_APP, redraw_frames) == 0x164);
 static_assert(offsetof(RETAIL_APP, game_speed) == 0x178);
 #define RETAIL_APP_AT ((RETAIL_APP *)0x00575950)
+
+// g_SoundPlayer at 0x4ba0d8.
+#define RETAIL_SOUND_QUEUE_SIZE 5
+typedef struct {
+    uint8_t pad_0000[0x620];
+    // Holds the sound effects to play, and -1 after the last.
+    int32_t queue[RETAIL_SOUND_QUEUE_SIZE];
+} RETAIL_SOUND_PLAYER;
+static_assert(offsetof(RETAIL_SOUND_PLAYER, queue) == 0x620);
+#define RETAIL_SOUND_PLAYER_AT ((RETAIL_SOUND_PLAYER *)0x004ba0d8)
 
 // The redraw frames that the interface sets as a scene starts.
 #define RETAIL_REDRAW_FRAMES 2
