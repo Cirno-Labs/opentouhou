@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Fixed the stage music, which stayed silent after a continue.
+- Fixed "%%" in English text, which showed both percent signs.
 
 ## 1.2.0 (2026-12-28)
 
