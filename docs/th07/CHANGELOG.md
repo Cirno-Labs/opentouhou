@@ -1,5 +1,10 @@
 # th07 changelog
 
+## Unreleased
+
+- Fixed Border of Life, which did not start at Yuyuko's last spell
+  card, Resurrection Butterfly.
+
 ## 1.4.0 (2026-12-28)
 
 - Added reading the data from a zip beside the program.
