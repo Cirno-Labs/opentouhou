@@ -1,5 +1,6 @@
 #pragma once
 
+#include "replay/harness/audio_events.h"
 #include "replay/harness/compare.h"
 #include "replay/harness/script.h"
 
@@ -171,6 +172,10 @@ typedef struct {
     // skipped before the next frame, as it loaded, which the port does at
     // once, or nullptr. Driver_StartFrame calls it before the frame's calc.
     void (*run_skipped_calcs)(void *context, uint32_t calcs);
+    // Moves the audio events that the game asked for since the last call
+    // into out, at most max, and returns their count, or nullptr when the
+    // port records none. A calc's music changes come before its effects.
+    size_t (*audio)(void *context, AUDIO_EVENT *out, size_t max);
     // Lists the files that every run serves beneath its case's, such as a
     // configuration with windowed play and no sound.
     const STAGED_FILE *files;
@@ -270,7 +275,8 @@ RESULT Driver_StartFrame(DRIVER *driver);
 // calcs_path writes it as the current frame's.
 void Driver_SkipCalc(DRIVER *driver);
 
-// Samples, writes and compares the game's row after a completed calc.
+// Samples, writes and compares the game's row and audio events after a
+// completed calc.
 void Driver_EndCalc(DRIVER *driver);
 
 // Returns whether the current frame has a screenshot. A lockstep run hands
@@ -314,5 +320,6 @@ bool Driver_Done(const DRIVER *driver);
 // against_dir and writes the outputs and report.ini. A failed replay, such
 // as one whose game quit early, still writes its rows and report.ini for
 // the calcs it ran; a failed capture writes nothing. Sets *differs when a row,
-// a choice or a screenshot differs; a difference is not a failure.
+// a choice, an audio event or a screenshot differs; a difference is not a
+// failure.
 RESULT Driver_Close(DRIVER *driver, bool completed, bool *differs);

@@ -31,6 +31,8 @@ typedef struct {
     uint32_t skipped_calcs[10];
     // Holds, by frame, the calcs that the game skips in it.
     uint32_t skips[10];
+    // Gives a frame whose audio event the game leaves out.
+    uint32_t mute_frame;
 } M_GAME;
 
 static void M_Sample(void *const context, uint32_t *const row)
@@ -41,6 +43,27 @@ static void M_Sample(void *const context, uint32_t *const row)
     row[2] = game->frame;
     row[3] = game->bias;
     row[4] = 2;
+}
+
+// Asks for a sound effect on frames 2 and 3, and for a track on frame 5.
+static size_t M_Audio(
+    void *const context, AUDIO_EVENT *const out, const size_t max)
+{
+    const M_GAME *const game = context;
+    if (max == 0) {
+        return 0;
+    }
+    if ((game->frame == 2 || game->frame == 3)
+        && game->frame != game->mute_frame) {
+        out[0] = (AUDIO_EVENT) { .kind = AUDIO_EVENT_EFFECT, .arg = 9 };
+        return 1;
+    }
+    if (game->frame == 5 && game->mute_frame != 5) {
+        out[0] = (AUDIO_EVENT) { .kind = AUDIO_EVENT_MUSIC_PLAY };
+        AudioEvents_TrackName("bgm/th_x.wav", out[0].track);
+        return 1;
+    }
+    return 0;
 }
 
 static bool M_Idle(void *const context)
@@ -76,7 +99,11 @@ static bool M_RunOn(
     DRIVER *driver;
     CHECK(Result_Ignore(Driver_Open(port, run, backend, &driver)));
     M_GAME *const game = port->context;
-    M_GAME start = { .bias = game->bias, .shade = game->shade };
+    M_GAME start = {
+        .bias = game->bias,
+        .shade = game->shade,
+        .mute_frame = game->mute_frame,
+    };
     memcpy(start.skips, game->skips, sizeof(start.skips));
     *game = start;
     IMAGE screen = Image_Create(4, 2, &g_HeapAllocator);
@@ -555,6 +582,142 @@ TEST(a_capture_replays_to_a_match)
     Mem_Free(score_file);
     Mem_Free(slot);
     Mem_Free(stage_dir);
+    Mem_Free(script);
+    Mem_Free(script_dir);
+    Mem_Free(root);
+}
+
+TEST(a_replay_compares_the_audio_events)
+{
+    char *const root = TestDir_Prepare("driver");
+    char *const script_dir = TestDir_Join(root, "script");
+    char *const script = TestDir_Join(script_dir, "inputs.txt");
+    char *const case_path = TestDir_Join(root, "test.othtc");
+    char *const silent_path = TestDir_Join(root, "silent.othtc");
+    char *const capture_dir = TestDir_Join(root, "capture");
+    char *const replay_dir = TestDir_Join(root, "replay");
+    M_WriteText(script_dir, "inputs.txt", "input 2 shoot\ninput 5 none\n");
+    M_GAME game = { .mute_frame = UINT32_MAX };
+    PORT port = {
+        .game = &g_TestGame,
+        .context = &game,
+        .sample = M_Sample,
+        .idle = M_Idle,
+        .seed = M_Seed,
+    };
+    RUN capture = {
+        .role = RUN_CAPTURE,
+        .game_dir = root,
+        .script = script,
+        .case_path = silent_path,
+        .out_dir = capture_dir,
+    };
+    CHECK(!M_Run(&port, &capture));
+    CHECK_EQ_INT(M_EntrySize(silent_path, "audio.txt"), 0);
+    char *silent = M_ReadEntry(silent_path, "audio.txt");
+    CHECK(silent == nullptr);
+    port.audio = M_Audio;
+    capture.case_path = case_path;
+    CHECK(!M_Run(&port, &capture));
+    char *const audio = M_ReadEntry(case_path, "audio.txt");
+    CHECK_EQ_STR(audio, "2 effect 9\n3 effect 9\n5 play th_x\n");
+
+    RUN replay = {
+        .role = RUN_REPLAY,
+        .game_dir = root,
+        .case_path = case_path,
+        .out_dir = replay_dir,
+    };
+    CHECK(!M_Run(&port, &replay));
+    char *report = M_ReadText(replay_dir, "report.ini");
+    CHECK(report != nullptr && strstr(report, "audio_events = 3\n") != nullptr);
+    CHECK(report != nullptr && strstr(report, "audio_first_diff") == nullptr);
+    char *const written = M_ReadText(replay_dir, "audio.txt");
+    CHECK_EQ_STR(written, audio);
+    Mem_Free(report);
+
+    game.mute_frame = 2;
+    CHECK(M_Run(&port, &replay));
+    report = M_ReadText(replay_dir, "report.ini");
+    CHECK(
+        report != nullptr
+        && strstr(
+               report,
+               "audio_first_diff = expected 2 effect 9, actual 3 effect 9\n")
+            != nullptr);
+    Mem_Free(report);
+
+    // A case without audio.txt compares no events.
+    replay.case_path = silent_path;
+    CHECK(!M_Run(&port, &replay));
+    report = M_ReadText(replay_dir, "report.ini");
+    CHECK(report != nullptr && strstr(report, "audio_events = 2\n") != nullptr);
+    Mem_Free(report);
+
+    // A port without audio ignores the case's events.
+    port.audio = nullptr;
+    replay.case_path = case_path;
+    CHECK(!M_Run(&port, &replay));
+    report = M_ReadText(replay_dir, "report.ini");
+    CHECK(report != nullptr && strstr(report, "audio_events") == nullptr);
+    Mem_Free(report);
+
+    Mem_Free(written);
+    Mem_Free(audio);
+    Mem_Free(silent);
+    Mem_Free(replay_dir);
+    Mem_Free(capture_dir);
+    Mem_Free(silent_path);
+    Mem_Free(case_path);
+    Mem_Free(script);
+    Mem_Free(script_dir);
+    Mem_Free(root);
+}
+
+TEST(a_replay_that_lacks_the_last_audio_event_differs)
+{
+    char *const root = TestDir_Prepare("driver");
+    char *const script_dir = TestDir_Join(root, "script");
+    char *const script = TestDir_Join(script_dir, "inputs.txt");
+    char *const case_path = TestDir_Join(root, "test.othtc");
+    char *const capture_dir = TestDir_Join(root, "capture");
+    char *const replay_dir = TestDir_Join(root, "replay");
+    M_WriteText(script_dir, "inputs.txt", "input 2 shoot\ninput 5 none\n");
+    M_GAME game = { .mute_frame = UINT32_MAX };
+    const PORT port = {
+        .game = &g_TestGame,
+        .context = &game,
+        .sample = M_Sample,
+        .idle = M_Idle,
+        .seed = M_Seed,
+        .audio = M_Audio,
+    };
+    const RUN capture = {
+        .role = RUN_CAPTURE,
+        .game_dir = root,
+        .script = script,
+        .case_path = case_path,
+        .out_dir = capture_dir,
+    };
+    CHECK(!M_Run(&port, &capture));
+    game.mute_frame = 5;
+    const RUN replay = {
+        .role = RUN_REPLAY,
+        .game_dir = root,
+        .case_path = case_path,
+        .out_dir = replay_dir,
+    };
+    CHECK(M_Run(&port, &replay));
+    char *const report = M_ReadText(replay_dir, "report.ini");
+    CHECK(
+        report != nullptr
+        && strstr(
+               report, "audio_first_diff = expected 5 play th_x, actual none\n")
+            != nullptr);
+    Mem_Free(report);
+    Mem_Free(replay_dir);
+    Mem_Free(capture_dir);
+    Mem_Free(case_path);
     Mem_Free(script);
     Mem_Free(script_dir);
     Mem_Free(root);
