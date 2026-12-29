@@ -143,6 +143,13 @@ static uint16_t __attribute__((fastcall)) M_ReadButtons(void)
     return (uint16_t)Retail_Buttons(M_ReadHeld);
 }
 
+// Holds no buttons in the splash loop, as the recorder feeds none while
+// the title splashes; the original would read the host's keyboard there.
+static uint16_t __attribute__((fastcall)) M_ReadSplashButtons(void)
+{
+    return 0;
+}
+
 // Gives the original's binding UI the driver's raw pad buttons.
 static RETAIL_PAD_BUTTONS *__attribute__((fastcall)) M_GetPadButtons(void)
 {
@@ -303,6 +310,9 @@ static RESULT M_Hook(void *const context)
     MUST(Patch_CallsIn(
         RETAIL_APP_ON_UPDATE, RETAIL_APP_ON_UPDATE_SIZE, RETAIL_READ_BUTTONS,
         (uintptr_t)M_ReadButtons, 2));
+    MUST(Patch_Call(
+        RETAIL_SPLASH_READ_BUTTONS_CALL, RETAIL_READ_BUTTONS,
+        (uintptr_t)M_ReadSplashButtons));
     MUST(Patch_Call(
         RETAIL_GET_PAD_BUTTONS_CALL, RETAIL_GET_PAD_BUTTONS,
         (uintptr_t)M_GetPadButtons));

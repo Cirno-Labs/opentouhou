@@ -16,6 +16,9 @@
 // without arguments returning the raw pad's button states.
 #define RETAIL_GET_PAD_BUTTONS_CALL 0x004574d7
 #define RETAIL_GET_PAD_BUTTONS 0x004309c0
+// The Phantasm splash's call of ReadButtons, inside the loop that the
+// title runs within one frame when Phantasm first opens.
+#define RETAIL_SPLASH_READ_BUTTONS_CALL 0x0045c20b
 // DrawFps's call of AddString with the frame rate, before the one with
 // the replay's speed.
 #define RETAIL_ADD_FPS_CALL 0x0043938c
