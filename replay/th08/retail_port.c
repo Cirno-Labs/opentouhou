@@ -28,6 +28,19 @@ typedef int(__attribute__((thiscall)) * M_PRELOAD_SURFACE_FN)(
     void *engine, int index, const char *path);
 typedef RETAIL_PAD_BUTTONS *(__attribute__((fastcall)) * M_GET_PAD_BUTTONS_FN)(
     void);
+typedef int(__attribute__((thiscall)) * M_LOAD_MIDI_FN)(
+    void *app, int slot, char *path);
+typedef int(__attribute__((thiscall)) * M_PLAY_MIDI_FN)(
+    void *app, int slot, int bgm);
+typedef int(__attribute__((thiscall)) * M_PLAY_MUSIC_FN)(
+    void *app, char *path, int bgm);
+typedef int(__attribute__((thiscall)) * M_STOP_MUSIC_FN)(void *app);
+typedef int(__attribute__((thiscall)) * M_FADE_OUT_MUSIC_FN)(
+    void *app, float seconds);
+typedef void(__attribute__((thiscall)) * M_FADE_BGM_FN)(
+    void *player, float seconds);
+typedef void(__attribute__((thiscall)) * M_QUEUE_SOUND_COMMAND_FN)(
+    void *player, int type, int arg, char *path);
 #pragma GCC diagnostic pop
 
 static const CLOCK_RANGE m_Pacing[] = {
@@ -53,6 +66,57 @@ static int32_t m_StartupCalcs;
 
 // Holds the pad buttons that the key configuration reads.
 static RETAIL_PAD_BUTTONS m_PadButtons;
+
+// Points the calls of a function of the original at a hook.
+typedef struct {
+    uintptr_t target;
+    uintptr_t hook;
+    // Counts the calls of target in RETAIL_TEXT.
+    size_t calls;
+} M_CALL_HOOK;
+
+typedef struct {
+    // Holds the track that LoadMidi loaded into each slot.
+    char slots[RETAIL_MUSIC_SLOTS][AUDIO_TRACK_SIZE];
+    // Counts the effects of the original's queue that M_Audio has taken.
+    int32_t seen_effects;
+    // Tells that M_EmptySoundQueue has run once.
+    bool emptied;
+    AUDIO_QUEUE queue;
+} M_AUDIO;
+
+static M_AUDIO m_Audio;
+
+static size_t M_Audio(
+    void *const context, AUDIO_EVENT *const out, const size_t max)
+{
+    // The music hooks queued the calc's music changes as they ran, so the
+    // effects that the calc added to the original's queue come after them.
+    const int32_t *const effects = RETAIL_SOUND_PLAYER_AT->queue;
+    while (m_Audio.seen_effects < RETAIL_SOUND_QUEUE_SIZE
+           && effects[m_Audio.seen_effects] >= 0) {
+        AudioQueue_Add(
+            &m_Audio.queue, AUDIO_EVENT_EFFECT, effects[m_Audio.seen_effects],
+            nullptr);
+        m_Audio.seen_effects++;
+    }
+    return AudioQueue_Take(&m_Audio.queue, out, max);
+}
+
+// Empties the original's queue of sound effects, as PlayQueuedSounds does
+// with sound on.
+static void M_EmptySoundQueue(void)
+{
+    // PlayQueuedSounds runs after the frame's calcs. The frame's draw runs
+    // after them in th08, so its effects count with the next calc's. The
+    // original starts the queue with zeros, which read as effect 0, so
+    // M_RunCalcChain empties it once before the first calc.
+    for (int32_t i = 0; i < RETAIL_SOUND_QUEUE_SIZE; i++) {
+        RETAIL_SOUND_PLAYER_AT->queue[i] = -1;
+    }
+    m_Audio.seen_effects = 0;
+    m_Audio.emptied = true;
+}
 
 static bool M_Idle(void *const context)
 {
@@ -287,11 +351,16 @@ static RETAIL_PAD_BUTTONS *__attribute__((fastcall)) M_GetPadButtons(void)
 static int __attribute__((thiscall)) M_RunCalcChain(void *const chain)
 {
     m_Menu = nullptr;
+    if (!m_Audio.emptied) {
+        M_EmptySoundQueue();
+    }
     M_FinishTitleLoad();
     m_Loaded = m_Loaded || M_IsLoaded();
     if (!m_Loaded) {
         m_StartupCalcs++;
-        return ((M_RUN_CALC_CHAIN_FN)RETAIL_RUN_CALC_CHAIN)(chain);
+        const int result = ((M_RUN_CALC_CHAIN_FN)RETAIL_RUN_CALC_CHAIN)(chain);
+        M_EmptySoundQueue();
+        return result;
     }
     AcquireSRWLockExclusive(&m_CalcLock);
     M_FinishHeldLoad();
@@ -305,6 +374,7 @@ static int __attribute__((thiscall)) M_RunCalcChain(void *const chain)
     } else {
         Retail_EndCalc();
     }
+    M_EmptySoundQueue();
     return result;
 }
 
@@ -395,10 +465,128 @@ static int __attribute__((fastcall)) M_MainMenuOnUpdate(void *const menu)
     m_Menu = menu;
     return ((M_CALLBACK_FN)RETAIL_MAIN_MENU_ON_UPDATE)(menu);
 }
+
+// Keeps the track of the slot for M_PlayMidi. Each music hook queues its
+// request at entry, before the original checks that music is on.
+static int __attribute__((thiscall)) M_LoadMidi(
+    void *const app, const int slot, char *const path)
+{
+    if (slot >= 0 && slot < RETAIL_MUSIC_SLOTS) {
+        AudioEvents_TrackName(path, m_Audio.slots[slot]);
+    }
+    return ((M_LOAD_MIDI_FN)RETAIL_LOAD_MIDI)(app, slot, path);
+}
+
+static int __attribute__((thiscall)) M_PlayMidi(
+    void *const app, const int slot, const int bgm)
+{
+    const bool known = slot >= 0 && slot < RETAIL_MUSIC_SLOTS;
+    const char *const track = known ? m_Audio.slots[slot] : nullptr;
+    AudioQueue_Add(&m_Audio.queue, AUDIO_EVENT_MUSIC_PLAY, 0, track);
+    return ((M_PLAY_MIDI_FN)RETAIL_PLAY_MIDI)(app, slot, bgm);
+}
+
+static int __attribute__((thiscall)) M_PlayMusic(
+    void *const app, char *const path, const int bgm)
+{
+    char track[AUDIO_TRACK_SIZE];
+    AudioEvents_TrackName(path, track);
+    AudioQueue_Add(&m_Audio.queue, AUDIO_EVENT_MUSIC_PLAY, 0, track);
+    return ((M_PLAY_MUSIC_FN)RETAIL_PLAY_MUSIC)(app, path, bgm);
+}
+
+static int __attribute__((thiscall)) M_StopMusic(void *const app)
+{
+    AudioQueue_Add(&m_Audio.queue, AUDIO_EVENT_MUSIC_STOP, 0, nullptr);
+    return ((M_STOP_MUSIC_FN)RETAIL_STOP_MUSIC)(app);
+}
+
+// Queues the fade's length in frames as the wave music counts it.
+static int __attribute__((thiscall)) M_FadeOutMusic(
+    void *const app, const float seconds)
+{
+    // The original stretches the fade while the game runs slow, passes
+    // its seconds to the sound thread as an int, and fades 60 frames a
+    // second.
+    const float speed = RETAIL_APP_AT->game_speed;
+    const float duration =
+        speed == 0.0f || speed > 1.0f ? seconds : seconds / speed;
+    const int32_t whole_seconds = (int32_t)duration;
+    AudioQueue_Add(
+        &m_Audio.queue, AUDIO_EVENT_MUSIC_FADE, whole_seconds * 60, nullptr);
+    return ((M_FADE_OUT_MUSIC_FN)RETAIL_FADE_OUT_MUSIC)(app, seconds);
+}
+
+// Queues a fade of kind over seconds, which the wave music counts in
+// frames, 60 a second.
+static void M_QueueFade(const AUDIO_EVENT_KIND kind, const float seconds)
+{
+    AudioQueue_Add(&m_Audio.queue, kind, (int32_t)(seconds * 60.0f), nullptr);
+}
+
+static void __attribute__((thiscall)) M_FadeInBgm(
+    void *const player, const float seconds)
+{
+    M_QueueFade(AUDIO_EVENT_MUSIC_FADE_IN, seconds);
+    ((M_FADE_BGM_FN)RETAIL_FADE_IN_BGM)(player, seconds);
+}
+
+static void __attribute__((thiscall)) M_FadeDownBgm(
+    void *const player, const float seconds)
+{
+    M_QueueFade(AUDIO_EVENT_MUSIC_FADE_DOWN, seconds);
+    ((M_FADE_BGM_FN)RETAIL_FADE_DOWN_BGM)(player, seconds);
+}
+
+static void __attribute__((thiscall)) M_FadeUpBgm(
+    void *const player, const float seconds)
+{
+    M_QueueFade(AUDIO_EVENT_MUSIC_FADE_UP, seconds);
+    ((M_FADE_BGM_FN)RETAIL_FADE_UP_BGM)(player, seconds);
+}
+
+// Queues the pause and the resume, which the original asks for whether
+// music is on or not.
+static void __attribute__((thiscall)) M_QueueSoundCommand(
+    void *const player, const int type, const int arg, char *const path)
+{
+    if (type == RETAIL_SOUND_COMMAND_PAUSE) {
+        AudioQueue_Add(&m_Audio.queue, AUDIO_EVENT_MUSIC_PAUSE, 0, nullptr);
+    } else if (type == RETAIL_SOUND_COMMAND_RESUME) {
+        AudioQueue_Add(&m_Audio.queue, AUDIO_EVENT_MUSIC_RESUME, 0, nullptr);
+    }
+    ((M_QUEUE_SOUND_COMMAND_FN)RETAIL_QUEUE_SOUND_COMMAND)(
+        player, type, arg, path);
+}
 #pragma GCC diagnostic pop
+
+static RESULT M_HookMusic(void)
+{
+    // clang-format off
+    const M_CALL_HOOK hooks[] = {
+        { RETAIL_LOAD_MIDI, (uintptr_t)M_LoadMidi, RETAIL_LOAD_MIDI_CALLS },
+        { RETAIL_PLAY_MIDI, (uintptr_t)M_PlayMidi, RETAIL_PLAY_MIDI_CALLS },
+        { RETAIL_PLAY_MUSIC, (uintptr_t)M_PlayMusic, RETAIL_PLAY_MUSIC_CALLS },
+        { RETAIL_STOP_MUSIC, (uintptr_t)M_StopMusic, RETAIL_STOP_MUSIC_CALLS },
+        { RETAIL_FADE_OUT_MUSIC, (uintptr_t)M_FadeOutMusic, RETAIL_FADE_OUT_MUSIC_CALLS },
+        { RETAIL_FADE_IN_BGM, (uintptr_t)M_FadeInBgm, 1 },
+        { RETAIL_FADE_DOWN_BGM, (uintptr_t)M_FadeDownBgm, 1 },
+        { RETAIL_FADE_UP_BGM, (uintptr_t)M_FadeUpBgm, 1 },
+        { RETAIL_QUEUE_SOUND_COMMAND, (uintptr_t)M_QueueSoundCommand, RETAIL_QUEUE_SOUND_COMMAND_CALLS },
+    };
+    // clang-format on
+    for (size_t i = 0; i < ARRAY_SIZE(hooks); i++) {
+        const M_CALL_HOOK *const hook = &hooks[i];
+        MUST(Patch_CallsIn(
+            RETAIL_TEXT, RETAIL_TEXT_SIZE, hook->target, hook->hook,
+            hook->calls));
+    }
+    return OK;
+}
 
 static RESULT M_Hook(void *const context)
 {
+    MUST(M_HookMusic());
     MUST(Patch_Call(
         RETAIL_RUN_CALC_CHAIN_CALL, RETAIL_RUN_CALC_CHAIN,
         (uintptr_t)M_RunCalcChain));
@@ -459,6 +647,7 @@ static const RETAIL_PORT m_Port = {
         .idle = M_Idle,
         .seed = M_Seed,
         .request_full_repaint = M_RequestFullRepaint,
+        .audio = M_Audio,
         .files = m_Files,
         .file_count = ARRAY_SIZE(m_Files),
     },

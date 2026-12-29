@@ -3,7 +3,7 @@
 #include <windows.h>
 #include <string.h>
 
-#define M_MAX_CALLS 16
+#define M_MAX_CALLS 32
 
 RESULT Patch_Value32(
     const uintptr_t address, const uint32_t old_value, const uint32_t new_value)
