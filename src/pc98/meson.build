@@ -83,6 +83,7 @@ pc98_translator_lib = static_library(
   'translator/cdg.c',
   'translator/image.c',
   'translator/pi.c',
+  'translator/sheet.c',
   implicit_include_directories: false,
   dependencies: [core_dep],
 )
@@ -148,6 +149,7 @@ pc98_zun_sprite_sheet_lib = static_library(
   'zun/sprite_sheet.c',
   implicit_include_directories: false,
   dependencies: [core_dep],
+  link_with: pc98_translator_lib,
 )
 
 pc98_zun_logo1_lib = static_library(

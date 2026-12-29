@@ -15,6 +15,7 @@ pc98_tests = {
   'translator_cdg': pc98_translator_lib,
   'translator_image': pc98_translator_lib,
   'translator_pi': pc98_translator_lib,
+  'translator_sheet': pc98_translator_lib,
   'sprite_sheet': pc98_zun_sprite_sheet_lib,
   'pmd_data': pc98_pmd_lib,
   'pmd_effect': pc98_pmd_lib,
