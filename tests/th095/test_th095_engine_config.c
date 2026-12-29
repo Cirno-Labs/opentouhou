@@ -81,7 +81,7 @@ TEST(mission_lines_take_level_scene_and_line)
     CHECK_EQ_STR(EngineConfig_GetMissionLine(98, 3, 0, "o"), "o");
 }
 
-TEST(failed_labels_print_percents_once)
+TEST(failed_labels_read_each_line_of_help)
 {
     M_Apply(
         "help.toml",
@@ -90,7 +90,7 @@ TEST(failed_labels_print_percents_once)
         "[9]\n0 = \"Last\"\n");
     CHECK_EQ_STR(
         EngineConfig_GetFailedLabel(0, 0, "o"), "In order to take a picture,");
-    CHECK_EQ_STR(EngineConfig_GetFailedLabel(0, 1, "o"), "charge it to 100%.");
+    CHECK_EQ_STR(EngineConfig_GetFailedLabel(0, 1, "o"), "charge it to 100%%.");
     CHECK_EQ_STR(EngineConfig_GetFailedLabel(9, 0, "o"), "Last");
     CHECK_EQ_STR(EngineConfig_GetFailedLabel(9, 1, "o"), "o");
     CHECK_EQ_STR(EngineConfig_GetFailedLabel(10, 0, "o"), "o");

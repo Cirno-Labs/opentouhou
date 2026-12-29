@@ -11,8 +11,6 @@
 #include "core/text.h"
 #include "stg/text_font.h"
 
-#include <stdarg.h>
-#include <stdio.h>
 #include <string.h>
 
 #define M_SURFACE_WIDTH 1024
@@ -28,12 +26,6 @@
 // The pixels that right aligned text placed by its drawn width moves left
 // past that width.
 #define M_RIGHT_MEASURE_PAD 4
-
-typedef enum {
-    M_ALIGN_LEFT,
-    M_ALIGN_RIGHT,
-    M_ALIGN_CENTER,
-} M_ALIGN;
 
 static FONT *m_Font;
 
@@ -213,42 +205,36 @@ static int32_t M_MeasureWidth(const char *const text)
 // position and size.
 static float M_AlignX(
     const ANM_SPRITE *const sprite, const char *const text,
-    const int32_t glyph_width, const M_ALIGN align)
+    const int32_t glyph_width, const ANM_TEXT_ALIGN align)
 {
-    if (align == M_ALIGN_LEFT) {
+    if (align == ANM_TEXT_LEFT) {
         return sprite->x0;
     }
     const float right = sprite->x0 + sprite->width * sprite->scale_x;
     const float center = sprite->x0 + sprite->width * sprite->scale_x / 2.0f;
     if (g_EngineConfig->text_layout.align_by_width) {
         const int32_t width = M_MeasureWidth(text);
-        if (align == M_ALIGN_RIGHT) {
+        if (align == ANM_TEXT_RIGHT) {
             return right - (float)(width + M_RIGHT_MEASURE_PAD);
         }
         return center - (float)(width / 2);
     }
     const float advance =
         (float)M_ByteLength(text) * (float)glyph_width * sprite->scale_x;
-    if (align == M_ALIGN_RIGHT) {
+    if (align == ANM_TEXT_RIGHT) {
         return right - advance / 2.0f;
     }
     return center - advance / 4.0f;
 }
 
-static RESULT M_Format(
-    ANM_VM *const vm, const uint32_t color, const char *const format,
-    va_list args, const M_ALIGN align)
+static RESULT M_Render(
+    ANM_VM *const vm, const ANM_TEXT_ALIGN align, const uint32_t color,
+    const char *const text)
 {
     FAIL_IF(
-        vm == nullptr || vm->sprite_data == nullptr || format == nullptr,
-        "Text VM has no sprite or format");
-    va_list measure;
-    va_copy(measure, args);
-    const int size = vsnprintf(nullptr, 0, format, measure);
-    va_end(measure);
-    FAIL_IF(size < 0 || size > 65535, "Invalid or excessive formatted text");
-    char *const text = Mem_Alloc((size_t)size + 1);
-    vsnprintf(text, (size_t)size + 1, format, args);
+        vm == nullptr || vm->sprite_data == nullptr || text == nullptr,
+        "Text VM has no sprite or text");
+    FAIL_IF(strlen(text) > 65535, "Excessive text");
     const ANM_SPRITE *const sprite = vm->sprite_data;
     const int32_t glyph_width =
         vm->font_width > 0 ? vm->font_width : M_DEFAULT_SIZE;
@@ -263,7 +249,6 @@ static RESULT M_Format(
             X87_Ftol((float)glyph_width * sprite->scale_x),
             X87_Ftol((float)glyph_height * sprite->scale_y), color, text);
     }
-    Mem_Free(text);
     vm->visible = true;
     return result;
 }
@@ -290,31 +275,8 @@ void Anm_ShutdownText(void)
 }
 
 RESULT Anm_RenderText(
-    ANM_VM *const vm, const uint32_t color, const char *const format, ...)
+    ANM_VM *const vm, const ANM_TEXT_ALIGN align, const uint32_t color,
+    const char *const text)
 {
-    va_list args;
-    va_start(args, format);
-    const RESULT result = M_Format(vm, color, format, args, M_ALIGN_LEFT);
-    va_end(args);
-    return result;
-}
-
-RESULT Anm_RenderTextRightAligned(
-    ANM_VM *const vm, const uint32_t color, const char *const format, ...)
-{
-    va_list args;
-    va_start(args, format);
-    const RESULT result = M_Format(vm, color, format, args, M_ALIGN_RIGHT);
-    va_end(args);
-    return result;
-}
-
-RESULT Anm_RenderTextCentered(
-    ANM_VM *const vm, const uint32_t color, const char *const format, ...)
-{
-    va_list args;
-    va_start(args, format);
-    const RESULT result = M_Format(vm, color, format, args, M_ALIGN_CENTER);
-    va_end(args);
-    return result;
+    return M_Render(vm, align, color, text != nullptr ? text : "");
 }

@@ -14,7 +14,6 @@
 
 #include "core/base/cp932.h"
 #include "core/base/memory.h"
-#include "core/base/string.h"
 #include "core/host.h"
 #include "core/vfs.h"
 
@@ -217,14 +216,13 @@ static void M_StartLabels(void)
                 LOG_LEVEL_WARNING)) {
             continue;
         }
-        // The file writes each line as a printf format, so "%%" shows "%".
-        Str_UnescapePercents(utf8);
         const char *const text = EngineConfig_GetFailedLabel(label, i, utf8);
         RESULT result;
         if (g_EngineConfig->pause_layout.labels_centered) {
-            result = Anm_RenderTextCentered(vm, M_LABEL_COLOR, "%s", text);
+            result =
+                Anm_RenderTextFmt(vm, ANM_TEXT_CENTER, M_LABEL_COLOR, text);
         } else {
-            result = Anm_RenderText(vm, M_LABEL_COLOR, "%s", text);
+            result = Anm_RenderTextFmt(vm, ANM_TEXT_LEFT, M_LABEL_COLOR, text);
         }
         Result_Log(result, LOG_LEVEL_WARNING);
         Mem_Free(utf8);

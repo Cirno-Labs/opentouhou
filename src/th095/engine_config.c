@@ -106,8 +106,7 @@ static void M_ReadMissions(
 }
 
 // Reads the lines of each failed menu label from help.toml, keyed
-// "<label>.<line>". The patch writes each line as a printf format, so
-// each "%%" becomes "%".
+// "<label>.<line>".
 static void M_ReadFailedLabels(
     const TRANSLATION *const translation, ENGINE_CONFIG *const config)
 {
@@ -117,10 +116,8 @@ static void M_ReadFailedLabels(
         const int32_t label = i / lines;
         const int32_t line = i % lines;
         snprintf(key, sizeof(key), "%d.%d", label, line);
-        const char **const entry = &config->failed_labels[label][line];
-        if (M_ReadText(translation, "help", key, entry)) {
-            Str_UnescapePercents((char *)*entry);
-        }
+        M_ReadText(
+            translation, "help", key, &config->failed_labels[label][line]);
     }
 }
 

@@ -11,6 +11,7 @@
 
 #include "core/base/color.h"
 #include "core/base/log.h"
+#include "core/base/memory.h"
 #include "core/base/string.h"
 
 #include <stdio.h>
@@ -242,12 +243,10 @@ static void M_AddRow(const VEC3 pos, const int32_t slot, const bool empty)
             Ascii_AddFormat(pos, g_Strings[STRING_MENU_REPLAY_EMPTY], slot + 1);
         } else {
             // The text is a printf format that takes no arguments.
-            char text[ASCII_STRING_SIZE];
-            snprintf(
-                text, sizeof(text), "%s",
-                g_Strings[STRING_MENU_REPLAY_USER_EMPTY]);
-            Str_UnescapePercents(text);
+            char *const text =
+                Str_Format(g_Strings[STRING_MENU_REPLAY_USER_EMPTY]);
             Ascii_AddString(pos, text);
+            Mem_Free(text);
         }
         return;
     }
