@@ -21,7 +21,6 @@
 #include "core/base/color.h"
 #include "core/base/log.h"
 #include "core/base/memory.h"
-#include "core/base/string.h"
 #include "core/base/utils.h"
 #include "core/gfx.h"
 #include "core/host.h"
@@ -243,8 +242,9 @@ static void M_ShowLine(const MSG_INSTR *const instr)
 {
     if (instr->index == 0 && m_Gui.msg.lines[1].script_index >= 0) {
         Result_Log(
-            Anm_RenderText(
-                &m_Gui.msg.lines[1], m_TextColors[instr->who], 0, "%s", " "),
+            Anm_RenderTextFmt(
+                &m_Gui.msg.lines[1], ANM_TEXT_LEFT, m_TextColors[instr->who], 0,
+                " "),
             LOG_LEVEL_WARNING);
     }
     ANM_VM *const line = &m_Gui.msg.lines[instr->index];
@@ -255,7 +255,8 @@ static void M_ShowLine(const MSG_INSTR *const instr)
         Note_Remove();
     }
     Result_Log(
-        Anm_RenderText(line, m_TextColors[instr->who], 0, "%s", instr->text),
+        Anm_RenderTextFmt(
+            line, ANM_TEXT_LEFT, m_TextColors[instr->who], 0, instr->text),
         LOG_LEVEL_WARNING);
     m_Gui.msg.wait_frames = 0;
 }
@@ -344,15 +345,14 @@ static M_RUN M_RunInstrs(GUI_RESULT *const result)
                 Note_Remove();
             }
             if (!Gui_TextImageReplaces(M_NAMEPLATE_SCRIPT)) {
+                const bool left = g_EngineConfig->gui_layout.nameplate_align
+                    == ENGINE_CONFIG_ALIGN_LEFT;
+                const ANM_TEXT_ALIGN align =
+                    left ? ANM_TEXT_LEFT : ANM_TEXT_RIGHT;
                 Result_Log(
-                    g_EngineConfig->gui_layout.nameplate_align
-                            == ENGINE_CONFIG_ALIGN_LEFT
-                        ? Anm_RenderText(
-                              nameplate, m_TextColors[instr->who], 0, "%s",
-                              instr->text)
-                        : Anm_RenderTextRightAligned(
-                              nameplate, m_TextColors[instr->who], 0, "%s",
-                              instr->text),
+                    Anm_RenderTextFmt(
+                        nameplate, align, m_TextColors[instr->who], 0,
+                        instr->text),
                     LOG_LEVEL_WARNING);
             }
             m_Gui.msg.wait_frames = 0;
@@ -700,9 +700,9 @@ void Gui_ShowBombName(const int32_t sprite, const char *const name)
     Anm_SetSprite(&gui->banners.bomb_frame, M_GLOW_SPRITE);
     Anm_StartScript(&gui->banners.bomb_name, M_BOMB_NAME_SCRIPT);
     Result_Log(
-        Anm_RenderText(
-            &gui->banners.bomb_name, COLOR_ARGB(0x00, 0xf0, 0xf0, 0xff), 0,
-            "%s", name),
+        Anm_RenderTextFmt(
+            &gui->banners.bomb_name, ANM_TEXT_LEFT,
+            COLOR_ARGB(0x00, 0xf0, 0xf0, 0xff), 0, name),
         LOG_LEVEL_WARNING);
     Gui_ShowBombBar();
     Sound_PlayEffect(SOUND_EFFECT_CARD);
@@ -736,15 +736,11 @@ void Gui_ShowSpellCardName(const int32_t sprite, const char *const name)
     Anm_StartScript(&gui->banners.spell_frame, M_SPELL_FRAME_SCRIPT);
     Anm_SetSprite(&gui->banners.spell_frame, M_GLOW_SPRITE);
     Anm_StartScript(&gui->banners.spell_name, M_SPELL_NAME_SCRIPT);
-    // The original formats the name as printf does, so "%%" shows as "%".
-    char *const text = Str_Dup(name);
-    Str_UnescapePercents(text);
     Result_Log(
-        Anm_RenderTextRightAligned(
-            &gui->banners.spell_name, COLOR_ARGB(0x00, 0xff, 0xf0, 0xf0), 0,
-            "%s", text),
+        Anm_RenderTextFmt(
+            &gui->banners.spell_name, ANM_TEXT_RIGHT,
+            COLOR_ARGB(0x00, 0xff, 0xf0, 0xf0), 0, name),
         LOG_LEVEL_WARNING);
-    Mem_Free(text);
     Gui_ShowSpellBars();
     Sound_PlayEffect(SOUND_EFFECT_CARD);
 }

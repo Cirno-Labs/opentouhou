@@ -137,8 +137,8 @@ void Menu_RenderHelp(const STRING *const texts, const size_t count)
 {
     for (size_t i = 0; i < count; i++) {
         Result_Log(
-            Anm_RenderTextCentered(
-                &m_Menu.help_sprites[i], 0xfff0e0, 0x300000, "%s",
+            Anm_RenderTextFmt(
+                &m_Menu.help_sprites[i], ANM_TEXT_CENTER, 0xfff0e0, 0x300000,
                 g_Strings[texts[i]]),
             LOG_LEVEL_WARNING);
     }

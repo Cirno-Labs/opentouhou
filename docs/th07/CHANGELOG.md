@@ -4,6 +4,8 @@
 
 - Fixed Border of Life, which did not start at Yuyuko's last spell
   card, Resurrection Butterfly.
+- Fixed "%%" in English dialogue, endings, the music room and menu
+  texts, which showed both percent signs.
 
 ## 1.4.0 (2026-12-28)
 

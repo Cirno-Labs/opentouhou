@@ -168,12 +168,12 @@ TEST(translated_text_uses_the_alignment_padding_of_translations)
         .scale_y = 1,
     };
     ANM_VM vm = { .sprite_data = &sprite, .font_width = 15, .font_height = 15 };
-    CHECK(IS_OK(Anm_RenderText(&vm, 0xffffff, 0, "%s", "■")));
+    CHECK(IS_OK(Anm_RenderText(&vm, ANM_TEXT_LEFT, 0xffffff, 0, "■")));
     const int32_t left = M_TextColumn();
     CHECK(left >= 0);
-    CHECK(IS_OK(Anm_RenderTextRightAligned(&vm, 0xffffff, 0, "%s", "■")));
+    CHECK(IS_OK(Anm_RenderText(&vm, ANM_TEXT_RIGHT, 0xffffff, 0, "■")));
     CHECK_EQ_INT(M_TextColumn() - left, 110);
-    CHECK(IS_OK(Anm_RenderTextCentered(&vm, 0xffffff, 0, "%s", "■")));
+    CHECK(IS_OK(Anm_RenderText(&vm, ANM_TEXT_CENTER, 0xffffff, 0, "■")));
     CHECK_EQ_INT(M_TextColumn() - left, 53);
     Anm_ShutdownText();
     EngineConfig_Free();

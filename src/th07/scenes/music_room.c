@@ -167,7 +167,7 @@ static void M_ShowComment(M_ROOM *const room)
         if (row[0] != '\0') {
             vm->visible = true;
             Result_Log(
-                Anm_RenderText(vm, 0xffe0c0, 0x300000, "%s", row),
+                Anm_RenderTextFmt(vm, ANM_TEXT_LEFT, 0xffe0c0, 0x300000, row),
                 LOG_LEVEL_WARNING);
         } else {
             vm->visible = false;
@@ -319,8 +319,8 @@ static RESULT M_Begin(const SCENE from)
         Anm_ClearVm(title);
         Anm_StartScript(title, M_FIRST_TITLE_SPRITE + i);
         Result_Log(
-            Anm_RenderText(
-                title, 0xc0e0ff, 0x302080, "%s", M_GetTitle(room, i)),
+            Anm_RenderTextFmt(
+                title, ANM_TEXT_LEFT, 0xc0e0ff, 0x302080, M_GetTitle(room, i)),
             LOG_LEVEL_WARNING);
         title->pos =
             (VEC3) { 93.0f, 104.0f + (float)((i + 1) * 18) - 20.0f, 0.0f };
