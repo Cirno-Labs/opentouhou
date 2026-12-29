@@ -397,6 +397,7 @@ void Sound_PlayMusic(const char *const path)
 void Sound_StopMusic(void)
 {
     m_SoundEvents.music = SOUND_MUSIC_STOP;
+    m_SoundEvents.music_stops++;
     m_SoundEvents.fade_out = false;
     m_SoundEvents.pause = SOUND_PAUSE_KEEP;
 }
@@ -512,6 +513,7 @@ void Sound_Update(void)
         M_ApplyMusic();
     }
     m_SoundEvents.music = SOUND_MUSIC_KEEP;
+    m_SoundEvents.music_stops = 0;
     m_SoundEvents.fade_out = false;
     m_SoundEvents.pause = SOUND_PAUSE_KEEP;
     M_StartMusic();
