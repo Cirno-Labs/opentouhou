@@ -59,6 +59,7 @@ LAYERS = {
     "src/th09": [*GAME, "th09/"],
     "src/th095": [*GAME, "th095/"],
     "src/th10": [*GAME, "th10/"],
+    "src/th11": [*GAME, "th11/"],
     "replay/harness": [*CORE, "replay/harness/"],
     "replay/bot": [*GAME, "replay/bot/"],
     "replay": ["replay/recorder/"],
@@ -235,6 +236,7 @@ LAYERS = {
     "tests/th08": ["replay/recorder.h", *GAME, "th08/", *TEST_HELPERS, "tests/th08/"],
     "tests/th09": ["replay/recorder.h", *GAME, "th09/", *TEST_HELPERS, "tests/th09/"],
     "tests/th095": [*GAME, "th095/", *TEST_HELPERS, "tests/th095/"],
+    "tests/th11": [*GAME, "th11/", *TEST_HELPERS, "tests/th11/"],
     "tests/th10": [
         *GAME,
         "th10/",

@@ -162,6 +162,7 @@ if build_games
   subdir('src/th09')
   subdir('src/th095')
   subdir('src/th10')
+  subdir('src/th11')
 
   builtin_libs = {}
   if host_machine.system() == 'emscripten'
