@@ -64,6 +64,37 @@ TEST(load_pastes_the_image_of_the_path)
     CHECK(memcmp(pastes.first, m_Pixels, 4) == 0);
 }
 
+// Writes image as a PNG to the file name of directory.
+static void M_WritePng(
+    const char *const directory, const char *const name,
+    const IMAGE *const image)
+{
+    char *const path = TestDir_Join(directory, name);
+    WRITER writer;
+    CHECK(Result_Log(Writer_OpenFile(&writer, path), LOG_LEVEL_ERROR));
+    Image_EncodePng(image, &writer);
+    CHECK(Result_Log(Writer_Close(&writer), LOG_LEVEL_ERROR));
+    Mem_Free(path);
+}
+
+// Mounts directory at mount in files, at priority.
+static void M_MountAt(
+    VFS *const files, const char *const directory, const char *const mount,
+    const int32_t priority)
+{
+    CHECK(Result_Log(
+        Vfs_MountDir(files, mount, directory, priority, false),
+        LOG_LEVEL_ERROR));
+}
+
+// Returns files with directory mounted at mount.
+static VFS *M_MountDir(const char *const directory, const char *const mount)
+{
+    VFS *const files = Vfs_Create(&g_HeapAllocator);
+    M_MountAt(files, directory, mount, 0);
+    return files;
+}
+
 // Returns files with a test directory mounted at mount, holding the file
 // A.PI.png: image as a PNG, or the text bytes when image is nullptr.
 static VFS *M_Mount(
@@ -71,19 +102,14 @@ static VFS *M_Mount(
     const char *const bytes)
 {
     char *const directory = TestDir_Prepare(name);
-    char *const path = TestDir_Join(directory, "A.PI.png");
     if (image != nullptr) {
-        WRITER writer;
-        CHECK(Result_Log(Writer_OpenFile(&writer, path), LOG_LEVEL_ERROR));
-        Image_EncodePng(image, &writer);
-        CHECK(Result_Log(Writer_Close(&writer), LOG_LEVEL_ERROR));
+        M_WritePng(directory, "A.PI.png", image);
     } else {
+        char *const path = TestDir_Join(directory, "A.PI.png");
         TestDir_Write(path, bytes, strlen(bytes));
+        Mem_Free(path);
     }
-    VFS *const files = Vfs_Create(&g_HeapAllocator);
-    CHECK(Result_Log(
-        Vfs_MountDir(files, mount, directory, 0, false), LOG_LEVEL_ERROR));
-    Mem_Free(path);
+    VFS *const files = M_MountDir(directory, mount);
     Mem_Free(directory);
     return files;
 }
@@ -97,6 +123,44 @@ TEST(load_reads_the_images_folder_of_the_translation)
     TranslatorImage_Use(nullptr, nullptr);
     Vfs_Destroy(files);
     CHECK_EQ_INT(pastes.count, 1);
+}
+
+// The first pixel of each image that a load pasted, in order.
+typedef struct {
+    int32_t count;
+    uint8_t firsts[2][4];
+} LAYERS;
+
+// Records the first pixel of each image pasted onto target.
+static void M_PasteLayer(void *const target, const IMAGE *const source)
+{
+    LAYERS *const layers = target;
+    CHECK(layers->count < 2);
+    memcpy(layers->firsts[layers->count++], source->pixels, 4);
+}
+
+TEST(load_pastes_each_patch_from_the_lowest_up)
+{
+    uint8_t black[] = { 0, 0, 0, 255, 0, 0, 0, 255 };
+    const IMAGE plate = { .width = 2, .height = 1, .pixels = black };
+    char *const below = TestDir_Prepare("layers_below");
+    char *const above = TestDir_Prepare("layers_above");
+    M_WritePng(below, "A.PI.png", &plate);
+    M_WritePng(above, "A.PI.png", &m_Image);
+    VFS *const files = Vfs_Create(&g_HeapAllocator);
+    // Mounted high first, so that the order comes from the priorities.
+    M_MountAt(files, above, "images", 1);
+    M_MountAt(files, below, "images", 0);
+    Mem_Free(below);
+    Mem_Free(above);
+    TranslatorImage_Use(files, TRANSLATION_PATH);
+    LAYERS layers = {};
+    TranslatorImage_Load("A.PI", 2, 1, true, M_PasteLayer, &layers);
+    TranslatorImage_Use(nullptr, nullptr);
+    Vfs_Destroy(files);
+    CHECK_EQ_INT(layers.count, 2);
+    CHECK(memcmp(layers.firsts[0], black, 4) == 0);
+    CHECK(memcmp(layers.firsts[1], m_Pixels, 4) == 0);
 }
 
 TEST(load_skips_a_png_that_cannot_be_decoded_with_a_warning)

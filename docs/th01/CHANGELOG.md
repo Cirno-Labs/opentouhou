@@ -4,6 +4,8 @@
 
 - Added translating the bonus total screen after each boss
   (`images/CLEAR3.GRP.png`).
+- Changed a picture to take the images of every patch, from the
+  lowest patch up, instead of only the highest patch's.
 
 ## 1.3.1 (2026-12-28)
 

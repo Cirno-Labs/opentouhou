@@ -9,16 +9,10 @@ static struct {
     const char *folder;
 } m_Use;
 
-static bool M_Decode(const char *const path, IMAGE *const out)
+static bool M_Decode(
+    const char *const path, READER *const reader, IMAGE *const out)
 {
-    READER reader;
-    if (!Result_Ignore(Vfs_Open(m_Use.files, path, VFS_IN_MEMORY, &reader))) {
-        LOG_WARNING("%s skipped: the file cannot be read", path);
-        return false;
-    }
-    const RESULT decoded = Image_Decode(&reader, &g_HeapAllocator, out);
-    Reader_Close(&reader);
-    if (!Result_Ignore(decoded)) {
+    if (!Result_Ignore(Image_Decode(reader, &g_HeapAllocator, out))) {
         LOG_WARNING("%s skipped: the file cannot be decoded", path);
         return false;
     }
@@ -43,6 +37,43 @@ void TranslatorImage_Use(VFS *const files, const char *const folder)
     m_Use.folder = folder;
 }
 
+// What TranslatorImage_Load passes M_PasteLayer for each copy.
+typedef struct {
+    const char *file;
+    int32_t width;
+    int32_t height;
+    bool transparent;
+    TRANSLATOR_IMAGE *paste;
+    void *target;
+} M_LAYER;
+
+// Pastes one copy of the image onto the target.
+static RESULT M_PasteLayer(
+    void *const user, const char *const source_name, READER *const reader)
+{
+    const M_LAYER *const layer = user;
+    IMAGE source;
+    if (!M_Decode(layer->file, reader, &source)) {
+        return OK;
+    }
+    if (source.width != layer->width || source.height != layer->height) {
+        LOG_WARNING(
+            "%s skipped: it is %dx%d, and the data file %dx%d (%s)",
+            layer->file, source.width, source.height, layer->width,
+            layer->height, source_name);
+    } else {
+        if (!layer->transparent && M_HasClear(&source)) {
+            LOG_WARNING(
+                "%s: #FF00FF pixels keep the data file's, which has no "
+                "transparency (%s)",
+                layer->file, source_name);
+        }
+        layer->paste(layer->target, &source);
+    }
+    Image_Free(&source);
+    return OK;
+}
+
 void TranslatorImage_Load(
     const char *const path, const int32_t width, const int32_t height,
     const bool transparent, TRANSLATOR_IMAGE *const paste, void *const target)
@@ -53,25 +84,20 @@ void TranslatorImage_Load(
     char *const file = m_Use.folder[0] != '\0'
         ? Str_Format("%s/images/%s.png", m_Use.folder, path)
         : Str_Format("images/%s.png", path);
-    IMAGE source;
-    if (!Vfs_Exists(m_Use.files, file) || !M_Decode(file, &source)) {
-        Mem_Free(file);
-        return;
+    M_LAYER layer = {
+        .file = file,
+        .width = width,
+        .height = height,
+        .transparent = transparent,
+        .paste = paste,
+        .target = target,
+    };
+    // A translation's kept pixels show a copy under it, such as a plate.
+    const RESULT result =
+        Vfs_OpenEach(m_Use.files, file, VFS_IN_MEMORY, M_PasteLayer, &layer);
+    if (!Result_Ignore(result)) {
+        LOG_WARNING("%s skipped: the file cannot be read", file);
     }
-    if (source.width != width || source.height != height) {
-        LOG_WARNING(
-            "%s skipped: it is %dx%d, and the data file %dx%d", file,
-            source.width, source.height, width, height);
-    } else {
-        if (!transparent && M_HasClear(&source)) {
-            LOG_WARNING(
-                "%s: #FF00FF pixels keep the data file's, which has no "
-                "transparency",
-                file);
-        }
-        paste(target, &source);
-    }
-    Image_Free(&source);
     Mem_Free(file);
 }
 
