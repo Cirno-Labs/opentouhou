@@ -293,8 +293,8 @@ static void M_ShowHalf(
         }
     }
     Result_Log(
-        Anm_RenderText(
-            vm, ending->text_color, M_TEXT_SHADOW, "%s",
+        Anm_RenderTextFmt(
+            vm, ANM_TEXT_LEFT, ending->text_color, M_TEXT_SHADOW,
             loaded != nullptr ? loaded : converted),
         LOG_LEVEL_WARNING);
     Mem_Free(converted);
@@ -315,9 +315,8 @@ static void M_ShowLine(M_ENDING *const ending)
     Anm_StartScript(vm, M_FIRST_TEXT_SCRIPT + index);
     const char *const line = Ending_GetScriptHalf(&ending->script, start);
     Result_Log(
-        Anm_RenderText(
-            vm, ending->text_color, M_TEXT_SHADOW, "%s",
-            line != nullptr ? line : ""),
+        Anm_RenderTextFmt(
+            vm, ANM_TEXT_LEFT, ending->text_color, M_TEXT_SHADOW, line),
         LOG_LEVEL_WARNING);
 }
 

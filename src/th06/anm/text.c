@@ -10,8 +10,6 @@
 #include "stg/note.h"
 #include "stg/text_font.h"
 
-#include <stdarg.h>
-#include <stdio.h>
 #include <string.h>
 
 #define M_FONT_HEIGHT 30.0f
@@ -100,45 +98,34 @@ static int32_t M_ByteLength(const char *const text)
     return count;
 }
 
-static RESULT M_Format(
-    ANM_VM *const vm, const uint32_t color, const uint32_t shadow,
-    const char *const format, va_list args, const int32_t alignment)
+static RESULT M_Render(
+    ANM_VM *const vm, const ANM_TEXT_ALIGN align, const uint32_t color,
+    const uint32_t shadow, const char *const text)
 {
     FAIL_IF(
-        vm == nullptr || vm->sprite_data == nullptr || format == nullptr,
-        "Text VM has no sprite or format");
-    va_list measure;
-    va_copy(measure, args);
-    const int size = vsnprintf(nullptr, 0, format, measure);
-    va_end(measure);
-    FAIL_IF(size < 0 || size > 65535, "Invalid or excessive formatted text");
-    char *const text = Mem_Alloc((size_t)size + 1);
-    vsnprintf(text, (size_t)size + 1, format, args);
+        vm == nullptr || vm->sprite_data == nullptr || text == nullptr,
+        "Text VM has no sprite or text");
+    FAIL_IF(strlen(text) > 65535, "Excessive text");
     const ANM_SPRITE *const sprite = vm->sprite_data;
     const int32_t font_height = vm->font_width > 0 ? vm->font_width : 15;
     int32_t x = (int32_t)sprite->x0;
-    if (alignment != 0) {
+    if (align != ANM_TEXT_LEFT) {
         const int32_t count = M_ByteLength(text);
         float advance;
         if (count >= 0) {
             advance = (float)count * (float)(font_height + 1);
         } else {
             int32_t measured;
-            const RESULT measuring = M_MeasureRow(text, font_height, &measured);
-            if (!IS_OK(measuring)) {
-                Mem_Free(text);
-                return measuring;
-            }
+            MUST(M_MeasureRow(text, font_height, &measured));
             advance = (float)measured;
         }
-        x = alignment == 1
+        x = align == ANM_TEXT_RIGHT
             ? (int32_t)(sprite->x0 + sprite->width - advance / 2.0f)
             : (int32_t)(sprite->x0 + sprite->width / 2.0f - advance / 4.0f);
     }
     const RESULT result = Anm_RenderTextToTextureIndex(
         sprite->slot, x, (int32_t)sprite->y0, (int32_t)sprite->width,
         font_height, color, shadow, text);
-    Mem_Free(text);
     vm->shown = true;
     return result;
 }
@@ -235,36 +222,10 @@ RESULT Anm_RenderTextToTextureIndex(
 }
 
 RESULT Anm_RenderText(
-    ANM_VM *const vm, const uint32_t color, const uint32_t shadow,
-    const char *const format, ...)
+    ANM_VM *const vm, const ANM_TEXT_ALIGN align, const uint32_t color,
+    const uint32_t shadow, const char *const text)
 {
-    va_list args;
-    va_start(args, format);
-    const RESULT result = M_Format(vm, color, shadow, format, args, 0);
-    va_end(args);
-    return result;
-}
-
-RESULT Anm_RenderTextRightAligned(
-    ANM_VM *const vm, const uint32_t color, const uint32_t shadow,
-    const char *const format, ...)
-{
-    va_list args;
-    va_start(args, format);
-    const RESULT result = M_Format(vm, color, shadow, format, args, 1);
-    va_end(args);
-    return result;
-}
-
-RESULT Anm_RenderTextCentered(
-    ANM_VM *const vm, const uint32_t color, const uint32_t shadow,
-    const char *const format, ...)
-{
-    va_list args;
-    va_start(args, format);
-    const RESULT result = M_Format(vm, color, shadow, format, args, 2);
-    va_end(args);
-    return result;
+    return M_Render(vm, align, color, shadow, text != nullptr ? text : "");
 }
 
 RESULT Anm_MeasureText(

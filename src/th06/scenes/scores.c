@@ -126,12 +126,11 @@ static void M_RenderShotNames(M_BOARD *const board)
         ANM_VM *const vm = &board->text_sprites[i];
         const char *const name =
             g_Strings[m_ShotNames[board->character * 2 + i]];
+        const bool left = g_EngineConfig->scores_layout.shot_name_align
+            == ENGINE_CONFIG_SHOT_NAME_LEFT;
+        const ANM_TEXT_ALIGN align = left ? ANM_TEXT_LEFT : ANM_TEXT_CENTER;
         Result_Log(
-            g_EngineConfig->scores_layout.shot_name_align
-                    == ENGINE_CONFIG_SHOT_NAME_LEFT
-                ? Anm_RenderText(vm, 0xffffff, 0, "%s", name)
-                : Anm_RenderTextCentered(vm, 0xffffff, 0, "%s", name),
-            LOG_LEVEL_WARNING);
+            Anm_RenderTextFmt(vm, align, 0xffffff, 0, name), LOG_LEVEL_WARNING);
     }
 }
 
@@ -706,9 +705,9 @@ static CHAIN_STATUS M_UpdateSpellCards(M_BOARD *const board)
                 Note_Remove();
             }
             Result_Log(
-                Anm_RenderText(
-                    &board->text_sprites[i % M_SPELL_PAGE_SIZE], 0xffffff, 0,
-                    "%s",
+                Anm_RenderTextFmt(
+                    &board->text_sprites[i % M_SPELL_PAGE_SIZE], ANM_TEXT_LEFT,
+                    0xffffff, 0,
                     card->attempts == 0
                         ? g_Strings[STRING_RESULT_UNKNOWN_SPELL_CARD]
                         : EngineConfig_GetSpellName(i, card->name)),
