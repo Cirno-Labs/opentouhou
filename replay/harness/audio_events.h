@@ -20,6 +20,10 @@ typedef enum {
     AUDIO_EVENT_MUSIC_FADE,
     AUDIO_EVENT_MUSIC_PAUSE,
     AUDIO_EVENT_MUSIC_RESUME,
+    // Fade the music in from silence, down by a step, or back up.
+    AUDIO_EVENT_MUSIC_FADE_IN,
+    AUDIO_EVENT_MUSIC_FADE_DOWN,
+    AUDIO_EVENT_MUSIC_FADE_UP,
     AUDIO_EVENT_KIND_COUNT,
 } AUDIO_EVENT_KIND;
 
@@ -29,7 +33,7 @@ typedef struct {
     uint32_t frame;
     AUDIO_EVENT_KIND kind;
     // Holds the sound effect's id for EFFECT, the fade's length in frames
-    // for FADE, and 0 otherwise.
+    // for the fades, and 0 otherwise.
     int32_t arg;
     // Holds the track for MUSIC_PLAY (AudioEvents_TrackName), "" otherwise.
     char track[AUDIO_TRACK_SIZE];

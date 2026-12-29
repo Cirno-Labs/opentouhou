@@ -44,12 +44,15 @@ TEST(events_round_trip_as_text)
         { .frame = 40, .kind = AUDIO_EVENT_MUSIC_FADE, .arg = 180 },
         { .frame = 41, .kind = AUDIO_EVENT_MUSIC_PAUSE },
         { .frame = 42, .kind = AUDIO_EVENT_MUSIC_RESUME },
+        { .frame = 43, .kind = AUDIO_EVENT_MUSIC_FADE_IN, .arg = 120 },
+        { .frame = 44, .kind = AUDIO_EVENT_MUSIC_FADE_DOWN, .arg = 60 },
+        { .frame = 45, .kind = AUDIO_EVENT_MUSIC_FADE_UP, .arg = 60 },
         { .frame = 50, .kind = AUDIO_EVENT_MUSIC_STOP },
         { .frame = 51, .kind = AUDIO_EVENT_MUSIC_PLAY },
     };
     WRITER writer;
     Writer_OpenBuffer(&writer, &g_HeapAllocator, nullptr);
-    AudioEvents_Write(&writer, events, 7);
+    AudioEvents_Write(&writer, events, ARRAY_SIZE(events));
     Writer_WriteU8(&writer, 0);
     size_t size;
     char *const text = (char *)Writer_TakeBuffer(&writer, &size);
@@ -61,6 +64,9 @@ TEST(events_round_trip_as_text)
         "40 fade 180\n"
         "41 pause\n"
         "42 resume\n"
+        "43 fade_in 120\n"
+        "44 fade_down 60\n"
+        "45 fade_up 60\n"
         "50 stop\n"
         "51 play\n");
     ARENA arena;
@@ -68,7 +74,7 @@ TEST(events_round_trip_as_text)
     AUDIO_EVENT *read;
     size_t count;
     CHECK(Result_Ignore(M_Read(text, &arena, &read, &count)));
-    CHECK_EQ_INT(count, 7);
+    CHECK_EQ_INT(count, ARRAY_SIZE(events));
     CHECK(memcmp(read, events, sizeof(events)) == 0);
     Allocator_Free(&g_HeapAllocator, text, size);
     Arena_Free(&arena);
