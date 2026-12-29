@@ -29,6 +29,26 @@
 // AsciiText::AddString, a thiscall of (pos, text), which DrawFps calls once.
 #define RETAIL_ADD_STRING 0x00401530
 
+// The code section, which the music hooks search for their calls.
+#define RETAIL_TEXT 0x00401000
+#define RETAIL_TEXT_SIZE 0x00068a5f
+
+// App's music functions, thiscalls on g_App. Each _CALLS counts the calls
+// of its function in RETAIL_TEXT. LoadMidi takes (slot, path) and PlayMidi
+// takes (slot). PlayMusic takes (path) and FadeOutMusic takes (seconds).
+#define RETAIL_LOAD_MIDI 0x00424aac
+#define RETAIL_LOAD_MIDI_CALLS 1
+#define RETAIL_PLAY_MIDI 0x00424ae4
+#define RETAIL_PLAY_MIDI_CALLS 1
+#define RETAIL_PLAY_MUSIC 0x00424b5d
+#define RETAIL_PLAY_MUSIC_CALLS 9
+#define RETAIL_STOP_MUSIC 0x00424d38
+#define RETAIL_STOP_MUSIC_CALLS 5
+#define RETAIL_FADE_OUT_MUSIC 0x00424d82
+#define RETAIL_FADE_OUT_MUSIC_CALLS 2
+// The slots of LoadMidi.
+#define RETAIL_MUSIC_SLOTS 0x20
+
 #define RETAIL_SCENE_TITLE 1
 
 // MainMenu states waiting for its key, at its title menu and at its replay
@@ -113,11 +133,24 @@ typedef struct {
     // logo; drawing the frame marks every value for a redraw. A scene change
     // sets it to RETAIL_REPAINT_FRAMES.
     int32_t repaint_frames;
+    uint8_t pad_019c[0x0c];
+    float game_speed;
 } RETAIL_APP;
 static_assert(offsetof(RETAIL_APP, cur_scene) == 0x188);
 static_assert(offsetof(RETAIL_APP, repaint_frames) == 0x198);
+static_assert(offsetof(RETAIL_APP, game_speed) == 0x1a8);
 
 #define RETAIL_REPAINT_FRAMES 3
+
+// g_SoundPlayer at 0x6d3f50.
+#define RETAIL_SOUND_QUEUE_SIZE 3
+typedef struct {
+    uint8_t pad_0000[0x620];
+    // Holds the sound effects to play, and -1 after the last.
+    int32_t queue[RETAIL_SOUND_QUEUE_SIZE];
+} RETAIL_SOUND_PLAYER;
+static_assert(offsetof(RETAIL_SOUND_PLAYER, queue) == 0x620);
+#define RETAIL_SOUND_PLAYER_AT ((RETAIL_SOUND_PLAYER *)0x006d3f50)
 
 typedef struct {
     uint8_t pad_0000[0x81f0];
