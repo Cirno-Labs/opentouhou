@@ -51,6 +51,38 @@
 // AsciiText::AddString, a thiscall of (pos, text).
 #define RETAIL_ADD_STRING 0x00402920
 
+// The code section, which the music hooks search for their calls.
+#define RETAIL_TEXT 0x00402000
+#define RETAIL_TEXT_SIZE 0x000b1b78
+
+// App's music functions, thiscalls on g_App. Each _CALLS counts the calls
+// of its function in RETAIL_TEXT. LoadMidi takes (slot, path), PlayMidi
+// takes (slot, bgm) and PlayMusic takes (path, bgm), where bgm is the
+// track that the music room unlocks. FadeOutMusic takes (seconds).
+#define RETAIL_LOAD_MIDI 0x00447d56
+#define RETAIL_LOAD_MIDI_CALLS 8
+#define RETAIL_PLAY_MIDI 0x00447e47
+#define RETAIL_PLAY_MIDI_CALLS 7
+#define RETAIL_PLAY_MUSIC 0x00447f21
+#define RETAIL_PLAY_MUSIC_CALLS 3
+#define RETAIL_STOP_MUSIC 0x00448081
+#define RETAIL_STOP_MUSIC_CALLS 10
+#define RETAIL_FADE_OUT_MUSIC 0x004480f8
+#define RETAIL_FADE_OUT_MUSIC_CALLS 4
+// SoundPlayer's fades in, down and up, thiscalls of (seconds), each called
+// once.
+#define RETAIL_FADE_IN_BGM 0x00406ac0
+#define RETAIL_FADE_DOWN_BGM 0x00406b40
+#define RETAIL_FADE_UP_BGM 0x00406bb0
+// SoundPlayer::QueueSoundCommand, a thiscall of (type, arg, path), and the
+// types that pause and resume the music.
+#define RETAIL_QUEUE_SOUND_COMMAND 0x0045e1e0
+#define RETAIL_QUEUE_SOUND_COMMAND_CALLS 19
+#define RETAIL_SOUND_COMMAND_PAUSE 6
+#define RETAIL_SOUND_COMMAND_RESUME 7
+// The slots of LoadMidi.
+#define RETAIL_MUSIC_SLOTS 0x20
+
 #define RETAIL_SCENE_TITLE 1
 // The scene that runs the game manager, stages and their ends.
 #define RETAIL_SCENE_GAME 2
@@ -114,6 +146,16 @@ static_assert(offsetof(RETAIL_APP, game_speed) == 0x188);
 static_assert(offsetof(RETAIL_APP, sub_thread_running) == 0x290);
 static_assert(offsetof(RETAIL_APP, loading_thread_state) == 0x294);
 #define RETAIL_APP_AT ((RETAIL_APP *)0x017ce758)
+
+// g_SoundPlayer at 0x18b8a68.
+#define RETAIL_SOUND_QUEUE_SIZE 12
+typedef struct {
+    uint8_t pad_0000[0x620];
+    // Holds the sound effects to play, and -1 after the last.
+    int32_t queue[RETAIL_SOUND_QUEUE_SIZE];
+} RETAIL_SOUND_PLAYER;
+static_assert(offsetof(RETAIL_SOUND_PLAYER, queue) == 0x620);
+#define RETAIL_SOUND_PLAYER_AT ((RETAIL_SOUND_PLAYER *)0x018b8a68)
 
 // The redraw frames that the interface sets as a scene starts.
 #define RETAIL_REDRAW_FRAMES 2
