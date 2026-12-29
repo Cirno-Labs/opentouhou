@@ -107,7 +107,7 @@ TEST(text_fills_the_sprite_rows)
     M_Setup(512);
     const ANM_SPRITE sprite = M_Sprite(512);
     ANM_VM vm = { .sprite_data = &sprite, .font_width = 15, .font_height = 15 };
-    CHECK(IS_OK(Anm_RenderText(&vm, 0x0000ff, 0, "%s", "■")));
+    CHECK(IS_OK(Anm_RenderText(&vm, ANM_TEXT_LEFT, 0x0000ff, 0, "■")));
     CHECK(vm.shown);
     const IMAGE *const image = GfxRecorder_TextureImage(Anm_GetTexture(100));
     const int32_t left = M_FirstColumn(image, 16);
@@ -127,14 +127,14 @@ TEST(original_text_aligns_by_its_cp932_byte_count)
     M_Setup(512);
     const ANM_SPRITE sprite = M_Sprite(512);
     ANM_VM vm = { .sprite_data = &sprite, .font_width = 15, .font_height = 15 };
-    CHECK(IS_OK(Anm_RenderText(&vm, 0xffffff, 0, "%s", "■A■")));
+    CHECK(IS_OK(Anm_RenderText(&vm, ANM_TEXT_LEFT, 0xffffff, 0, "■A■")));
     const int32_t left =
         M_FirstColumn(GfxRecorder_TextureImage(Anm_GetTexture(100)), 16);
-    CHECK(IS_OK(Anm_RenderTextRightAligned(&vm, 0xffffff, 0, "%s", "■A■")));
+    CHECK(IS_OK(Anm_RenderText(&vm, ANM_TEXT_RIGHT, 0xffffff, 0, "■A■")));
     const int32_t right =
         M_FirstColumn(GfxRecorder_TextureImage(Anm_GetTexture(100)), 16);
     CHECK_EQ_INT(right - left, 90);
-    CHECK(IS_OK(Anm_RenderTextCentered(&vm, 0xffffff, 0, "%s", "■A■")));
+    CHECK(IS_OK(Anm_RenderText(&vm, ANM_TEXT_CENTER, 0xffffff, 0, "■A■")));
     const int32_t center =
         M_FirstColumn(GfxRecorder_TextureImage(Anm_GetTexture(100)), 16);
     CHECK_EQ_INT(center - left, 45);
@@ -146,12 +146,12 @@ TEST(text_darkens_downwards_less_without_shadow)
     M_Setup(512);
     const ANM_SPRITE sprite = M_Sprite(512);
     ANM_VM vm = { .sprite_data = &sprite, .font_width = 15, .font_height = 15 };
-    CHECK(IS_OK(Anm_RenderText(&vm, 0x0000ff, 0, "%s", "■")));
+    CHECK(IS_OK(Anm_RenderText(&vm, ANM_TEXT_LEFT, 0x0000ff, 0, "■")));
     const IMAGE *const image = GfxRecorder_TextureImage(Anm_GetTexture(100));
     const int32_t top = M_MaxRed(image, 19);
     const int32_t bottom = M_MaxRed(image, 26);
     CHECK(top > bottom + 40);
-    CHECK(IS_OK(Anm_RenderText(&vm, 0x0000ff, UINT32_MAX, "%s", "■")));
+    CHECK(IS_OK(Anm_RenderText(&vm, ANM_TEXT_LEFT, 0x0000ff, UINT32_MAX, "■")));
     const int32_t light =
         M_MaxRed(GfxRecorder_TextureImage(Anm_GetTexture(100)), 26);
     CHECK(light > bottom + 20);
@@ -165,7 +165,7 @@ TEST(narrow_text_rows_lose_their_bottom)
     M_Setup(256);
     const ANM_SPRITE sprite = M_Sprite(256);
     ANM_VM vm = { .sprite_data = &sprite, .font_width = 15, .font_height = 15 };
-    CHECK(IS_OK(Anm_RenderText(&vm, 0xffffff, 0, "%s", "■")));
+    CHECK(IS_OK(Anm_RenderText(&vm, ANM_TEXT_LEFT, 0xffffff, 0, "■")));
     CHECK(M_LastRow(GfxRecorder_TextureImage(Anm_GetTexture(100))) <= 16 + 9);
     M_Teardown();
 }

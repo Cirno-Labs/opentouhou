@@ -301,8 +301,9 @@ static void M_RenderShotName(M_BOARD *const board)
 {
     ANM_VM *const vm = &board->text_sprites[0];
     Result_Log(
-        Anm_RenderTextCentered(
-            vm, 0xffffff, 0, "%s", g_Strings[m_ShotNames[board->shot]]),
+        Anm_RenderTextFmt(
+            vm, ANM_TEXT_CENTER, 0xffffff, 0,
+            g_Strings[m_ShotNames[board->shot]]),
         LOG_LEVEL_WARNING);
     Anm_SetAlpha(vm, 0xff);
 }
@@ -794,8 +795,8 @@ static void M_RenderSpellCards(M_BOARD *const board)
         ANM_VM *const vm = &board->text_sprites[i % M_SPELL_PAGE_SIZE];
         if (card->attempts[SCORE_ALL_SHOTS] == 0) {
             Result_Log(
-                Anm_RenderText(
-                    vm, 0xffffff, 0, "%s",
+                Anm_RenderTextFmt(
+                    vm, ANM_TEXT_LEFT, 0xffffff, 0,
                     g_Strings[STRING_RESULT_UNKNOWN_SPELL_CARD]),
                 LOG_LEVEL_WARNING);
         } else {
@@ -808,14 +809,11 @@ static void M_RenderSpellCards(M_BOARD *const board)
                     Cp932_DecodeText((const char *)card->name, length, &name),
                     LOG_LEVEL_WARNING)) {
                 Note_Remove();
-                // The original formats the name as printf does, so "%%"
-                // shows as "%".
-                char *const text = Str_Dup(EngineConfig_GetSpellName(i, name));
-                Str_UnescapePercents(text);
                 Result_Log(
-                    Anm_RenderText(vm, 0xffffff, 0, "%s", text),
+                    Anm_RenderTextFmt(
+                        vm, ANM_TEXT_LEFT, 0xffffff, 0,
+                        EngineConfig_GetSpellName(i, name)),
                     LOG_LEVEL_WARNING);
-                Mem_Free(text);
                 Mem_Free(name);
             }
         }
@@ -823,8 +821,9 @@ static void M_RenderSpellCards(M_BOARD *const board)
     }
     ANM_VM *const title = &board->text_sprites[M_SPELL_PAGE_SIZE];
     Result_Log(
-        Anm_RenderText(
-            title, 0xffffff, 0, g_Strings[STRING_SPELL_RESULT_HEADER],
+        Anm_RenderTextFmt(
+            title, ANM_TEXT_LEFT, 0xffffff, 0,
+            g_Strings[STRING_SPELL_RESULT_HEADER],
             g_Strings[m_ShotNames[board->shown_spell_shot]], SPELL_CARD_COUNT,
             board->captured_counts[board->spell_shot]),
         LOG_LEVEL_WARNING);
@@ -870,7 +869,9 @@ static void M_RenderCounts(
                 counts[d]);
         }
     }
-    Result_Log(Anm_RenderText(vm, 0xffffff, 0, "%s", text), LOG_LEVEL_WARNING);
+    Result_Log(
+        Anm_RenderText(vm, ANM_TEXT_LEFT, 0xffffff, 0, text),
+        LOG_LEVEL_WARNING);
 }
 
 static void M_RenderStatRow(
@@ -879,15 +880,16 @@ static void M_RenderStatRow(
 {
     if (Progress_IsAnyPhantasmUnlocked()) {
         Result_Log(
-            Anm_RenderText(
-                vm, 0xffffff, 0, row_phantasm, counts[0], counts[1], counts[2],
-                counts[3], counts[4], counts[5], counts[6]),
+            Anm_RenderTextFmt(
+                vm, ANM_TEXT_LEFT, 0xffffff, 0, row_phantasm, counts[0],
+                counts[1], counts[2], counts[3], counts[4], counts[5],
+                counts[6]),
             LOG_LEVEL_WARNING);
     } else {
         Result_Log(
-            Anm_RenderText(
-                vm, 0xffffff, 0, row, counts[0], counts[1], counts[2],
-                counts[3], counts[4], counts[6]),
+            Anm_RenderTextFmt(
+                vm, ANM_TEXT_LEFT, 0xffffff, 0, row, counts[0], counts[1],
+                counts[2], counts[3], counts[4], counts[6]),
             LOG_LEVEL_WARNING);
     }
 }
@@ -896,8 +898,8 @@ static void M_RenderRunTime(M_BOARD *const board)
 {
     const PLAY_STATS *const stats = &g_Progress->play_stats;
     Result_Log(
-        Anm_RenderText(
-            &board->text_sprites[0], 0xffffff, 0,
+        Anm_RenderTextFmt(
+            &board->text_sprites[0], ANM_TEXT_LEFT, 0xffffff, 0,
             g_Strings[STRING_STATS_TIME_SINCE_STARTUP], stats->run_hours,
             stats->run_minutes, stats->run_seconds),
         LOG_LEVEL_WARNING);
@@ -918,16 +920,17 @@ static void M_RenderPlayStats(M_BOARD *const board)
     pos.y += 17.0f;
     vm->pos = pos;
     Result_Log(
-        Anm_RenderText(
-            vm, 0xffffff, 0, g_Strings[STRING_STATS_TOTAL_PLAYTIME],
-            stats->play_hours, stats->play_minutes, stats->play_seconds),
+        Anm_RenderTextFmt(
+            vm, ANM_TEXT_LEFT, 0xffffff, 0,
+            g_Strings[STRING_STATS_TOTAL_PLAYTIME], stats->play_hours,
+            stats->play_minutes, stats->play_seconds),
         LOG_LEVEL_WARNING);
     vm++;
     pos.y += 17.0f;
     vm->pos = pos;
     Result_Log(
-        Anm_RenderText(
-            vm, 0xffffff, 0, "%s",
+        Anm_RenderTextFmt(
+            vm, ANM_TEXT_LEFT, 0xffffff, 0,
             Progress_IsAnyPhantasmUnlocked()
                 ? g_Strings[STRING_STATS_PLAY_COUNT_HEADER_PHANTASM]
                 : g_Strings[STRING_STATS_PLAY_COUNT_HEADER]),
