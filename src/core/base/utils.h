@@ -11,6 +11,13 @@
     #define PRINTF_FORMAT(fmt_, args_) [[gnu::format(printf, fmt_, args_)]]
 #endif
 
+// Expands to with_args_ when any argument follows no_args_, else to
+// no_args_: for macros that pick one of two functions by whether
+// arguments follow.
+#define PICK_BY_ARGS(with_args_, no_args_, ...)                                \
+    PICK_FIRST_(__VA_OPT__(with_args_, ) no_args_, )
+#define PICK_FIRST_(first_, ...) first_
+
 // Returns the number of elements of an array. The argument must be an array,
 // not a pointer.
 #define ARRAY_SIZE(array_) (sizeof(array_) / sizeof((array_)[0]))

@@ -16,11 +16,22 @@ char *Str_Dup(const char *text);
 // strlen(copy) + 1) releases it.
 char *Str_DupWith(const ALLOCATOR *allocator, const char *text);
 
+// Returns a new string from format: as printf formats it when arguments
+// follow, through Str_FormatArgs, else through Str_FormatNoArgs.
+#define Str_Format(format, ...)                                                \
+    PICK_BY_ARGS(Str_FormatArgs, Str_FormatNoArgs, __VA_ARGS__)(               \
+        format __VA_OPT__(, ) __VA_ARGS__)
+
 // Returns a new string formatted as printf formats it.
 PRINTF_FORMAT(1, 2)
-char *Str_Format(const char *fmt, ...);
+char *Str_FormatArgs(const char *fmt, ...);
 PRINTF_FORMAT(1, 0)
 char *Str_FormatV(const char *fmt, va_list args);
+
+// Returns a new copy of format as printf prints it with no arguments: each
+// "%%" becomes "%" and other conversions stay as written. A nullptr format
+// returns nullptr.
+char *Str_FormatNoArgs(const char *format);
 
 bool Str_StartsWith(const char *text, const char *prefix);
 bool Str_EndsWith(const char *text, const char *suffix);
