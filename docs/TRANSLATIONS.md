@@ -178,6 +178,12 @@ The image covers the whole file, at its size. A file of several images
 images side by side, left to right in file order, as tall as one image.
 An image of another size is skipped with a warning.
 
+In th01 to th05, every patch's image of a picture is pasted, from the
+lowest patch of the load order up, so a translation's image goes over
+those of the patches it needs. A patch with the pictures' text painted
+out can lie under a translation: a pixel that the translation keeps
+shows that patch's, and one that both keep shows the original's.
+
 Each pixel of the image does one of three things:
 
 - A pixel with alpha below 128 keeps the picture's pixel.

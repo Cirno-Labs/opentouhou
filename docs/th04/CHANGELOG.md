@@ -1,5 +1,10 @@
 # th04 changelog
 
+## Unreleased
+
+- Changed a picture to take the images of every patch, from the
+  lowest patch up, instead of only the highest patch's.
+
 ## 1.3.1 (2026-12-28)
 
 - Changed translations to take one image per data file,

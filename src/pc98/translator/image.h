@@ -29,8 +29,9 @@ typedef void TRANSLATOR_IMAGE(void *target, const IMAGE *source);
 // files is destroyed.
 void TranslatorImage_Use(VFS *files, const char *folder);
 
-// Pastes the translation's image of the data file at path onto target with
-// paste, when the files hold one. The image must be width by height pixels.
+// Pastes every copy of the translation's image of the data file at path onto
+// target with paste, from the lowest copy up, so each goes over the ones
+// below it. Each image must be width by height pixels.
 // Another size, or a PNG that cannot be read, is skipped with a warning.
 // transparent says whether the format has transparency. Without it, an image
 // with CLEAR pixels warns once.
