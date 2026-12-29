@@ -11,6 +11,7 @@
 //
 // - REIIDEN2.grp, REIIDEN3.grp and op_win.grp: the title screen and menu.
 // - GAME_O.GRP: the game over screen behind the name entry.
+// - CLEAR3.GRP: the bonus total after each boss.
 // - ED1A.GRP to ED5C.GRP, ENDB_A.GRP, ENDB_B.GRP and ENDM_A.GRP: the endings.
 // - The stage backgrounds that the STAGE?.DAT files name, such as ST0.GRP.
 

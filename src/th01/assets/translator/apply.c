@@ -16,6 +16,7 @@ RESULT Translator_Apply(PROGRAM_ASSETS *const assets)
         { "REIIDEN3.grp", &assets->title.revealed },
         { "op_win.grp", &assets->title.window },
         { "GAME_O.GRP", &assets->name_entry.gameover },
+        { "CLEAR3.GRP", &assets->gameplay.total.background },
         { "ED1A.GRP", &sheets[0] },
         { "ED1B.GRP", &sheets[1] },
         { "ED1C.GRP", &sheets[2] },

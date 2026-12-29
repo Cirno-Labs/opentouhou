@@ -1,5 +1,10 @@
 # th01 changelog
 
+## Unreleased
+
+- Added translating the bonus total screen after each boss
+  (`images/CLEAR3.GRP.png`).
+
 ## 1.3.1 (2026-12-28)
 
 - Changed translations to take one image per data file,
