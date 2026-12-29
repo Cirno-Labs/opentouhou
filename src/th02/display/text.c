@@ -157,6 +157,18 @@ uint16_t Text_MeasureLabel(const char *text)
     return cells;
 }
 
+bool Text_IsGaijiLabel(const char *text)
+{
+    uint32_t code_point;
+    while (*text != 0) {
+        text += M_Decode(text, &code_point);
+        if (M_GaijiId(code_point) == 0) {
+            return false;
+        }
+    }
+    return true;
+}
+
 uint16_t Text_PutLabel(
     const uint16_t column, const uint16_t row, const char *text,
     const uint16_t attribute)

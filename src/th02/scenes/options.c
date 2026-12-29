@@ -37,7 +37,28 @@ static const STRING m_Modes[] = {
     STRING_OPTION_MUSIC_MIDI,
 };
 
+static const STRING m_Reduction[] = {
+    STRING_OPTION_EFFECTS,
+    STRING_OPTION_EFFECTS_NORMAL,
+    STRING_OPTION_EFFECTS_REDUCED,
+};
+
 static WAIT m_Wait;
+
+// Whether the effects row draws in gaiji letters, set by M_InitRender.
+static bool m_GaijiReduction;
+
+// The original sets the effects row in kanji with the text font. A
+// translation that spells it in gaiji letters draws it like the other rows.
+static bool M_GaijiReduction(void)
+{
+    for (size_t i = 0; i < 3; i++) {
+        if (!Text_IsGaijiLabel(g_Strings[m_Reduction[i]])) {
+            return false;
+        }
+    }
+    return true;
+}
 
 static void M_TextShadow(
     const FONTS_TEXT *const reduction, const size_t text, const int16_t x,
@@ -66,10 +87,15 @@ static void M_InitRender(
     Text_ClearConsole();
     Video_ShowPage(1);
     Video_CopyPage(0);
+    m_GaijiReduction = M_GaijiReduction();
     for (size_t i = 0; i < 4; i++) {
         Draw_Label(glyphs, 196, 260 + i * 16, 16, g_Strings[m_Labels[i]], 0);
     }
-    M_TextShadow(text, 0, 196, 324);
+    if (m_GaijiReduction) {
+        Draw_Label(glyphs, 196, 324, 16, g_Strings[STRING_OPTION_EFFECTS], 0);
+    } else {
+        M_TextShadow(text, 0, 196, 324);
+    }
     Draw_Label(glyphs, 284, 340, 16, g_Strings[STRING_OPTION_RESET], 0);
     Draw_Label(glyphs, 292, 372, 16, g_Strings[STRING_OPTION_QUIT], 0);
     Video_ShowPage(0);
@@ -102,6 +128,13 @@ static void M_PutRender(
         }
     } else if (selection == 4) {
         const size_t value = settings->reduce_effects ? 2 : 1;
+        if (m_GaijiReduction) {
+            const char *const label = g_Strings[STRING_OPTION_EFFECTS];
+            Text_PutLabel(24, 20, label, attribute);
+            const char *const mode = g_Strings[m_Reduction[value]];
+            M_Value(glyphs, 4, mode, 8, 0, attribute);
+            return;
+        }
         Text_PutText(24, 20, &reduction[0].tram, UINT16_MAX, attribute);
         Text_PutText(45, 20, &reduction[value].tram, UINT16_MAX, attribute);
         Video_RestoreRect16(360, 324, 128, 16);
