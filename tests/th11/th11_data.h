@@ -4,6 +4,7 @@
 // THA1 archive with th11's keys, and loose files.
 
 #include "core/base/result.h"
+#include "core/io/reader.h"
 
 #include <stddef.h>
 #include <stdint.h>
@@ -30,3 +31,10 @@ RESULT Th11Data_Mount(const char *directory);
 
 // Closes the null host's files.
 void Th11Data_Unmount(void);
+
+// Opens the retail archive from TH11_DATA or RAM-only stdin, skipping
+// the case when neither source is supplied.
+RESULT Th11Data_OpenRetailArchive(READER *reader);
+
+// Mounts the same retail source on the null host without writing files.
+RESULT Th11Data_MountRetail(void);

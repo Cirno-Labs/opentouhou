@@ -3,6 +3,13 @@ th11_data_sources = [
   '../tha1_builder.c',
 ]
 th11_tests = {
+  'th11/anm_file': {
+    'sources': th11_data_sources + [
+      'th11_anm_builder.c',
+      '../gfx_recorder.c',
+    ],
+    'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+  },
   'th11/buttons': {},
   'th11/chain': {},
   'th11/data': {
@@ -21,6 +28,8 @@ th11_test_libs = [
   stg_crypt_lib,
   stg_lzss_lib,
   core_archive_lib,
+  core_gfx_lib,
+  core_image_lib,
   core_config_lib,
   core_ini_lib,
   core_vfs_lib,
