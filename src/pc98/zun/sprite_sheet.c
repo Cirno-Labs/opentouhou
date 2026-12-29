@@ -2,6 +2,7 @@
 
 #include "core/base/assert.h"
 #include "core/image.h"
+#include "pc98/translator/sheet.h"
 
 RESULT SpriteSheet_Load(
     VFS *const vfs, const char *const name, const int32_t cel_width,
@@ -17,6 +18,7 @@ RESULT SpriteSheet_Load(
     const RESULT result = Image_Decode(&reader, &g_HeapAllocator, &image);
     Reader_Close(&reader);
     MUST(result, "%s", name);
+    TranslatorSheet_Edits(name, &image);
     if (image.width % cel_width != 0 || image.height % cel_height != 0) {
         Image_Free(&image);
         return FAIL("%s is not a sheet of whole cels", name);
