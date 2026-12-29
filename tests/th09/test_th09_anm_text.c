@@ -108,7 +108,7 @@ TEST(text_fills_the_sprite_rows)
     M_Setup(512);
     const ANM_SPRITE sprite = M_Sprite(512);
     ANM_VM vm = { .sprite_data = &sprite, .font_width = 15, .font_height = 15 };
-    CHECK(IS_OK(Anm_RenderText(&vm, 0x0000ff, 0, "%s", "■")));
+    CHECK(IS_OK(Anm_RenderText(&vm, ANM_TEXT_LEFT, 0x0000ff, 0, "■")));
     CHECK(vm.shown);
     const IMAGE *const image = GfxRecorder_TextureImage(Anm_GetTexture(100));
     const int32_t left = M_FirstColumn(image, 16);
@@ -128,10 +128,10 @@ TEST(original_text_aligns_by_its_cp932_byte_count)
     M_Setup(512);
     const ANM_SPRITE sprite = M_Sprite(512);
     ANM_VM vm = { .sprite_data = &sprite, .font_width = 15, .font_height = 15 };
-    CHECK(IS_OK(Anm_RenderText(&vm, 0xffffff, 0, "%s", "■A■")));
+    CHECK(IS_OK(Anm_RenderText(&vm, ANM_TEXT_LEFT, 0xffffff, 0, "■A■")));
     const int32_t left =
         M_FirstColumn(GfxRecorder_TextureImage(Anm_GetTexture(100)), 16);
-    CHECK(IS_OK(Anm_RenderTextCentered(&vm, 0xffffff, 0, "%s", "■A■")));
+    CHECK(IS_OK(Anm_RenderText(&vm, ANM_TEXT_CENTER, 0xffffff, 0, "■A■")));
     const int32_t center =
         M_FirstColumn(GfxRecorder_TextureImage(Anm_GetTexture(100)), 16);
     CHECK_EQ_INT(center - left, 45);
@@ -147,10 +147,10 @@ TEST(translated_text_centers_on_integer_half_widths)
         "\"measure_at_sprite_scale\":false}}");
     const ANM_SPRITE sprite = M_Sprite(512);
     ANM_VM vm = { .sprite_data = &sprite, .font_width = 13, .font_height = 13 };
-    CHECK(IS_OK(Anm_RenderText(&vm, 0xffffff, 0, "%s", "A")));
+    CHECK(IS_OK(Anm_RenderText(&vm, ANM_TEXT_LEFT, 0xffffff, 0, "A")));
     const int32_t left =
         M_FirstColumn(GfxRecorder_TextureImage(Anm_GetTexture(100)), 16);
-    CHECK(IS_OK(Anm_RenderTextCentered(&vm, 0xffffff, 0, "%s", "A")));
+    CHECK(IS_OK(Anm_RenderText(&vm, ANM_TEXT_CENTER, 0xffffff, 0, "A")));
     const int32_t center =
         M_FirstColumn(GfxRecorder_TextureImage(Anm_GetTexture(100)), 16);
     CHECK_EQ_INT(center - left, 61);
@@ -162,12 +162,12 @@ TEST(only_text_without_shadow_darkens_downwards)
     M_Setup(512);
     const ANM_SPRITE sprite = M_Sprite(512);
     ANM_VM vm = { .sprite_data = &sprite, .font_width = 15, .font_height = 15 };
-    CHECK(IS_OK(Anm_RenderText(&vm, 0x0000ff, 0, "%s", "■")));
+    CHECK(IS_OK(Anm_RenderText(&vm, ANM_TEXT_LEFT, 0x0000ff, 0, "■")));
     const IMAGE *const image = GfxRecorder_TextureImage(Anm_GetTexture(100));
     const int32_t top = M_MaxRed(image, 19);
     const int32_t bottom = M_MaxRed(image, 26);
     CHECK(top - bottom <= 8 && bottom - top <= 8);
-    CHECK(IS_OK(Anm_RenderText(&vm, 0x0000ff, UINT32_MAX, "%s", "■")));
+    CHECK(IS_OK(Anm_RenderText(&vm, ANM_TEXT_LEFT, 0x0000ff, UINT32_MAX, "■")));
     const IMAGE *const light = GfxRecorder_TextureImage(Anm_GetTexture(100));
     const int32_t light_top = M_MaxRed(light, 19);
     const int32_t light_bottom = M_MaxRed(light, 26);
@@ -182,7 +182,7 @@ TEST(narrow_text_rows_lose_their_bottom)
     M_Setup(256);
     const ANM_SPRITE sprite = M_Sprite(256);
     ANM_VM vm = { .sprite_data = &sprite, .font_width = 15, .font_height = 15 };
-    CHECK(IS_OK(Anm_RenderText(&vm, 0xffffff, 0, "%s", "■")));
+    CHECK(IS_OK(Anm_RenderText(&vm, ANM_TEXT_LEFT, 0xffffff, 0, "■")));
     CHECK(M_LastRow(GfxRecorder_TextureImage(Anm_GetTexture(100))) <= 16 + 9);
     M_Teardown();
 }
@@ -192,7 +192,7 @@ TEST(text_8_pixels_high_or_less_draws_8_rows)
     M_Setup(512);
     const ANM_SPRITE sprite = M_Sprite(512);
     ANM_VM vm = { .sprite_data = &sprite, .font_width = 15, .font_height = 4 };
-    CHECK(IS_OK(Anm_RenderText(&vm, 0xffffff, 0, "%s", "■")));
+    CHECK(IS_OK(Anm_RenderText(&vm, ANM_TEXT_LEFT, 0xffffff, 0, "■")));
     const int32_t last =
         M_LastRow(GfxRecorder_TextureImage(Anm_GetTexture(100)));
     CHECK(last >= 16 && last < 16 + 8);

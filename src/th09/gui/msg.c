@@ -310,7 +310,7 @@ static void M_RenderLine(
     ANM_VM *const vm, const int32_t face, const char *const text)
 {
     Result_Log(
-        Anm_RenderText(vm, m_TextColors[face], 0, "%s", text),
+        Anm_RenderTextFmt(vm, ANM_TEXT_LEFT, m_TextColors[face], 0, text),
         LOG_LEVEL_WARNING);
 }
 

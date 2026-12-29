@@ -225,11 +225,12 @@ static void M_RenderTitle(const M_ROOM *const room, const int32_t i)
         const char *const translated = g_EngineConfig->text.music_titles[i];
         const char *const title =
             translated != nullptr ? translated : tune->title;
-        rendered = Anm_RenderText(vm, 0xd0e0ff, 0x302080, "%s", title);
+        rendered =
+            Anm_RenderTextFmt(vm, ANM_TEXT_LEFT, 0xd0e0ff, 0x302080, title);
     } else {
-        rendered = Anm_RenderText(
-            vm, 0x80a0a0, 0x100040, g_Strings[STRING_MUSIC_ROOM_LOCKED],
-            tune->prefix);
+        rendered = Anm_RenderTextFmt(
+            vm, ANM_TEXT_LEFT, 0x80a0a0, 0x100040,
+            g_Strings[STRING_MUSIC_ROOM_LOCKED], tune->prefix);
     }
     Result_Log(rendered, LOG_LEVEL_WARNING);
     vm->pos = (VEC3) { 93.0f, (float)((i + 1) * 18) + 104.0f - 20.0f, 0.0f };
@@ -278,7 +279,8 @@ static void M_ShowCommentRow(M_ROOM *const room)
     ANM_VM *const vm = &room->comment[row];
     vm->pending_interrupt = 1;
     Result_Log(
-        Anm_RenderText(vm, 0xe0e0ff, 0x302080, "%s", M_GetComment(room, row)),
+        Anm_RenderTextFmt(
+            vm, ANM_TEXT_LEFT, 0xe0e0ff, 0x302080, M_GetComment(room, row)),
         LOG_LEVEL_WARNING);
 }
 

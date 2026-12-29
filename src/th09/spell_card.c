@@ -71,8 +71,9 @@ static void M_ShowBanner(SPELL_CARD *const card)
     card->banner_name.scale_y = 1.0f;
     if (card->config_name != nullptr) {
         Result_Log(
-            Anm_RenderTextCentered(
-                &card->banner_name, M_NAME_COLOR, 0, "%s", card->config_name),
+            Anm_RenderTextFmt(
+                &card->banner_name, ANM_TEXT_CENTER, M_NAME_COLOR, 0,
+                card->config_name),
             LOG_LEVEL_WARNING);
         return;
     }
@@ -80,8 +81,8 @@ static void M_ShowBanner(SPELL_CARD *const card)
     const size_t size = strlen(card->name);
     RESULT result = Cp932_DecodeText(card->name, size, &name);
     if (IS_OK(result)) {
-        result = Anm_RenderTextCentered(
-            &card->banner_name, M_NAME_COLOR, 0, "%s", name);
+        result = Anm_RenderTextFmt(
+            &card->banner_name, ANM_TEXT_CENTER, M_NAME_COLOR, 0, name);
     }
     Result_Log(result, LOG_LEVEL_WARNING);
     Mem_Free(name);

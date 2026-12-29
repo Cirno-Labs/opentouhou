@@ -12,8 +12,6 @@
 #include "stg/note.h"
 #include "stg/text_font.h"
 
-#include <stdarg.h>
-#include <stdio.h>
 #include <string.h>
 
 #define M_SURFACE_WIDTH 1024
@@ -201,24 +199,18 @@ static RESULT M_RenderTextToTextureIndex(
     return result;
 }
 
-static RESULT M_Format(
-    ANM_VM *const vm, const uint32_t color, const uint32_t shadow,
-    const char *const format, va_list args, const bool centered)
+static RESULT M_Render(
+    ANM_VM *const vm, const ANM_TEXT_ALIGN align, const uint32_t color,
+    const uint32_t shadow, const char *const text)
 {
     FAIL_IF(
-        vm == nullptr || vm->sprite_data == nullptr || format == nullptr,
-        "Text VM has no sprite or format");
-    va_list measure;
-    va_copy(measure, args);
-    const int size = vsnprintf(nullptr, 0, format, measure);
-    va_end(measure);
-    FAIL_IF(size < 0 || size > 65535, "Invalid or excessive formatted text");
-    char *const text = Mem_Alloc((size_t)size + 1);
-    vsnprintf(text, (size_t)size + 1, format, args);
+        vm == nullptr || vm->sprite_data == nullptr || text == nullptr,
+        "Text VM has no sprite or text");
+    FAIL_IF(strlen(text) > 65535, "Excessive text");
     const ANM_SPRITE *const sprite = vm->sprite_data;
     int32_t font_width = vm->font_width;
     int32_t x = X87_Ftol(sprite->x0);
-    if (centered) {
+    if (align == ANM_TEXT_CENTER) {
         font_width = font_width > 0 ? font_width : 15;
         const int32_t count = M_ByteLength(text);
         float advance;
@@ -233,7 +225,6 @@ static RESULT M_Format(
             int32_t measured;
             const RESULT measuring = M_Measure(text, font, &measured);
             if (!IS_OK(measuring)) {
-                Mem_Free(text);
                 return measuring;
             }
             advance = scaled //
@@ -248,7 +239,6 @@ static RESULT M_Format(
         sprite->texture, x, X87_Ftol(sprite->y0),
         X87_Ftol(sprite->texture_width), font_width, vm->font_height, color,
         shadow, text, sprite->scale_x, sprite->scale_y);
-    Mem_Free(text);
     vm->shown = true;
     return result;
 }
@@ -275,23 +265,8 @@ void Anm_ShutdownText(void)
 }
 
 RESULT Anm_RenderText(
-    ANM_VM *const vm, const uint32_t color, const uint32_t shadow,
-    const char *const format, ...)
+    ANM_VM *const vm, const ANM_TEXT_ALIGN align, const uint32_t color,
+    const uint32_t shadow, const char *const text)
 {
-    va_list args;
-    va_start(args, format);
-    const RESULT result = M_Format(vm, color, shadow, format, args, false);
-    va_end(args);
-    return result;
-}
-
-RESULT Anm_RenderTextCentered(
-    ANM_VM *const vm, const uint32_t color, const uint32_t shadow,
-    const char *const format, ...)
-{
-    va_list args;
-    va_start(args, format);
-    const RESULT result = M_Format(vm, color, shadow, format, args, true);
-    va_end(args);
-    return result;
+    return M_Render(vm, align, color, shadow, text != nullptr ? text : "");
 }

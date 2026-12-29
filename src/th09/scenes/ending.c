@@ -294,7 +294,7 @@ static void M_ShowLine(M_ENDING *const ending, const size_t start)
     const char *const line = Ending_GetScriptLine(&ending->script, start);
     const char *const text = line != nullptr ? line : "";
     const RESULT rendered =
-        Anm_RenderText(vm, ending->text_color, 0, "%s", text);
+        Anm_RenderTextFmt(vm, ANM_TEXT_LEFT, ending->text_color, 0, text);
     Result_Log(rendered, LOG_LEVEL_WARNING);
     vm->pending_interrupt = 1;
 }
