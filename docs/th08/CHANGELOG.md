@@ -1,5 +1,9 @@
 # th08 changelog
 
+## Unreleased
+
+- Fixed "%%" in English text, which showed both percent signs.
+
 ## 1.3.0 (2026-12-28)
 
 - Added reading the data from a zip beside the program.

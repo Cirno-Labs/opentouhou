@@ -195,7 +195,7 @@ static void M_RenderRow(ANM_VM *const vm, const char *const row)
     if (row[0] != '\0') {
         vm->visible = true;
         Result_Log(
-            Anm_RenderText(vm, 0xffe0c0, 0x300000, "%s", row),
+            Anm_RenderTextFmt(vm, ANM_TEXT_LEFT, 0xffe0c0, 0x300000, row),
             LOG_LEVEL_WARNING);
     } else {
         vm->visible = false;
@@ -230,8 +230,8 @@ static void M_Play(M_ROOM *const room)
     Anm_StartScript(&room->now_playing, M_PLAYING_SCRIPT);
     room->now_playing.pending_interrupt = M_SELECTED_INTERRUPT;
     Result_Log(
-        Anm_RenderText(
-            &room->now_playing, 0xffe0c0, 0x300000, "%s",
+        Anm_RenderTextFmt(
+            &room->now_playing, ANM_TEXT_LEFT, 0xffe0c0, 0x300000,
             M_GetComment(room, 0)),
         LOG_LEVEL_WARNING);
 }
@@ -395,11 +395,11 @@ static RESULT M_Begin(const SCENE from)
         Anm_StartScript(title, M_FIRST_TITLE_SPRITE + i);
         RESULT rendered;
         if (room->heard[i]) {
-            rendered = Anm_RenderText(
-                title, 0xc0e0ff, 0x302080, "%s", M_GetTitle(room, i));
+            rendered = Anm_RenderTextFmt(
+                title, ANM_TEXT_LEFT, 0xc0e0ff, 0x302080, M_GetTitle(room, i));
         } else {
-            rendered =
-                Anm_RenderText(title, 0x80a0c0, 0x100040, "？？？？？？？？");
+            rendered = Anm_RenderTextFmt(
+                title, ANM_TEXT_LEFT, 0x80a0c0, 0x100040, "？？？？？？？？");
         }
         Result_Log(rendered, LOG_LEVEL_WARNING);
         title->pos =

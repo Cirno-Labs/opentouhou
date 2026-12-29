@@ -269,14 +269,14 @@ static void M_ShowSpellName(
             ANM_VM *const vm = &spell->last_word_names[i];
             Anm_StartScript(vm, M_TEXT_SCRIPT + 7 + i);
             Result_Log(
-                Anm_RenderTextRightAligned(vm, color, 0, "%s", name),
+                Anm_RenderTextFmt(vm, ANM_TEXT_RIGHT, color, 0, name),
                 LOG_LEVEL_WARNING);
         }
     } else {
         Anm_StartScript(&spell->name, M_TEXT_SCRIPT + 5);
     }
     Result_Log(
-        Anm_RenderTextRightAligned(&spell->name, color, 0, "%s", name),
+        Anm_RenderTextFmt(&spell->name, ANM_TEXT_RIGHT, color, 0, name),
         LOG_LEVEL_WARNING);
     spell->bar.pending_interrupt = 1;
     if (!sc->name_only) {
@@ -500,7 +500,8 @@ void SpellCard_ShowBombName(
     Anm_StartScript(&bomb->name, M_TEXT_SCRIPT + 4);
     const uint32_t color = COLOR_ARGB(0x00, 0xf0, 0xf0, 0xff);
     Result_Log(
-        Anm_RenderText(&bomb->name, color, 0, "%s", name), LOG_LEVEL_WARNING);
+        Anm_RenderTextFmt(&bomb->name, ANM_TEXT_LEFT, color, 0, name),
+        LOG_LEVEL_WARNING);
     bomb->bar.pending_interrupt = 1;
     Sound_PlayEffect(SOUND_EFFECT_CARD);
     Gui_RedrawHud(2);

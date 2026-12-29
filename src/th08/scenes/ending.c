@@ -263,8 +263,8 @@ static void M_ShowLine(M_ENDING *const ending, const size_t start)
     ANM_VM *const vm = &ending->sprites[ending->line];
     const char *const line = Ending_GetScriptLine(&ending->script, start);
     const char *const text = line != nullptr ? line : "";
-    const RESULT rendered =
-        Anm_RenderText(vm, ending->text_color, COLOR_WHITE, "%s", text);
+    const RESULT rendered = Anm_RenderTextFmt(
+        vm, ANM_TEXT_LEFT, ending->text_color, COLOR_WHITE, text);
     Result_Log(rendered, LOG_LEVEL_WARNING);
     vm->pending_interrupt = 1;
 }

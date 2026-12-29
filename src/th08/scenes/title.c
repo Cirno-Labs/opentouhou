@@ -534,8 +534,8 @@ static void M_RenderCardName(M_TITLE *const title)
     vm->anchor = 3;
     vm->font_width = 15;
     vm->font_height = 15;
-    const RESULT result =
-        Anm_RenderText(vm, 0xffffff, 0, "%s", summary->spell_card_name);
+    const RESULT result = Anm_RenderTextFmt(
+        vm, ANM_TEXT_LEFT, 0xffffff, 0, summary->spell_card_name);
     Result_Log(result, LOG_LEVEL_WARNING);
 }
 

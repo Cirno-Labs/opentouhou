@@ -305,7 +305,8 @@ static void M_RenderText(
     const int32_t b, const int32_t c)
 {
     Result_Log(
-        Anm_RenderText(vm, 0xffffff, 0, format, a, b, c), LOG_LEVEL_WARNING);
+        Anm_RenderTextFmt(vm, ANM_TEXT_LEFT, 0xffffff, 0, format, a, b, c),
+        LOG_LEVEL_WARNING);
 }
 
 static void M_EndNameEntry(SCORES_BOARD *const board)
@@ -328,8 +329,9 @@ static void M_StartNameEntry(SCORES_BOARD *const board)
     M_Interrupt(board, (int16_t)(board->difficulty + 3));
     ANM_VM *const title = &board->text_sprites[0];
     Result_Log(
-        Anm_RenderTextCentered(
-            title, 0xffffff, 0, "%s", g_Strings[m_ShotNames[board->shot]]),
+        Anm_RenderTextFmt(
+            title, ANM_TEXT_CENTER, 0xffffff, 0,
+            g_Strings[m_ShotNames[board->shot]]),
         LOG_LEVEL_WARNING);
     Anm_SetAlpha(title, 0xff);
     HIGH_SCORE *const entry = &board->entry;
@@ -856,8 +858,8 @@ static void M_RenderSpellName(ANM_VM *const vm, const int32_t card)
     const SPELL_CARD_HISTORY *const history = &g_Progress->spell_cards[card];
     if (history->attempts[SCORE_ALL_SHOTS] == 0) {
         Result_Log(
-            Anm_RenderText(
-                vm, 0xffffff, 0, "%s",
+            Anm_RenderTextFmt(
+                vm, ANM_TEXT_LEFT, 0xffffff, 0,
                 g_Strings[STRING_RESULT_UNKNOWN_SPELL_CARD]),
             LOG_LEVEL_WARNING);
         return;
@@ -871,8 +873,9 @@ static void M_RenderSpellName(ANM_VM *const vm, const int32_t card)
             LOG_LEVEL_WARNING)) {
         Note_Remove();
         Result_Log(
-            Anm_RenderText(
-                vm, 0xffffff, 0, "%s", EngineConfig_GetSpellName(card, name)),
+            Anm_RenderTextFmt(
+                vm, ANM_TEXT_LEFT, 0xffffff, 0,
+                EngineConfig_GetSpellName(card, name)),
             LOG_LEVEL_WARNING);
         Mem_Free(name);
     }
@@ -892,9 +895,9 @@ static void M_RenderSpellCards(SCORES_BOARD *const board)
     const int32_t captured =
         board->captured_counts[board->spell_list][board->spell_shot];
     Result_Log(
-        Anm_RenderText(
-            header, 0xffffff, 0, g_Strings[STRING_RESULT_SPELL_HEADER],
-            captured, total),
+        Anm_RenderTextFmt(
+            header, ANM_TEXT_LEFT, 0xffffff, 0,
+            g_Strings[STRING_RESULT_SPELL_HEADER], captured, total),
         LOG_LEVEL_WARNING);
     Anm_SetAlpha(header, 0xff);
 }
@@ -940,9 +943,9 @@ static void M_RenderCounts(
     const int32_t counts[PLAY_STATS_DIFFICULTY_COUNT], const int32_t total)
 {
     Result_Log(
-        Anm_RenderText(
-            vm, 0xffffff, 0, format, counts[0], counts[1], counts[2], counts[3],
-            counts[4], total),
+        Anm_RenderTextFmt(
+            vm, ANM_TEXT_LEFT, 0xffffff, 0, format, counts[0], counts[1],
+            counts[2], counts[3], counts[4], total),
         LOG_LEVEL_WARNING);
 }
 
@@ -976,8 +979,9 @@ static void M_RenderPlayStats(SCORES_BOARD *const board)
     pos.y += 17.0f;
     vm->pos = pos;
     Result_Log(
-        Anm_RenderText(
-            vm, 0xffffff, 0, "%s", g_Strings[STRING_STATS_PLAYS_HEADER]),
+        Anm_RenderTextFmt(
+            vm, ANM_TEXT_LEFT, 0xffffff, 0,
+            g_Strings[STRING_STATS_PLAYS_HEADER]),
         LOG_LEVEL_WARNING);
     for (int32_t i = 0; i < SCORE_SHOT_SLOT_COUNT; i++) {
         vm++;
@@ -985,8 +989,8 @@ static void M_RenderPlayStats(SCORES_BOARD *const board)
         vm->pos = pos;
         const int32_t column = i < SCORE_SHOT_COUNT ? i + 1 : 0;
         Result_Log(
-            Anm_RenderText(
-                vm, 0xffffff, 0, g_Strings[STRING_STATS_PLAYS],
+            Anm_RenderTextFmt(
+                vm, ANM_TEXT_LEFT, 0xffffff, 0, g_Strings[STRING_STATS_PLAYS],
                 g_Strings[m_ShotNames[i]], counts[0].plays[column],
                 counts[1].plays[column], counts[2].plays[column],
                 counts[3].plays[column], counts[4].plays[column],
