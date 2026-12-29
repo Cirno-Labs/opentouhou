@@ -84,6 +84,14 @@ TEST(unescape_percents_prints_a_format_without_arguments)
     CHECK(strcmp(text, "-10% Reflowering- %%d %") == 0);
 }
 
+TEST(format_no_args_prints_a_format_without_arguments)
+{
+    char *const text = Str_Format("-10%% Reflowering- %d %");
+    CHECK(strcmp(text, "-10% Reflowering- %d %") == 0);
+    Mem_Free(text);
+    CHECK(Str_FormatNoArgs(nullptr) == nullptr);
+}
+
 TEST(parse_u32_reads_whole_decimal_numbers)
 {
     uint32_t value = 7;

@@ -81,6 +81,11 @@ Naming:
   ...); the name after the underscore is spelled out in full.
 - Module functions: `static M_PascalCase()`
 - Structs, enums, enum members, macros: `UPPER_SNAKE_CASE`
+- A macro that only picks one of two functions by whether arguments
+  follow, through `PICK_BY_ARGS` (core/base/utils.h), is named as a
+  function, as `Str_Format`. Its header says which function each form
+  calls. So is a macro that only formats with it and passes the text
+  on, as `Anm_RenderTextFmt`.
 - `M_` and `m_` names never leave their `.c` file (lint-enforced).
 
 Rules:

@@ -85,7 +85,7 @@ char *Str_DupWith(const ALLOCATOR *const allocator, const char *const text)
     return copy;
 }
 
-char *Str_Format(const char *const fmt, ...)
+char *Str_FormatArgs(const char *const fmt, ...)
 {
     va_list args;
     va_start(args, fmt);
@@ -106,6 +106,16 @@ char *Str_FormatV(const char *const fmt, va_list args)
 
     char *const result = Mem_Alloc((size_t)length + 1);
     vsnprintf(result, (size_t)length + 1, fmt, args);
+    return result;
+}
+
+char *Str_FormatNoArgs(const char *const format)
+{
+    if (format == nullptr) {
+        return nullptr;
+    }
+    char *const result = Str_Dup(format);
+    Str_UnescapePercents(result);
     return result;
 }
 
