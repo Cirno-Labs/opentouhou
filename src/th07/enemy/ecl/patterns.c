@@ -21,6 +21,8 @@
 #define M_UNTURNED_FIRST_SPRITE 0x278
 #define M_UNTURNED_LAST_SPRITE 0x27f
 #define M_UNTURNED_SPRITE 0x27c
+// The original names this track in its code; stage6.std has no third song.
+#define M_BOSS_MUSIC_PATH "bgm/th07_13b.mid"
 
 static const int16_t m_BurstTallColors[3] = { 2, 2, 1 };
 static const int16_t m_BurstTallFixedColors[3] = { 4, 4, 2 };
@@ -399,7 +401,7 @@ static void M_CountUnturned(ENEMY *const enemy, const int32_t arg)
 
 static void M_PlayBossMusic(ENEMY *const enemy, const int32_t arg)
 {
-    Sound_PlayMusic(g_Stage->data.song_paths[2]);
+    Sound_PlayMusic(M_BOSS_MUSIC_PATH);
 }
 
 static void M_BurstTallBulletsFixed(ENEMY *const enemy, const int32_t arg)

@@ -965,23 +965,16 @@ TEST(count_unturned_counts_into_ints_0)
     M_TearDown();
 }
 
-TEST(music_functions_fade_out_and_play_song_2)
+TEST(music_functions_fade_out_and_play_border_of_life)
 {
     M_SetUp("music");
     M_Run(ECL_FUNC_FADE_OUT_MUSIC, 0);
     CHECK(g_SoundEvents->fade_out);
     CHECK_EQ_INT(g_SoundEvents->fade_seconds, 3);
     Sound_Reset();
-    char path[] = "bgm/th07_02.mid";
-    char stage_path[] = "bgm/th07_01.mid";
-    fake_Stage.state.data.song_paths[1] = stage_path;
-    fake_Stage.state.data.song_paths[2] = path;
     M_Run(ECL_FUNC_PLAY_BOSS_MUSIC, 0);
     CHECK_EQ_INT(g_SoundEvents->music, SOUND_MUSIC_PLAY);
-    CHECK_EQ_STR(g_SoundEvents->music_path, "bgm/th07_02.wav");
-    memset(
-        fake_Stage.state.data.song_paths, 0,
-        sizeof(fake_Stage.state.data.song_paths));
+    CHECK_EQ_STR(g_SoundEvents->music_path, "bgm/th07_13b.wav");
     M_TearDown();
 }
 
