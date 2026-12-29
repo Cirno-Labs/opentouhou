@@ -1,5 +1,9 @@
 # th09 changelog
 
+## Unreleased
+
+- Fixed the stage music, which stayed silent after a continue.
+
 ## 1.2.0 (2026-12-28)
 
 - Added reading the data from a zip beside the program.

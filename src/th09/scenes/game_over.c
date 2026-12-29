@@ -119,7 +119,9 @@ static void M_Continue(M_MENU *const menu)
     }
     M_Hide(menu->sprites);
     Session_Continue(g_Settings->lives);
+    // As the original, stops the stage music and plays it on from there.
     Sound_StopMusic();
+    Sound_ResumeMusic();
     Gui_ResetRound();
     Scene_Notify(SCENE_EVENT_DONE);
 }
