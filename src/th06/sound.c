@@ -3,6 +3,7 @@
 #include "th06/settings.h"
 
 #include "core/audio.h"
+#include "core/base/hook.h"
 #include "core/base/utils.h"
 #include "core/host.h"
 #include "core/math.h"
@@ -325,6 +326,8 @@ void Sound_PlayEffect(const int32_t sound)
 
 void Sound_PlayMusic(const char *const path)
 {
+    const char *request = path;
+    Hook_Call(SOUND_EVENT_MUSIC, &request);
     const size_t length = strlen(path);
     if (length >= SOUND_PATH_SIZE) {
         return;
@@ -336,6 +339,8 @@ void Sound_PlayMusic(const char *const path)
 
 void Sound_StopMusic(void)
 {
+    const char *request = nullptr;
+    Hook_Call(SOUND_EVENT_MUSIC, &request);
     m_SoundEvents.music = SOUND_MUSIC_STOP;
     m_SoundEvents.fade_out = false;
 }
