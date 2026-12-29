@@ -280,7 +280,8 @@ static void M_SetLine(
         m_Ending.lines[line] = 0;
         return;
     }
-    Result_Log(Anm_RenderText(vm, color, "%s", text), LOG_LEVEL_WARNING);
+    Result_Log(
+        Anm_RenderTextFmt(vm, ANM_TEXT_LEFT, color, text), LOG_LEVEL_WARNING);
 }
 
 static void M_AddLine(const char *const text)

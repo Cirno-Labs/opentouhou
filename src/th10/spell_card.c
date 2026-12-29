@@ -116,8 +116,8 @@ static void M_ShowName(const int32_t base)
     const char *const translated =
         EngineConfig_GetSpellName(m_Card.card, base, nullptr);
     if (translated != nullptr) {
-        Result_Ignore(Anm_RenderTextRightAlignedByWidth(
-            vm, M_NAME_COLOR, "%s", translated));
+        Result_Ignore(Anm_RenderTextFmt(
+            vm, ANM_TEXT_RIGHT_BY_WIDTH, M_NAME_COLOR, translated));
         return;
     }
     char *utf8 = nullptr;
@@ -127,7 +127,7 @@ static void M_ShowName(const int32_t base)
     if (!Result_Ignore(Cp932_DecodeText(m_Card.name, length, &utf8))) {
         return;
     }
-    Result_Ignore(Anm_RenderTextRightAligned(vm, M_NAME_COLOR, "%s", utf8));
+    Result_Ignore(Anm_RenderTextFmt(vm, ANM_TEXT_RIGHT, M_NAME_COLOR, utf8));
     Mem_Free(utf8);
 }
 

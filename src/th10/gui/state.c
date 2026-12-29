@@ -241,7 +241,8 @@ static void M_SetLine(const int32_t line, const char *const text)
         return;
     }
     const uint32_t color = m_LineColors[m_Gui.msg.speaker];
-    Result_Log(Anm_RenderText(vm, color, "%s", text), LOG_LEVEL_WARNING);
+    Result_Log(
+        Anm_RenderTextFmt(vm, ANM_TEXT_LEFT, color, text), LOG_LEVEL_WARNING);
 }
 
 static void M_Focus(const GUI_MSG_SIDE speaker)

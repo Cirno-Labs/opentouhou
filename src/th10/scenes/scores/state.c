@@ -194,9 +194,10 @@ static char *M_CardName(const int32_t card, const SPELL_CARD_HISTORY *const met)
 static RESULT M_RenderCardRow(
     ANM_VM *const vm, const uint32_t color, char *const text)
 {
-    const RESULT result = g_EngineConfig->scores_layout.spell_rows_left
-        ? Anm_RenderText(vm, color, "%s", text)
-        : Anm_RenderTextCentered(vm, color, "%s", text);
+    const ANM_TEXT_ALIGN align = g_EngineConfig->scores_layout.spell_rows_left
+        ? ANM_TEXT_LEFT
+        : ANM_TEXT_CENTER;
+    const RESULT result = Anm_RenderText(vm, align, color, text);
     Mem_Free(text);
     return result;
 }
@@ -247,7 +248,8 @@ static void M_ListCards(void)
         RESULT result = OK;
         if (card >= SPELL_CARD_COUNT) {
             if (vm != nullptr) {
-                result = Anm_RenderTextCentered(vm, M_COLOR_BLANK, " ");
+                result =
+                    Anm_RenderTextFmt(vm, ANM_TEXT_CENTER, M_COLOR_BLANK, " ");
             }
         } else {
             if (vm != nullptr) {

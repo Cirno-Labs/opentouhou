@@ -10,8 +10,6 @@
 #include "core/text.h"
 #include "stg/text_font.h"
 
-#include <stdarg.h>
-#include <stdio.h>
 #include <string.h>
 
 #define M_SURFACE_WIDTH 1024
@@ -22,13 +20,6 @@
 // Room left of the pen for the ink that GDI keeps there: the original draws
 // the shadow at 2x + 2 (0x00437DB0), so a J's tail lands inside the DIB.
 #define M_LEAD 16
-
-typedef enum {
-    M_ALIGN_LEFT,
-    M_ALIGN_RIGHT,
-    M_ALIGN_RIGHT_BY_WIDTH,
-    M_ALIGN_CENTER,
-} M_ALIGN;
 
 static FONT *m_Font;
 // The tab stops of the layout markup, which the English endings set in
@@ -230,31 +221,25 @@ static uint32_t M_MeasureWidth(const char *const text, const int32_t height)
     return (uint32_t)(width / 2);
 }
 
-static RESULT M_Format(
-    ANM_VM *const vm, const uint32_t color, const char *const format,
-    va_list args, const M_ALIGN align)
+static RESULT M_Render(
+    ANM_VM *const vm, const ANM_TEXT_ALIGN align, const uint32_t color,
+    const char *const text)
 {
     FAIL_IF(
-        vm == nullptr || vm->sprite_data == nullptr || format == nullptr,
-        "Text VM has no sprite or format");
-    va_list measure;
-    va_copy(measure, args);
-    const int size = vsnprintf(nullptr, 0, format, measure);
-    va_end(measure);
-    FAIL_IF(size < 0 || size > 65535, "Invalid or excessive formatted text");
-    char *const text = Mem_Alloc((size_t)size + 1);
-    vsnprintf(text, (size_t)size + 1, format, args);
+        vm == nullptr || vm->sprite_data == nullptr || text == nullptr,
+        "Text VM has no sprite or text");
+    FAIL_IF(strlen(text) > 65535, "Excessive text");
     const ANM_SPRITE *const sprite = vm->sprite_data;
     const uint32_t height =
         vm->font_height > 0 ? vm->font_height : M_DEFAULT_HEIGHT;
     int32_t x = 0;
-    if (align == M_ALIGN_RIGHT) {
+    if (align == ANM_TEXT_RIGHT) {
         const uint32_t width = ((height - 1) * M_ByteLength(text)) >> 1;
         x = X87_Ftol(sprite->width - (float)width);
-    } else if (align == M_ALIGN_RIGHT_BY_WIDTH) {
+    } else if (align == ANM_TEXT_RIGHT_BY_WIDTH) {
         const uint32_t width = M_MeasureWidth(text, (int32_t)height);
         x = X87_Ftol(sprite->width - (float)width);
-    } else if (align == M_ALIGN_CENTER) {
+    } else if (align == ANM_TEXT_CENTER) {
         const uint32_t quarter = ((height - 1) * M_ByteLength(text)) >> 2;
         const uint32_t half = (uint32_t)(X87_Ftol(sprite->width) / 2);
         x = (int32_t)(half - quarter);
@@ -264,7 +249,6 @@ static RESULT M_Format(
         result =
             M_Draw(sprite, x, (int32_t)height, color, text, vm->plain_text);
     }
-    Mem_Free(text);
     vm->visible = true;
     return result;
 }
@@ -292,42 +276,8 @@ void Anm_ShutdownText(void)
 }
 
 RESULT Anm_RenderText(
-    ANM_VM *const vm, const uint32_t color, const char *const format, ...)
+    ANM_VM *const vm, const ANM_TEXT_ALIGN align, const uint32_t color,
+    const char *const text)
 {
-    va_list args;
-    va_start(args, format);
-    const RESULT result = M_Format(vm, color, format, args, M_ALIGN_LEFT);
-    va_end(args);
-    return result;
-}
-
-RESULT Anm_RenderTextRightAligned(
-    ANM_VM *const vm, const uint32_t color, const char *const format, ...)
-{
-    va_list args;
-    va_start(args, format);
-    const RESULT result = M_Format(vm, color, format, args, M_ALIGN_RIGHT);
-    va_end(args);
-    return result;
-}
-
-RESULT Anm_RenderTextRightAlignedByWidth(
-    ANM_VM *const vm, const uint32_t color, const char *const format, ...)
-{
-    va_list args;
-    va_start(args, format);
-    const RESULT result =
-        M_Format(vm, color, format, args, M_ALIGN_RIGHT_BY_WIDTH);
-    va_end(args);
-    return result;
-}
-
-RESULT Anm_RenderTextCentered(
-    ANM_VM *const vm, const uint32_t color, const char *const format, ...)
-{
-    va_list args;
-    va_start(args, format);
-    const RESULT result = M_Format(vm, color, format, args, M_ALIGN_CENTER);
-    va_end(args);
-    return result;
+    return M_Render(vm, align, color, text != nullptr ? text : "");
 }
