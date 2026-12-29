@@ -205,10 +205,11 @@ static void M_ShowRowText(const int32_t tune)
         const char *const translated = g_EngineConfig->text.music_titles[tune];
         const char *const title =
             translated != nullptr ? translated : m_Room.tunes[tune].title;
-        result = Anm_RenderText(vm, M_COLOR_TEXT, "%s", title);
+        result = Anm_RenderTextFmt(vm, ANM_TEXT_LEFT, M_COLOR_TEXT, title);
     } else {
-        result = Anm_RenderText(
-            vm, M_COLOR_TEXT, g_Strings[STRING_MUSIC_ROOM_LOCKED], tune + 1);
+        result = Anm_RenderTextFmt(
+            vm, ANM_TEXT_LEFT, M_COLOR_TEXT,
+            g_Strings[STRING_MUSIC_ROOM_LOCKED], tune + 1);
     }
     Result_Log(result, LOG_LEVEL_WARNING);
 }
@@ -228,7 +229,8 @@ static void M_ShowCommentRow(void)
             && m_Room.warned) {
             const int32_t id = m_WarningRows[row];
             const char *const text = id < 0 ? "　" : g_Strings[id];
-            result = Anm_RenderText(vm, M_COLOR_WARNING, "%s", text);
+            result =
+                Anm_RenderTextFmt(vm, ANM_TEXT_LEFT, M_COLOR_WARNING, text);
         } else {
             const int32_t tune = m_Room.shown_tune;
             const char *const translated =
@@ -236,7 +238,7 @@ static void M_ShowCommentRow(void)
             const char *const text = translated != nullptr
                 ? translated
                 : m_Room.tunes[tune].comment[row];
-            result = Anm_RenderText(vm, M_COLOR_TEXT, "%s", text);
+            result = Anm_RenderTextFmt(vm, ANM_TEXT_LEFT, M_COLOR_TEXT, text);
         }
         Result_Log(result, LOG_LEVEL_WARNING);
         vm->pending_interrupt = M_SHOWN;

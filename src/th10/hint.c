@@ -391,18 +391,19 @@ static void M_Show(HINT_TIP *const tip)
     switch (tip->align) {
     case HINT_ALIGN_LEFT:
         pos.x += tip->width * 0.5f;
-        Result_Ignore(Anm_RenderText(vm, M_TEXT_COLOR, "%s", tip->text));
+        Result_Ignore(
+            Anm_RenderTextFmt(vm, ANM_TEXT_LEFT, M_TEXT_COLOR, tip->text));
         vm->anchor_x = ANM_ANCHOR_START;
         break;
     case HINT_ALIGN_RIGHT:
         pos.x -= tip->width * 0.5f;
         Result_Ignore(
-            Anm_RenderTextRightAligned(vm, M_TEXT_COLOR, "%s", tip->text));
+            Anm_RenderTextFmt(vm, ANM_TEXT_RIGHT, M_TEXT_COLOR, tip->text));
         vm->anchor_x = ANM_ANCHOR_END;
         break;
     default:
         Result_Ignore(
-            Anm_RenderTextCentered(vm, M_TEXT_COLOR, "%s", tip->text));
+            Anm_RenderTextFmt(vm, ANM_TEXT_CENTER, M_TEXT_COLOR, tip->text));
         break;
     }
     m_Hint.text_pos[slot] = pos;

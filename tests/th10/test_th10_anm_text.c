@@ -83,7 +83,7 @@ TEST(text_fills_only_the_sprite_rect)
     M_Setup();
     const ANM_SPRITE sprite = M_Sprite();
     ANM_VM vm = { .sprite_data = &sprite };
-    CHECK(IS_OK(Anm_RenderText(&vm, 0xffffff, "%s", "■")));
+    CHECK(IS_OK(Anm_RenderText(&vm, ANM_TEXT_LEFT, 0xffffff, "■")));
     CHECK(vm.visible);
     const IMAGE *const image = M_Image();
     const int32_t left = M_FirstColumn(image);
@@ -105,12 +105,12 @@ TEST(aligned_text_moves_by_its_byte_count)
     M_Setup();
     const ANM_SPRITE sprite = M_Sprite();
     ANM_VM vm = { .sprite_data = &sprite };
-    CHECK(IS_OK(Anm_RenderText(&vm, 0xffffff, "%s", "■A■")));
+    CHECK(IS_OK(Anm_RenderText(&vm, ANM_TEXT_LEFT, 0xffffff, "■A■")));
     const int32_t left = M_FirstColumn(M_Image());
-    CHECK(IS_OK(Anm_RenderTextRightAligned(&vm, 0xffffff, "%s", "■A■")));
+    CHECK(IS_OK(Anm_RenderText(&vm, ANM_TEXT_RIGHT, 0xffffff, "■A■")));
     const int32_t right = M_FirstColumn(M_Image());
     CHECK(right - left >= 78 && right - left <= 84);
-    CHECK(IS_OK(Anm_RenderTextCentered(&vm, 0xffffff, "%s", "■A■")));
+    CHECK(IS_OK(Anm_RenderText(&vm, ANM_TEXT_CENTER, 0xffffff, "■A■")));
     const int32_t center = M_FirstColumn(M_Image());
     CHECK(center - left >= 38 && center - left <= 43);
     M_Teardown();
@@ -123,9 +123,9 @@ TEST(text_aligned_by_width_ends_at_the_right_edge)
     M_Setup();
     const ANM_SPRITE sprite = M_Sprite();
     ANM_VM vm = { .sprite_data = &sprite };
-    CHECK(IS_OK(Anm_RenderTextRightAligned(&vm, 0xffffff, "%s", "ééé")));
+    CHECK(IS_OK(Anm_RenderText(&vm, ANM_TEXT_RIGHT, 0xffffff, "ééé")));
     const int32_t by_bytes = M_FirstColumn(M_Image());
-    CHECK(IS_OK(Anm_RenderTextRightAlignedByWidth(&vm, 0xffffff, "%s", "ééé")));
+    CHECK(IS_OK(Anm_RenderText(&vm, ANM_TEXT_RIGHT_BY_WIDTH, 0xffffff, "ééé")));
     const int32_t by_width = M_FirstColumn(M_Image());
     CHECK(by_bytes >= 0 && by_width > by_bytes && by_width < 128);
     M_Teardown();
@@ -136,10 +136,10 @@ TEST(plain_text_has_no_shadow)
     M_Setup();
     const ANM_SPRITE sprite = M_Sprite();
     ANM_VM vm = { .sprite_data = &sprite };
-    CHECK(IS_OK(Anm_RenderText(&vm, 0xffffff, "%s", "■")));
+    CHECK(IS_OK(Anm_RenderText(&vm, ANM_TEXT_LEFT, 0xffffff, "■")));
     CHECK(M_CountDark(M_Image(), 100) > 0);
     vm.plain_text = true;
-    CHECK(IS_OK(Anm_RenderText(&vm, 0xffffff, "%s", "■")));
+    CHECK(IS_OK(Anm_RenderText(&vm, ANM_TEXT_LEFT, 0xffffff, "■")));
     CHECK_EQ_INT(M_CountDark(M_Image(), 100), 0);
     M_Teardown();
 }
@@ -149,7 +149,7 @@ TEST(text_8_pixels_high_or_less_is_not_drawn)
     M_Setup();
     const ANM_SPRITE sprite = M_Sprite();
     ANM_VM vm = { .sprite_data = &sprite, .font_height = 8 };
-    CHECK(IS_OK(Anm_RenderText(&vm, 0xffffff, "%s", "■")));
+    CHECK(IS_OK(Anm_RenderText(&vm, ANM_TEXT_LEFT, 0xffffff, "■")));
     CHECK(vm.visible);
     CHECK_EQ_INT(M_FirstColumn(M_Image()), -1);
     M_Teardown();
