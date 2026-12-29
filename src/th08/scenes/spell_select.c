@@ -275,7 +275,9 @@ static void M_DecodeText(
 
 static void M_Render(ANM_VM *const vm, const char *const text)
 {
-    Result_Log(Anm_RenderText(vm, 0xffffff, 0, "%s", text), LOG_LEVEL_WARNING);
+    Result_Log(
+        Anm_RenderTextFmt(vm, ANM_TEXT_LEFT, 0xffffff, 0, text),
+        LOG_LEVEL_WARNING);
 }
 
 static void M_RenderPage(M_SPELL_SELECT *const select)
@@ -323,9 +325,10 @@ static void M_RenderCondition(ANM_VM *const vm, const M_CONDITION *const line)
 {
     const int16_t *const cards = line->cards;
     Result_Log(
-        Anm_RenderText(
-            vm, 0xffffff, 0, g_Strings[line->format], cards[0] + 1,
-            cards[1] + 1, cards[2] + 1, cards[3] + 1, cards[4] + 1),
+        Anm_RenderTextFmt(
+            vm, ANM_TEXT_LEFT, 0xffffff, 0, g_Strings[line->format],
+            cards[0] + 1, cards[1] + 1, cards[2] + 1, cards[3] + 1,
+            cards[4] + 1),
         LOG_LEVEL_WARNING);
 }
 
@@ -355,11 +358,13 @@ static void M_RenderCounts(ANM_VM *const vm, const int32_t card)
     const int32_t all = SCORE_ALL_SHOTS;
     RESULT result = OK;
     if (!Progress_WasAttempted(card)) {
-        result = Anm_RenderText(
-            vm, 0xffffff, 0, "%s", g_Strings[STRING_SPELL_DETAIL_NO_COUNTS]);
+        result = Anm_RenderTextFmt(
+            vm, ANM_TEXT_LEFT, 0xffffff, 0,
+            g_Strings[STRING_SPELL_DETAIL_NO_COUNTS]);
     } else if (Progress_GetSpellCardDifficulty(card) <= DIFFICULTY_EXTRA) {
-        result = Anm_RenderText(
-            vm, 0xffffff, 0, g_Strings[STRING_SPELL_DETAIL_COUNTS],
+        result = Anm_RenderTextFmt(
+            vm, ANM_TEXT_LEFT, 0xffffff, 0,
+            g_Strings[STRING_SPELL_DETAIL_COUNTS],
             (int32_t)h->practice_captures[shot],
             (int32_t)h->practice_attempts[shot], (int32_t)h->captures[shot],
             (int32_t)h->attempts[shot], (int32_t)h->practice_max_bonus[shot],
@@ -367,8 +372,9 @@ static void M_RenderCounts(ANM_VM *const vm, const int32_t card)
             (int32_t)h->practice_attempts[all], (int32_t)h->captures[all],
             (int32_t)h->attempts[all], (int32_t)h->practice_max_bonus[all]);
     } else {
-        result = Anm_RenderText(
-            vm, 0xffffff, 0, g_Strings[STRING_SPELL_DETAIL_PRACTICE_COUNTS],
+        result = Anm_RenderTextFmt(
+            vm, ANM_TEXT_LEFT, 0xffffff, 0,
+            g_Strings[STRING_SPELL_DETAIL_PRACTICE_COUNTS],
             (int32_t)h->practice_captures[shot],
             (int32_t)h->practice_attempts[shot],
             (int32_t)h->practice_max_bonus[shot],
@@ -402,9 +408,9 @@ static void M_UpdateDetails(M_SPELL_SELECT *const select)
             shown = EngineConfig_GetSpellName(card, name);
         }
         Result_Log(
-            Anm_RenderText(
-                &details[0], 0xffffff, 0, g_Strings[STRING_SPELL_DETAIL_NAME],
-                number, shown),
+            Anm_RenderTextFmt(
+                &details[0], ANM_TEXT_LEFT, 0xffffff, 0,
+                g_Strings[STRING_SPELL_DETAIL_NAME], number, shown),
             LOG_LEVEL_WARNING);
     }
     if (all || timer == 9) {
@@ -417,17 +423,17 @@ static void M_UpdateDetails(M_SPELL_SELECT *const select)
             ? STRING_SPELL_DETAIL_LAST
             : STRING_SPELL_BLANK;
         Result_Log(
-            Anm_RenderText(
-                &details[1], 0xffffff, 0, g_Strings[STRING_SPELL_DETAIL_USER],
-                owner, g_Strings[m_DifficultyNames[difficulty]],
-                g_Strings[last]),
+            Anm_RenderTextFmt(
+                &details[1], ANM_TEXT_LEFT, 0xffffff, 0,
+                g_Strings[STRING_SPELL_DETAIL_USER], owner,
+                g_Strings[m_DifficultyNames[difficulty]], g_Strings[last]),
             LOG_LEVEL_WARNING);
     }
     if (all) {
         const STRING shot = m_ShotNames[g_Session->run.character];
         Result_Log(
-            Anm_RenderText(
-                &details[2], 0xffffff, 0,
+            Anm_RenderTextFmt(
+                &details[2], ANM_TEXT_LEFT, 0xffffff, 0,
                 g_Strings[STRING_SPELL_DETAIL_COUNTS_HEADER], g_Strings[shot]),
             LOG_LEVEL_WARNING);
     }

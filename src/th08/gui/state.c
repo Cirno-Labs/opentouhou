@@ -388,7 +388,8 @@ static void M_WriteLine(
     vm->font_height = M_FONT_SIZE;
     vm->font_width = M_FONT_SIZE;
     Result_Log(
-        Anm_RenderText(vm, m_TextColors[color_of], 0, "%s", instr->text),
+        Anm_RenderTextFmt(
+            vm, ANM_TEXT_LEFT, m_TextColors[color_of], 0, instr->text),
         LOG_LEVEL_WARNING);
     m_Gui.msg.wait_frames = 0;
 }
@@ -397,8 +398,9 @@ static void M_BlankLine(const int32_t color_of)
 {
     if (m_Gui.msg.lines[1].script_index >= 0) {
         Result_Log(
-            Anm_RenderText(
-                &m_Gui.msg.lines[1], m_TextColors[color_of], 0, "%s", " "),
+            Anm_RenderTextFmt(
+                &m_Gui.msg.lines[1], ANM_TEXT_LEFT, m_TextColors[color_of], 0,
+                " "),
             LOG_LEVEL_WARNING);
     }
 }

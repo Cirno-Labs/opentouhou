@@ -199,8 +199,8 @@ void Menu_RenderHelp(const STRING *const texts, const size_t count)
 void Menu_RenderHelpText(const int32_t index, const STRING text)
 {
     Result_Log(
-        Anm_RenderTextCentered(
-            &m_Menu.help_sprites[index], 0xfff0e0, 0x300000, "%s",
+        Anm_RenderTextFmt(
+            &m_Menu.help_sprites[index], ANM_TEXT_CENTER, 0xfff0e0, 0x300000,
             g_Strings[text]),
         LOG_LEVEL_WARNING);
 }
