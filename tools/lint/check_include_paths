@@ -42,6 +42,7 @@ GENERATED = {
     "th095/version.h",
     "th10/strings.h",
     "th10/version.h",
+    "th11/version.h",
 }
 INCLUDE = re.compile(r'^\s*#\s*include\s*"([^"]*)"')
 

@@ -1,0 +1,27 @@
+#pragma once
+
+#include "th11/buttons.h"
+#include "th11/settings.h"
+
+#include "core/base/result.h"
+
+#include <stdint.h>
+
+// Owns startup and the update/draw tick of the game. The host provides
+// input and the startup seeds; the simulation does not read a clock.
+
+// Raised before startup seeds and settings apply; data is START_STATE.
+#define GAME_EVENT_START "game/start"
+
+typedef struct {
+    uint16_t rng_seed;
+    uint16_t effect_rng_seed;
+    SETTINGS settings;
+} START_STATE;
+
+RESULT Game_Init(void);
+
+// Runs the update chain before the draw chain. Returns false on quit.
+bool Game_Tick(const BUTTONS_SAMPLE *input);
+
+void Game_Shutdown(void);

@@ -1,0 +1,42 @@
+th11_lib = static_library(
+  'th11_lib',
+  'buttons.c',
+  'data.c',
+  'frame_timer.c',
+  'game.c',
+  'game_time.c',
+  'random.c',
+  'settings.c',
+  implicit_include_directories: false,
+  dependencies: [core_dep],
+  link_with: [
+    stg_chain_lib,
+    stg_tha1_lib,
+  ],
+)
+
+th11_version = custom_target(
+  'th11_version',
+  output: 'version.h',
+  command: [python3, files('../../tools/meson/version_header'), 'th11', '@OUTPUT@'],
+  build_always_stale: true,
+)
+
+th11_main_lib = static_library(
+  'th11_main',
+  'main.c',
+  th11_version,
+  implicit_include_directories: false,
+  dependencies: [core_dep],
+)
+
+games += {
+  'th11': {
+    'sources': [files('entry.c')],
+    'fonts': [
+      'fonts/ipag.ttf',
+      'fonts/ipagp.ttf',
+    ],
+    'link_with': [th11_main_lib, th11_lib],
+  },
+}

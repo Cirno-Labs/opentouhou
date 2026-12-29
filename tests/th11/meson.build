@@ -1,0 +1,50 @@
+th11_data_sources = [
+  'th11_data.c',
+  '../tha1_builder.c',
+]
+th11_tests = {
+  'th11/buttons': {},
+  'th11/data': {
+    'sources': th11_data_sources,
+    'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+  },
+  'th11/frame_timer': {},
+  'th11/game': {},
+  'th11/random': {},
+  'th11/settings': {},
+}
+th11_test_libs = [
+  th11_lib,
+  stg_chain_lib,
+  stg_tha1_lib,
+  stg_crypt_lib,
+  stg_lzss_lib,
+  core_archive_lib,
+  core_config_lib,
+  core_ini_lib,
+  core_vfs_lib,
+  core_io_lib,
+  core_math_lib,
+  core_base_lib,
+]
+foreach name, t : th11_tests
+  part = name.replace('/', '_')
+  env = {}
+  foreach var : t.get('env', [])
+    env += {var: tests_tmp / part}
+  endforeach
+  test(
+    name,
+    executable(
+      'test_' + part,
+      'test_' + part + '.c',
+      t.get('sources', []),
+      objects: [test_host_fake],
+      implicit_include_directories: false,
+      link_with: th11_test_libs,
+      dependencies: [sdl3],
+    ),
+    env: env,
+    suite: 'unit',
+  )
+endforeach

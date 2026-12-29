@@ -45,7 +45,7 @@ CHECKS = [
     ("check_fakes", r"^tests/th0[123]/fakes/.*\.c$", None),
     ("check_test_includes", r"^(src|tests)/th0[123]/.*\.[ch]$", None),
     ("check_view_casts", r"^tests/th02/.*\.c$", None),
-    ("check_raw_color", r"^(src/|tests/(test_)?)th(0[6-9]|095|10).*\.[ch]$", None),
+    ("check_raw_color", r"^(src/|tests/(test_)?)th(0[6-9]|095|10|11).*\.[ch]$", None),
     ("check_raw_pi", r"^(src|tests|replay)/.*\.[ch]$", r"^src/core/math/"),
     ("check_md_wrap", r"\.(md|txt)$", TEXT_DATA),
     ("check_md_underline", r"\.(md|txt)$", TEXT_DATA),
