@@ -1,8 +1,9 @@
 """Tests of tools/harness recapture, the input script that it rebuilds from a
-case, and of attach."""
+case, and of attach and audio."""
 
 import importlib.machinery
 import importlib.util
+import io
 import subprocess
 import tempfile
 import unittest
@@ -206,6 +207,34 @@ class AttachTest(unittest.TestCase):
     def test_refuses_a_bad_role(self) -> None:
         with self.assertRaises(SystemExit):
             HARNESS.main(["attach", str(self.case), f"plan.txt=Plan:{self.plan}"])
+
+
+class AudioTest(unittest.TestCase):
+    def setUp(self) -> None:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.case = self.root / "case.othtc"
+        with zipfile.ZipFile(self.case, "w") as archive:
+            archive.writestr("audio.txt", "3 play th07_13b\n9 effect 4\n")
+        self.run_dir = self.root / "run"
+        self.run_dir.mkdir()
+
+    def audio(self, *argv: str) -> tuple[int, str]:
+        with mock.patch("sys.stdout", new_callable=io.StringIO) as out:
+            status = HARNESS.main(["audio", str(self.case), *argv])
+        return status, out.getvalue()
+
+    def test_prints_the_events(self) -> None:
+        self.assertEqual(self.audio(), (0, "3 play th07_13b\n9 effect 4\n"))
+
+    def test_diffs_a_run(self) -> None:
+        (self.run_dir / "audio.txt").write_text("9 effect 4\n")
+        status, text = self.audio(str(self.run_dir))
+        self.assertEqual(status, 1)
+        self.assertIn("-3 play th07_13b\n", text)
+        (self.run_dir / "audio.txt").write_text("3 play th07_13b\n9 effect 4\n")
+        self.assertEqual(self.audio(str(self.run_dir))[0], 0)
 
 
 if __name__ == "__main__":

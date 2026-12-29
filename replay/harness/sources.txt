@@ -1,5 +1,6 @@
 # The sources of the harness library, which replay/meson.build and the
 # retail backends' project, replay/retail/meson.build, both build.
+audio_events.c
 case.c
 compare.c
 frame_ring.c

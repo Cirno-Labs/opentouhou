@@ -118,6 +118,15 @@ struct DRIVER {
     // --stop-at-first met a pair that differs.
     bool lockstep_over;
     M_LOCKSTEP lockstep;
+    // Holds the audio events of this run, when the port records them.
+    ARRAY(AUDIO_EVENT) audio;
+    // Holds audio.txt of the case, or nullptr when it has none.
+    const AUDIO_EVENT *expected_audio;
+    size_t expected_audio_count;
+    // Counts the leading events of the run that match the case's. The
+    // first that differs, when audio_differs, is at this index in both.
+    size_t matched_audio;
+    bool audio_differs;
 };
 
 static char *M_Join(
@@ -230,6 +239,28 @@ static RESULT M_ReadFiles(DRIVER *const driver)
     return OK;
 }
 
+// Reads audio.txt of the case, when it has one and the port records audio.
+static RESULT M_ReadAudio(DRIVER *const driver, ARCHIVE *const archive)
+{
+    if (driver->port->audio == nullptr
+        || Archive_Find(archive, "audio.txt") == nullptr) {
+        return OK;
+    }
+    ZIP_ENTRY entry;
+    MUST(Case_ReadEntry(archive, "audio.txt", &entry));
+    READER reader;
+    Reader_OpenBuffer(&reader, entry.data, entry.size, "audio.txt");
+    AUDIO_EVENT *events;
+    size_t count;
+    const RESULT result =
+        AudioEvents_Read(&reader, &driver->arena, &events, &count);
+    Reader_Close(&reader);
+    MUST(result);
+    driver->expected_audio = events;
+    driver->expected_audio_count = count;
+    return OK;
+}
+
 static RESULT M_ReadCase(DRIVER *const driver, ARCHIVE *const archive)
 {
     ARENA *const arena = &driver->arena;
@@ -248,6 +279,7 @@ static RESULT M_ReadCase(DRIVER *const driver, ARCHIVE *const archive)
     MUST(M_ReadScript(driver, &inputs));
     MUST(M_ReadSteps(driver, archive));
     MUST(Case_CheckAttachments(archive, &driver->manifest));
+    MUST(M_ReadAudio(driver, archive));
     MUST(Case_ReadEntry(archive, "state.bin", &state));
     Reader_OpenBuffer(&driver->state_in, state.data, state.size, "state.bin");
     driver->expected = State_OpenReader(
@@ -439,6 +471,7 @@ static RESULT M_Open(DRIVER *const driver)
         MUST(M_OpenLockstep(driver));
     }
     Array_Create(&driver->calcs, Arena_Allocator(&driver->arena));
+    Array_Create(&driver->audio, Arena_Allocator(&driver->arena));
     if (run->calcs_path != nullptr && M_IsNative(driver)) {
         MUST(M_ReadCalcs(driver));
     }
@@ -677,9 +710,49 @@ RESULT Driver_StartFrame(DRIVER *const driver)
     return OK;
 }
 
+static bool M_SameAudio(const AUDIO_EVENT *const a, const AUDIO_EVENT *const b)
+{
+    return a->frame == b->frame && a->kind == b->kind && a->arg == b->arg
+        && strcmp(a->track, b->track) == 0;
+}
+
+// Compares event, the run's next one, with the case's next one.
+static void M_CompareAudio(DRIVER *const driver, const AUDIO_EVENT *const event)
+{
+    if (driver->expected_audio == nullptr || driver->audio_differs) {
+        return;
+    }
+    const size_t next = driver->matched_audio;
+    if (next < driver->expected_audio_count
+        && M_SameAudio(&driver->expected_audio[next], event)) {
+        driver->matched_audio++;
+        return;
+    }
+    driver->audio_differs = true;
+}
+
+static void M_RecordAudio(DRIVER *const driver)
+{
+    const PORT *const port = driver->port;
+    if (port->audio == nullptr) {
+        return;
+    }
+    AUDIO_EVENT batch[AUDIO_QUEUE_SIZE];
+    size_t count;
+    do {
+        count = port->audio(port->context, batch, AUDIO_QUEUE_SIZE);
+        for (size_t i = 0; i < count; i++) {
+            batch[i].frame = driver->frame;
+            Array_Append(&driver->audio, batch[i]);
+            M_CompareAudio(driver, &batch[i]);
+        }
+    } while (count == AUDIO_QUEUE_SIZE);
+}
+
 void Driver_EndCalc(DRIVER *const driver)
 {
     driver->port->sample(driver->port->context, driver->row);
+    M_RecordAudio(driver);
     State_WriteRow(driver->state, driver->frame, driver->row);
     if (driver->compare != nullptr) {
         Compare_StateRow(driver->compare, driver->frame, driver->row);
@@ -1084,6 +1157,44 @@ static void M_WriteInputs(DRIVER *const driver, WRITER *const out)
     Script_Write(out, driver->game, &driver->recorded);
 }
 
+static void M_WriteAudio(DRIVER *const driver, WRITER *const out)
+{
+    AudioEvents_Write(out, driver->audio.items, (size_t)driver->audio.count);
+}
+
+// Formats event as its line of audio.txt, or "none" for nullptr.
+static void M_FormatAudio(
+    const AUDIO_EVENT *const event, char out[AUDIO_EVENT_LINE_SIZE])
+{
+    if (event == nullptr) {
+        snprintf(out, AUDIO_EVENT_LINE_SIZE, "none");
+        return;
+    }
+    AudioEvents_Format(event, out, AUDIO_EVENT_LINE_SIZE);
+}
+
+// Adds the first audio event that differs to ini, as the case's and the
+// run's lines of audio.txt.
+static void M_SetAudioDifference(INI *const ini, const DRIVER *const driver)
+{
+    const size_t next = driver->matched_audio;
+    const AUDIO_EVENT *const expected = next < driver->expected_audio_count
+        ? &driver->expected_audio[next]
+        : nullptr;
+    const AUDIO_EVENT *const actual = next < (size_t)driver->audio.count
+        ? &driver->audio.items[next]
+        : nullptr;
+    char expected_line[AUDIO_EVENT_LINE_SIZE];
+    char actual_line[AUDIO_EVENT_LINE_SIZE];
+    M_FormatAudio(expected, expected_line);
+    M_FormatAudio(actual, actual_line);
+    char text[2 * AUDIO_EVENT_LINE_SIZE + 32];
+    snprintf(
+        text, sizeof(text), "expected %s, actual %s", expected_line,
+        actual_line);
+    Ini_Set(ini, "report", "audio_first_diff", text);
+}
+
 static void M_FormatValue(
     char *const out, const size_t size, const COLUMN_KIND kind,
     const uint32_t value)
@@ -1300,6 +1411,12 @@ static void M_WriteReport(DRIVER *const driver, WRITER *const out)
     }
     M_SetChoices(ini, driver);
     M_SetU64(ini, "report", "different_choices", driver->different_choices);
+    if (driver->port->audio != nullptr) {
+        M_SetU64(ini, "report", "audio_events", (uint64_t)driver->audio.count);
+    }
+    if (driver->audio_differs) {
+        M_SetAudioDifference(ini, driver);
+    }
     if (driver->has_pair_stats) {
         const GFX_PAIR_STATS *const stats = &driver->pair_stats;
         M_SetU64(
@@ -1334,6 +1451,9 @@ static RESULT M_WriteCase(DRIVER *const driver, const ZIP_ENTRY *const state)
     Array_Create(&entries, Arena_Allocator(&driver->arena));
     Array_Append(&entries, M_Entry(driver, "case.ini", M_WriteManifest));
     Array_Append(&entries, M_Entry(driver, "inputs.txt", M_WriteInputs));
+    if (driver->port->audio != nullptr) {
+        Array_Append(&entries, M_Entry(driver, "audio.txt", M_WriteAudio));
+    }
     Array_Append(&entries, *state);
     Array_AppendSlice(&entries, driver->entries.items, driver->entries.count);
     WRITER writer;
@@ -1378,6 +1498,9 @@ static RESULT M_Finish(
     MUST(Writer_OpenFile(&writer, path));
     Writer_WriteBytes(&writer, state->data, state->size);
     MUST(Writer_Close(&writer));
+    if (driver->port->audio != nullptr) {
+        MUST(M_WriteFile(driver, "audio.txt", M_WriteAudio));
+    }
     if (run->calcs_path != nullptr && !M_IsNative(driver)) {
         WRITER calcs;
         MUST(Writer_OpenFile(&calcs, run->calcs_path));
@@ -1418,6 +1541,20 @@ void Driver_SetPairStats(DRIVER *const driver, const GFX_PAIR_STATS stats)
     driver->pair_stats = stats;
 }
 
+// Takes an expected audio event that the run did not reach as missing. A
+// replay cut short misses only those of the frames that it ran.
+static void M_CheckAudioReached(DRIVER *const driver, const bool completed)
+{
+    const size_t next = driver->matched_audio;
+    if (driver->expected_audio == nullptr || driver->audio_differs
+        || next >= driver->expected_audio_count) {
+        return;
+    }
+    if (completed || driver->expected_audio[next].frame < driver->frame) {
+        driver->audio_differs = true;
+    }
+}
+
 RESULT Driver_Close(
     DRIVER *const driver, const bool completed, bool *const differs)
 {
@@ -1431,6 +1568,7 @@ RESULT Driver_Close(
         FrameRing_Close(driver->ring, completed);
         driver->ring = nullptr;
     }
+    M_CheckAudioReached(driver, completed);
     if (driver->compare != nullptr) {
         Compare_CloseState(driver->compare, &driver->diff);
         driver->different_choices = M_CountChoices(driver);
@@ -1456,7 +1594,7 @@ RESULT Driver_Close(
     }
     *differs = driver->diff.differs || driver->different_shots != 0
         || driver->different_choices != 0
-        || driver->lockstep.different_frames != 0;
+        || driver->lockstep.different_frames != 0 || driver->audio_differs;
     M_FreeKept(&driver->lockstep);
     Script_Free(&driver->script);
     Script_Free(&driver->recorded);

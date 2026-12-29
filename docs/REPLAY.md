@@ -780,12 +780,13 @@ A replay writes into its output directory:
 
 ```
 state.bin        the rows of this run
+audio.txt        its audio events, when the port records them
 report.ini       its frames, rows and screenshots, the first row that
                  differs with each differing column's expected and
                  actual value and the lists that differ at the next
-                 check, with --against the count of pairs that
-                 differ, and in a run that drew what view pairing
-                 could not do
+                 check, its audio events and the first that differs,
+                 with --against the count of pairs that differ, and in
+                 a run that drew what view pairing could not do
 shots/F.png      the screenshot of frame F, F with 6 digits
 xor/, delta/     with --against: images of each pair that differs
 shots.tsv        with --against: one line per pair
@@ -828,6 +829,7 @@ A case is one ZIP file, `NAME.othtc`, with every entry deflated, so
 ```
 case.ini     manifest
 inputs.txt   frame-indexed input and frame rate script
+audio.txt    the audio events, when the capturing port records them
 state.bin    the rows, one per calc
 files/NAME   each file that a staging step serves
 ```
@@ -859,6 +861,19 @@ it is missing) or `pinned`; `cycles`, the fixed cycles per millisecond
 of a dosbox run's emulated CPU (100000 when it is missing); and
 `patches`, the ids of the patches that the run loads, separated by
 commas.
+
+`audio.txt` holds what the game asked of its sound, one event per
+line with its frame: a sound effect, or a music track to play, stop,
+fade, pause or resume. It holds the requests, which a case makes with
+music and sound off, never what plays. A replay with a port that records
+audio compares the events with the case's, and an event that differs
+counts as a row that differs; a case without `audio.txt` compares none.
+`tools/harness audio CASE [RUN]` prints them, or their diff with a run.
+Each line reads `FRAME KIND [ARG|TRACK]`, frames rising. KIND is
+`effect` or `fade` with ARG, the effect's id or the fade's length in
+frames. It is `play` with the track's file name, lowercase and without
+its extension, such as `th07_13b`. It is `stop`, `pause` or `resume`
+alone.
 
 `state.bin` packs the rows into chunks that each decode on their own,
 with a running hash that a replay checks on every row.

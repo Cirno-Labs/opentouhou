@@ -28,19 +28,21 @@ gives, with thpatch's own patches of each language from its repos/ in
 place of ours. fetch-pinned installs the patch server's pinned copy,
 which the cases are captured against and name in their patches-pin.txt,
 as a patches folder, one zip per patch and game, and a thcrap tree.
-The exit status is 0 when the run matches, 1 when a state row or a
-compared screenshot differs and 2 on an error.
+The exit status is 0 when the run matches, 1 when a state row, an audio
+event or a compared screenshot differs and 2 on an error.
 attach adds or replaces attachments of a case, such as the recorder's
 plan, and keeps every other entry byte for byte; recapture keeps them.
 rows prints a case's state rows, the changed ones by default, and with a
 run's output directory prints the rows where the run differs from the
-case.
+case. audio prints a case's audio events, and with a run's output
+directory the diff of the run's events against them.
 """
 
 import argparse
 import atexit
 import configparser
 import contextlib
+import difflib
 import functools
 import importlib.machinery
 import importlib.util
@@ -1103,6 +1105,23 @@ def rows(args: argparse.Namespace) -> int:
     return 1 if shown_rows else 0
 
 
+def audio(args: argparse.Namespace) -> int:
+    with zipfile.ZipFile(args.case) as archive:
+        if "audio.txt" not in archive.namelist():
+            print(f"harness: {args.case} has no audio.txt", file=sys.stderr)
+            return 2
+        expected = archive.read("audio.txt").decode().splitlines()
+    if args.run_dir is None:
+        print("\n".join(expected))
+        return 0
+    actual = (args.run_dir / "audio.txt").read_text().splitlines()
+    diff = list(difflib.unified_diff(expected, actual, "case", "run", n=2, lineterm=""))
+    # The diff opens with two file lines, "--- case" and "+++ run".
+    files, changes = diff[:2], diff[2:]
+    print("\n".join(files + changes[: args.limit]))
+    return 1 if diff else 0
+
+
 def add_patches(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--patches",
@@ -1351,6 +1370,20 @@ def main(argv: list[str] | None = None) -> int:
         "--limit", type=int, default=20, help="the differing rows to print at most"
     )
     rows_parser.set_defaults(run=rows)
+
+    audio_parser = verbs.add_parser("audio", help="print or compare audio events")
+    audio_parser.add_argument("case", type=Path, help="the case file")
+    audio_parser.add_argument(
+        "run_dir",
+        metavar="run",
+        type=Path,
+        nargs="?",
+        help="a replay's output directory to compare",
+    )
+    audio_parser.add_argument(
+        "--limit", type=int, default=40, help="the diff lines to print at most"
+    )
+    audio_parser.set_defaults(run=audio)
 
     args = parser.parse_args(argv)
     if args.verb == "capture" and args.shots is not None and args.out is None:
