@@ -67,7 +67,7 @@ static void M_ShowName(void)
         EngineConfig_GetSpellName(card, card, nullptr);
     if (translated != nullptr) {
         Result_Log(
-            Anm_RenderTextRightAligned(vm, M_NAME_COLOR, "%s", translated),
+            Anm_RenderTextFmt(vm, ANM_TEXT_RIGHT, M_NAME_COLOR, translated),
             LOG_LEVEL_WARNING);
         return;
     }
@@ -80,7 +80,7 @@ static void M_ShowName(void)
         return;
     }
     Result_Log(
-        Anm_RenderTextRightAligned(vm, M_NAME_COLOR, "%s", utf8),
+        Anm_RenderTextFmt(vm, ANM_TEXT_RIGHT, M_NAME_COLOR, utf8),
         LOG_LEVEL_WARNING);
     Mem_Free(utf8);
 }

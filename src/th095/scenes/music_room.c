@@ -165,7 +165,8 @@ static void M_ShowTune(const int32_t tune)
     const char *const title =
         translated != nullptr ? translated : m_Room.tunes[tune].title;
     Result_Log(
-        Anm_RenderText(vm, M_COLOR_TEXT, "%s", title), LOG_LEVEL_WARNING);
+        Anm_RenderTextFmt(vm, ANM_TEXT_LEFT, M_COLOR_TEXT, title),
+        LOG_LEVEL_WARNING);
     vm->pending_interrupt =
         (int16_t)(M_TUNE_SELECT + (tune != g_Menu->cursor.selection));
 }
@@ -181,7 +182,9 @@ static void M_ShowCommentRow(const int32_t row)
         g_EngineConfig->text.music_comments[tune][row];
     const char *const text =
         translated != nullptr ? translated : m_Room.tunes[tune].comment[row];
-    Result_Log(Anm_RenderText(vm, M_COLOR_TEXT, "%s", text), LOG_LEVEL_WARNING);
+    Result_Log(
+        Anm_RenderTextFmt(vm, ANM_TEXT_LEFT, M_COLOR_TEXT, text),
+        LOG_LEVEL_WARNING);
     vm->pending_interrupt = M_COMMENT_SHOW;
 }
 

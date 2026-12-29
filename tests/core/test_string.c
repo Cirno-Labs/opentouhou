@@ -77,17 +77,10 @@ TEST(to_lower_folds_ascii_only)
     CHECK(strcmp(text, "ms gothic Ä[z]") == 0);
 }
 
-TEST(unescape_percents_prints_a_format_without_arguments)
-{
-    char text[] = "-10%% Reflowering- %%%d %";
-    Str_UnescapePercents(text);
-    CHECK(strcmp(text, "-10% Reflowering- %%d %") == 0);
-}
-
 TEST(format_no_args_prints_a_format_without_arguments)
 {
-    char *const text = Str_Format("-10%% Reflowering- %d %");
-    CHECK(strcmp(text, "-10% Reflowering- %d %") == 0);
+    char *const text = Str_Format("-10%% Reflowering- %%%d %d %");
+    CHECK(strcmp(text, "-10% Reflowering- %%d %d %") == 0);
     Mem_Free(text);
     CHECK(Str_FormatNoArgs(nullptr) == nullptr);
 }

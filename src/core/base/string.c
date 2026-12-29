@@ -115,7 +115,14 @@ char *Str_FormatNoArgs(const char *const format)
         return nullptr;
     }
     char *const result = Str_Dup(format);
-    Str_UnescapePercents(result);
+    char *out = result;
+    for (const char *c = result; *c != '\0'; c++) {
+        *out++ = *c;
+        if (c[0] == '%' && c[1] == '%') {
+            c++;
+        }
+    }
+    *out = '\0';
     return result;
 }
 
@@ -147,18 +154,6 @@ void Str_ToLower(char *const text)
     for (char *c = text; *c != '\0'; c++) {
         *c = M_ToLowerAscii(*c);
     }
-}
-
-void Str_UnescapePercents(char *const text)
-{
-    char *out = text;
-    for (const char *c = text; *c != '\0'; c++) {
-        *out++ = *c;
-        if (c[0] == '%' && c[1] == '%') {
-            c++;
-        }
-    }
-    *out = '\0';
 }
 
 bool Str_ParseU32(const char *const text, uint32_t *const out)

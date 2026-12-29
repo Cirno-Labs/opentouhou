@@ -1,5 +1,9 @@
 # th095 changelog
 
+## Unreleased
+
+- Fixed "%%" in English text, which showed both percent signs.
+
 ## 1.0.1 (2026-12-28)
 
 - Fixed the blue tint of the hint text's shadow in the failed menu.
