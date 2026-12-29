@@ -16,14 +16,23 @@
 #define M_MAX_FIELDS 3
 
 static const char *const m_Kinds[AUDIO_EVENT_KIND_COUNT] = {
-    [AUDIO_EVENT_EFFECT] = "effect",     [AUDIO_EVENT_MUSIC_PLAY] = "play",
-    [AUDIO_EVENT_MUSIC_STOP] = "stop",   [AUDIO_EVENT_MUSIC_FADE] = "fade",
-    [AUDIO_EVENT_MUSIC_PAUSE] = "pause", [AUDIO_EVENT_MUSIC_RESUME] = "resume",
+    [AUDIO_EVENT_EFFECT] = "effect",
+    [AUDIO_EVENT_MUSIC_PLAY] = "play",
+    [AUDIO_EVENT_MUSIC_STOP] = "stop",
+    [AUDIO_EVENT_MUSIC_FADE] = "fade",
+    [AUDIO_EVENT_MUSIC_PAUSE] = "pause",
+    [AUDIO_EVENT_MUSIC_RESUME] = "resume",
+    [AUDIO_EVENT_MUSIC_FADE_IN] = "fade_in",
+    [AUDIO_EVENT_MUSIC_FADE_DOWN] = "fade_down",
+    [AUDIO_EVENT_MUSIC_FADE_UP] = "fade_up",
 };
 
 static bool M_HasArg(const AUDIO_EVENT_KIND kind)
 {
-    return kind == AUDIO_EVENT_EFFECT || kind == AUDIO_EVENT_MUSIC_FADE;
+    return kind == AUDIO_EVENT_EFFECT || kind == AUDIO_EVENT_MUSIC_FADE
+        || kind == AUDIO_EVENT_MUSIC_FADE_IN
+        || kind == AUDIO_EVENT_MUSIC_FADE_DOWN
+        || kind == AUDIO_EVENT_MUSIC_FADE_UP;
 }
 
 static bool M_ParseI32(const char *const text, int32_t *const out)
@@ -93,7 +102,7 @@ void AudioEvents_TrackName(const char *const path, char out[AUDIO_TRACK_SIZE])
     out[length] = '\0';
 }
 
-// Writes "FRAME KIND [ARG|TRACK]": ARG for an effect and a fade, TRACK for
+// Writes "FRAME KIND [ARG|TRACK]": ARG for an effect and the fades, TRACK for
 // a play that has one.
 size_t AudioEvents_Format(
     const AUDIO_EVENT *const event, char *const out, const size_t size)

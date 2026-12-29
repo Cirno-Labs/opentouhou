@@ -870,10 +870,11 @@ audio compares the events with the case's, and an event that differs
 counts as a row that differs; a case without `audio.txt` compares none.
 `tools/harness audio CASE [RUN]` prints them, or their diff with a run.
 Each line reads `FRAME KIND [ARG|TRACK]`, frames rising. KIND is
-`effect` or `fade` with ARG, the effect's id or the fade's length in
-frames. It is `play` with the track's file name, lowercase and without
-its extension, such as `th07_13b`. It is `stop`, `pause` or `resume`
-alone.
+`effect` with ARG, the effect's id. The fades take ARG, their length in
+frames: `fade` fades out, and `fade_in`, `fade_down` and `fade_up` fade
+in from silence, down a step or back up. KIND is `play` with the
+track's file name, lowercase and without its extension, such as
+`th07_13b`. It is `stop`, `pause` or `resume` alone.
 
 `state.bin` packs the rows into chunks that each decode on their own,
 with a running hash that a replay checks on every row.
