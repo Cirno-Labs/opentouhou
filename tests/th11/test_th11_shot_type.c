@@ -100,8 +100,8 @@ static void M_Build(const int32_t list_count)
         M_WriteU16(at + 30, (uint16_t)(i + 2));
         M_WriteU16(at + 32, (uint16_t)-2);
         M_WriteU16(at + 34, (uint16_t)-1);
-        M_WriteU32(at + 36, (uint32_t)(i % 5));
-        M_WriteU32(at + 40, (uint32_t)((i + 1) % 5));
+        M_WriteU32(at + 36, (uint32_t)(i % SHOT_FIRE_COUNT));
+        M_WriteU32(at + 40, (uint32_t)((i + 1) % SHOT_MOVE_COUNT));
         m_Size += M_SHOT_SIZE;
         m_Bytes[m_Size++] = 0xff;
     }
@@ -178,8 +178,8 @@ TEST(preserves_variable_list_order_signed_fields_and_callback_indices)
             CHECK_EQ_INT(shot->script, i + 2);
             CHECK_EQ_INT(shot->hit_script, -2);
             CHECK_EQ_INT(shot->sound, -1);
-            CHECK_EQ_INT(shot->on_fire, i % 5);
-            CHECK_EQ_INT(shot->on_update, (i + 1) % 5);
+            CHECK_EQ_INT(shot->on_fire, i % SHOT_FIRE_COUNT);
+            CHECK_EQ_INT(shot->on_update, (i + 1) % SHOT_MOVE_COUNT);
             CHECK_EQ_INT(shot->other_callback, 0);
             CHECK_EQ_INT(shot->on_hit, 0);
         }

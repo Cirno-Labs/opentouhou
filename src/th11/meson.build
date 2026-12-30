@@ -20,6 +20,7 @@ th11_lib = static_library(
   'playfield.c',
   'player/shot_type.c',
   'player/movement.c',
+  'player/shots.c',
   'game_time.c',
   'random.c',
   'render.c',
