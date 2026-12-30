@@ -85,12 +85,18 @@ typedef struct {
     FONTS_TRAM_GLYPH digits[10];
 } DIALOGUE_SCRIPTS;
 
+// Stage and boss themes, two a stage.
+#define STAGE_MUSIC_COUNT (2 * STAGE_COUNT)
+// Widest music title, in cells, that fits the playfield beside its note.
+#define STAGE_MUSIC_TITLE_MAX 28
+
 typedef struct {
     FONTS_TRAM_TEXT stages[STAGE_COUNT];
-    FONTS_TRAM_TEXT music[12];
+    FONTS_TRAM_TEXT music[STAGE_MUSIC_COUNT];
     FONTS_TRAM_TEXT blank;
-    FONTS_TRAM_TEXT music_blank;
-    uint8_t halfwidths[6];
+    uint8_t halfwidths[STAGE_COUNT];
+    // Text RAM cells each music title takes.
+    uint8_t music_widths[STAGE_MUSIC_COUNT];
     ALLOCATOR allocator;
 } STAGE_TITLE_ASSETS;
 

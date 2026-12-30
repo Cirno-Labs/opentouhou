@@ -28,6 +28,16 @@ const STAGE_STATE *const g_Stage = &m_Stage;
 
 static STAGE_TITLES m_Titles;
 
+// The music title's text RAM row and how long it stays, in frames.
+#define MUSIC_ROW 23
+#define MUSIC_FRAMES 160
+// The note gaiji in front of the title, and the cells it takes.
+#define MUSIC_NOTE 0xd8
+#define MUSIC_NOTE_CELLS 2
+// The original's field: the note at column 24 and a title padded to 24
+// cells, so its centre is column 37.
+#define MUSIC_FIELD_CENTRE 37
+
 static const int16_t m_MidbossRows[] = { 116, 80, 103, 944, -1, 200 };
 
 void Stage_Init(void)
@@ -200,15 +210,18 @@ void Stage_UpdateMusicTitle(void)
     if (m_Titles.music_timer == 0) {
         return;
     }
+    const uint8_t width = m_Titles.assets->music_widths[m_Titles.music_id];
+    const uint16_t cells = MUSIC_NOTE_CELLS + width;
+    const uint16_t column = (uint16_t)(MUSIC_FIELD_CENTRE - cells / 2);
     if (m_Titles.music_timer == 1) {
-        Text_PutGaiji(24, 23, 0xd8, 0xc1);
+        Text_PutGaiji(column, MUSIC_ROW, MUSIC_NOTE, 0xc1);
         Text_PutText(
-            26, 23, &m_Titles.assets->music[m_Titles.music_id], UINT16_MAX,
-            0xe1);
+            column + MUSIC_NOTE_CELLS, MUSIC_ROW,
+            &m_Titles.assets->music[m_Titles.music_id], UINT16_MAX, 0xe1);
     }
     m_Titles.music_timer++;
-    if (m_Titles.music_timer >= 160) {
-        Text_PutText(24, 23, &m_Titles.assets->music_blank, UINT16_MAX, 0xe1);
+    if (m_Titles.music_timer >= MUSIC_FRAMES) {
+        Text_PutText(column, MUSIC_ROW, &m_Titles.assets->blank, cells, 0xe1);
         m_Titles.music_timer = 0;
     }
 }

@@ -64,10 +64,10 @@ TEST(built_in_table_loads)
     for (unsigned i = 0; i < 6; i++) {
         CHECK(assets.stages[i].count > 0);
     }
-    for (unsigned i = 0; i < 12; i++) {
+    for (unsigned i = 0; i < STAGE_MUSIC_COUNT; i++) {
         CHECK(assets.music[i].count > 0);
+        CHECK_EQ_INT(assets.music_widths[i], 24);
     }
     CHECK_EQ_INT(assets.blank.count, 48);
-    CHECK_EQ_INT(assets.music_blank.count, 26);
     Arena_Free(&arena);
 }

@@ -95,7 +95,8 @@ void Stage_RevealTitle(void);
 // Clears a normal banner once at world frame 160, retaining demo banners.
 void Stage_UpdateTitle(uint32_t frame);
 
-// Draws the music title at timer 1 and clears it at 160.
+// Draws the music title, centred on its field, at timer 1 and clears it at
+// 160.
 void Stage_UpdateMusicTitle(void);
 
 // Restarts the music title timer for the boss theme.
