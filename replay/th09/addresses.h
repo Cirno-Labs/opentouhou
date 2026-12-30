@@ -44,6 +44,31 @@
 // AsciiText::AddString, a thiscall of (pos, text).
 #define RETAIL_ADD_STRING 0x004342a0
 
+// The code section, which the music hooks search for their calls.
+#define RETAIL_TEXT 0x00401000
+#define RETAIL_TEXT_SIZE 0x0008cada
+
+// App's music functions, thiscalls on g_App. Each _CALLS counts the calls
+// of its function in RETAIL_TEXT. PlayBgm plays the stream on from where
+// StopMusic stopped it. PlayMusicById takes (id, arg), PlayMusic takes
+// (path, heard) and FadeOutMusic takes (seconds).
+#define RETAIL_PLAY_BGM 0x0042fcf0
+#define RETAIL_PLAY_BGM_CALLS 1
+#define RETAIL_STOP_MUSIC 0x0042fd30
+#define RETAIL_STOP_MUSIC_CALLS 9
+#define RETAIL_FADE_OUT_MUSIC 0x0042fe20
+#define RETAIL_FADE_OUT_MUSIC_CALLS 4
+#define RETAIL_PLAY_MUSIC_BY_ID 0x00431930
+#define RETAIL_PLAY_MUSIC_BY_ID_CALLS 7
+#define RETAIL_PLAY_MUSIC 0x00431a30
+#define RETAIL_PLAY_MUSIC_CALLS 2
+// SoundPlayer::QueueSoundCommand, a thiscall of (type, arg, path), and the
+// types that pause and resume the music.
+#define RETAIL_QUEUE_SOUND_COMMAND 0x0043ee40
+#define RETAIL_QUEUE_SOUND_COMMAND_CALLS 19
+#define RETAIL_SOUND_COMMAND_PAUSE 6
+#define RETAIL_SOUND_COMMAND_RESUME 7
+
 #define RETAIL_SCENE_TITLE 1
 
 // MainMenu states and the title menu's sub-state once it takes input.
@@ -114,6 +139,29 @@ static_assert(offsetof(RETAIL_APP, game_speed) == 0x5b8);
 static_assert(offsetof(RETAIL_APP, sub_thread_running) == 0x6b8);
 static_assert(offsetof(RETAIL_APP, loading_thread_state) == 0x6bc);
 #define RETAIL_APP_AT ((RETAIL_APP *)0x004b3100)
+
+// g_BgmInfos at 0x4a21d0, the pieces that PlayMusicById finds by their
+// id.
+#define RETAIL_BGM_INFO_COUNT 19
+typedef struct {
+    int32_t id;
+    // Holds the MIDI file, such as "th09_01.mid".
+    const char *path;
+    int32_t gui_index;
+    int32_t heard;
+} RETAIL_BGM_INFO;
+static_assert(sizeof(RETAIL_BGM_INFO) == 0x10);
+#define RETAIL_BGM_INFOS_AT ((const RETAIL_BGM_INFO *)0x004a21d0)
+
+// g_SoundPlayer at 0x4dc698.
+#define RETAIL_SOUND_QUEUE_SIZE 12
+typedef struct {
+    uint8_t pad_0000[0x620];
+    // Holds the sound effects to play, and -1 after the last.
+    int32_t queue[RETAIL_SOUND_QUEUE_SIZE];
+} RETAIL_SOUND_PLAYER;
+static_assert(offsetof(RETAIL_SOUND_PLAYER, queue) == 0x620);
+#define RETAIL_SOUND_PLAYER_AT ((RETAIL_SOUND_PLAYER *)0x004dc698)
 
 // The redraw frames that the interface sets as a scene starts.
 #define RETAIL_REDRAW_FRAMES 2

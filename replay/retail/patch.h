@@ -13,7 +13,7 @@ RESULT Patch_Call(
     uintptr_t address, uintptr_t old_target, uintptr_t new_target);
 
 // Replaces all calls to old_target in a function. Checks expected_count,
-// at most 16, before changing any instruction.
+// at most 32, before changing any instruction.
 RESULT Patch_CallsIn(
     uintptr_t start, size_t size, uintptr_t old_target, uintptr_t new_target,
     size_t expected_count);
