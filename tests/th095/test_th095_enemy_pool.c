@@ -14,6 +14,7 @@
 #include "th095/item_pool.h"
 #include "th095/player.h"
 #include "th095/session.h"
+#include "th095/sound.h"
 #include "th095/spell_card.h"
 
 #include "core/base/memory.h"
@@ -218,6 +219,24 @@ TEST(the_shot_command_and_sound_opcodes_go_with_the_next_pattern)
     CHECK_EQ_INT(bullet->sound, 4);
     CHECK(bullet->running == BULLET_FLAG_ACCELERATE);
     CHECK(bullet->speed == 0.5f);
+    M_Stop();
+}
+
+TEST(a_pattern_without_a_sound_opcode_takes_the_default_sounds)
+{
+    ECL_BUILDER b;
+    EclBuilder_Init(&b);
+    const int32_t sub = EclBuilder_BeginSub(&b);
+    ECL_BUILDER_INSTR(
+        &b, sub, 0, ECL_OP_FIRE_RING, 0, 0, 1, 1, 0, 0, 0, 0,
+        BULLET_FLAG_SOUND);
+    ECL_BUILDER_INSTR(&b, sub, 10, ECL_OP_DELETE, 0, 0);
+    EclBuilder_Spawn(&b, 0, sub, 10.0f, 20.0f);
+    M_Start("default_sounds", &b);
+    Sound_Reset();
+    Chain_RunCalc();
+    CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_EFFECT_SHOT_0);
+    CHECK_EQ_INT(g_BulletPool->bullets[0].sound, SOUND_EFFECT_KIRA_0);
     M_Stop();
 }
 
