@@ -41,6 +41,7 @@ TEST(events_round_trip_as_text)
     const AUDIO_EVENT events[] = {
         { .frame = 3, .kind = AUDIO_EVENT_MUSIC_PLAY, .track = "th07_01" },
         { .frame = 3, .kind = AUDIO_EVENT_EFFECT, .arg = 10 },
+        { .frame = 4, .kind = AUDIO_EVENT_EFFECT_STOP, .arg = 10 },
         { .frame = 40, .kind = AUDIO_EVENT_MUSIC_FADE, .arg = 180 },
         { .frame = 41, .kind = AUDIO_EVENT_MUSIC_PAUSE },
         { .frame = 42, .kind = AUDIO_EVENT_MUSIC_RESUME },
@@ -61,6 +62,7 @@ TEST(events_round_trip_as_text)
         text,
         "3 play th07_01\n"
         "3 effect 10\n"
+        "4 effect_stop 10\n"
         "40 fade 180\n"
         "41 pause\n"
         "42 resume\n"

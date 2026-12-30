@@ -15,6 +15,8 @@
 // music.
 typedef enum {
     AUDIO_EVENT_EFFECT,
+    // Stops a sound effect that plays.
+    AUDIO_EVENT_EFFECT_STOP,
     AUDIO_EVENT_MUSIC_PLAY,
     AUDIO_EVENT_MUSIC_STOP,
     AUDIO_EVENT_MUSIC_FADE,
@@ -32,8 +34,8 @@ typedef enum {
 typedef struct {
     uint32_t frame;
     AUDIO_EVENT_KIND kind;
-    // Holds the sound effect's id for EFFECT, the fade's length in frames
-    // for the fades, and 0 otherwise.
+    // Holds the sound effect's id for EFFECT and EFFECT_STOP, the fade's
+    // length in frames for the fades, and 0 otherwise.
     int32_t arg;
     // Holds the track for MUSIC_PLAY (AudioEvents_TrackName), "" otherwise.
     char track[AUDIO_TRACK_SIZE];

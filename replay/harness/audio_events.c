@@ -17,6 +17,7 @@
 
 static const char *const m_Kinds[AUDIO_EVENT_KIND_COUNT] = {
     [AUDIO_EVENT_EFFECT] = "effect",
+    [AUDIO_EVENT_EFFECT_STOP] = "effect_stop",
     [AUDIO_EVENT_MUSIC_PLAY] = "play",
     [AUDIO_EVENT_MUSIC_STOP] = "stop",
     [AUDIO_EVENT_MUSIC_FADE] = "fade",
@@ -29,8 +30,8 @@ static const char *const m_Kinds[AUDIO_EVENT_KIND_COUNT] = {
 
 static bool M_HasArg(const AUDIO_EVENT_KIND kind)
 {
-    return kind == AUDIO_EVENT_EFFECT || kind == AUDIO_EVENT_MUSIC_FADE
-        || kind == AUDIO_EVENT_MUSIC_FADE_IN
+    return kind == AUDIO_EVENT_EFFECT || kind == AUDIO_EVENT_EFFECT_STOP
+        || kind == AUDIO_EVENT_MUSIC_FADE || kind == AUDIO_EVENT_MUSIC_FADE_IN
         || kind == AUDIO_EVENT_MUSIC_FADE_DOWN
         || kind == AUDIO_EVENT_MUSIC_FADE_UP;
 }
@@ -102,8 +103,8 @@ void AudioEvents_TrackName(const char *const path, char out[AUDIO_TRACK_SIZE])
     out[length] = '\0';
 }
 
-// Writes "FRAME KIND [ARG|TRACK]": ARG for an effect and the fades, TRACK for
-// a play that has one.
+// Writes "FRAME KIND [ARG|TRACK]": ARG for an effect, its stop and the fades,
+// TRACK for a play that has one.
 size_t AudioEvents_Format(
     const AUDIO_EVENT *const event, char *const out, const size_t size)
 {
