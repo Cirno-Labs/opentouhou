@@ -168,8 +168,11 @@ static CHAIN_STATUS M_EnterTitle(M_TITLE *const title)
 {
     if (title->input_lockout == 0) {
         const M_STATE prev = title->prev_state;
-        if (prev == M_STATE_BOOT || prev == M_STATE_MUSIC_ROOM
-            || prev == M_STATE_SCORE_ENTRY) {
+        // The original goes from boot to the score entry without the
+        // title's piece.
+        if (!title->to_score_entry
+            && (prev == M_STATE_BOOT || prev == M_STATE_MUSIC_ROOM
+                || prev == M_STATE_SCORE_ENTRY)) {
             Menu_PlayMusic(0);
         }
         if (prev == M_STATE_BOOT || prev == M_STATE_SELECT
