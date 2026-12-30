@@ -7,7 +7,8 @@ store, wsl_retail_store/GAME, and compare-stored plays the port alone and
 compares it with them (compare_retail capture and run --stored).
 compare and compare-stored with --out bring the run back flat to
 OUT/NAME with rsync, so the same --name again copies only the files that
-changed.
+changed. make-cases with --out brings back the cases it made, and the
+log of each case that failed.
 """
 
 import argparse
@@ -686,7 +687,9 @@ def main(argv: list[str] | None = None) -> int:
     try:
         rc = run_win_stream(host, win_cmd, run_id)
         print(f"Total remote wall time: {time.monotonic() - t0:.2f} s", flush=True)
-        if capture and rc == 0 and args.out is not None:
+        # A batch that failed some cases still brings back the others, and
+        # the logs of the failed ones, so a rerun needs only those.
+        if capture and rc in (0, 1) and args.out is not None:
             rsync_pull(host, distro, f"{wsl_win_run}/mint-out", args.out)
             print(f"Pulled the cases to {args.out}", flush=True)
         # A run whose cases differ or fail still has a report to read.
