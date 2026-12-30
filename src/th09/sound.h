@@ -18,6 +18,11 @@
 #define SOUND_SIDE_PAN 500
 #define SOUND_PATH_SIZE 256
 
+// Raised by each request to play or stop the music, also one that a later
+// request of the tick replaces. data points to the path to play, a
+// const char *, which is nullptr for a stop.
+#define SOUND_EVENT_MUSIC "sound/music"
+
 // Names the sound effects by their index in the sound table.
 typedef enum {
     SOUND_EFFECT_PLAYER_SHOT = 0,

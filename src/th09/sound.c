@@ -4,6 +4,7 @@
 #include "th09/settings.h"
 
 #include "core/audio.h"
+#include "core/base/hook.h"
 #include "core/base/memory.h"
 #include "core/host.h"
 #include "core/math.h"
@@ -507,6 +508,8 @@ void Sound_PlayEffectPanned(const int32_t sound, const int32_t pan)
 
 void Sound_PlayMusic(const char *const path)
 {
+    const char *request = path;
+    Hook_Call(SOUND_EVENT_MUSIC, &request);
     if (M_WavePath(path, m_SoundEvents.music_path)) {
         m_SoundEvents.music = SOUND_MUSIC_PLAY;
         m_SoundEvents.fade = SOUND_FADE_KEEP;
@@ -516,6 +519,8 @@ void Sound_PlayMusic(const char *const path)
 
 void Sound_StopMusic(void)
 {
+    const char *request = nullptr;
+    Hook_Call(SOUND_EVENT_MUSIC, &request);
     m_SoundEvents.music = SOUND_MUSIC_STOP;
     m_SoundEvents.fade = SOUND_FADE_KEEP;
     m_SoundEvents.pause = SOUND_PAUSE_KEEP;
