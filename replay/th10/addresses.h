@@ -59,6 +59,27 @@
 #define RETAIL_SOUND_UPDATE_CALL 0x0043943b
 #define RETAIL_SOUND_UPDATE 0x0043ddf0
 
+// The code section, which the music hook searches for its calls.
+#define RETAIL_TEXT 0x00401000
+#define RETAIL_TEXT_SIZE 0x00064a81
+// SoundManager::QueueCommand, which takes the manager in EAX, the path in
+// EDX, then (kind, arg) on the stack, which it pops. The music functions
+// and their inline copies all queue through it.
+#define RETAIL_QUEUE_SOUND_COMMAND 0x0043e460
+#define RETAIL_QUEUE_SOUND_COMMAND_CALLS 24
+// The kinds of command: load path into slot arg, play slot arg or, for
+// -1, path, stop, fade out over arg seconds, pause and resume. The staged
+// th10.cfg keeps the music from preloading, so a stop takes the kind
+// RETAIL_SOUND_COMMAND_STOP, never 4, which releases the preloaded music.
+#define RETAIL_SOUND_COMMAND_LOAD 1
+#define RETAIL_SOUND_COMMAND_PLAY 2
+#define RETAIL_SOUND_COMMAND_STOP 3
+#define RETAIL_SOUND_COMMAND_FADE_OUT 5
+#define RETAIL_SOUND_COMMAND_PAUSE 6
+#define RETAIL_SOUND_COMMAND_RESUME 7
+// The slots of RETAIL_SOUND_COMMAND_LOAD.
+#define RETAIL_MUSIC_SLOTS 0x10
+
 // The ANM manager's step that the supervisor's calc (0x0041ff80) runs: a
 // stdcall of (manager) that makes the textures of the first file that a
 // loading thread waits on, returning nonzero when that fails, and the
@@ -247,21 +268,27 @@ static_assert(offsetof(RETAIL_ENDING, script) == 0x18);
 #define RETAIL_MODE_ENDING 14
 #define RETAIL_ENDING_PTR (*(RETAIL_ENDING *const volatile *)0x00477700)
 
-// The sound manager, at 0x492590: its DirectSound device and its queue of
-// music commands, a slot of which is free while its kind is 0. The game's
-// loading thread waits for the first slot to be taken.
+// The sound manager, at 0x492590: its DirectSound device, its queue of
+// sound effects and its queue of music commands, a slot of which is free
+// while its kind is 0. The game's loading thread waits for the first slot
+// to be taken.
 #define RETAIL_SOUND_COMMANDS 31
 typedef struct {
     int32_t kind;
     uint8_t pad_04[0x108];
 } RETAIL_SOUND_COMMAND;
 static_assert(sizeof(RETAIL_SOUND_COMMAND) == 0x10c);
+#define RETAIL_SOUND_QUEUE_SIZE 12
 typedef struct {
     uint8_t pad_0000[0x610];
     void *direct_sound;
-    uint8_t pad_0614[0x1974];
+    uint8_t pad_0614[0xc];
+    // Holds the sound effects to play, and -1 after the last.
+    int32_t queue[RETAIL_SOUND_QUEUE_SIZE];
+    uint8_t pad_0650[0x1938];
     RETAIL_SOUND_COMMAND commands[RETAIL_SOUND_COMMANDS];
 } RETAIL_SOUND_MANAGER;
 static_assert(offsetof(RETAIL_SOUND_MANAGER, direct_sound) == 0x610);
+static_assert(offsetof(RETAIL_SOUND_MANAGER, queue) == 0x620);
 static_assert(offsetof(RETAIL_SOUND_MANAGER, commands) == 0x1f88);
 #define RETAIL_SOUND_AT ((RETAIL_SOUND_MANAGER *)0x00492590)
