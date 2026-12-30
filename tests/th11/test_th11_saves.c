@@ -433,23 +433,27 @@ TEST(every_disk_field_round_trips_without_native_struct_padding)
 
 TEST(a_supplied_score_file_preserves_every_decoded_section)
 {
-    const char *const size_text = getenv("TH11_SCORE_STDIN_SIZE");
-    if (size_text == nullptr) {
-        TEST_SKIP("set TH11_SCORE_STDIN_SIZE and supply a score file on stdin");
+    const char *const path = getenv("TH11_SCORE_FILE");
+    if (path == nullptr || *path == '\0') {
+        TEST_SKIP("set TH11_SCORE_FILE to a score file");
     }
-    char *end;
-    const unsigned long long parsed = strtoull(size_text, &end, 10);
-    if (*size_text == '\0' || *end != '\0' || parsed < 0x18
-        || parsed > 16u * 1024u * 1024u) {
-        TEST_FAIL("TH11_SCORE_STDIN_SIZE must be a size up to 16 MiB");
+    READER reader;
+    if (!Result_Log(Reader_OpenFile(&reader, path), LOG_LEVEL_ERROR)) {
+        TEST_FAIL("cannot open the supplied score file");
         return;
     }
-    const size_t size = (size_t)parsed;
-    uint8_t *const data = Mem_Alloc(size);
-    if (fread(data, 1, size, stdin) != size || fgetc(stdin) != EOF
-        || ferror(stdin) != 0) {
-        TEST_FAIL("stdin does not hold the declared score file size");
+    const size_t size = Reader_Remaining(&reader);
+    if (size < 0x18 || size > 16u * 1024u * 1024u) {
+        Reader_Close(&reader);
+        TEST_FAIL("the supplied score file must be 24 bytes to 16 MiB");
+        return;
+    }
+    uint8_t *const data = Reader_ReadAlloc(&reader, size, &g_HeapAllocator);
+    const bool read = Result_Log(Reader_Result(&reader), LOG_LEVEL_ERROR);
+    Reader_Close(&reader);
+    if (!read) {
         Mem_Free(data);
+        TEST_FAIL("cannot read the supplied score file");
         return;
     }
     const bool loaded = Result_Log(M_ReadBytes(data, size), LOG_LEVEL_ERROR);
