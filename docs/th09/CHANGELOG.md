@@ -4,6 +4,8 @@
 
 - Fixed the stage music, which stayed silent after a continue.
 - Fixed "%%" in English text, which showed both percent signs.
+- Fixed the title music, which the original asks for as each match
+  starts, just before the match's own music.
 
 ## 1.2.0 (2026-12-28)
 
