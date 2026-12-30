@@ -10,6 +10,18 @@
 // Creates a texture holding image. Headless, keeps only the size.
 RESULT GfxTexture_Create(const IMAGE *image, GFX_TEXTURE **out);
 
+// Creates an opaque renderable texture. Binding requires the logical screen's
+// dimensions; target switches share its depth buffer.
+RESULT GfxTexture_CreateTarget(
+    int32_t width, int32_t height, GFX_TARGET_FORMAT format, GFX_TEXTURE **out);
+
+// Returns whether texture can be bound for drawing.
+bool GfxTexture_IsTarget(const GFX_TEXTURE *texture);
+
+// Reads a target's logical pixels, leaving out empty on failure.
+RESULT GfxTexture_ReadTarget(
+    GFX_TEXTURE *texture, const ALLOCATOR *allocator, IMAGE *out);
+
 // Creates an indexed texture with one byte per pixel and 256 RGBA palette
 // entries. Initializes indices and palette entries to zero. Indexed textures
 // always sample indices with nearest filtering.

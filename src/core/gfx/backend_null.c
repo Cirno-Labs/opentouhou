@@ -18,6 +18,25 @@ static RESULT M_CreateTexture(
     return OK;
 }
 
+static RESULT M_CreateTarget(
+    const int32_t width, const int32_t height, const GFX_TARGET_FORMAT format,
+    void **const out)
+{
+    *out = nullptr;
+    return OK;
+}
+
+static void M_SetTarget(void *const handle)
+{
+}
+
+static RESULT M_ReadTarget(
+    void *const handle, const ALLOCATOR *const allocator, IMAGE *const out)
+{
+    Image_Free(out);
+    return FAIL("The null renderer keeps no target pixels");
+}
+
 static RESULT M_CreateIndexed(
     const int32_t width, const int32_t height, void **const out)
 {
@@ -83,6 +102,9 @@ const GFX_BACKEND g_GfxBackendNull = {
     .init = M_Init,
     .shutdown = M_Shutdown,
     .create_texture = M_CreateTexture,
+    .create_target = M_CreateTarget,
+    .set_target = M_SetTarget,
+    .read_target = M_ReadTarget,
     .create_indexed = M_CreateIndexed,
     .upload_indices = M_UploadIndices,
     .upload_palette = M_UploadPalette,

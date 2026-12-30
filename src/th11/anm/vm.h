@@ -83,6 +83,8 @@ typedef enum {
     ANM_DRAW_MODE_WORLD = 8, // the quad drawn through the camera
     ANM_DRAW_MODE_STRIP = 9,
     ANM_DRAW_MODE_RING = 10,
+    ANM_DRAW_MODE_FAN = 11,
+    ANM_DRAW_MODE_STRIP_ALT = 12,
     ANM_DRAW_MODE_ARC = 13,
 } ANM_DRAW_MODE;
 
@@ -190,11 +192,15 @@ struct ANM_VM {
     bool shown; // drawn only with visible set too
     bool rotation_changed;
     bool scale_changed;
+
+    // Keeps the cached transform instead of rebuilding it.
+    bool transform_locked;
     uint8_t blend_mode; // ANM_BLEND
     bool move_origin; // opcodes 48 and 56 move origin instead of pos
     bool flip_x;
     bool flip_y;
-    bool flag_11; // set by opcode 73; nothing reads it
+    // Disables depth writes while the stage draws this VM.
+    bool disable_depth_write;
     bool stopped; // waiting for an interrupt
     bool follow_scroll; // adds the stage scroll to pos_offset every frame
     bool use_color2;

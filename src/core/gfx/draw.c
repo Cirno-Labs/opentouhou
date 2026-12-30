@@ -66,17 +66,29 @@ typedef struct {
     int32_t view;
 } M_ID_VIEWS;
 
+typedef enum {
+    M_COMMAND_CLEAR,
+    M_COMMAND_TARGET,
+    M_COMMAND_UPLOAD,
+    M_COMMAND_INDICES,
+    M_COMMAND_PALETTE,
+} M_COMMAND_KIND;
+
 typedef struct {
+    M_COMMAND_KIND kind;
+    GFX_TEXTURE *texture;
+    GFX_RECT rectangle;
+    void *pixels;
     int32_t at_batch;
     int32_t view;
     uint32_t flags;
     GFX_COLOR color;
-} M_CLEAR;
+} M_COMMAND;
 
 typedef ARRAY(GFX_VERTEX) M_VERTEX_ARRAY;
 typedef ARRAY(M_QUAD) M_QUAD_ARRAY;
 typedef ARRAY(GFX_BATCH) M_BATCH_ARRAY;
-typedef ARRAY(M_CLEAR) M_CLEAR_ARRAY;
+typedef ARRAY(M_COMMAND) M_COMMAND_ARRAY;
 typedef ARRAY(GFX_VIEW) M_VIEW_ARRAY;
 typedef ARRAY(GFX_PASS_VIEW) M_PASS_VIEW_ARRAY;
 typedef HASH_MAP(uint64_t, int32_t) M_QUAD_INDEX;
@@ -91,7 +103,7 @@ typedef struct {
     M_VERTEX_ARRAY vertices;
     M_QUAD_ARRAY quads;
     M_BATCH_ARRAY batches;
-    M_CLEAR_ARRAY clears;
+    M_COMMAND_ARRAY commands;
     M_VIEW_ARRAY views;
     M_QUAD_INDEX quad_ids;
     M_VIEW_INDEX view_keys;
@@ -122,6 +134,7 @@ typedef struct {
     M_TICK ticks[2];
     int32_t current;
     bool in_tick;
+    GFX_TEXTURE *target;
     int32_t view;
     int32_t flushed;
     M_RETIRED_ARRAY retired;
@@ -151,7 +164,7 @@ static void M_InitTick(M_TICK *const tick)
     Array_Create(&tick->vertices, &g_HeapAllocator);
     Array_Create(&tick->quads, &g_HeapAllocator);
     Array_Create(&tick->batches, &g_HeapAllocator);
-    Array_Create(&tick->clears, &g_HeapAllocator);
+    Array_Create(&tick->commands, &g_HeapAllocator);
     Array_Create(&tick->views, &g_HeapAllocator);
     HashMap_Create(&tick->quad_ids, &g_HeapAllocator);
     HashMap_Create(&tick->view_keys, &g_HeapAllocator);
@@ -165,12 +178,20 @@ static void M_InitTick(M_TICK *const tick)
     tick->cut = false;
 }
 
+static void M_FreeCommands(M_TICK *const tick)
+{
+    for (int32_t i = 0; i < tick->commands.count; i++) {
+        Mem_Free(tick->commands.items[i].pixels);
+    }
+    Array_Clear(&tick->commands);
+}
+
 static void M_ClearTick(M_TICK *const tick)
 {
     Array_Clear(&tick->vertices);
     Array_Clear(&tick->quads);
     Array_Clear(&tick->batches);
-    Array_Clear(&tick->clears);
+    M_FreeCommands(tick);
     Array_Clear(&tick->views);
     HashMap_Clear(&tick->quad_ids);
     HashMap_Clear(&tick->view_keys);
@@ -189,7 +210,8 @@ static void M_FreeTick(M_TICK *const tick)
     Array_Free(&tick->vertices);
     Array_Free(&tick->quads);
     Array_Free(&tick->batches);
-    Array_Free(&tick->clears);
+    M_FreeCommands(tick);
+    Array_Free(&tick->commands);
     Array_Free(&tick->views);
     HashMap_Free(&tick->quad_ids);
     HashMap_Free(&tick->view_keys);
@@ -248,10 +270,14 @@ static bool M_SameView(const GFX_VIEW *const a, const GFX_VIEW *const b)
 
 static bool M_SameState(const GFX_STATE *const a, const GFX_STATE *const b)
 {
-    return a->blend == b->blend && a->color_op == b->color_op
-        && a->depth_test == b->depth_test && a->depth_write == b->depth_write
-        && a->alpha_ref == b->alpha_ref && a->factor_color == b->factor_color
-        && a->repeat == b->repeat && a->filter == b->filter;
+    return a->blend == b->blend
+        && (a->blend != GFX_BLEND_CUSTOM
+            || (a->source_factor == b->source_factor
+                && a->destination_factor == b->destination_factor))
+        && a->color_op == b->color_op && a->depth_test == b->depth_test
+        && a->depth_write == b->depth_write && a->alpha_ref == b->alpha_ref
+        && a->factor_color == b->factor_color && a->repeat == b->repeat
+        && a->filter == b->filter;
 }
 
 static MAT4 M_MultiplyDxvk(const MAT4 *const a, const MAT4 *const b)
@@ -944,6 +970,75 @@ static void M_BlendVertices(const float t)
     }
 }
 
+static void M_ApplyCommand(const M_COMMAND *const command)
+{
+    const GFX_BACKEND *const backend = m_Frontend.backend;
+    void *const handle = command->texture != nullptr
+        ? GfxTexture_GetHandle(command->texture)
+        : nullptr;
+    switch (command->kind) {
+    case M_COMMAND_CLEAR:
+        backend->clear(
+            command->flags, command->color,
+            &m_Frontend.pass_views.items[command->view]);
+        break;
+    case M_COMMAND_TARGET:
+        backend->set_target(handle);
+        break;
+    case M_COMMAND_UPLOAD: {
+        const IMAGE image = {
+            .width = command->rectangle.width,
+            .height = command->rectangle.height,
+            .pixels = command->pixels,
+        };
+        backend->upload_texture(handle, command->rectangle, &image);
+        break;
+    }
+    case M_COMMAND_INDICES:
+        backend->upload_indices(handle, command->rectangle, command->pixels);
+        break;
+    case M_COMMAND_PALETTE:
+        backend->upload_palette(
+            handle, command->rectangle.x, command->rectangle.width,
+            command->pixels);
+        break;
+    }
+}
+
+static void M_RecordUpload(
+    const M_COMMAND_KIND kind, GFX_TEXTURE *const texture,
+    const GFX_RECT rectangle, const void *const pixels, const size_t size)
+{
+    Gfx_Flush();
+    M_COMMAND command = {
+        .kind = kind,
+        .texture = texture,
+        .rectangle = rectangle,
+        .pixels = (void *)pixels,
+    };
+    if (m_Frontend.in_tick) {
+        command.at_batch = M_Current()->batches.count;
+        command.pixels = Mem_Alloc(size);
+        memcpy(command.pixels, pixels, size);
+        Array_Append(&M_Current()->commands, command);
+    }
+    M_ApplyCommand(&command);
+}
+
+static RESULT M_ApplyScreenDepth(void)
+{
+    if (m_Frontend.screen_16bit == m_Screen16Bit) {
+        return OK;
+    }
+    m_Frontend.screen_16bit = m_Screen16Bit;
+    m_Frontend.ticks[0].drawn = false;
+    m_Frontend.ticks[1].drawn = false;
+    if (m_Frontend.backend->set_screen_16bit == nullptr) {
+        return OK;
+    }
+    return m_Frontend.backend->set_screen_16bit(m_Screen16Bit);
+}
+
 bool Gfx_IsStarted(void)
 {
     return m_Frontend.started;
@@ -1054,20 +1149,6 @@ GFX_VIEW GfxView_OffsetPixels(
     return shifted;
 }
 
-static RESULT M_ApplyScreenDepth(void)
-{
-    if (m_Frontend.screen_16bit == m_Screen16Bit) {
-        return OK;
-    }
-    m_Frontend.screen_16bit = m_Screen16Bit;
-    m_Frontend.ticks[0].drawn = false;
-    m_Frontend.ticks[1].drawn = false;
-    if (m_Frontend.backend->set_screen_16bit == nullptr) {
-        return OK;
-    }
-    return m_Frontend.backend->set_screen_16bit(m_Screen16Bit);
-}
-
 RESULT Gfx_SetScreen16Bit(const bool on)
 {
     m_Screen16Bit = on;
@@ -1093,6 +1174,7 @@ void Gfx_BeginTick(const GFX_COLOR clear)
     tick->clear = clear;
     tick->keep = m_Frontend.keep;
     m_Frontend.in_tick = true;
+    m_Frontend.target = nullptr;
     m_Frontend.flushed = 0;
     const GFX_VIEW screen = GfxView_GetScreen();
     M_AddView(tick, &screen);
@@ -1103,6 +1185,62 @@ void Gfx_BeginTick(const GFX_COLOR clear)
 void Gfx_SetPersistentScreen(const GFX_KEEP keep)
 {
     m_Frontend.keep = keep;
+}
+
+RESULT Gfx_SetTarget(GFX_TEXTURE *const texture)
+{
+    if (!m_Frontend.started) {
+        return OK;
+    }
+    FAIL_IF(!m_Frontend.in_tick, "Target switch outside a tick");
+    FAIL_IF(
+        texture != nullptr
+            && (!GfxTexture_IsTarget(texture)
+                || GfxTexture_GetWidth(texture) != m_Frontend.width
+                || GfxTexture_GetHeight(texture) != m_Frontend.height),
+        "Target must match the logical screen");
+    FAIL_IF(
+        m_Frontend.backend->set_target == nullptr,
+        "Render targets are not supported by this backend");
+    if (m_Frontend.target == texture) {
+        return OK;
+    }
+    Gfx_Flush();
+    const M_COMMAND command = {
+        .kind = M_COMMAND_TARGET,
+        .texture = texture,
+        .at_batch = M_Current()->batches.count,
+    };
+    Array_Append(&M_Current()->commands, command);
+    M_ApplyCommand(&command);
+    m_Frontend.target = texture;
+    return OK;
+}
+
+void Gfx_UploadTexture(
+    GFX_TEXTURE *const texture, const GFX_RECT rect, const IMAGE *const image)
+{
+    M_RecordUpload(
+        M_COMMAND_UPLOAD, texture, rect, image->pixels,
+        (size_t)rect.width * (size_t)rect.height * 4);
+}
+
+void Gfx_UploadIndices(
+    GFX_TEXTURE *const texture, const GFX_RECT rect,
+    const uint8_t *const indices)
+{
+    M_RecordUpload(
+        M_COMMAND_INDICES, texture, rect, indices,
+        (size_t)rect.width * (size_t)rect.height);
+}
+
+void Gfx_UploadPalette(
+    GFX_TEXTURE *const texture, const int32_t first, const int32_t count,
+    const GFX_COLOR *const colors)
+{
+    M_RecordUpload(
+        M_COMMAND_PALETTE, texture, (GFX_RECT) { first, 0, count, 1 }, colors,
+        (size_t)count * sizeof(*colors));
 }
 
 void Gfx_SetView(const GFX_VIEW *const view)
@@ -1154,8 +1292,9 @@ void Gfx_Clear(const uint32_t flags, const GFX_COLOR color)
     M_TICK *const tick = M_Current();
     M_BuildPassViews(&tick->views);
     Array_Append(
-        &tick->clears,
-        ((M_CLEAR) {
+        &tick->commands,
+        ((M_COMMAND) {
+            .kind = M_COMMAND_CLEAR,
             .at_batch = tick->batches.count,
             .view = m_Frontend.view,
             .flags = flags,
@@ -1173,6 +1312,7 @@ void Gfx_EndTick(void)
     Gfx_Flush();
     m_Frontend.backend->end_pass();
     m_Frontend.in_tick = false;
+    m_Frontend.target = nullptr;
     M_Pair(M_Current(), M_Previous());
     M_Current()->drawn = true;
 }
@@ -1222,17 +1362,15 @@ RESULT Gfx_Present(
     m_Frontend.backend->begin_pass(
         GFX_PASS_WINDOW, current->clear, &fit, current->keep);
     int32_t drawn = 0;
-    for (int32_t i = 0; i < current->clears.count; i++) {
-        const M_CLEAR *const clear = &current->clears.items[i];
-        if (clear->at_batch > drawn) {
+    for (int32_t i = 0; i < current->commands.count; i++) {
+        const M_COMMAND *const command = &current->commands.items[i];
+        if (command->at_batch > drawn) {
             m_Frontend.backend->draw(
                 m_Frontend.pass_views.items, current->batches.items + drawn,
-                clear->at_batch - drawn, m_Frontend.blended.items, nullptr);
+                command->at_batch - drawn, m_Frontend.blended.items, nullptr);
         }
-        m_Frontend.backend->clear(
-            clear->flags, clear->color,
-            &m_Frontend.pass_views.items[clear->view]);
-        drawn = clear->at_batch;
+        M_ApplyCommand(command);
+        drawn = command->at_batch;
     }
     if (current->batches.count > drawn) {
         m_Frontend.backend->draw(
@@ -1303,6 +1441,9 @@ void Gfx_GetScreenSize(int32_t *const width, int32_t *const height)
 
 void Gfx_RetireTexture(GFX_TEXTURE *const texture, void *const handle)
 {
+    if (m_Frontend.in_tick && m_Frontend.target == texture) {
+        Result_Log(Gfx_SetTarget(nullptr), LOG_LEVEL_ERROR);
+    }
     Array_Append(
         &m_Frontend.retired,
         ((M_RETIRED) { .texture = texture, .handle = handle }));

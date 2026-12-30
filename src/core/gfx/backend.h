@@ -120,6 +120,10 @@ struct GFX_BACKEND {
     // contents when pixels is nullptr.
     RESULT (*create_texture)(
         int32_t width, int32_t height, const uint8_t *pixels, void **out);
+    RESULT (*create_target)(
+        int32_t width, int32_t height, GFX_TARGET_FORMAT format, void **out);
+    void (*set_target)(void *handle);
+    RESULT (*read_target)(void *handle, const ALLOCATOR *allocator, IMAGE *out);
     RESULT (*create_indexed)(int32_t width, int32_t height, void **out);
     void (*upload_indices)(void *handle, GFX_RECT rect, const uint8_t *indices);
     void (*upload_palette)(
@@ -197,3 +201,11 @@ GFX_PASS_OBJECT GfxObject_Project(const MAT4 *world, const GFX_VIEW *view);
 // output.
 GFX_PASS_OUTPUT GfxOutput_Fit(
     const GFX_OUTPUT *output, int32_t width, int32_t height);
+
+// Records uploads in draw order and applies them to the logical texture.
+void Gfx_UploadTexture(GFX_TEXTURE *texture, GFX_RECT rect, const IMAGE *image);
+void Gfx_UploadIndices(
+    GFX_TEXTURE *texture, GFX_RECT rect, const uint8_t *indices);
+void Gfx_UploadPalette(
+    GFX_TEXTURE *texture, int32_t first, int32_t count,
+    const GFX_COLOR *colors);

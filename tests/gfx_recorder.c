@@ -16,11 +16,14 @@ typedef struct {
 } M_TEXTURE;
 
 typedef ARRAY(GFX_RECORDED_QUAD) M_QUAD_ARRAY;
+typedef ARRAY(GFX_RECORDED_EVENT) M_EVENT_ARRAY;
 typedef ARRAY(GFX_VERTEX) M_VERTEX_ARRAY;
 typedef ARRAY(GFX_PASS_VIEW) M_VIEW_ARRAY;
 typedef ARRAY(M_TEXTURE) M_TEXTURE_ARRAY;
 
 static M_QUAD_ARRAY m_Quads;
+static M_EVENT_ARRAY m_Events;
+static void *m_Target;
 static M_VERTEX_ARRAY m_Window;
 static M_VIEW_ARRAY m_WindowViews;
 static M_TEXTURE_ARRAY m_Textures;
@@ -58,6 +61,38 @@ static RESULT M_CreateTexture(
             ((M_TEXTURE) { .handle = m_NextHandle, .image = copy }));
     }
     return OK;
+}
+
+static RESULT M_CreateTarget(
+    const int32_t width, const int32_t height, const GFX_TARGET_FORMAT format,
+    void **const out)
+{
+    IMAGE image = Image_Create(width, height, &g_HeapAllocator);
+    Image_Quantize(&image, IMAGE_DEPTH_RGB8);
+    const RESULT result = M_CreateTexture(width, height, image.pixels, out);
+    Image_Free(&image);
+    return result;
+}
+
+static void M_SetTarget(void *const handle)
+{
+    m_Target = handle;
+    if (m_Pass == GFX_PASS_SCREEN) {
+        Array_Append(
+            &m_Events,
+            ((GFX_RECORDED_EVENT) {
+                .kind = GFX_RECORDED_EVENT_BIND,
+                .target = handle,
+                .first_quad = m_Quads.count,
+            }));
+    }
+}
+
+static RESULT M_ReadTarget(
+    void *const handle, const ALLOCATOR *const allocator, IMAGE *const out)
+{
+    Image_Free(out);
+    return FAIL("The recorder does not rasterize targets");
 }
 
 static void M_UploadTexture(
@@ -150,8 +185,10 @@ static void M_BeginPass(
     const GFX_PASS_OUTPUT *const output, const GFX_KEEP keep)
 {
     m_Pass = pass;
+    m_Target = nullptr;
     if (pass == GFX_PASS_SCREEN) {
         Array_Clear(&m_Quads);
+        Array_Clear(&m_Events);
         m_ScreenPreserved = keep != GFX_KEEP_NOTHING;
         m_ClearCount = 0;
     } else {
@@ -165,6 +202,7 @@ static void M_Draw(
     const int32_t batch_count, const GFX_VERTEX *const vertices,
     const GFX_PASS_OBJECTS *const objects)
 {
+    const int32_t first_quad = m_Quads.count;
     for (int32_t i = 0; i < batch_count; i++) {
         const GFX_BATCH *const batch = &batches[i];
         for (int32_t first = batch->first; first < batch->first + batch->count;
@@ -178,6 +216,7 @@ static void M_Draw(
             GFX_RECORDED_QUAD quad = {
                 .state = batch->state,
                 .texture = batch->texture,
+                .target = m_Target,
                 .view = views[batch->view],
                 .has_world = drawn.has_world,
                 .world = drawn.world,
@@ -185,6 +224,16 @@ static void M_Draw(
             memcpy(quad.vertices, &vertices[first], sizeof(quad.vertices));
             Array_Append(&m_Quads, quad);
         }
+    }
+    if (m_Pass == GFX_PASS_SCREEN) {
+        Array_Append(
+            &m_Events,
+            ((GFX_RECORDED_EVENT) {
+                .kind = GFX_RECORDED_EVENT_DRAW,
+                .target = m_Target,
+                .first_quad = first_quad,
+                .quad_count = m_Quads.count - first_quad,
+            }));
     }
 }
 
@@ -198,6 +247,16 @@ static void M_Clear(
     m_ClearCount++;
     m_LastClear.flags = flags;
     m_LastClear.view = *view;
+    Array_Append(
+        &m_Events,
+        ((GFX_RECORDED_EVENT) {
+            .kind = GFX_RECORDED_EVENT_CLEAR,
+            .target = m_Target,
+            .first_quad = m_Quads.count,
+            .flags = flags,
+            .color = color,
+            .view = *view,
+        }));
 }
 
 static void M_EndPass(void)
@@ -224,6 +283,9 @@ static const GFX_BACKEND m_Backend = {
     .init = M_Init,
     .shutdown = M_Shutdown,
     .create_texture = M_CreateTexture,
+    .create_target = M_CreateTarget,
+    .set_target = M_SetTarget,
+    .read_target = M_ReadTarget,
     .create_indexed = M_CreateIndexed,
     .upload_indices = M_UploadIndices,
     .upload_palette = M_UploadPalette,
@@ -240,6 +302,8 @@ static const GFX_BACKEND m_Backend = {
 void GfxRecorder_Start(void)
 {
     Array_Create(&m_Quads, &g_HeapAllocator);
+    Array_Create(&m_Events, &g_HeapAllocator);
+    m_Target = nullptr;
     Array_Create(&m_Window, &g_HeapAllocator);
     Array_Create(&m_WindowViews, &g_HeapAllocator);
     Array_Create(&m_Textures, &g_HeapAllocator);
@@ -257,6 +321,7 @@ void GfxRecorder_Stop(void)
 {
     Gfx_Shutdown();
     Array_Free(&m_Quads);
+    Array_Free(&m_Events);
     Array_Free(&m_Window);
     Array_Free(&m_WindowViews);
     for (int32_t i = 0; i < m_Textures.count; i++) {
@@ -351,4 +416,14 @@ const GFX_PASS_VIEW *GfxRecorder_BlendView(const float t, const int32_t index)
 {
     GfxRecorder_Blend(t, index);
     return Array_Get(&m_WindowViews, index);
+}
+
+int32_t GfxRecorder_EventCount(void)
+{
+    return m_Events.count;
+}
+
+const GFX_RECORDED_EVENT *GfxRecorder_Event(const int32_t index)
+{
+    return Array_Get(&m_Events, index);
 }

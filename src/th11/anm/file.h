@@ -7,6 +7,9 @@
 // Loads ANM chunk chains, sprites and scripts into file slots. Owns the
 // parsed file allocations and the textures that each chain loads.
 
+// Raised before a loaded slot is freed; data points to its int32_t slot.
+#define ANM_EVENT_FILE_FREE "anm/file_free"
+
 #define ANM_FILE_COUNT 32
 #define ANM_INSTR_ARG_COUNT 10
 

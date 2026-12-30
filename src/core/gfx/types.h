@@ -34,7 +34,24 @@ typedef enum {
     GFX_BLEND_NONE,
     GFX_BLEND_ALPHA,
     GFX_BLEND_ADD,
+    GFX_BLEND_CUSTOM,
 } GFX_BLEND;
+
+typedef enum {
+    GFX_BLEND_FACTOR_ZERO,
+    GFX_BLEND_FACTOR_ONE,
+    GFX_BLEND_FACTOR_SOURCE_ALPHA,
+    GFX_BLEND_FACTOR_INVERSE_SOURCE_ALPHA,
+    GFX_BLEND_FACTOR_SOURCE_COLOR,
+    GFX_BLEND_FACTOR_INVERSE_SOURCE_COLOR,
+    GFX_BLEND_FACTOR_DESTINATION_COLOR,
+    GFX_BLEND_FACTOR_INVERSE_DESTINATION_COLOR,
+} GFX_BLEND_FACTOR;
+
+typedef enum {
+    GFX_TARGET_FORMAT_RGB8,
+    GFX_TARGET_FORMAT_RGB565,
+} GFX_TARGET_FORMAT;
 
 typedef enum { GFX_CLEAR_COLOR = 1 << 0, GFX_CLEAR_DEPTH = 1 << 1 } GFX_CLEAR;
 
@@ -71,6 +88,12 @@ typedef enum {
 // texture.
 typedef struct {
     GFX_BLEND blend;
+
+    // Selects the source contribution with GFX_BLEND_CUSTOM.
+    GFX_BLEND_FACTOR source_factor;
+
+    // Selects the destination contribution with GFX_BLEND_CUSTOM.
+    GFX_BLEND_FACTOR destination_factor;
     GFX_COLOR_OP color_op;
     GFX_DEPTH_TEST depth_test;
     bool depth_write;

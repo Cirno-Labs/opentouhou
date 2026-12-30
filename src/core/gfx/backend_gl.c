@@ -200,6 +200,7 @@ typedef struct {
     GLuint framebuffer;
     GLuint color;
     GLuint depth;
+    bool owns_depth;
     int32_t width;
     int32_t height;
     bool drawn;
@@ -228,6 +229,8 @@ typedef struct {
     GLint objects;
 } M_LOCATIONS;
 
+typedef struct M_TEXTURE M_TEXTURE;
+
 typedef struct {
     M_GL gl;
     bool es;
@@ -248,7 +251,13 @@ typedef struct {
     M_TARGET screen;
     M_TARGET output;
     M_TARGET history;
+    M_TARGET presentation;
+    M_TARGET *root;
     M_TARGET *target;
+    M_TEXTURE *textures;
+    int32_t target_count;
+    bool virtual_output;
+    GFX_PASS_OUTPUT window_output;
     bool screen_16bit; // the screen and output targets are RGB565
     GFX_PASS pass;
     GFX_PASS_OUTPUT pass_output;
@@ -256,10 +265,21 @@ typedef struct {
     float (*rects)[4];
 } M_BACKEND;
 
-typedef struct {
+struct M_TEXTURE {
     GLuint pixels;
     GLuint palette;
-} M_TEXTURE;
+    int32_t width;
+    int32_t height;
+    GLenum format;
+    bool renderable;
+    bool snapshot;
+    M_TARGET logical;
+    M_TARGET history;
+    M_TARGET presentation;
+    M_TARGET palette_history;
+    M_TARGET palette_presentation;
+    M_TEXTURE *next;
+};
 
 static M_BACKEND m_Backend;
 
@@ -389,10 +409,63 @@ static void M_FreeTarget(M_TARGET *const target)
     const M_GL *const gl = &m_Backend.gl;
     if (target->framebuffer != 0) {
         gl->delete_framebuffers(1, &target->framebuffer);
+    }
+    if (target->color != 0) {
         gl->delete_textures(1, &target->color);
+    }
+    if (target->owns_depth && target->depth != 0) {
         gl->delete_renderbuffers(1, &target->depth);
     }
-    *target = (M_TARGET) {};
+    memset(target, 0, sizeof(*target));
+}
+
+static RESULT M_AllocateTarget(
+    M_TARGET *const target, const int32_t width, const int32_t height,
+    const GLenum format, const GLuint depth)
+{
+    const M_GL *const gl = &m_Backend.gl;
+    M_FreeTarget(target);
+    gl->gen_textures(1, &target->color);
+    gl->bind_texture(GL_TEXTURE_2D, target->color);
+    GLenum source_format = GL_RGBA;
+    if (format == GL_R8) {
+        source_format = GL_RED;
+    } else if (format == GL_RGB8 || format == GL_RGB565) {
+        source_format = GL_RGB;
+    }
+    gl->tex_image_2d(
+        GL_TEXTURE_2D, 0, format, width, height, 0, source_format,
+        format == GL_RGB565 ? GL_UNSIGNED_SHORT_5_6_5 : GL_UNSIGNED_BYTE,
+        nullptr);
+    gl->tex_parameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    gl->tex_parameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    gl->tex_parameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, 0);
+    gl->gen_framebuffers(1, &target->framebuffer);
+    gl->bind_framebuffer(GL_FRAMEBUFFER, target->framebuffer);
+    gl->framebuffer_texture_2d(
+        GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, target->color, 0);
+    if (depth != 0) {
+        gl->framebuffer_renderbuffer(
+            GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, depth);
+    }
+    target->depth = depth;
+    const GLenum status = gl->check_framebuffer_status(GL_FRAMEBUFFER);
+    GLint red_bits = 0;
+    if (status == GL_FRAMEBUFFER_COMPLETE && format == GL_RGB565) {
+        gl->get_framebuffer_attachment_parameteriv(
+            GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0,
+            GL_FRAMEBUFFER_ATTACHMENT_RED_SIZE, &red_bits);
+    }
+    gl->bind_framebuffer(GL_FRAMEBUFFER, 0);
+    target->width = width;
+    target->height = height;
+    if (target->color == 0 || target->framebuffer == 0
+        || status != GL_FRAMEBUFFER_COMPLETE
+        || (format == GL_RGB565 && red_bits != 5)) {
+        M_FreeTarget(target);
+        return FAIL("Cannot create a %dx%d texture target", width, height);
+    }
+    return OK;
 }
 
 static RESULT M_CreateTarget(
@@ -401,46 +474,125 @@ static RESULT M_CreateTarget(
 {
     const M_GL *const gl = &m_Backend.gl;
     M_FreeTarget(target);
-    gl->gen_textures(1, &target->color);
-    gl->bind_texture(GL_TEXTURE_2D, target->color);
-    if (rgb565) {
-        gl->tex_image_2d(
-            GL_TEXTURE_2D, 0, GL_RGB565, width, height, 0, GL_RGB,
-            GL_UNSIGNED_SHORT_5_6_5, nullptr);
-    } else {
-        gl->tex_image_2d(
-            GL_TEXTURE_2D, 0, GL_RGBA8, width, height, 0, GL_RGBA,
-            GL_UNSIGNED_BYTE, nullptr);
-    }
-    gl->tex_parameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-    gl->tex_parameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-    gl->gen_renderbuffers(1, &target->depth);
-    gl->bind_renderbuffer(GL_RENDERBUFFER, target->depth);
+    GLuint depth = 0;
+    gl->gen_renderbuffers(1, &depth);
+    FAIL_IF(depth == 0, "Cannot create a depth buffer");
+    gl->bind_renderbuffer(GL_RENDERBUFFER, depth);
     gl->renderbuffer_storage(
         GL_RENDERBUFFER, GL_DEPTH_COMPONENT16, width, height);
-    gl->gen_framebuffers(1, &target->framebuffer);
-    gl->bind_framebuffer(GL_FRAMEBUFFER, target->framebuffer);
-    gl->framebuffer_texture_2d(
-        GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, target->color, 0);
-    gl->framebuffer_renderbuffer(
-        GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, target->depth);
-    const GLenum status = gl->check_framebuffer_status(GL_FRAMEBUFFER);
-    GLint red_bits = 0;
-    if (status == GL_FRAMEBUFFER_COMPLETE) {
-        gl->get_framebuffer_attachment_parameteriv(
-            GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0,
-            GL_FRAMEBUFFER_ATTACHMENT_RED_SIZE, &red_bits);
+    const RESULT result = M_AllocateTarget(
+        target, width, height, rgb565 ? GL_RGB565 : GL_RGBA8, depth);
+    if (!IS_OK(result)) {
+        gl->delete_renderbuffers(1, &depth);
+        return result;
     }
-    gl->bind_framebuffer(GL_FRAMEBUFFER, 0);
-    target->width = width;
-    target->height = height;
-    if (status != GL_FRAMEBUFFER_COMPLETE || (rgb565 && red_bits != 5)) {
-        M_FreeTarget(target);
-        return FAIL(
-            "Cannot create a %dx%d %s render target", width, height,
-            rgb565 ? "16-bit" : "32-bit");
+    target->owns_depth = true;
+    return OK;
+}
+
+static void M_RestoreFramebuffer(void)
+{
+    const M_GL *const gl = &m_Backend.gl;
+    gl->bind_framebuffer(
+        GL_FRAMEBUFFER,
+        m_Backend.target != nullptr ? m_Backend.target->framebuffer : 0);
+    gl->color_mask(GL_TRUE, GL_TRUE, GL_TRUE, GL_FALSE);
+    gl->enable(GL_SCISSOR_TEST);
+}
+
+static RESULT M_CreateColorTarget(
+    M_TARGET *const target, const int32_t width, const int32_t height,
+    const GLenum format, const GLuint depth)
+{
+    const RESULT result =
+        M_AllocateTarget(target, width, height, format, depth);
+    M_RestoreFramebuffer();
+    return result;
+}
+
+static RESULT M_CopyTexturePixels(
+    const GLuint source, const int32_t width, const int32_t height,
+    M_TARGET *const destination, const int32_t dest_width,
+    const int32_t dest_height, const GLenum format, const GLuint depth)
+{
+    if (destination->framebuffer == 0 || destination->width != dest_width
+        || destination->height != dest_height || destination->depth != depth) {
+        MUST(M_CreateColorTarget(
+            destination, dest_width, dest_height, format, depth));
+    }
+    const M_GL *const gl = &m_Backend.gl;
+    GLuint framebuffer = 0;
+    gl->gen_framebuffers(1, &framebuffer);
+    gl->bind_framebuffer(GL_READ_FRAMEBUFFER, framebuffer);
+    gl->framebuffer_texture_2d(
+        GL_READ_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, source, 0);
+    gl->bind_framebuffer(GL_DRAW_FRAMEBUFFER, destination->framebuffer);
+    gl->disable(GL_SCISSOR_TEST);
+    gl->color_mask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+    gl->blit_framebuffer(
+        0, 0, width, height, 0, 0, dest_width, dest_height, GL_COLOR_BUFFER_BIT,
+        GL_NEAREST);
+    gl->delete_framebuffers(1, &framebuffer);
+    destination->drawn = true;
+    M_RestoreFramebuffer();
+    return OK;
+}
+
+static RESULT M_SnapshotTexture(M_TEXTURE *const texture)
+{
+    if (texture->snapshot) {
+        return OK;
+    }
+    MUST(M_CopyTexturePixels(
+        texture->pixels, texture->width, texture->height, &texture->history,
+        texture->width, texture->height, texture->format, 0));
+    if (texture->palette != 0) {
+        MUST(M_CopyTexturePixels(
+            texture->palette, 256, 1, &texture->palette_history, 256, 1,
+            GL_RGBA8, 0));
+    }
+    texture->snapshot = true;
+    return OK;
+}
+
+static RESULT M_PreparePresentationTexture(M_TEXTURE *const texture)
+{
+    if (!texture->snapshot) {
+        return OK;
+    }
+    const M_TARGET *const history = &texture->history;
+    const int32_t width =
+        texture->renderable ? m_Backend.root->width : texture->width;
+    const int32_t height =
+        texture->renderable ? m_Backend.root->height : texture->height;
+    const GLuint depth = texture->renderable ? m_Backend.root->depth : 0;
+    MUST(M_CopyTexturePixels(
+        history->color, texture->width, texture->height, &texture->presentation,
+        width, height, texture->format, depth));
+    if (texture->palette != 0) {
+        MUST(M_CopyTexturePixels(
+            texture->palette_history.color, 256, 1,
+            &texture->palette_presentation, 256, 1, GL_RGBA8, 0));
     }
     return OK;
+}
+
+static GLuint M_TexturePixels(const M_TEXTURE *const texture)
+{
+    if (m_Backend.target != nullptr && m_Backend.pass == GFX_PASS_WINDOW
+        && texture->snapshot) {
+        return texture->presentation.color;
+    }
+    return texture->pixels;
+}
+
+static GLuint M_TexturePalette(const M_TEXTURE *const texture)
+{
+    if (m_Backend.target != nullptr && m_Backend.pass == GFX_PASS_WINDOW
+        && texture->snapshot) {
+        return texture->palette_presentation.color;
+    }
+    return texture->palette;
 }
 
 static RESULT M_CreateScreenTarget(
@@ -688,6 +840,29 @@ static void M_SetView(const GFX_PASS_VIEW *const view)
     M_SetViewport(view);
 }
 
+static GLenum M_BlendFactor(const GFX_BLEND_FACTOR factor)
+{
+    switch (factor) {
+    case GFX_BLEND_FACTOR_ZERO:
+        return GL_ZERO;
+    case GFX_BLEND_FACTOR_ONE:
+        return GL_ONE;
+    case GFX_BLEND_FACTOR_SOURCE_ALPHA:
+        return GL_SRC_ALPHA;
+    case GFX_BLEND_FACTOR_INVERSE_SOURCE_ALPHA:
+        return GL_ONE_MINUS_SRC_ALPHA;
+    case GFX_BLEND_FACTOR_SOURCE_COLOR:
+        return GL_SRC_COLOR;
+    case GFX_BLEND_FACTOR_INVERSE_SOURCE_COLOR:
+        return GL_ONE_MINUS_SRC_COLOR;
+    case GFX_BLEND_FACTOR_DESTINATION_COLOR:
+        return GL_DST_COLOR;
+    case GFX_BLEND_FACTOR_INVERSE_DESTINATION_COLOR:
+        return GL_ONE_MINUS_DST_COLOR;
+    }
+    return GL_ZERO;
+}
+
 static void M_SetState(const GFX_STATE *const state, GFX_TEXTURE *const texture)
 {
     const M_GL *const gl = &m_Backend.gl;
@@ -703,6 +878,12 @@ static void M_SetState(const GFX_STATE *const state, GFX_TEXTURE *const texture)
     case GFX_BLEND_ADD:
         gl->enable(GL_BLEND);
         gl->blend_func(GL_SRC_ALPHA, GL_ONE);
+        break;
+    case GFX_BLEND_CUSTOM:
+        gl->enable(GL_BLEND);
+        gl->blend_func(
+            M_BlendFactor(state->source_factor),
+            M_BlendFactor(state->destination_factor));
         break;
     }
     if (state->depth_test == GFX_DEPTH_OFF) {
@@ -723,10 +904,10 @@ static void M_SetState(const GFX_STATE *const state, GFX_TEXTURE *const texture)
     const bool indexed = textured && handle->palette != 0;
     gl->uniform_1i(at->indexed, indexed ? 1 : 0);
     gl->active_texture(GL_TEXTURE1);
-    gl->bind_texture(GL_TEXTURE_2D, indexed ? handle->palette : 0);
+    gl->bind_texture(GL_TEXTURE_2D, indexed ? M_TexturePalette(handle) : 0);
     gl->bind_sampler(1, m_Backend.samplers[0]);
     gl->active_texture(GL_TEXTURE0);
-    gl->bind_texture(GL_TEXTURE_2D, textured ? handle->pixels : 0);
+    gl->bind_texture(GL_TEXTURE_2D, textured ? M_TexturePixels(handle) : 0);
     const bool smooth = !indexed && m_Backend.pass == GFX_PASS_WINDOW
         && m_Backend.pass_output.filter == GFX_FILTER_LINEAR;
     const bool linear = !indexed && state->filter == GFX_FILTER_LINEAR;
@@ -829,6 +1010,7 @@ static void M_Shutdown(void)
     M_FreeTarget(&m_Backend.screen);
     M_FreeTarget(&m_Backend.output);
     M_FreeTarget(&m_Backend.history);
+    M_FreeTarget(&m_Backend.presentation);
     gl->delete_samplers(M_SAMPLER_COUNT, m_Backend.samplers);
     gl->delete_buffers(1, &m_Backend.vertex_buffer);
     gl->delete_buffers(1, &m_Backend.index_buffer);
@@ -859,6 +1041,11 @@ static RESULT M_CreatePixels(
     gl->tex_parameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, 0);
     M_TEXTURE *const handle = Mem_AllocZ(sizeof(*handle));
     handle->pixels = texture;
+    handle->width = width;
+    handle->height = height;
+    handle->format = indexed ? GL_R8 : GL_RGBA8;
+    handle->next = m_Backend.textures;
+    m_Backend.textures = handle;
     *out = handle;
     return OK;
 }
@@ -884,6 +1071,7 @@ static RESULT M_CreateIndexed(
     gl->gen_textures(1, &texture->palette);
     if (texture->palette == 0) {
         gl->delete_textures(1, &texture->pixels);
+        m_Backend.textures = texture->next;
         Mem_Free(texture);
         *out = nullptr;
         return FAIL("Cannot create a palette texture");
@@ -899,11 +1087,72 @@ static RESULT M_CreateIndexed(
     return OK;
 }
 
+static RESULT M_CreateRenderableTexture(
+    const int32_t width, const int32_t height, const GFX_TARGET_FORMAT format,
+    void **const out)
+{
+    *out = nullptr;
+    FAIL_IF(
+        width != m_Backend.screen.width || height != m_Backend.screen.height,
+        "Render target must match the logical screen");
+    M_TEXTURE *const texture = Mem_AllocZ(sizeof(*texture));
+    texture->width = width;
+    texture->height = height;
+    texture->format = format == GFX_TARGET_FORMAT_RGB565 ? GL_RGB565 : GL_RGB8;
+    texture->renderable = true;
+    const RESULT result = M_CreateColorTarget(
+        &texture->logical, width, height, texture->format,
+        m_Backend.screen.depth);
+    if (!IS_OK(result)) {
+        Mem_Free(texture);
+        return result;
+    }
+    texture->pixels = texture->logical.color;
+    texture->next = m_Backend.textures;
+    m_Backend.textures = texture;
+    m_Backend.target_count++;
+    *out = texture;
+    return OK;
+}
+
+static void M_SetTarget(void *const handle)
+{
+    if (m_Backend.target == nullptr) {
+        return;
+    }
+    M_TEXTURE *const texture = handle;
+    if (texture != nullptr && m_Backend.pass == GFX_PASS_SCREEN
+        && !Result_Log(M_SnapshotTexture(texture), LOG_LEVEL_ERROR)) {
+        return;
+    }
+    if (m_Backend.target != nullptr) {
+        m_Backend.target->drawn = true;
+    }
+    if (texture == nullptr) {
+        m_Backend.target = m_Backend.root;
+    } else if (m_Backend.pass == GFX_PASS_SCREEN) {
+        m_Backend.target = &texture->logical;
+    } else {
+        m_Backend.target = &texture->presentation;
+    }
+    m_Backend.gl.bind_framebuffer(
+        GL_FRAMEBUFFER, m_Backend.target->framebuffer);
+}
+
+static void M_BeforeUpload(M_TEXTURE *const texture)
+{
+    if (m_Backend.target != nullptr && m_Backend.pass == GFX_PASS_SCREEN) {
+        Result_Log(M_SnapshotTexture(texture), LOG_LEVEL_ERROR);
+    }
+}
+
 static void M_UploadIndices(
     void *const handle, const GFX_RECT rect, const uint8_t *const indices)
 {
+    M_TEXTURE *const texture = handle;
+    M_BeforeUpload(texture);
     const M_GL *const gl = &m_Backend.gl;
-    gl->bind_texture(GL_TEXTURE_2D, ((M_TEXTURE *)handle)->pixels);
+    gl->bind_texture(GL_TEXTURE_2D, M_TexturePixels(texture));
     gl->tex_sub_image_2d(
         GL_TEXTURE_2D, 0, rect.x, rect.y, rect.width, rect.height, GL_RED,
         GL_UNSIGNED_BYTE, indices);
@@ -913,34 +1162,107 @@ static void M_UploadPalette(
     void *const handle, const int32_t first, const int32_t count,
     const GFX_COLOR *const colors)
 {
+    M_TEXTURE *const texture = handle;
+    M_BeforeUpload(texture);
     const M_GL *const gl = &m_Backend.gl;
-    gl->bind_texture(GL_TEXTURE_2D, ((M_TEXTURE *)handle)->palette);
+    gl->bind_texture(GL_TEXTURE_2D, M_TexturePalette(texture));
     gl->tex_sub_image_2d(
         GL_TEXTURE_2D, 0, first, 0, count, 1, GL_RGBA, GL_UNSIGNED_BYTE,
         colors);
 }
 
 static void M_UploadTexture(
-    void *const handle, const GFX_RECT rect, const IMAGE *const image)
+    void *const handle, GFX_RECT rect, const IMAGE *image)
 {
+    M_TEXTURE *const texture = handle;
+    M_BeforeUpload(texture);
+    IMAGE scaled = {};
+    if (texture->renderable && m_Backend.target != nullptr
+        && m_Backend.pass == GFX_PASS_WINDOW) {
+        const float scale_x =
+            (float)texture->presentation.width / texture->width;
+        const float scale_y =
+            (float)texture->presentation.height / texture->height;
+        const int32_t x = (int32_t)lroundf(rect.x * scale_x);
+        const int32_t y = (int32_t)lroundf(rect.y * scale_y);
+        const int32_t x1 = (int32_t)lroundf((rect.x + rect.width) * scale_x);
+        const int32_t y1 = (int32_t)lroundf((rect.y + rect.height) * scale_y);
+        rect = (GFX_RECT) { x, y, x1 - x, y1 - y };
+        if (rect.width <= 0 || rect.height <= 0) {
+            return;
+        }
+        if (rect.width != image->width || rect.height != image->height) {
+            if (!Result_Log(
+                    Image_Crop(
+                        image, 0, 0, image->width, image->height,
+                        &g_HeapAllocator, &scaled),
+                    LOG_LEVEL_ERROR)) {
+                return;
+            }
+            Image_ResizeNearest(&scaled, rect.width, rect.height);
+            image = &scaled;
+        }
+    }
     const M_GL *const gl = &m_Backend.gl;
-    gl->bind_texture(GL_TEXTURE_2D, ((M_TEXTURE *)handle)->pixels);
-    gl->tex_sub_image_2d(
-        GL_TEXTURE_2D, 0, rect.x, rect.y, rect.width, rect.height, GL_RGBA,
-        GL_UNSIGNED_BYTE, image->pixels);
+    gl->bind_texture(GL_TEXTURE_2D, M_TexturePixels(texture));
+    const size_t count = (size_t)image->width * (size_t)image->height;
+    if (texture->format == GL_RGB8 || texture->format == GL_RGB565) {
+        const bool rgb565 = texture->format == GL_RGB565;
+        uint8_t *const pixels = Mem_Alloc(count * (rgb565 ? 2 : 3));
+        for (size_t i = 0; i < count; i++) {
+            const uint8_t *const from = &image->pixels[i * 4];
+            if (rgb565) {
+                const uint16_t red =
+                    (uint16_t)(((uint32_t)from[0] * 31 + 127) / 255);
+                const uint16_t green =
+                    (uint16_t)(((uint32_t)from[1] * 63 + 127) / 255);
+                const uint16_t blue =
+                    (uint16_t)(((uint32_t)from[2] * 31 + 127) / 255);
+                ((uint16_t *)pixels)[i] =
+                    (uint16_t)((red << 11) | (green << 5) | blue);
+            } else {
+                memcpy(&pixels[i * 3], from, 3);
+            }
+        }
+        gl->tex_sub_image_2d(
+            GL_TEXTURE_2D, 0, rect.x, rect.y, rect.width, rect.height, GL_RGB,
+            rgb565 ? GL_UNSIGNED_SHORT_5_6_5 : GL_UNSIGNED_BYTE, pixels);
+        Mem_Free(pixels);
+    } else {
+        gl->tex_sub_image_2d(
+            GL_TEXTURE_2D, 0, rect.x, rect.y, rect.width, rect.height, GL_RGBA,
+            GL_UNSIGNED_BYTE, image->pixels);
+    }
+    Image_Free(&scaled);
 }
 
 static void M_FreeTexture(void *const handle)
 {
     M_TEXTURE *const texture = handle;
-    m_Backend.gl.delete_textures(1, &texture->pixels);
+    M_TEXTURE **link = &m_Backend.textures;
+    while (*link != nullptr && *link != texture) {
+        link = &(*link)->next;
+    }
+    if (*link != nullptr) {
+        *link = texture->next;
+    }
+    if (texture->renderable) {
+        m_Backend.target_count--;
+        M_FreeTarget(&texture->logical);
+    } else {
+        m_Backend.gl.delete_textures(1, &texture->pixels);
+    }
     m_Backend.gl.delete_textures(1, &texture->palette);
+    M_FreeTarget(&texture->history);
+    M_FreeTarget(&texture->presentation);
+    M_FreeTarget(&texture->palette_history);
+    M_FreeTarget(&texture->palette_presentation);
     Mem_Free(texture);
 }
 
 static void M_BeginPass(
-    const GFX_PASS pass, const GFX_COLOR clear,
-    const GFX_PASS_OUTPUT *const output, const GFX_KEEP keep)
+    const GFX_PASS pass, const GFX_COLOR clear, const GFX_PASS_OUTPUT *output,
+    const GFX_KEEP keep)
 {
     const M_GL *const gl = &m_Backend.gl;
     if (pass == GFX_PASS_WINDOW
@@ -949,11 +1271,55 @@ static void M_BeginPass(
         m_Backend.target = nullptr;
         return;
     }
-    M_TARGET *const target =
-        pass == GFX_PASS_SCREEN ? &m_Backend.screen : &m_Backend.output;
+    GFX_PASS_OUTPUT content = *output;
+    m_Backend.window_output = *output;
+    m_Backend.virtual_output =
+        pass == GFX_PASS_WINDOW && m_Backend.target_count > 0;
+    if (m_Backend.virtual_output) {
+        M_TARGET *const presentation = &m_Backend.presentation;
+        if (presentation->width != output->rect.width
+            || presentation->height != output->rect.height) {
+            for (M_TEXTURE *texture = m_Backend.textures; texture != nullptr;
+                 texture = texture->next) {
+                if (texture->renderable) {
+                    M_FreeTarget(&texture->presentation);
+                }
+            }
+            if (!Result_Log(
+                    M_CreateTarget(
+                        presentation, output->rect.width, output->rect.height,
+                        m_Backend.screen_16bit),
+                    LOG_LEVEL_ERROR)) {
+                return;
+            }
+        }
+        content.width = output->rect.width;
+        content.height = output->rect.height;
+        content.offset_x = content.offset_y = 0.0f;
+        content.rect = (GFX_RECT) { 0, 0, content.width, content.height };
+    }
+    output = &content;
+    M_TARGET *target = &m_Backend.screen;
+    if (pass == GFX_PASS_WINDOW) {
+        target = m_Backend.virtual_output //
+            ? &m_Backend.presentation
+            : &m_Backend.output;
+    }
     m_Backend.target = target;
+    m_Backend.root = target;
     m_Backend.pass = pass;
     m_Backend.pass_output = *output;
+    for (M_TEXTURE *texture = m_Backend.textures; texture != nullptr;
+         texture = texture->next) {
+        if (pass == GFX_PASS_SCREEN) {
+            texture->snapshot = false;
+            if (texture->renderable) {
+                Result_Log(M_SnapshotTexture(texture), LOG_LEVEL_ERROR);
+            }
+        } else {
+            Result_Log(M_PreparePresentationTexture(texture), LOG_LEVEL_ERROR);
+        }
+    }
     if (pass == GFX_PASS_SCREEN) {
         // The shader never reads record 0.
         m_Backend.uploaded = 1;
@@ -978,6 +1344,7 @@ static void M_BeginPass(
         history->drawn = true;
     }
     M_ClearTarget(target, output->rect, output->border, clear);
+    target->drawn = true;
     if (keep != GFX_KEEP_NOTHING && m_Backend.history.drawn) {
         const M_TARGET *const history = &m_Backend.history;
         const GFX_RECT rect = output->rect;
@@ -1127,6 +1494,27 @@ static void M_Clear(
     }
 }
 
+static void M_ResolveOutput(void)
+{
+    if (!m_Backend.virtual_output) {
+        return;
+    }
+    const M_GL *const gl = &m_Backend.gl;
+    const GFX_PASS_OUTPUT *const output = &m_Backend.window_output;
+    M_ClearTarget(
+        &m_Backend.output, output->rect, output->border, output->border);
+    gl->disable(GL_SCISSOR_TEST);
+    gl->bind_framebuffer(
+        GL_READ_FRAMEBUFFER, m_Backend.presentation.framebuffer);
+    gl->bind_framebuffer(GL_DRAW_FRAMEBUFFER, m_Backend.output.framebuffer);
+    const GFX_RECT rect = output->rect;
+    gl->blit_framebuffer(
+        0, 0, rect.width, rect.height, rect.x, rect.y, rect.x + rect.width,
+        rect.y + rect.height, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+    m_Backend.output.drawn = true;
+    M_RestoreFramebuffer();
+}
+
 static void M_EndPass(void)
 {
     if (m_Backend.target == nullptr) {
@@ -1136,7 +1524,9 @@ static void M_EndPass(void)
     const M_GL *const gl = &m_Backend.gl;
     gl->disable(GL_SCISSOR_TEST);
     gl->color_mask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+    m_Backend.root->drawn = true;
     if (m_Backend.pass == GFX_PASS_WINDOW) {
+        M_ResolveOutput();
         M_ShowOutput();
     }
     gl->bind_framebuffer(GL_FRAMEBUFFER, 0);
@@ -1163,14 +1553,11 @@ static void M_BlitScreen(const GFX_PASS_OUTPUT *const output)
     M_ShowOutput();
 }
 
-static RESULT M_ReadPixels(
-    const GFX_PASS pass, const ALLOCATOR *const allocator, IMAGE *const out)
+static RESULT M_ReadTargetPixels(
+    const M_TARGET *const target, const ALLOCATOR *const allocator,
+    IMAGE *const out)
 {
-    const M_TARGET *const target =
-        pass == GFX_PASS_SCREEN ? &m_Backend.screen : &m_Backend.output;
-    FAIL_IF(
-        !target->drawn && m_Backend.target != target,
-        "Nothing is drawn to read back");
+    FAIL_IF(target->framebuffer == 0, "Nothing is drawn to read back");
     const M_GL *const gl = &m_Backend.gl;
     if (out->width != target->width || out->height != target->height
         || out->pixels == nullptr) {
@@ -1181,15 +1568,32 @@ static RESULT M_ReadPixels(
     gl->read_pixels(
         0, 0, target->width, target->height, GL_RGBA, GL_UNSIGNED_BYTE,
         out->pixels);
-    gl->bind_framebuffer(
-        GL_FRAMEBUFFER,
-        m_Backend.target != nullptr ? m_Backend.target->framebuffer : 0);
+    M_RestoreFramebuffer();
     const GLenum error = gl->get_error();
     if (error != GL_NO_ERROR) {
         Image_Free(out);
         return FAIL("Cannot read back pixels: OpenGL error 0x%x", error);
     }
     return OK;
+}
+
+static RESULT M_ReadPixels(
+    const GFX_PASS pass, const ALLOCATOR *const allocator, IMAGE *const out)
+{
+    const M_TARGET *const target =
+        pass == GFX_PASS_SCREEN ? &m_Backend.screen : &m_Backend.output;
+    if (pass == GFX_PASS_WINDOW && m_Backend.target != nullptr) {
+        M_ResolveOutput();
+    }
+    FAIL_IF(!target->drawn, "Nothing is drawn to read back");
+    return M_ReadTargetPixels(target, allocator, out);
+}
+
+static RESULT M_ReadRenderableTexture(
+    void *const handle, const ALLOCATOR *const allocator, IMAGE *const out)
+{
+    const M_TEXTURE *const texture = handle;
+    return M_ReadTargetPixels(&texture->logical, allocator, out);
 }
 
 static bool M_TakesObjects(void)
@@ -1204,13 +1608,34 @@ static RESULT M_SetScreen16Bit(const bool on)
     m_Backend.screen_16bit = on;
     M_FreeTarget(&m_Backend.output);
     M_FreeTarget(&m_Backend.history);
-    return M_CreateScreenTarget(&m_Backend.screen, width, height);
+    for (M_TEXTURE *texture = m_Backend.textures; texture != nullptr;
+         texture = texture->next) {
+        M_FreeTarget(&texture->presentation);
+    }
+    M_FreeTarget(&m_Backend.presentation);
+    MUST(M_CreateScreenTarget(&m_Backend.screen, width, height));
+    const M_GL *const gl = &m_Backend.gl;
+    for (M_TEXTURE *texture = m_Backend.textures; texture != nullptr;
+         texture = texture->next) {
+        if (texture->renderable) {
+            texture->logical.depth = m_Backend.screen.depth;
+            gl->bind_framebuffer(GL_FRAMEBUFFER, texture->logical.framebuffer);
+            gl->framebuffer_renderbuffer(
+                GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER,
+                m_Backend.screen.depth);
+        }
+    }
+    M_RestoreFramebuffer();
+    return OK;
 }
 
 static const GFX_BACKEND m_GlBackend = {
     .init = M_Init,
     .shutdown = M_Shutdown,
     .create_texture = M_CreateTexture,
+    .create_target = M_CreateRenderableTexture,
+    .set_target = M_SetTarget,
+    .read_target = M_ReadRenderableTexture,
     .create_indexed = M_CreateIndexed,
     .upload_indices = M_UploadIndices,
     .upload_palette = M_UploadPalette,

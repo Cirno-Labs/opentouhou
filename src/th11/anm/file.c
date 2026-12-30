@@ -4,6 +4,7 @@
 #include "th11/anm/texture.h"
 
 #include "core/base/assert.h"
+#include "core/base/hook.h"
 #include "core/base/memory.h"
 #include "core/host.h"
 #include "core/io/reader.h"
@@ -288,6 +289,7 @@ void Anm_Free(const int32_t slot)
         return;
     }
     ANM_FILE *const file = &m_Files[slot];
+    Hook_Call(ANM_EVENT_FILE_FREE, (void *)&slot);
     Anm_RemoveFile(slot);
     for (int32_t i = 0; i < file->script_count; i++) {
         Mem_Free(file->scripts[i].instrs);
