@@ -26,12 +26,19 @@ th11_tests = {
   },
   'th11/frame_timer': {},
   'th11/game': {},
+  'th11/main': {
+    'sources': th11_data_sources,
+    'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+  },
   'th11/random': {},
+  'th11/saves': {'env': ['TEST_DIR', 'XDG_DATA_HOME']},
+  'th11/progress': {'env': ['TEST_DIR', 'XDG_DATA_HOME']},
   'th11/settings': {},
   'th11/scene_strategy': {},
 }
 th11_test_libs = [
   th11_lib,
+  th11_main_lib,
   stg_tha1_lib,
   stg_crypt_lib,
   stg_lzss_lib,

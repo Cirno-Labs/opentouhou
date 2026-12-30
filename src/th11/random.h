@@ -45,3 +45,6 @@ float Random_F32InRange(float range);
 float Random_F32Signed(void);
 float Random_F32SignedInRange(float range);
 void Random_SeedEffects(uint16_t seed);
+
+// Changes the effect seed without clearing its draw count.
+void Random_RestoreSeedEffects(uint16_t seed);
