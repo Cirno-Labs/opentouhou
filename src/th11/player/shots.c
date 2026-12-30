@@ -1,5 +1,6 @@
 #include "th11/player/shots.h"
 
+#include "th11/angle.h"
 #include "th11/buttons.h"
 #include "th11/game_time.h"
 #include "th11/playfield.h"
@@ -9,7 +10,6 @@
 
 #include "core/math/common.h"
 #include "core/math/x87.h"
-#include "stg/angle.h"
 
 #include <string.h>
 
@@ -65,8 +65,7 @@ static void M_SetVelocity(PLAYER_MOTION *const motion)
         motion->velocity.z = 0.0f;
     } else {
         motion->radius = motion->radial_velocity + motion->radius;
-        motion->angle =
-            Angle_AddNormalizeWide(motion->speed + motion->angle, 0);
+        motion->angle = Angle_Normalize(motion->speed + motion->angle);
     }
 }
 
@@ -83,8 +82,7 @@ static void M_ComposeMotion(PLAYER_MOTION *const motion)
                 motion->angle, motion->radius, &offset.x, &offset.y);
         } else {
             VEC2 local;
-            const float angle =
-                Angle_AddNormalizeWide(motion->angle - motion->tilt, 0);
+            const float angle = Angle_Normalize(motion->angle - motion->tilt);
             X87_SinCosScale(angle, motion->radius, &local.x, &local.y);
             local.x = motion->ellipse_ratio * local.x;
             const float sine = X87_Sin(motion->tilt);
@@ -202,8 +200,8 @@ static void M_UpdateHoming(
                 }
             }
             const float turn = retaliation ? 0.1f : 0.04f;
-            bullet->motion.angle = Angle_AddNormalizeWide(
-                (float)(difference * (double)turn + bullet->motion.angle), 0);
+            bullet->motion.angle = Angle_Normalize(
+                (float)(difference * (double)turn + bullet->motion.angle));
         }
     } else {
         if (!retaliation && target != nullptr) {
@@ -236,7 +234,7 @@ static void M_RunFireCallback(
         const ANM_VM *const vm =
             Anm_Find(shots->movement->options[shot->option - 1].vm);
         if (vm != nullptr) {
-            bullet->motion.angle = Angle_AddNormalizeWide(vm->float_vars[0], 0);
+            bullet->motion.angle = Angle_Normalize(vm->float_vars[0]);
         }
     } else if (shot->on_fire == SHOT_FIRE_RANDOM_ACCELERATION) {
         const float random = Random_F32Signed();
@@ -261,8 +259,8 @@ static void M_RunUpdateCallback(
                     - (double)(input->bomb_active ? 0.6f : 0.38f));
         bullet->motion.velocity.x =
             bullet->acceleration + bullet->motion.velocity.x;
-        bullet->motion.angle = Angle_AddNormalizeWide(
-            X87_Atan2(bullet->motion.velocity.y, bullet->motion.velocity.x), 0);
+        bullet->motion.angle = Angle_Normalize(
+            X87_Atan2(bullet->motion.velocity.y, bullet->motion.velocity.x));
         const float squared =
             bullet->motion.velocity.x * bullet->motion.velocity.x
             + bullet->motion.velocity.y * bullet->motion.velocity.y;
@@ -301,17 +299,16 @@ static void M_SpawnShot(
         bullet->motion.speed = shot->speed;
         if (shot->angle >= 1000.0 && shot->option != 0) {
             const float random = Random_F32Signed();
-            bullet->motion.angle = Angle_AddNormalizeWide(
+            bullet->motion.angle = Angle_Normalize(
                 (float)(shots->movement->options[shot->option - 1].angle
-                        + random * (double)(float)MATH_PI / 12.0),
-                0);
+                        + random * (double)(float)MATH_PI / 12.0));
             const float speed_random = Random_F32Signed();
             bullet->motion.speed = speed_random + speed_random + shot->speed;
         } else if (shot->angle >= 995.0 && shot->option != 0) {
-            bullet->motion.angle = Angle_AddNormalizeWide(
-                shots->movement->options[shot->option - 1].angle, 0);
+            bullet->motion.angle = Angle_Normalize(
+                shots->movement->options[shot->option - 1].angle);
         } else {
-            bullet->motion.angle = Angle_AddNormalizeWide(shot->angle, 0);
+            bullet->motion.angle = Angle_Normalize(shot->angle);
         }
         M_SetVelocity(&bullet->motion);
         bullet->motion.pos.x =

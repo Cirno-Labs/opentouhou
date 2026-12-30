@@ -1,5 +1,6 @@
 #include "th11/player/movement.h"
 
+#include "th11/angle.h"
 #include "th11/buttons.h"
 #include "th11/game_time.h"
 #include "th11/playfield.h"
@@ -8,7 +9,6 @@
 
 #include "core/math/common.h"
 #include "core/math/x87.h"
-#include "stg/angle.h"
 
 #include <limits.h>
 #include <string.h>
@@ -109,7 +109,7 @@ static void M_RefreshOptions(PLAYER_MOVEMENT *const movement)
         }
     }
     if (movement->option_count == 0) {
-        movement->aim_angle = Angle_AddNormalizeWide(0.0f, 0.0f);
+        movement->aim_angle = Angle_Normalize(0.0f);
     }
     if (movement->option_count == count) {
         return;
@@ -138,7 +138,7 @@ static void M_RefreshOptions(PLAYER_MOVEMENT *const movement)
         if (selection == 0) {
             const double angle = i * (double)(float)MATH_TWO_PI / count
                 - (double)(float)MATH_HALF_PI;
-            option->angle = Angle_AddNormalizeWide((float)angle, 0.0f);
+            option->angle = Angle_Normalize((float)angle);
         } else if (selection == 3) {
             script += m_AliceScripts[count][i];
         } else if (selection == 4) {
@@ -354,8 +354,8 @@ static void M_OrbitOption(
         M_Subtract(movement->fixed_pos.x, X87_Ftol((float)(x * -128.0)));
     option->target.y =
         M_Subtract(movement->fixed_pos.y, X87_Ftol((float)(y * -128.0)));
-    option->angle = Angle_AddNormalizeWide(
-        (float)(option->angle + (double)(float)MATH_PI_RATIO(1, 30)), 0.0f);
+    option->angle = Angle_Normalize(
+        (float)(option->angle + (double)(float)MATH_PI_RATIO(1, 30)));
     if (option->target.x < -0x6600) {
         option->wrapped = true;
         option->jump = true;
@@ -391,24 +391,22 @@ static void M_AimOption(
             || Math_Abs(movement->velocity.y) > 0.001f)) {
         const float target = X87_Atan2(
             movement->remembered_velocity.y, movement->remembered_velocity.x);
-        const float magnitude = Math_Abs(Angle_AddNormalizeWide(
-            M_GetAngleDifference(target, movement->aim_angle), 0.0f));
+        const float magnitude = Math_Abs(
+            Angle_Normalize(M_GetAngleDifference(target, movement->aim_angle)));
         if (magnitude < (double)(float)MATH_PI_RATIO(1, 16)) {
             movement->aim_angle = target;
         } else {
-            const float difference = Angle_AddNormalizeWide(
-                M_GetAngleDifference(target, movement->aim_angle), 0.0f);
+            const float difference = Angle_Normalize(
+                M_GetAngleDifference(target, movement->aim_angle));
             const float absolute = Math_Abs(difference);
             const double divisor =
                 absolute < (double)(float)MATH_QUARTER_PI ? 3.0 : 5.0;
-            const float step =
-                Angle_AddNormalizeWide((float)(difference / divisor), 0.0f);
-            movement->aim_angle =
-                Angle_AddNormalizeWide(movement->aim_angle + step, 0.0f);
+            const float step = Angle_Normalize((float)(difference / divisor));
+            movement->aim_angle = Angle_Normalize(movement->aim_angle + step);
         }
     }
     const VEC2 polar = option->polar[movement->focused ? 1 : 0];
-    option->angle = Angle_AddNormalizeWide(polar.x + movement->aim_angle, 0.0f);
+    option->angle = Angle_Normalize(polar.x + movement->aim_angle);
     float x;
     float y;
     X87_SinCosScale(option->angle, polar.y, &x, &y);

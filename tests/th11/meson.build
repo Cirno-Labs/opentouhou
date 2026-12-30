@@ -3,6 +3,7 @@ th11_data_sources = [
   '../tha1_builder.c',
 ]
 th11_tests = {
+  'th11/angle': {},
   'th11/player_shots': {
     'sources': th11_data_sources + [
       'th11_anm_builder.c',

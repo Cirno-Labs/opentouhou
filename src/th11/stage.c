@@ -1,5 +1,6 @@
 #include "th11/stage.h"
 
+#include "th11/angle.h"
 #include "th11/anm.h"
 #include "th11/chain.h"
 #include "th11/d3dx.h"
@@ -18,7 +19,6 @@
 #include "core/math/common.h"
 #include "core/math/x87.h"
 #include "core/vfs.h"
-#include "stg/angle.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -617,8 +617,8 @@ static void M_StepMesh(STAGE *const stage)
                     vertex->pos.z = 0.0f;
                     position->z = 0.0f;
                 }
-                phase_x = Angle_AddNormalizeWide(
-                    (float)(phase_x + (double)M_COLUMN_STEP), 0.0f);
+                phase_x =
+                    Angle_Normalize((float)(phase_x + (double)M_COLUMN_STEP));
             } else {
                 const double squared_radius = (float)(radius * radius);
                 camera_offset.x = (float)(position->x - 224.0);
@@ -645,25 +645,25 @@ static void M_StepMesh(STAGE *const stage)
                 } else {
                     vertex->color &= 0x00ffffff;
                 }
-                phase_x = Angle_AddNormalizeWide(
-                    (float)(phase_x + (double)MATH_HALF_PI), 0.0f);
-                phase_y = Angle_AddNormalizeWide(
-                    (float)(phase_y - (double)M_COLUMN_STEP), 0.0f);
+                phase_x =
+                    Angle_Normalize((float)(phase_x + (double)MATH_HALF_PI));
+                phase_y =
+                    Angle_Normalize((float)(phase_y - (double)M_COLUMN_STEP));
             }
         }
         if (mesh->mode == 1) {
-            phase_y = Angle_AddNormalizeWide(
-                (float)(phase_y - (double)MATH_PI_RATIO(2, 5)), 0.0f);
+            phase_y =
+                Angle_Normalize((float)(phase_y - (double)MATH_PI_RATIO(2, 5)));
         }
     }
-    mesh->phase_x = Angle_AddNormalizeWide(
-        (float)(mesh->phase_x + (double)MATH_PI_RATIO(1, 64)), 0.0f);
+    mesh->phase_x =
+        Angle_Normalize((float)(mesh->phase_x + (double)MATH_PI_RATIO(1, 64)));
     double step = (double)MATH_PI_RATIO(1, 80);
     if (mesh->mode == 2) {
         const float random = Random_EffectF32();
         step = (float)(random * (double)MATH_PI / 40.0 + step);
     }
-    mesh->phase_y = Angle_AddNormalizeWide((float)(step + mesh->phase_y), 0.0f);
+    mesh->phase_y = Angle_Normalize((float)(step + mesh->phase_y));
 }
 
 static void M_StepObjects(STAGE *const stage)
@@ -932,8 +932,7 @@ static void M_Sway(STAGE *const stage)
     stage->camera.eye_offset.x = (float)((double)amplitude * sine);
     stage->camera.up.x = (float)(-sine * (double)roll);
     if (stage->sway.mode == STAGE_SWAY_FIGURE_EIGHT) {
-        const float twice =
-            Angle_AddNormalizeWide((float)(phase + phase), 0.0f);
+        const float twice = Angle_Normalize((float)(phase + phase));
         stage->camera.eye_offset.z = (float)(X87_Sin(twice) * 200.0);
     }
     FrameTimer_Tick(time, GameTime_GetSpeed());

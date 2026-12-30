@@ -566,6 +566,28 @@ TEST(aya_aim_turns_from_remembered_motion_then_holds_while_idle)
     M_End();
 }
 
+TEST(aya_idle_option_normalization_preserves_negative_zero_angle)
+{
+    M_Begin(2, 4);
+    m_Shot.options[0].x = -0.0f;
+    m_Shot.options[10].x = -0.0f;
+    Session_SetPower(20);
+    Player_RefreshOptions(&m_Movement);
+    m_Movement.aim_angle = -0.0f;
+    M_Update(0);
+    uint32_t bits;
+    memcpy(&bits, &m_Movement.options[0].angle, sizeof(bits));
+    CHECK_EQ_INT(bits, 0x80000000u);
+    M_Update(BUTTONS_MASK_focus);
+    memcpy(&bits, &m_Movement.options[0].angle, sizeof(bits));
+    CHECK_EQ_INT(bits, 0x80000000u);
+    m_Movement.aim_angle = 0.0f;
+    M_Update(0);
+    memcpy(&bits, &m_Movement.options[0].angle, sizeof(bits));
+    CHECK_EQ_INT(bits, 0);
+    M_End();
+}
+
 TEST(destruction_releases_owned_ids_and_preserves_borrowed_resources)
 {
     M_Begin(1, 4);
