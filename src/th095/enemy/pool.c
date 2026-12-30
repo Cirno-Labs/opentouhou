@@ -6,6 +6,7 @@
 #include "th095/item_pool.h"
 #include "th095/player.h"
 #include "th095/render.h"
+#include "th095/sound.h"
 
 #include "core/base/color.h"
 #include "core/base/memory.h"
@@ -59,6 +60,10 @@ static void M_InitTemplate(void)
     memset(e, 0, sizeof(*e));
     Anm_InitVm(&e->vm);
     BulletPool_ResetShooter(&e->shooter);
+    // The sounds of a pattern and of its bullets' behaviors, until a script
+    // sets others.
+    e->shooter.sound = SOUND_EFFECT_SHOT_0;
+    e->shooter.bullet_sound = SOUND_EFFECT_KIRA_0;
     e->flags.active = true;
     FrameTimer_Reset(&e->timer);
     e->hitbox_size =

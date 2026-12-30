@@ -7,6 +7,8 @@
   replay starts.
 - Fixed the scene's music starting before the select or the replay browser
   has faded out.
+- Fixed the shot sounds of enemies whose scripts set none, which played the
+  player's shot sound or nothing.
 
 ## 1.0.1 (2026-12-28)
 
