@@ -4,6 +4,7 @@
 #include "th11/buttons.h"
 #include "th11/data.h"
 #include "th11/game.h"
+#include "th11/hint.h"
 #include "th11/random.h"
 #include "th11/saves.h"
 #include "th11/settings.h"
@@ -27,6 +28,7 @@ static RESULT M_Init(void)
     MUST(Data_Mount());
     MUST(Anm_InitText(nullptr));
     Saves_Load();
+    Hint_Load();
     const uint16_t seed = (uint16_t)Host_GetWallClock();
     START_STATE start = {
         .rng_seed = seed,
@@ -55,6 +57,7 @@ static bool M_Tick(const void *const input)
     }
     Sound_Update();
     Result_Log(Saves_Write(), LOG_LEVEL_WARNING);
+    Result_Log(Hint_Write(), LOG_LEVEL_WARNING);
     return running;
 }
 
@@ -68,7 +71,9 @@ static void M_Shutdown(void)
         m_GameInitialized = false;
     }
     Result_Log(Saves_Write(), LOG_LEVEL_WARNING);
+    Result_Log(Hint_Write(), LOG_LEVEL_WARNING);
     Saves_Free();
+    Hint_Free();
     Anm_ShutdownText();
 }
 
