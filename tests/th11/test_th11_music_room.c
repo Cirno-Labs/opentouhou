@@ -245,34 +245,39 @@ TEST(scroll_wrap_tween_snap_and_independent_directions)
     M_Teardown();
 }
 
-TEST(confirmation_precedes_cancel_and_preserves_playback_quirks)
+static void M_CheckPlayback(const int32_t preload)
 {
-    for (int32_t preload = 0; preload < 2; preload++) {
-        M_Setup();
-        SETTINGS settings = *g_Settings;
-        settings.preload_music = preload != 0;
-        Settings_Set(&settings);
-        M_Browse();
-        M_Press(BUTTONS_MASK_down);
-        M_Press(BUTTONS_MASK_ok | BUTTONS_MASK_cancel);
-        CHECK_EQ_INT(g_Menu->phase, 2);
-        CHECK_EQ_INT(g_SoundEvents->command_count, 1);
-        CHECK_EQ_INT(g_SoundEvents->commands[0].kind, SOUND_MUSIC_STOP);
-        M_Press(BUTTONS_MASK_ok);
-        CHECK_EQ_INT(g_SoundEvents->command_count, preload != 0 ? 3 : 2);
-        CHECK_EQ_INT(g_SoundEvents->commands[0].kind, SOUND_MUSIC_PREPARE);
-        CHECK(
-            strcmp(g_SoundEvents->commands[0].path, "bgm/synthetic_01.wav")
-            == 0);
-        if (preload != 0) {
-            CHECK_EQ_INT(g_SoundEvents->commands[1].kind, SOUND_MUSIC_STOP);
-        }
-        CHECK_EQ_INT(
-            g_SoundEvents->commands[preload + 1].kind, SOUND_MUSIC_PLAY);
-        CHECK(g_Progress->settings.bgm_heard[0]);
-        CHECK(!g_Progress->settings.bgm_heard[1]);
-        M_Teardown();
+    M_Setup();
+    SETTINGS settings = *g_Settings;
+    settings.preload_music = preload != 0;
+    Settings_Set(&settings);
+    M_Browse();
+    M_Press(BUTTONS_MASK_down);
+    M_Press(BUTTONS_MASK_ok | BUTTONS_MASK_cancel);
+    CHECK_EQ_INT(g_Menu->phase, 2);
+    CHECK_EQ_INT(g_SoundEvents->command_count, 1);
+    CHECK_EQ_INT(g_SoundEvents->commands[0].kind, SOUND_MUSIC_STOP);
+    M_Press(BUTTONS_MASK_ok);
+    CHECK_EQ_INT(g_SoundEvents->command_count, preload != 0 ? 3 : 2);
+    CHECK_EQ_INT(g_SoundEvents->commands[0].kind, SOUND_MUSIC_PREPARE);
+    CHECK(strcmp(g_SoundEvents->commands[0].path, "bgm/synthetic_01.wav") == 0);
+    if (preload != 0) {
+        CHECK_EQ_INT(g_SoundEvents->commands[1].kind, SOUND_MUSIC_STOP);
     }
+    CHECK_EQ_INT(g_SoundEvents->commands[preload + 1].kind, SOUND_MUSIC_PLAY);
+    CHECK(g_Progress->settings.bgm_heard[0]);
+    CHECK(!g_Progress->settings.bgm_heard[1]);
+    M_Teardown();
+}
+
+TEST(confirmation_precedes_cancel_without_music_preload)
+{
+    M_CheckPlayback(0);
+}
+
+TEST(confirmation_precedes_cancel_with_music_preload)
+{
+    M_CheckPlayback(1);
 }
 
 TEST(comments_stagger_and_warning_survives_early_cursor_movement)
@@ -290,9 +295,31 @@ TEST(comments_stagger_and_warning_survives_early_cursor_movement)
     M_Press(BUTTONS_MASK_down);
     M_Press(BUTTONS_MASK_ok);
     CHECK_EQ_INT(g_SoundEvents->commands[0].kind, SOUND_MUSIC_PREPARE);
+    M_Teardown();
+}
+
+TEST(completed_comments_restore_playback_warning)
+{
+    M_Setup();
+    M_Browse();
+    M_Press(BUTTONS_MASK_down);
+    M_Press(BUTTONS_MASK_down);
+    M_Press(BUTTONS_MASK_ok);
+    M_Press(BUTTONS_MASK_ok);
+    CHECK_EQ_INT(g_SoundEvents->commands[0].kind, SOUND_MUSIC_PREPARE);
     M_Frames(20);
     M_Press(BUTTONS_MASK_ok);
     CHECK_EQ_INT(g_SoundEvents->commands[0].kind, SOUND_MUSIC_STOP);
+    M_Teardown();
+}
+
+TEST(completed_warning_is_reset_by_cursor_movement)
+{
+    M_Setup();
+    M_Browse();
+    M_Press(BUTTONS_MASK_down);
+    M_Press(BUTTONS_MASK_down);
+    M_Press(BUTTONS_MASK_ok);
     M_Frames(20);
     M_Press(BUTTONS_MASK_down);
     M_Press(BUTTONS_MASK_ok);
