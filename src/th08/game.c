@@ -6,6 +6,7 @@
 #include "th08/loading.h"
 #include "th08/saves.h"
 #include "th08/scene.h"
+#include "th08/sound.h"
 
 #include "core/base/log.h"
 #include "core/base/memory.h"
@@ -34,6 +35,9 @@ bool Game_Tick(const BUTTONS_SAMPLE *const input)
 {
     Buttons_Latch(input);
     const CHAIN_RUN run = Chain_RunCalc();
+    // The original plays the sounds between the calcs and the draw, so a
+    // sound that the draw asks for plays in the next tick.
+    Sound_Update();
     if (run == CHAIN_RUN_RESET) {
         Game_Shutdown();
         return Result_Log(Game_Init(), LOG_LEVEL_ERROR);

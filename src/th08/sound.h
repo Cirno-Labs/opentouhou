@@ -200,7 +200,7 @@ int32_t Sound_FindBgmTrack(const SOUND_BGM_LIST *list, const char *path);
 // reports failure.
 RESULT Sound_Init(void);
 
-// Plays the events of the tick that ran and clears them.
+// Plays the events asked for since the last call and clears them.
 void Sound_Update(void);
 
 // Stops the music and releases the sound effects and the track list.
