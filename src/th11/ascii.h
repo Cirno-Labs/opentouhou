@@ -61,7 +61,16 @@ extern const ASCII_TEXT *const g_AsciiText;
 // Starts inactive except for the counter. Removal releases ANM slots2 and0.
 RESULT Ascii_Register(void);
 
+void Ascii_Remove(void);
+
 void Ascii_Activate(void);
+
+// Starts the loading sprite once, at pos in screen coordinates, on layer22.
+void Ascii_StartLoadingSprite(int32_t script, VEC3 pos);
+
+// Sends interrupt1 to the loading sprite and its children, then forgets it.
+void Ascii_StopLoadingSprite(void);
+
 void Ascii_SetColor(uint32_t color);
 void Ascii_SetScale(float x, float y);
 void Ascii_SetInPlayArea(bool in_play_area);

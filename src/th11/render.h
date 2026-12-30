@@ -70,5 +70,8 @@ void Render_SetClearColor(uint32_t color);
 // Registers animation updates and the complete ordered drawing pipeline.
 RESULT Render_Register(void);
 
+// Binds text.anm's targets and starts their composite scripts once loaded.
+void Render_PrepareTargets(void);
+
 // Releases embedded composite VMs and the file-lifetime subscription.
 void Render_Shutdown(void);

@@ -259,9 +259,9 @@ TEST(active_viewport_survives_fog_and_origin_refresh_until_camera_selection)
     M_Teardown();
 }
 
-TEST(composite_bindings_invalidate_before_front_file_storage_is_freed)
+TEST(composites_use_text_targets_and_survive_unrelated_front_release)
 {
-    M_Setup("front-lifetime");
+    M_Setup("text-lifetime");
     AnmBuilder_Init(&m_Builder);
     ANM_BUILDER_ANM *const base = AnmBuilder_Add(&m_Builder, 640, 480, "@");
     for (int32_t i = 0; i < 81; i++) {
@@ -276,10 +276,11 @@ TEST(composite_bindings_invalidate_before_front_file_storage_is_freed)
         AnmBuilder_Add(&m_Builder, 640, 480, "@R");
     AnmBuilder_AddSprite(secondary, 1, 0, 0, 640, 480);
     M_AddScript(secondary, 82, 1);
-    AnmBuilder_WriteFile(&m_Builder, m_Directory, "front-test.anm");
+    AnmBuilder_WriteFile(&m_Builder, m_Directory, "text-test.anm");
     Th11Data_Unmount();
     CHECK(Result_Log(Th11Data_Mount(m_Directory), LOG_LEVEL_ERROR));
-    CHECK(Result_Log(Anm_Load(5, "front-test.anm"), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Anm_Load(0, "text-test.anm"), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Anm_Load(5, "test.anm"), LOG_LEVEL_ERROR));
     M_Spawn(ANM_SPAWN_PRIMARY_BACK, 0);
     M_Spawn(ANM_SPAWN_PRIMARY_BACK, 5);
     M_Spawn(ANM_SPAWN_PRIMARY_BACK, 19);
@@ -296,8 +297,8 @@ TEST(composite_bindings_invalidate_before_front_file_storage_is_freed)
     }
     void *const targets[] = {
         nullptr,
-        GfxTexture_GetHandle(Anm_GetTexture(ANM_SLOT_TEXTURE(5, 2))),
-        GfxTexture_GetHandle(Anm_GetTexture(ANM_SLOT_TEXTURE(5, 3))),
+        GfxTexture_GetHandle(Anm_GetTexture(ANM_SLOT_TEXTURE(0, 2))),
+        GfxTexture_GetHandle(Anm_GetTexture(ANM_SLOT_TEXTURE(0, 3))),
     };
     int32_t submitted = 0;
     for (int32_t i = 0; i < 16; i++) {
@@ -321,15 +322,18 @@ TEST(composite_bindings_invalidate_before_front_file_storage_is_freed)
     CHECK_EQ_INT(GfxRecorder_Quad(2)->vertices[0].color.red, 27);
     CHECK_EQ_INT(GfxRecorder_Quad(5)->vertices[0].color.red, 28);
     CHECK(
-        GfxRecorder_Quad(1)->texture == Anm_GetTexture(ANM_SLOT_TEXTURE(5, 2)));
+        GfxRecorder_Quad(1)->texture == Anm_GetTexture(ANM_SLOT_TEXTURE(0, 2)));
     CHECK(
-        GfxRecorder_Quad(4)->texture == Anm_GetTexture(ANM_SLOT_TEXTURE(5, 3)));
+        GfxRecorder_Quad(4)->texture == Anm_GetTexture(ANM_SLOT_TEXTURE(0, 3)));
     CHECK(
-        GfxRecorder_Quad(7)->texture == Anm_GetTexture(ANM_SLOT_TEXTURE(5, 2)));
+        GfxRecorder_Quad(7)->texture == Anm_GetTexture(ANM_SLOT_TEXTURE(0, 2)));
     Anm_Free(5);
     M_RunFrame();
+    CHECK_EQ_INT(GfxRecorder_QuadCount(), 9);
+    Anm_Free(0);
+    M_RunFrame();
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 4);
-    CHECK(Result_Log(Anm_Load(5, "front-test.anm"), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Anm_Load(0, "text-test.anm"), LOG_LEVEL_ERROR));
     M_RunFrame();
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 9);
     M_Teardown();
