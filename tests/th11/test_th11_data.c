@@ -27,11 +27,10 @@ static bool M_ReadsAs(READER *const reader, const char *const expected)
     return matches && Result_Ignore(Reader_Result(reader));
 }
 
-TEST(the_data_files_are_th11_dat_and_thbgm_dat)
+TEST(the_required_data_file_is_th11_dat)
 {
-    CHECK_EQ_INT(DATA_ARCHIVE_COUNT, 2);
+    CHECK_EQ_INT(DATA_ARCHIVE_COUNT, 1);
     CHECK_EQ_STR(g_DataArchives[0], "th11.dat");
-    CHECK_EQ_STR(g_DataArchives[1], "thbgm.dat");
 }
 
 TEST(loads_an_archive_file_by_its_name_and_a_loose_file)

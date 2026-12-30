@@ -8,6 +8,7 @@
 #include "th11/random.h"
 #include "th11/render.h"
 #include "th11/screen_effect.h"
+#include "th11/sound.h"
 
 #include "core/base/hook.h"
 #include "core/base/log.h"
@@ -26,6 +27,7 @@ static CHAIN_STATUS M_Buttons(void *const arg)
 
 RESULT Game_Init(void)
 {
+    Sound_Reset();
     Chain_Init();
     ScreenEffect_Freeze(false);
     ScreenEffect_SetGameState(false, false, false);
@@ -56,6 +58,7 @@ bool Game_Tick(const BUTTONS_SAMPLE *const input)
     const CHAIN_RUN run = Chain_RunCalc();
     Hook_Call(GAME_EVENT_CALC_END, nullptr);
     if (run == CHAIN_RUN_RESET) {
+        Hook_Call(GAME_EVENT_RESET, nullptr);
         Game_Shutdown();
         const uint16_t seed = (uint16_t)(input->frame_microseconds / 1000);
         Random_RestoreSeed(seed);

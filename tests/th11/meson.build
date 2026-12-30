@@ -92,6 +92,11 @@ th11_tests = {
   'th11/saves': {'env': ['TEST_DIR', 'XDG_DATA_HOME']},
   'th11/progress': {'env': ['TEST_DIR', 'XDG_DATA_HOME']},
   'th11/settings': {},
+  'th11/sound': {
+    'sources': th11_data_sources + ['../audio_backend_fake.c'],
+    'deps': [sdl3, avcodec, avutil, avformat, swresample, cc_libm],
+    'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+  },
   'th11/scene_strategy': {},
 }
 th11_test_libs = [
@@ -100,6 +105,8 @@ th11_test_libs = [
   stg_tha1_lib,
   stg_crypt_lib,
   stg_lzss_lib,
+  stg_wave_lib,
+  core_audio_lib,
   core_archive_lib,
   core_gfx_lib,
   core_image_lib,
@@ -126,7 +133,7 @@ foreach name, t : th11_tests
       objects: [test_host_fake],
       implicit_include_directories: false,
       link_with: t.get('libs', []) + th11_test_libs,
-      dependencies: [sdl3],
+      dependencies: t.get('deps', [sdl3, avcodec, avutil, avformat, swresample, cc_libm]),
     ),
     env: env,
     suite: 'unit',

@@ -21,6 +21,7 @@ th11_lib = static_library(
   'progress.c',
   'settings.c',
   'screen_effect.c',
+  'sound.c',
   'scene_strategy.c',
   implicit_include_directories: false,
   dependencies: [core_dep],
@@ -31,6 +32,7 @@ th11_lib = static_library(
     stg_angle_lib,
     stg_sse_lib,
     stg_text_font_lib,
+    stg_wave_lib,
   ],
 )
 

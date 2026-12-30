@@ -27,6 +27,8 @@ typedef enum {
 
 typedef struct {
     int32_t music; // a SETTINGS_MUSIC
+    // Preloads each selected music track into memory before playback.
+    bool preload_music;
     // A SETTINGS_COLOR.
     int32_t color;
     bool sound; // the sound effect preference
