@@ -6,6 +6,8 @@
 - Fixed the stop of the music at a stage start, which came as the stage
   began loading, not as its music starts, as in the original.
 - Fixed the game over music, which started a frame late.
+- Fixed quitting from the title, which did not stop the music first, as
+  the original does.
 
 ## 1.2.0 (2026-12-28)
 
