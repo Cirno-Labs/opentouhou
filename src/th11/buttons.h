@@ -60,7 +60,7 @@ typedef enum {
 #undef M_ACTION_INDEX
 } BUTTONS_ACTION;
 
-typedef enum {
+typedef enum : uint32_t {
 #define M_BUTTON_MASK(field_, mask_, ...) BUTTONS_MASK_##field_ = mask_,
 #define M_STICK_MASK(...)
     BUTTONS_ACTIONS(M_BUTTON_MASK, M_STICK_MASK)
