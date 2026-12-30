@@ -53,7 +53,7 @@ TEST(observed_state_is_not_a_start_or_fake_title)
     Script_Free(&parsed);
     CHECK_EQ_INT(g_Th11Harness.column_count, 6);
     CHECK_EQ_INT(g_Th11Harness.columns_version, 1);
-    CHECK_EQ_INT(g_Th11Harness.binding_count, 16);
+    CHECK_EQ_INT(g_Th11Harness.binding_count, 25);
     CHECK(
         strcmp(g_Th11Harness.columns[TH11_COLUMN_buttons].name, "buttons")
         == 0);
@@ -113,4 +113,17 @@ TEST(loading_neither_reads_case_input_nor_ages_its_first_press)
         CHECK_EQ_INT(g_Buttons->repeated, BUTTONS_MASK_down);
         CHECK_EQ_INT(g_Buttons->held_frames[5], 18);
     }
+}
+
+TEST(raw_digit_script_bits_do_not_enter_the_physical_word)
+{
+    SCRIPT parsed = {};
+    CHECK(M_Read("frames 1\ninput 0 digit_1+digit_9+shoot\n", &parsed));
+    const BUTTONS_SAMPLE sample =
+        Buttons_DecodeWord(Script_Buttons(&parsed, 0));
+    CHECK(sample.digit_1 && sample.digit_9);
+    CHECK_EQ_INT(Buttons_EncodeWord(&sample), BUTTONS_MASK_shoot);
+    Buttons_Latch(&sample);
+    CHECK_EQ_INT(Buttons_GetDigit(), 1);
+    Script_Free(&parsed);
 }

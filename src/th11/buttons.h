@@ -28,6 +28,20 @@
     STICK(move,                                                               "left_stick",                   "joy_axis_0, joy_axis_1")
 // clang-format on
 
+// Samples held digits separately from the physical button word.
+// clang-format off
+#define BUTTONS_DIGITS(DIGIT) \
+    DIGIT(digit_1, 0x00400000u, 1) \
+    DIGIT(digit_2, 0x01000000u, 2) \
+    DIGIT(digit_3, 0x02000000u, 3) \
+    DIGIT(digit_4, 0x04000000u, 4) \
+    DIGIT(digit_5, 0x08000000u, 5) \
+    DIGIT(digit_6, 0x10000000u, 6) \
+    DIGIT(digit_7, 0x20000000u, 7) \
+    DIGIT(digit_8, 0x40000000u, 8) \
+    DIGIT(digit_9, 0x80000000u, 9)
+// clang-format on
+
 typedef struct {
     uint64_t frame_microseconds;
 #define M_BUTTON_FIELD(field_, ...) bool field_;
@@ -35,6 +49,7 @@ typedef struct {
     float field_##_x;                                                          \
     float field_##_y;
     BUTTONS_ACTIONS(M_BUTTON_FIELD, M_STICK_FIELD)
+    BUTTONS_DIGITS(M_BUTTON_FIELD)
 #undef M_BUTTON_FIELD
 #undef M_STICK_FIELD
 } BUTTONS_SAMPLE;
@@ -102,6 +117,11 @@ bool Buttons_IsPressed(uint32_t mask);
 // Includes a fresh press and the physical hold repeats.
 bool Buttons_IsRepeated(uint32_t mask);
 
-// Converts a sample to the physical 32-bit word and back.
+// Encodes physical actions, excluding the raw harness digit bits.
 uint32_t Buttons_EncodeWord(const BUTTONS_SAMPLE *input);
+
+// Decodes physical actions and raw harness digit bits into a sample.
 BUTTONS_SAMPLE Buttons_DecodeWord(uint32_t word);
+
+// Returns the lowest held digit 1..9, or 0.
+int32_t Buttons_GetDigit(void);

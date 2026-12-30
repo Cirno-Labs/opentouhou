@@ -18,6 +18,8 @@
 // UpdateRuntimeFrame calls PollKeyboardInput, a cdecl returning a U32.
 #define RETAIL_READ_INPUT_CALL 0x00429062
 #define RETAIL_READ_INPUT 0x004576b0
+#define RETAIL_PRACTICE_KEYBOARD_CALL 0x0043d847
+#define RETAIL_READ_MENU_KEYBOARD 0x00458100
 // TitleMenuThread's last pointer read, before enabling updateChain.
 #define RETAIL_TITLE_READY_SITE 0x0043957d
 #define RETAIL_TITLE_PTR_ADDRESS 0x004a8ecc
