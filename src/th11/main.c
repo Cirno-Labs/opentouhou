@@ -1,5 +1,6 @@
 #include "th11/main.h"
 
+#include "th11/anm.h"
 #include "th11/buttons.h"
 #include "th11/data.h"
 #include "th11/game.h"
@@ -17,6 +18,7 @@ static bool m_GameInitialized;
 static RESULT M_Init(void)
 {
     MUST(Data_Mount());
+    MUST(Anm_InitText(nullptr));
     Saves_Load();
     const uint16_t seed = (uint16_t)Host_GetWallClock();
     START_STATE start = {
@@ -48,6 +50,7 @@ static void M_Shutdown(void)
     }
     Result_Log(Saves_Write(), LOG_LEVEL_WARNING);
     Saves_Free();
+    Anm_ShutdownText();
 }
 
 const GAME_DESC g_GameDesc = {

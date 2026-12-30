@@ -3,6 +3,7 @@ th11_lib = static_library(
   'anm/draw.c',
   'anm/file.c',
   'anm/lists.c',
+  'anm/text.c',
   'anm/vm.c',
   'anm/texture.c',
   'buttons.c',
@@ -27,6 +28,7 @@ th11_lib = static_library(
     stg_lzss_lib,
     stg_angle_lib,
     stg_sse_lib,
+    stg_text_font_lib,
   ],
 )
 

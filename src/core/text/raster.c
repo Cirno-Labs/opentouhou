@@ -18,8 +18,7 @@
 #include <math.h>
 #include <string.h>
 
-#define M_LOAD_FLAGS                                                           \
-    (FT_LOAD_NO_BITMAP | FT_LOAD_NO_AUTOHINT | FT_LOAD_TARGET_NORMAL)
+#define M_LOAD_FLAGS (FT_LOAD_NO_AUTOHINT | FT_LOAD_TARGET_NORMAL)
 #define M_CFF_LOAD_FLAGS (FT_LOAD_NO_BITMAP | FT_LOAD_NO_HINTING)
 
 #define M_OVERSCALE 4
@@ -740,6 +739,21 @@ static RESULT M_Advance(
     const bool bold =
         (TTF_GetFontStyle(Font_GetTtf(font)) & TTF_STYLE_BOLD) != 0
         && (face->style_flags & FT_STYLE_FLAG_BOLD) == 0;
+    if (face->glyph->format == FT_GLYPH_FORMAT_BITMAP
+        && FT_IS_FIXED_WIDTH(face)) {
+        // GDI fits fixed-pitch bitmap advances to whole half-width cells.
+        const int32_t fitted = (int32_t)((face->glyph->advance.x + 32) / 64);
+        FT_Fixed space = 0;
+        if (FT_Get_Advance(
+                face, FT_Get_Char_Index(face, 32), M_LOAD_FLAGS, &space)
+            == 0) {
+            const int32_t cell = (int32_t)((space + 32768) / 65536);
+            if (cell > 0) {
+                *advance = ((fitted + cell / 2) / cell) * cell + bold;
+                return OK;
+            }
+        }
+    }
     const float em = Font_GetAdvanceEm(font);
     FT_Fixed units = 0;
     if (em > 0.0f

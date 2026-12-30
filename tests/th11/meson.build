@@ -3,6 +3,19 @@ th11_data_sources = [
   '../tha1_builder.c',
 ]
 th11_tests = {
+  'th11/anm_text': {
+    'sources': th11_data_sources + [
+      'th11_anm_builder.c',
+      '../gfx_recorder.c',
+    ],
+    'env': ['TEST_FONT_DIR'],
+    'libs': [test_fonts_lib],
+  },
+  'th11/anm_text_native': {
+    'sources': ['../gfx_recorder.c'],
+    'env': ['TEST_FONT_DIR'],
+    'libs': [test_fonts_lib],
+  },
   'th11/anm_draw': {
     'sources': th11_data_sources + [
       'th11_anm_builder.c',
@@ -82,6 +95,7 @@ th11_test_libs = [
   core_archive_lib,
   core_gfx_lib,
   core_image_lib,
+  stg_text_font_lib,
   core_config_lib,
   core_ini_lib,
   core_vfs_lib,
@@ -93,7 +107,7 @@ foreach name, t : th11_tests
   part = name.replace('/', '_')
   env = {}
   foreach var : t.get('env', [])
-    env += {var: tests_tmp / part}
+    env += {var: var == 'TEST_FONT_DIR' ? meson.project_source_root() / 'data' / 'fonts' : tests_tmp / part}
   endforeach
   test(
     name,

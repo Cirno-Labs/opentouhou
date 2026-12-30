@@ -29,6 +29,7 @@ RESULT Game_Init(void)
     Anm_Init(&g_HeapAllocator);
     Render_Reset();
     MUST(Render_Register());
+    Anm_ResetText();
     Progress_Reset();
     Progress_Load();
     const BUTTONS_SAMPLE input = {};
