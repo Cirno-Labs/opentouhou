@@ -13,10 +13,13 @@
 #include "th09/sound.h"
 
 #include "core/base/color.h"
+#include "core/base/hook.h"
 #include "core/base/log.h"
 #include "core/base/memory.h"
 #include "core/gfx.h"
 #include "stg/random.h"
+
+#include <string.h>
 
 // Starts a story game of Reimu on Normal from the title.
 static void M_StartStory(const char *const case_name)
@@ -41,6 +44,31 @@ TEST(a_new_game_starts_the_story_lives_and_the_rank)
     CHECK_EQ_INT(g_Session->rank.value, 1);
     CHECK_EQ_INT(g_Session->rank.interval, 1200);
     CHECK_EQ_INT(g_Session->story.opponent->round, 0);
+    MenuSetup_Stop();
+}
+
+// Keeps the path of the first music request since it was emptied.
+static char m_FirstMusic[SOUND_PATH_SIZE];
+
+static void M_KeepFirstMusic(void *const arg, void *const data)
+{
+    const char *const *const path = data;
+    if (m_FirstMusic[0] == '\0' && *path != nullptr) {
+        strncpy(m_FirstMusic, *path, sizeof(m_FirstMusic) - 1);
+    }
+}
+
+TEST(the_match_asks_for_the_title_piece_as_it_starts)
+{
+    M_StartStory("title_piece");
+    m_FirstMusic[0] = '\0';
+    CHECK(Result_Log(
+        Hook_Subscribe(SOUND_EVENT_MUSIC, M_KeepFirstMusic, nullptr),
+        LOG_LEVEL_ERROR));
+    Scene_Notify(SCENE_EVENT_RESTART);
+    MenuSetup_Run(1);
+    Hook_Unsubscribe(SOUND_EVENT_MUSIC, M_KeepFirstMusic, nullptr);
+    CHECK_EQ_STR(m_FirstMusic, Sound_FindPiece(0)->path);
     MenuSetup_Stop();
 }
 

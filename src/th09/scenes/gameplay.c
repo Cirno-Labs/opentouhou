@@ -7,6 +7,7 @@
 #include "th09/enemy.h"
 #include "th09/ex_attack.h"
 #include "th09/gui.h"
+#include "th09/menu.h"
 #include "th09/network.h"
 #include "th09/player.h"
 #include "th09/replay.h"
@@ -38,6 +39,8 @@ static const int32_t m_PlayerLevels[DIFFICULTY_COUNT] = { 1, 1, 4, 8, 10 };
 
 static GAMEPLAY m_Gameplay;
 static bool m_MatchOver;
+// Tells that the match has yet to run its first update since it began.
+static bool m_Loaded;
 static CHAIN_ELEM m_HoldElem;
 
 const GAMEPLAY *const g_Gameplay = &m_Gameplay;
@@ -167,6 +170,12 @@ static void M_BeginCalc(void)
 
 static CHAIN_STATUS M_Update(void)
 {
+    // The original asks for the title's piece as the load ends, and the
+    // match's first message asks for its own in the same calc.
+    if (m_Loaded) {
+        m_Loaded = false;
+        Menu_PlayMusic(0);
+    }
     if (m_MatchOver && g_Session->run.in_replay) {
         return CHAIN_STOP;
     }
@@ -207,6 +216,7 @@ static CHAIN_STATUS M_Update(void)
 static RESULT M_Begin(const SCENE from)
 {
     m_MatchOver = false;
+    m_Loaded = true;
     if (g_SceneStack->payload != nullptr) {
         ASSERT(g_SceneStack->payload_size == sizeof(SCENE_EVENT_START_ARGS));
         M_Start(g_SceneStack->payload);
