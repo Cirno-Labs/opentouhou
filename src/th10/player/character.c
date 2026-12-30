@@ -53,6 +53,7 @@
 #define M_DYING_FRAMES 30
 #define M_DEATH_POWER_FRAME 3
 #define M_DEATH_POWER 64
+#define M_GAME_OVER_MUSIC "bgm/th10_17.wav"
 #define M_POWER_PER_BOMB 20
 #define M_BOMB_INVULNERABLE 270
 #define M_DEATH_BOMB_INVULNERABLE 200
@@ -389,6 +390,11 @@ static void M_UpdateDying(PLAYER *const player)
         return;
     }
     if (g_Session->player.lives < 0) {
+        // The original opens the game over here, so its music starts in
+        // this calc; the scene opens in the next one (0x00425730).
+        if (!player->out_of_lives && !g_Session->run.in_replay) {
+            Sound_PlayMusic(M_GAME_OVER_MUSIC);
+        }
         player->out_of_lives = true;
         return;
     }

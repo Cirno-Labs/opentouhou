@@ -192,7 +192,6 @@ static RESULT M_Begin(const SCENE from)
     m_GameOver.capture = Ascii_StartCapture(M_LAYER);
     m_GameOver.background = Anm_Spawn(
         ANM_SPAWN_SECONDARY_BACK, M_FRONT_SLOT, M_BACKGROUND_SCRIPT, M_LAYER);
-    Sound_PlayMusic("bgm/th10_17.wav");
     Progress_MarkBgmHeard(M_RESULT_BGM);
     GameTime_Resume();
     return OK;

@@ -10,8 +10,10 @@
 #include "th10/scenes/gameplay.h"
 #include "th10/scenes/scores.h"
 #include "th10/session.h"
+#include "th10/sound.h"
 #include "th10/strings.h"
 
+#include "core/base/hook.h"
 #include "core/base/log.h"
 #include "core/host.h"
 #include "core/vfs.h"
@@ -100,6 +102,51 @@ static const HIGH_SCORE *M_GetBest(void)
 {
     const SCORE_RECORD *const record = Progress_GetRecord(CHARACTER_REIMU, 0);
     return &record->high_scores[DIFFICULTY_EASY][0];
+}
+
+typedef struct {
+    int32_t count;
+    // Holds the path of the last request, nullptr for a stop.
+    const char *last;
+} M_MUSIC_LOG;
+
+static void M_LogMusic(void *const arg, void *const data)
+{
+    M_MUSIC_LOG *const log = arg;
+    log->count++;
+    log->last = *(const char *const *)data;
+}
+
+TEST(the_game_over_music_starts_in_the_calc_of_the_last_death)
+{
+    MenuSetup_Start("game_over_music");
+    MenuSetup_OpenMenu();
+    MenuSetup_Choose(M_ENTRY_START);
+    MenuSetup_Press(m_Up);
+    MenuSetup_PressTo(m_Shoot, MENU_SCREEN_CHARACTER);
+    MenuSetup_PressTo(m_Shoot, MENU_SCREEN_SHOT_TYPE);
+    MenuSetup_Press(m_Shoot);
+    for (int32_t i = 0; i < M_LAUNCH_TICKS && !Scene_IsOpen(SCENE_GAMEPLAY);
+         i++) {
+        MenuSetup_Run(1);
+    }
+    Session_LoseLife();
+    Session_LoseLife();
+    M_MUSIC_LOG log = {};
+    CHECK(Result_Log(
+        Hook_Subscribe(SOUND_EVENT_MUSIC, M_LogMusic, &log), LOG_LEVEL_ERROR));
+    for (int32_t i = 0; i < M_DEATH_TICKS && !g_Player->out_of_lives; i++) {
+        Player_CheckHit(g_Player->pos, (VEC3) { 8.0f, 8.0f, 0.0f });
+        MenuSetup_Run(1);
+    }
+    CHECK_EQ_INT(log.count, 1);
+    CHECK(log.last != nullptr && strcmp(log.last, "bgm/th10_17.wav") == 0);
+    CHECK(!Scene_IsOpen(SCENE_GAME_OVER));
+    MenuSetup_Run(1);
+    CHECK(Scene_IsOpen(SCENE_GAME_OVER));
+    CHECK_EQ_INT(log.count, 1);
+    Hook_Unsubscribe(SOUND_EVENT_MUSIC, M_LogMusic, &log);
+    MenuSetup_Stop();
 }
 
 TEST(a_score_off_the_list_offers_the_title_first)
