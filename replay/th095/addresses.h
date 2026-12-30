@@ -60,6 +60,39 @@
 #define RETAIL_GET_TIMESTAMP 0x00420a10
 #define RETAIL_GET_TIMESTAMP_SIZE 313
 
+// The code section, which the music hooks search for their calls.
+#define RETAIL_TEXT 0x00401000
+#define RETAIL_TEXT_SIZE 0x000932a8
+
+// Supervisor's music functions, thiscalls on g_Supervisor. Each _CALLS
+// counts the calls of its function in RETAIL_TEXT. LoadMusic takes (slot,
+// path) and PlayMusic takes (slot, unused). StopAudio stops the music and
+// FadeOutMusic takes (seconds).
+#define RETAIL_LOAD_MUSIC 0x004251f0
+#define RETAIL_LOAD_MUSIC_CALLS 4
+#define RETAIL_PLAY_MUSIC 0x004252f0
+#define RETAIL_PLAY_MUSIC_CALLS 6
+#define RETAIL_STOP_AUDIO 0x00425390
+#define RETAIL_STOP_AUDIO_CALLS 1
+#define RETAIL_FADE_OUT_MUSIC 0x00425410
+#define RETAIL_FADE_OUT_MUSIC_CALLS 2
+// The slots of LoadMusic.
+#define RETAIL_MUSIC_SLOTS 0x10
+
+// g_SoundPlayer at 0x4c4ee8.
+#define RETAIL_SOUND_QUEUE_SIZE 12
+typedef struct {
+    uint8_t pad_0000[0x620];
+    // Holds the sound effects to play, and -1 after the last.
+    int32_t queue[RETAIL_SOUND_QUEUE_SIZE];
+    // Counts the requests of each queued sound effect; below 0, it asks
+    // to stop the sound instead.
+    int32_t requests[RETAIL_SOUND_QUEUE_SIZE];
+} RETAIL_SOUND_PLAYER;
+static_assert(offsetof(RETAIL_SOUND_PLAYER, queue) == 0x620);
+static_assert(offsetof(RETAIL_SOUND_PLAYER, requests) == 0x650);
+#define RETAIL_SOUND_PLAYER_AT ((RETAIL_SOUND_PLAYER *)0x004c4ee8)
+
 // The color that g_AsciiManager's next string takes (0xAARRGGBB), and the
 // rates below which DrawFpsCounter colors its rate blue and pale blue.
 #define RETAIL_ASCII_COLOR_AT ((uint32_t *)0x004b1fec)
