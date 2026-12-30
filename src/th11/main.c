@@ -9,6 +9,7 @@
 #include "th11/random.h"
 #include "th11/saves.h"
 #include "th11/scenes/music_room.h"
+#include "th11/scenes/scores.h"
 #include "th11/scenes/title.h"
 #include "th11/settings.h"
 #include "th11/sound.h"
@@ -55,6 +56,7 @@ static RESULT M_Init(void)
     MUST(Data_Mount());
     MUST(Anm_InitText(nullptr));
     Title_Reset();
+    Scores_Reset();
     M_KeepDemos();
     Result_Log(MusicRoom_Load(), LOG_LEVEL_WARNING);
     Saves_Load();
@@ -80,6 +82,7 @@ static RESULT M_Init(void)
 
 static bool M_Tick(const void *const input)
 {
+    Scores_UpdateDates();
     bool running = Game_Tick(input);
     if (m_ResetResources) {
         m_ResetResources = false;

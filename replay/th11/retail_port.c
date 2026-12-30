@@ -31,6 +31,21 @@ static RETAIL_TITLE *m_HeldTitlePtr = &m_HeldTitle;
 static bool m_Loaded;
 static uint32_t m_CaseWord;
 
+static const uint8_t m_ScanCodes[] = {
+    [0x04] = 0x1e, [0x05] = 0x30, [0x06] = 0x2e, [0x07] = 0x20, [0x08] = 0x12,
+    [0x09] = 0x21, [0x0a] = 0x22, [0x0b] = 0x23, [0x0c] = 0x17, [0x0d] = 0x24,
+    [0x0e] = 0x25, [0x0f] = 0x26, [0x10] = 0x32, [0x11] = 0x31, [0x12] = 0x18,
+    [0x13] = 0x19, [0x14] = 0x10, [0x15] = 0x13, [0x16] = 0x1f, [0x17] = 0x14,
+    [0x18] = 0x16, [0x19] = 0x2f, [0x1a] = 0x11, [0x1b] = 0x2d, [0x1c] = 0x15,
+    [0x1d] = 0x2c, [0x1e] = 0x02, [0x1f] = 0x03, [0x20] = 0x04, [0x21] = 0x05,
+    [0x22] = 0x06, [0x23] = 0x07, [0x24] = 0x08, [0x25] = 0x09, [0x26] = 0x0a,
+    [0x27] = 0x0b, [0x28] = 0x1c, [0x29] = 0x01, [0x2a] = 0x0e, [0x2b] = 0x0f,
+    [0x2c] = 0x39, [0x2d] = 0x0c, [0x2e] = 0x0d, [0x2f] = 0x1a, [0x30] = 0x1b,
+    [0x31] = 0x2b, [0x33] = 0x27, [0x34] = 0x28, [0x35] = 0x29, [0x36] = 0x33,
+    [0x37] = 0x34, [0x38] = 0x35, [0x55] = 0x37, [0xe0] = 0x1d, [0xe1] = 0x2a,
+    [0xe2] = 0x38, [0xe4] = 0x9d, [0xe5] = 0x36, [0xe6] = 0xb8,
+};
+
 static bool M_Idle(void *const context)
 {
     return m_Loaded && *RETAIL_MODE_AT == RETAIL_MODE_TITLE;
@@ -157,9 +172,9 @@ static void M_RestartCalc(void)
         "ret\n");
 }
 
-[[gnu::used]] static int M_HoldDigits(uint8_t *destination) __asm__(
-    "th11_hold_digits");
-static int M_HoldDigits(uint8_t *const destination)
+[[gnu::used]] static int M_ReadKeyboard(uint8_t *destination) __asm__(
+    "th11_read_keyboard");
+static int M_ReadKeyboard(uint8_t *const destination)
 {
     memset(destination, 0, 256);
 #define M_DIGIT(field_, mask_, digit_)                                         \
@@ -168,11 +183,15 @@ static int M_HoldDigits(uint8_t *const destination)
     }
     BUTTONS_DIGITS(M_DIGIT)
 #undef M_DIGIT
+    const uint16_t code = Retail_Key();
+    if (code < ARRAY_SIZE(m_ScanCodes) && m_ScanCodes[code] != 0) {
+        destination[m_ScanCodes[code]] = 0x80;
+    }
     return 1;
 }
 
-// The practice caller passes its keyboard destination in ESI.
-[[gnu::naked]] static void M_PracticeKeyboard(void)
+// Both menu callers pass the keyboard destination in ESI.
+[[gnu::naked]] static void M_MenuKeyboard(void)
 {
     __asm__(
         "pushl %ebp\n"
@@ -180,7 +199,7 @@ static int M_HoldDigits(uint8_t *const destination)
         "pushl %esi\n"
         "pushl %edi\n"
         "pushl %esi\n"
-        "call th11_hold_digits\n"
+        "call th11_read_keyboard\n"
         "addl $4, %esp\n"
         "popl %edi\n"
         "popl %esi\n"
@@ -192,8 +211,11 @@ static int M_HoldDigits(uint8_t *const destination)
 static RESULT M_Hook(void *const context)
 {
     MUST(Patch_Call(
+        RETAIL_SCORES_KEYBOARD_CALL, RETAIL_READ_MENU_KEYBOARD,
+        (uintptr_t)M_MenuKeyboard));
+    MUST(Patch_Call(
         RETAIL_PRACTICE_KEYBOARD_CALL, RETAIL_READ_MENU_KEYBOARD,
-        (uintptr_t)M_PracticeKeyboard));
+        (uintptr_t)M_MenuKeyboard));
     MUST(Patch_Value32(
         RETAIL_RESTART_CALC_SITE, RETAIL_RESTART_CALC,
         (uint32_t)(uintptr_t)M_RestartCalcChain));
