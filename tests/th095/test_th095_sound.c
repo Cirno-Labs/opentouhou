@@ -382,6 +382,34 @@ TEST(a_queued_sound_takes_at_most_0x80_pans)
     CHECK_EQ_INT(g_SoundEvents->pan_counts[0], SOUND_PAN_LIMIT);
 }
 
+TEST(a_stop_takes_a_place_in_the_queue_and_outlasts_a_play)
+{
+    Sound_Reset();
+    Sound_PlayEffect(SOUND_EFFECT_GRAZE);
+    Sound_StopEffect(SOUND_EFFECT_FOCUS);
+    Sound_StopEffect(SOUND_EFFECT_GRAZE);
+    Sound_PlayEffect(SOUND_EFFECT_GRAZE);
+    Sound_StopEffect(-1);
+    Sound_StopEffect(0x80);
+    const int32_t queue[SOUND_QUEUE_SIZE] = {
+        SOUND_EFFECT_GRAZE,
+        SOUND_EFFECT_FOCUS,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+    };
+    M_CheckQueue(queue);
+    CHECK_EQ_INT(g_SoundEvents->pan_counts[0], SOUND_STOP_COUNT);
+    CHECK_EQ_INT(g_SoundEvents->pan_counts[1], SOUND_STOP_COUNT);
+}
+
 TEST(play_names_the_wav_track_and_ignores_a_path_without_a_dot)
 {
     Sound_Reset();
@@ -519,6 +547,18 @@ TEST(sounds_stay_queued_while_sound_is_off)
     M_CheckNear(
         M_PlayEffect(SOUND_EFFECT_GRAZE),
         M_EffectFileValue(22) * M_Gain(-1100));
+    M_Stop(directory);
+}
+
+TEST(a_stopped_sound_plays_nothing)
+{
+    char *const directory = M_Prepare("stop", -1, 16, m_Tracks, 1);
+    CHECK(Result_Log(M_Start(directory), LOG_LEVEL_ERROR));
+    Sound_PlayEffect(SOUND_EFFECT_GRAZE);
+    Sound_StopEffect(SOUND_EFFECT_GRAZE);
+    Sound_Update();
+    M_CheckNear(M_Mix(), 0.0f);
+    CHECK_EQ_INT(g_SoundEvents->queue[0], -1);
     M_Stop(directory);
 }
 

@@ -373,13 +373,20 @@ static void M_PlayQueued(void)
             break;
         }
         const int32_t count = m_SoundEvents.pan_counts[i];
-        const int32_t pan = m_SoundEvents.pan_sums[i] / count;
+        const int32_t pan_sum = m_SoundEvents.pan_sums[i];
         m_SoundEvents.queue[i] = -1;
         m_SoundEvents.pan_sums[i] = 0;
         m_SoundEvents.pan_counts[i] = 0;
-        if (m_Player.effects_loaded && sound < SOUND_EFFECT_COUNT) {
-            M_PlayEffectNow(sound, pan);
+        if (!m_Player.effects_loaded || sound >= SOUND_EFFECT_COUNT) {
+            continue;
         }
+        if (count < 0) {
+            if (m_Player.playbacks[sound] != nullptr) {
+                AudioPlayback_Stop(m_Player.playbacks[sound]);
+            }
+            continue;
+        }
+        M_PlayEffectNow(sound, pan_sum / count);
     }
 }
 
@@ -391,7 +398,10 @@ static void M_Queue(const int32_t sound, const int32_t pan)
     int32_t i = 0;
     while (i < SOUND_QUEUE_SIZE && m_SoundEvents.queue[i] >= 0) {
         if (m_SoundEvents.queue[i] == sound) {
-            if (m_SoundEvents.pan_counts[i] < SOUND_PAN_LIMIT) {
+            // The original would count a play after a stop as no pan and
+            // divide by it; the stop stays instead.
+            if (m_SoundEvents.pan_counts[i] >= 0
+                && m_SoundEvents.pan_counts[i] < SOUND_PAN_LIMIT) {
                 m_SoundEvents.pan_sums[i] += pan;
                 m_SoundEvents.pan_counts[i]++;
             }
@@ -417,6 +427,23 @@ void Sound_Reset(void)
 void Sound_PlayEffect(const int32_t sound)
 {
     M_Queue(sound, 0);
+}
+
+void Sound_StopEffect(const int32_t sound)
+{
+    if (sound < 0 || sound >= M_SLOT_COUNT) {
+        return;
+    }
+    int32_t i = 0;
+    while (i < SOUND_QUEUE_SIZE && m_SoundEvents.queue[i] >= 0
+           && m_SoundEvents.queue[i] != sound) {
+        i++;
+    }
+    if (i < SOUND_QUEUE_SIZE) {
+        m_SoundEvents.queue[i] = sound;
+        m_SoundEvents.pan_sums[i] = 0;
+        m_SoundEvents.pan_counts[i] = SOUND_STOP_COUNT;
+    }
 }
 
 void Sound_PlayEffectAt(const int32_t sound, const float x)

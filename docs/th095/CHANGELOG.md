@@ -9,6 +9,8 @@
   has faded out.
 - Fixed the shot sounds of enemies whose scripts set none, which played the
   player's shot sound or nothing.
+- Fixed the camera's focus sounds playing on after a photo or after the
+  faster charge ends.
 
 ## 1.0.1 (2026-12-28)
 

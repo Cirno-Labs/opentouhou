@@ -13,6 +13,8 @@
 #define SOUND_QUEUE_SIZE 12
 // Bounds the pans that one queued sound effect averages.
 #define SOUND_PAN_LIMIT 0x80
+// The pan count of a queued stop.
+#define SOUND_STOP_COUNT (-1)
 #define SOUND_PATH_SIZE 256
 
 // Raised by each request to play or stop the music, also one that a later
@@ -86,10 +88,11 @@ typedef enum {
 typedef struct {
     // Holds the sound effects to play, in order, and -1 after the last.
     int32_t queue[SOUND_QUEUE_SIZE];
-    // Hold the sum and the number of the pans that each queued sound effect
-    // was queued with, up to SOUND_PAN_LIMIT of them, in DirectSound's
-    // hundredths of a decibel.
+    // Holds the sum of the pans that each queued sound effect was queued
+    // with, in DirectSound's hundredths of a decibel.
     int32_t pan_sums[SOUND_QUEUE_SIZE];
+    // Counts the pans in pan_sums, up to SOUND_PAN_LIMIT. SOUND_STOP_COUNT
+    // stops the sound effect instead of playing it.
     int32_t pan_counts[SOUND_QUEUE_SIZE];
     SOUND_MUSIC_CHANGE music;
     // Holds the path of SOUND_MUSIC_PLAY with the extension "wav", such as
@@ -140,6 +143,11 @@ void Sound_PlayEffect(int32_t sound);
 // playfield position x: from -1000 at -192, the left edge, to 1000 at 192,
 // cut towards 0.
 void Sound_PlayEffectAt(int32_t sound, float x);
+
+// Asks to stop sound effect sound where it plays. The stop takes the
+// sound's place in the queue, and a play asked for later in the tick
+// changes nothing.
+void Sound_StopEffect(int32_t sound);
 
 // Asks for the track named as path with "wav" over the three bytes after
 // its last dot, which replaces the music that plays and its fade. A path
