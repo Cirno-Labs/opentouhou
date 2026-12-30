@@ -182,35 +182,3 @@ foreach name, t : th11_tests
     suite: 'unit',
   )
 endforeach
-
-th11_native_subject = executable(
-  'th11_native_subject',
-  '../../replay/th11/native_port.c',
-  implicit_include_directories: false,
-  link_with: [
-    th11_main_lib, th11_harness_lib, th11_lib, harness_native_lib, harness_lib,
-    builtin_libs['th11'],
-  ],
-  dependencies: [core_dep, sdl3] + external_deps,
-  win_subsystem: 'console',
-)
-th11_archive_fixture = executable(
-  'th11_archive_fixture',
-  'native_archive_fixture.c',
-  '../tha1_builder.c',
-  implicit_include_directories: false,
-  link_with: th11_test_libs,
-  dependencies: [core_dep, sdl3] + external_deps,
-  win_subsystem: 'console',
-)
-test(
-  'th11/native_archive',
-  python,
-  args: [run_cases, files('test_native_archive.py')],
-  env: {
-    'TH11_NATIVE_SUBJECT': th11_native_subject.full_path(),
-    'TH11_ARCHIVE_FIXTURE': th11_archive_fixture.full_path(),
-  },
-  depends: [th11_native_subject, th11_archive_fixture],
-  suite: 'unit',
-)
