@@ -5,6 +5,7 @@
 #include "th11/progress.h"
 #include "th11/random.h"
 
+#include "core/base/hook.h"
 #include "core/base/log.h"
 #include "core/host.h"
 
@@ -40,7 +41,9 @@ bool Game_Tick(const BUTTONS_SAMPLE *const input)
     INPUT_BINDING key;
     const bool key_pressed = Host_GetKeyPress(&key);
     Buttons_LatchKeyPress(key_pressed ? &key : nullptr);
+    Hook_Call(GAME_EVENT_CALC_START, nullptr);
     const CHAIN_RUN run = Chain_RunCalc();
+    Hook_Call(GAME_EVENT_CALC_END, nullptr);
     if (run == CHAIN_RUN_RESET) {
         Game_Shutdown();
         const uint16_t seed = (uint16_t)(input->frame_microseconds / 1000);

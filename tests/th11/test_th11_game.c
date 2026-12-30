@@ -4,6 +4,8 @@
 #include "th11/game.h"
 #include "th11/game_time.h"
 
+#include "core/base/hook.h"
+
 static uint32_t m_SeenWord;
 static char m_Log[8];
 static int32_t m_LogLength;
@@ -103,4 +105,92 @@ TEST(game_time_changes_only_when_requested)
     CHECK(GameTime_GetSpeed() == 0.125f);
     GameTime_Resume();
     CHECK(GameTime_GetSpeed() == 1.0f);
+}
+
+static bool m_InCalc;
+static int32_t m_LiveCalcs;
+static int32_t m_CleanupCalcs;
+
+static void M_CalcStart(void *const arg, void *const data)
+{
+    m_InCalc = true;
+}
+
+static void M_CalcStop(void *const arg, void *const data)
+{
+    m_InCalc = false;
+}
+
+static void M_CountCalc(void *const arg, void *const data)
+{
+    if (m_InCalc) {
+        m_LiveCalcs++;
+    } else {
+        m_CleanupCalcs++;
+    }
+}
+
+TEST(calc_scope_excludes_reset_and_shutdown_cleanup)
+{
+    m_InCalc = false;
+    m_LiveCalcs = 0;
+    m_CleanupCalcs = 0;
+    const HOOK_SUBSCRIPTION hooks[] = {
+        { GAME_EVENT_CALC_START, M_CalcStart, nullptr },
+        { GAME_EVENT_CALC_END, M_CalcStop, nullptr },
+        { CHAIN_EVENT_CALC_END, M_CountCalc, nullptr },
+    };
+    CHECK(Result_Ignore(Hook_SubscribeAll(hooks, 3)));
+    CHECK(Result_Ignore(Game_Init()));
+    CHAIN_ELEM reset;
+    Chain_InitElem(&reset, M_Reset, nullptr);
+    CHECK(Result_Ignore(Chain_AddCalc(&reset, 1)));
+    CHECK(Game_Tick(&(BUTTONS_SAMPLE) {}));
+    CHECK_EQ_INT(m_LiveCalcs, 1);
+    CHECK_EQ_INT(m_CleanupCalcs, 1);
+    CHECK(Game_Tick(&(BUTTONS_SAMPLE) {}));
+    CHECK_EQ_INT(m_LiveCalcs, 2);
+    Game_Shutdown();
+    CHECK_EQ_INT(m_LiveCalcs, 2);
+    CHECK_EQ_INT(m_CleanupCalcs, 2);
+    CHECK(!m_InCalc);
+    Hook_Clear();
+}
+
+static bool m_Restarted;
+
+static CHAIN_STATUS M_RestartOnce(void *const arg)
+{
+    if (!m_Restarted) {
+        m_Restarted = true;
+        return CHAIN_RESTART;
+    }
+    return CHAIN_CONTINUE;
+}
+
+TEST(chain_restart_ends_each_live_calc_within_one_tick)
+{
+    m_InCalc = false;
+    m_LiveCalcs = 0;
+    m_CleanupCalcs = 0;
+    m_Restarted = false;
+    const HOOK_SUBSCRIPTION hooks[] = {
+        { GAME_EVENT_CALC_START, M_CalcStart, nullptr },
+        { GAME_EVENT_CALC_END, M_CalcStop, nullptr },
+        { CHAIN_EVENT_CALC_END, M_CountCalc, nullptr },
+    };
+    CHECK(Result_Ignore(Hook_SubscribeAll(hooks, 3)));
+    CHECK(Result_Ignore(Game_Init()));
+    CHAIN_ELEM restart;
+    Chain_InitElem(&restart, M_RestartOnce, nullptr);
+    CHECK(Result_Ignore(Chain_AddCalc(&restart, 1)));
+    CHECK(Game_Tick(&(BUTTONS_SAMPLE) {}));
+    CHECK(m_Restarted);
+    CHECK_EQ_INT(m_LiveCalcs, 2);
+    CHECK_EQ_INT(m_CleanupCalcs, 0);
+    CHECK(!m_InCalc);
+    Game_Shutdown();
+    CHECK_EQ_INT(m_LiveCalcs, 2);
+    CHECK_EQ_INT(m_CleanupCalcs, 1);
+    Hook_Clear();
 }
