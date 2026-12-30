@@ -6,6 +6,7 @@
 #include "th095/game_time.h"
 #include "th095/player/camera.h"
 #include "th095/render.h"
+#include "th095/session.h"
 #include "th095/sound.h"
 
 #include "core/host.h"
@@ -366,7 +367,9 @@ static void M_Die(void)
         M_SpawnEffect(M_SCRIPT_DEATH_PARTICLE, pos);
     }
     FrameTimer_Reset(&m_Player.state_timer);
-    Sound_PlayEffect(SOUND_EFFECT_PLAYER_DEATH);
+    if (!g_Session->sounds_muted) {
+        Sound_PlayEffect(SOUND_EFFECT_PLAYER_DEATH);
+    }
     GameTime_SlowDown(M_DYING_SPEED);
 }
 

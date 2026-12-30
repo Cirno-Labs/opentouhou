@@ -10,6 +10,7 @@
 #include "th095/photo/score.h"
 #include "th095/player/character.h"
 #include "th095/render.h"
+#include "th095/session.h"
 #include "th095/sound.h"
 #include "th095/stage.h"
 
@@ -272,7 +273,9 @@ static void M_BeginCharging(void)
     }
     Anm_Remove(&m_Private.vms[M_VM_FULL_CHARGE]);
     Anm_Remove(&m_Private.vms[M_VM_BELOW_FULL_CHARGE]);
-    Sound_PlayEffect(SOUND_EFFECT_FOCUS);
+    if (!g_Session->sounds_muted) {
+        Sound_PlayEffect(SOUND_EFFECT_FOCUS);
+    }
 }
 
 // Moves the viewfinder with the arrows while it charges, sizes it by the
@@ -320,7 +323,9 @@ static void M_TakePhoto(void)
 {
     M_RemoveCorners();
     BulletPool_SetClearRect(m_Camera.finder_pos, m_Camera.finder_size);
-    Sound_PlayEffect(M_CAPTURE_SOUND);
+    if (!g_Session->sounds_muted) {
+        Sound_PlayEffect(M_CAPTURE_SOUND);
+    }
     LaserPool_SetClearRect(m_Camera.finder_pos, m_Camera.finder_size);
     m_Camera.photo = PhotoScore_Take(
         m_Camera.finder_pos, m_Camera.finder_size, g_Player->pos);
@@ -350,7 +355,9 @@ static void M_TakePhoto(void)
     GameTime_Resume();
     FrameTimer_Set(&m_Private.state_timer, 0);
     Sound_StopEffect(SOUND_EFFECT_FOCUS);
-    Sound_PlayEffect(SOUND_EFFECT_SHUTTER);
+    if (!g_Session->sounds_muted) {
+        Sound_PlayEffect(SOUND_EFFECT_SHUTTER);
+    }
 }
 
 // Ends the charging once its charge ran out: a blank photo, and half the
@@ -423,7 +430,9 @@ static void M_Charge(void)
                 m_Private.focus_frames++;
                 if (m_Private.focus_frames >= M_FOCUS_DELAY) {
                     m_Private.focused = true;
-                    Sound_PlayEffect(SOUND_EFFECT_CHARGE_0);
+                    if (!g_Session->sounds_muted) {
+                        Sound_PlayEffect(SOUND_EFFECT_CHARGE_0);
+                    }
                     FrameTimer_Reset(&m_Private.charge_timer);
                     if (M_ChargeFocused()) {
                         return;
@@ -442,6 +451,9 @@ static void M_Charge(void)
         }
         M_ChargeNormally();
         return;
+    }
+    if (g_Session->sounds_muted) {
+        Sound_StopEffect(SOUND_EFFECT_CHARGE_0);
     }
     const FRAME_TIMER *const age = &m_Private.age;
     const bool even_frame =
@@ -550,7 +562,9 @@ static void M_Track(void)
 static void M_ShowFullCharge(void)
 {
     if (m_Private.charge_ui != M_CHARGE_UI_FULL) {
-        Sound_PlayEffect(SOUND_EFFECT_CHARGE_1);
+        if (!g_Session->sounds_muted) {
+            Sound_PlayEffect(SOUND_EFFECT_CHARGE_1);
+        }
         Anm_Remove(&m_Private.vms[M_VM_BELOW_FULL_CHARGE]);
         if (m_Private.vms[M_VM_FULL_CHARGE] == 0) {
             m_Private.vms[M_VM_FULL_CHARGE] =
@@ -608,7 +622,9 @@ static void M_Charging(void)
     const VEC3 pos = m_Camera.finder_pos;
     if (PhotoScore_CountTargets(pos, m_Camera.finder_size) != 0) {
         if (!m_Private.target_sound_played) {
-            Sound_PlayEffect(SOUND_EFFECT_FOCUS_IN);
+            if (!g_Session->sounds_muted) {
+                Sound_PlayEffect(SOUND_EFFECT_FOCUS_IN);
+            }
             m_Private.target_sound_played = true;
         }
         if (!m_Private.target_shown) {
@@ -774,6 +790,9 @@ void PlayerCamera_Update(void)
         if (m_Camera.charge <= 0.0f) {
             M_CancelPhoto();
             break;
+        }
+        if (g_Session->sounds_muted) {
+            Sound_StopEffect(SOUND_EFFECT_FOCUS);
         }
         aiming = true;
         break;

@@ -220,6 +220,26 @@ TEST(function_6_slows_aya_near_the_enemy)
     M_Stop();
 }
 
+TEST(functions_15_and_16_mute_the_photo_sounds_and_turn_them_on)
+{
+    ECL_BUILDER b;
+    EclBuilder_Init(&b);
+    const int32_t sub = EclBuilder_BeginSub(&b);
+    ECL_BUILDER_INSTR(&b, sub, 0, ECL_OP_CALL_FUNC, 0, 15);
+    ECL_BUILDER_INSTR(&b, sub, 5, ECL_OP_CALL_FUNC, 0, 16);
+    ECL_BUILDER_INSTR(&b, sub, 10, ECL_OP_DELETE, 0, 0);
+    EclBuilder_Spawn(&b, 0, sub, 10.0f, 20.0f);
+    M_Start("mute", &b);
+    CHECK(!g_Session->sounds_muted);
+    Chain_RunCalc();
+    CHECK(g_Session->sounds_muted);
+    for (int32_t i = 0; i < 6; i++) {
+        Chain_RunCalc();
+    }
+    CHECK(!g_Session->sounds_muted);
+    M_Stop();
+}
+
 TEST(function_7_puts_effects_0_and_1_ahead_of_the_enemy)
 {
     ECL_BUILDER b;
