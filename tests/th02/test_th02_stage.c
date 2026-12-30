@@ -159,6 +159,7 @@ static void M_Assets(
     memset(out, 0, sizeof(*out));
     out->allocator = *allocator;
     memset(out->halfwidths, 10, sizeof(out->halfwidths));
+    memset(out->music_widths, 24, sizeof(out->music_widths));
     uint8_t blank[48];
     memset(blank, ' ', sizeof(blank));
     for (unsigned i = 0; i < 6; i++) {
@@ -170,7 +171,6 @@ static void M_Assets(
         M_MakeText(&letter, 1, allocator, &out->music[i]);
     }
     M_MakeText(blank, sizeof(blank), allocator, &out->blank);
-    M_MakeText(blank, 26, allocator, &out->music_blank);
 }
 
 TEST(stage_and_music_titles_follow_separate_world_boundaries)
@@ -229,5 +229,32 @@ TEST(demo_keeps_blinking_banner_and_boss_entry_restarts_music_title)
     Stage_BeginBossTitle();
     Stage_UpdateMusicTitle();
     CHECK_EQ_INT(TestTram_Code(23 * 80 + 26), 'L');
+    Arena_Free(&arena);
+}
+
+TEST(music_title_centres_on_its_field_and_clears_its_width)
+{
+    ARENA arena;
+    Arena_Create(&arena, "stage titles", 4 * 1024 * 1024);
+    STAGE_TITLE_ASSETS assets;
+    M_Assets(Arena_Allocator(&arena), &assets);
+    assets.music_widths[0] = STAGE_MUSIC_TITLE_MAX;
+
+    TestTram_Init();
+    const TEXT_GLYPH z = TestTram_Glyph('Z', false);
+    Text_PutGlyph(21, 23, &z, 0xe1);
+    Text_PutGlyph(52, 23, &z, 0xe1);
+    Stage_Begin(&assets, 0, false, false);
+    Stage_UpdateMusicTitle();
+    CHECK_EQ_INT(TestTram_Code(23 * 80 + 24), 'G');
+    Text_PutGlyph(51, 23, &z, 0xe1);
+    for (unsigned i = 0; i < 159; i++) {
+        Stage_UpdateMusicTitle();
+    }
+    CHECK_EQ_INT(TestTram_Code(23 * 80 + 22), ' ');
+    CHECK_EQ_INT(TestTram_Code(23 * 80 + 24), ' ');
+    CHECK_EQ_INT(TestTram_Code(23 * 80 + 51), ' ');
+    CHECK_EQ_INT(TestTram_Code(23 * 80 + 21), 'Z');
+    CHECK_EQ_INT(TestTram_Code(23 * 80 + 52), 'Z');
     Arena_Free(&arena);
 }

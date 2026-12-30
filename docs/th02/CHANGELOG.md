@@ -4,6 +4,8 @@
 
 - Changed a picture to take the images of every patch, from the
   lowest patch up, instead of only the highest patch's.
+- Fixed a translated stage music title to sit centred, as the
+  original's do, and to be cleared whole whatever its width.
 
 ## 1.3.1 (2026-12-28)
 

@@ -430,12 +430,12 @@ RESULT Scripts_LoadEndingLabels(
     return OK;
 }
 
-static const STRING m_Stages[6] = {
+static const STRING m_Stages[STAGE_COUNT] = {
     STRING_STAGE_TITLE_1, STRING_STAGE_TITLE_2, STRING_STAGE_TITLE_3,
     STRING_STAGE_TITLE_4, STRING_STAGE_TITLE_5, STRING_STAGE_TITLE_EXTRA,
 };
 
-static const STRING m_Music[12] = {
+static const STRING m_Music[STAGE_MUSIC_COUNT] = {
     STRING_STAGE_MUSIC_1,  STRING_STAGE_MUSIC_2,  STRING_STAGE_MUSIC_3,
     STRING_STAGE_MUSIC_4,  STRING_STAGE_MUSIC_5,  STRING_STAGE_MUSIC_6,
     STRING_STAGE_MUSIC_7,  STRING_STAGE_MUSIC_8,  STRING_STAGE_MUSIC_9,
@@ -444,18 +444,20 @@ static const STRING m_Music[12] = {
 
 static const char m_Blank[] =
     "                                                ";
-static const char m_MusicBlank[] = "                          ";
+
+// The title fields in M_TitleField's order: stages, music, then the blank.
+#define TITLE_MUSIC_FIRST STAGE_COUNT
+#define TITLE_BLANK (TITLE_MUSIC_FIRST + STAGE_MUSIC_COUNT)
+#define TITLE_FIELD_COUNT (TITLE_BLANK + 1)
 
 static FONTS_TRAM_TEXT *M_TitleField(
     STAGE_TITLE_ASSETS *const assets, const size_t index)
 {
-    return index < 6 //
+    return index < TITLE_MUSIC_FIRST //
         ? &assets->stages[index]
-        : index < 18 //
-            ? &assets->music[index - 6]
-            : index == 18 //
-                ? &assets->blank
-                : &assets->music_blank;
+        : index < TITLE_BLANK //
+            ? &assets->music[index - TITLE_MUSIC_FIRST]
+            : &assets->blank;
 }
 
 static RESULT M_EncodedSize(const char *const text, size_t *const out)
@@ -471,25 +473,33 @@ static RESULT M_LoadTitles(
     const TEXT_FONT *const font, STAGE_TITLE_ASSETS *const assets)
 {
     const ALLOCATOR *const allocator = &assets->allocator;
-    for (size_t i = 0; i < 6; i++) {
+    for (size_t i = 0; i < STAGE_COUNT; i++) {
         size_t size;
         const char *const title = g_Strings[m_Stages[i]];
         MUST(M_EncodedSize(title, &size));
         assets->halfwidths[i] = (uint8_t)(size / 2);
         MUST(M_Text(title, font, allocator, M_TitleField(assets, i)));
     }
-    for (size_t i = 0; i < 12; i++) {
+    for (size_t i = 0; i < STAGE_MUSIC_COUNT; i++) {
+        size_t size;
         const char *const music = g_Strings[m_Music[i]];
-        MUST(M_Text(music, font, allocator, M_TitleField(assets, 6 + i)));
+        MUST(M_EncodedSize(music, &size));
+        FAIL_IF(
+            size > STAGE_MUSIC_TITLE_MAX,
+            "stage music title %zu is %zu cells, more than %d", i + 1, size,
+            STAGE_MUSIC_TITLE_MAX);
+        assets->music_widths[i] = (uint8_t)size;
+        MUST(M_Text(
+            music, font, allocator,
+            M_TitleField(assets, TITLE_MUSIC_FIRST + i)));
     }
-    MUST(M_Text(m_Blank, font, allocator, M_TitleField(assets, 18)));
-    MUST(M_Text(m_MusicBlank, font, allocator, M_TitleField(assets, 19)));
+    MUST(M_Text(m_Blank, font, allocator, M_TitleField(assets, TITLE_BLANK)));
     return OK;
 }
 
 static void M_FreeStageTitles(STAGE_TITLE_ASSETS *const assets)
 {
-    for (size_t i = 0; i < 20; i++) {
+    for (size_t i = 0; i < TITLE_FIELD_COUNT; i++) {
         M_FreeText(&assets->allocator, M_TitleField(assets, i));
     }
     memset(assets, 0, sizeof(*assets));
