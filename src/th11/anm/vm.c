@@ -206,6 +206,7 @@ void Anm_InitVm(ANM_VM *const vm)
     vm->pos_offset = pos_offset;
     vm->layer = layer;
     M_ResetLook(vm);
+    vm->color = COLOR_WHITE;
     vm->scale_x = 1.0f;
     vm->scale_y = 1.0f;
     vm->matrix = Mat4_Identity();

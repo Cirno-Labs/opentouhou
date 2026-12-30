@@ -244,8 +244,8 @@ TEST(unsupported_destinations_report_failure_and_demo_table_is_bounded)
 {
     M_Setup();
     M_Ready();
-    Scene_Notify(SCENE_EVENT_OPEN_OPTIONS);
-    CHECK(Scene_IsOpen(SCENE_OPTIONS));
+    Scene_Notify(SCENE_EVENT_OPEN_SCORES);
+    CHECK(Scene_IsOpen(SCENE_SCORES));
     CHECK(!M_Tick(0));
     M_Teardown();
     M_Setup();

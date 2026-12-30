@@ -148,7 +148,7 @@ TEST(a_script_change_takes_back_a_horizontal_flip_and_resets_the_look)
     Anm_StartScript(&vm, M_SLOT, 0);
     CHECK(vm.flip_x && vm.scale_x == -1.0f);
     CHECK_EQ_INT(vm.blend_mode, ANM_BLEND_ADD);
-    CHECK_EQ_INT(vm.color, 0x000000ff);
+    CHECK_EQ_INT(vm.color, 0xff0000ff);
     vm.color = COLOR_ARGB(0x7f, 0x24, 0x68, 0xac);
     Anm_ChangeScript(&vm, M_SLOT, 1);
     CHECK(!vm.flip_x && vm.scale_x == 1.0f);
@@ -811,7 +811,8 @@ TEST(random_position_rotation_and_color_operands_keep_their_source_order)
             const uint8_t blue = (uint8_t)RandomState_U32(&expected);
             const uint8_t green = (uint8_t)RandomState_U32(&expected);
             const uint8_t red = (uint8_t)RandomState_U32(&expected);
-            expected_color = COLOR_ARGB(0, red, green, blue);
+            expected_color = COLOR_ARGB(
+                m_VectorOpcodes[i] == 57 ? 255 : 0, red, green, blue);
         } else {
             vector.z = RandomState_F32(&expected);
             vector.y = RandomState_F32(&expected);
@@ -956,7 +957,7 @@ TEST(hermite_scalar_pair_vector_and_color_keep_source_rounding)
     M_End();
 }
 
-TEST(full_reset_clears_tint_while_script_switch_preserves_both_colors)
+TEST(full_reset_restores_white_while_script_switch_preserves_both_colors)
 {
     M_Begin();
     const int32_t script = AnmBuilder_BeginScript(m_Anm, 0);
@@ -967,7 +968,7 @@ TEST(full_reset_clears_tint_while_script_switch_preserves_both_colors)
     vm.color = COLOR_ARGB(0x7f, 0x24, 0x68, 0xac);
     vm.color2 = COLOR_ARGB(0x5a, 0x13, 0x57, 0x9b);
     Anm_InitVm(&vm);
-    CHECK_EQ_INT(vm.color, 0);
+    CHECK_EQ_INT(vm.color, COLOR_WHITE);
     CHECK_EQ_INT(vm.color2, 0);
     Anm_StartScript(&vm, M_SLOT, 0);
     vm.color = COLOR_ARGB(0x7f, 0x24, 0x68, 0xac);
@@ -976,7 +977,7 @@ TEST(full_reset_clears_tint_while_script_switch_preserves_both_colors)
     CHECK_EQ_INT(vm.color, 0x7f2468ac);
     CHECK_EQ_INT(vm.color2, 0x5a13579b);
     Anm_StartScript(&vm, M_SLOT, 0);
-    CHECK_EQ_INT(vm.color, 0);
+    CHECK_EQ_INT(vm.color, COLOR_WHITE);
     CHECK_EQ_INT(vm.color2, 0);
     M_End();
 }
