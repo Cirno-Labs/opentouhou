@@ -1206,6 +1206,7 @@ static void M_UpdateLaunch(void)
         Hook_Call(SELECT_EVENT_START_STAGE, &m_Select.pick);
     } else if (g_Menu->timer.current == M_LAUNCH_CALCS) {
         M_DismissForScene();
+        Sound_PlayMusic(Session_GetMusicPath());
         Scene_Notify(SCENE_EVENT_START_SCENE);
     }
 }

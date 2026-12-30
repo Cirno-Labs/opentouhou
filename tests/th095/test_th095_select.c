@@ -6,11 +6,13 @@
 #include "th095/progress.h"
 #include "th095/saves.h"
 #include "th095/scenes/select.h"
+#include "th095/session.h"
 #include "th095/sound.h"
 
 #include "core/base/hook.h"
 #include "stg/chain.h"
 
+#include <stdio.h>
 #include <string.h>
 
 // Counts the levels that a new file shows: the open one and two locked.
@@ -203,6 +205,34 @@ TEST(the_launch_fades_the_music_over_two_seconds)
     MenuSetup_Tick(g_MenuNoInput);
     CHECK_EQ_INT(m_StartFade, SOUND_FADE_OUT);
     CHECK(m_StartFadeSeconds == 2.0f);
+    Hook_Clear();
+    MenuSetup_Stop();
+}
+
+static int32_t m_MusicCalc;
+static char m_MusicPath[64];
+
+static void M_OnMusic(void *, void *const data)
+{
+    m_MusicCalc = g_Menu->timer.current;
+    snprintf(m_MusicPath, sizeof(m_MusicPath), "%s", *(const char **)data);
+}
+
+TEST(the_launch_plays_the_scene_music_as_it_gives_way)
+{
+    M_OpenSelect("music");
+    m_MusicCalc = 0;
+    CHECK(Result_Log(
+        Hook_Subscribe(SOUND_EVENT_MUSIC, M_OnMusic, nullptr),
+        LOG_LEVEL_ERROR));
+    MenuSetup_Tick(m_Photo);
+    for (int32_t i = 1; i < M_LAUNCH_CALCS; i++) {
+        MenuSetup_Tick(g_MenuNoInput);
+    }
+    CHECK_EQ_INT(m_MusicCalc, 0);
+    MenuSetup_Tick(g_MenuNoInput);
+    CHECK_EQ_INT(m_MusicCalc, M_LAUNCH_CALCS);
+    CHECK_EQ_STR(m_MusicPath, Session_GetMusicPath());
     Hook_Clear();
     MenuSetup_Stop();
 }
