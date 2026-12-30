@@ -1,5 +1,6 @@
 th11_lib = static_library(
   'th11_lib',
+  'angle.c',
   'anm/draw.c',
   'anm/file.c',
   'anm/lists.c',

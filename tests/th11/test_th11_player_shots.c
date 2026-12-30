@@ -163,6 +163,29 @@ static void M_Clear(void)
     CHECK(IS_OK(Player_CreateShots(&m_Shots, &m_Movement)));
 }
 
+TEST(spawn_and_option_callback_preserve_negative_zero_angle)
+{
+    M_Begin(0);
+    m_Descriptors[0].angle = -0.0f;
+    M_Fire();
+    uint32_t bits;
+    memcpy(&bits, &M_First()->motion.angle, sizeof(bits));
+    CHECK_EQ_INT(bits, 0x80000000u);
+    Player_UpdateShots(&m_Shots, &m_Input);
+    memcpy(&bits, &M_First()->motion.angle, sizeof(bits));
+    CHECK_EQ_INT(bits, 0x80000000u);
+    M_Clear();
+    Session_SetPower(20);
+    Player_RefreshOptions(&m_Movement);
+    m_Descriptors[1].option = 1;
+    m_Descriptors[1].on_fire = SHOT_FIRE_OPTION_ANGLE;
+    M_Vm(m_Movement.options[0].vm)->float_vars[0] = -0.0f;
+    M_Fire();
+    memcpy(&bits, &M_First()->motion.angle, sizeof(bits));
+    CHECK_EQ_INT(bits, 0x80000000u);
+    M_End();
+}
+
 TEST(creation_rejects_bad_layouts_and_destruction_keeps_borrowed_owners)
 {
     M_Begin(0);

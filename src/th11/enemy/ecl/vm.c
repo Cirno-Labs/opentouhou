@@ -1,9 +1,10 @@
 #include "th11/enemy/ecl/vm.h"
 
+#include "th11/angle.h"
+
 #include "core/base/assert.h"
 #include "core/base/memory.h"
 #include "core/math/x87.h"
-#include "stg/angle.h"
 
 #include <string.h>
 
@@ -484,17 +485,11 @@ static M_FLOW M_Decrement(
     return M_FLOW_NEXT;
 }
 
-static float M_Normalize(const float value)
-{
-    // Preserve signed zero without the offset addition of the shared helper.
-    return value == 0.0f ? value : Angle_AddNormalizeWide(value, 0.0f);
-}
-
 static M_FLOW M_Polar(
     ECL_SCRIPT *const script, ECL_VM *const vm, const ECL_INSTR *const instr)
 {
     const float radius = EnemyEcl_GetFloatArg(script, instr, 3);
-    const float angle = M_Normalize(EnemyEcl_GetFloatArg(script, instr, 2));
+    const float angle = Angle_Normalize(EnemyEcl_GetFloatArg(script, instr, 2));
     float x = 0.0f;
     float y = 0.0f;
     X87_SinCosScale(angle, radius, &x, &y);
@@ -506,7 +501,7 @@ static M_FLOW M_Polar(
 static M_FLOW M_NormalizeAngle(
     ECL_SCRIPT *const script, ECL_VM *const vm, const ECL_INSTR *const instr)
 {
-    const float value = M_Normalize(EnemyEcl_GetFloatArg(script, instr, 0));
+    const float value = Angle_Normalize(EnemyEcl_GetFloatArg(script, instr, 0));
     memcpy(EnemyEcl_GetFloatVar(script, instr, 0), &value, 4);
     return M_FLOW_NEXT;
 }
