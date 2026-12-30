@@ -118,3 +118,18 @@ void Random_RestoreSeedEffects(const uint16_t seed)
 {
     RandomState_RestoreSeed(&m_EffectRandom, seed);
 }
+
+uint32_t Random_EffectU32(void)
+{
+    return RandomState_U32(&m_EffectRandom);
+}
+
+float Random_EffectF32(void)
+{
+    return RandomState_F32(&m_EffectRandom);
+}
+
+float Random_EffectF32Signed(void)
+{
+    return RandomState_F32Signed(&m_EffectRandom);
+}

@@ -30,3 +30,7 @@ float Math_Lerp(float a, float b, float t);
 // Returns the remainder of x / y with the sign of x, as C's fmod and the
 // x87's fprem compute it.
 float Math_Fmod(float x, float y);
+
+// Returns the inverse cosine of x in radians, with one float rounding.
+// Returns NaN for NaN or a value outside [-1, 1].
+float Math_Acos(float x);

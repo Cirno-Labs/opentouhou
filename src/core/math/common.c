@@ -1,5 +1,7 @@
 #include "core/math/common.h"
 
+#include "core/math/libm/trig.h"
+
 #include <math.h>
 
 float Math_Abs(const float x)
@@ -30,4 +32,13 @@ float Math_Lerp(const float a, const float b, const float t)
 float Math_Fmod(const float x, const float y)
 {
     return fmodf(x, y);
+}
+
+float Math_Acos(const float x)
+{
+    if (!(x >= -1.0f && x <= 1.0f)) {
+        return NAN;
+    }
+    const double value = (double)x;
+    return (float)otm_Atan2(sqrt(1.0 - value * value), value);
 }
