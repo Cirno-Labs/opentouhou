@@ -12,13 +12,124 @@
 #include "core/base/log.h"
 #include "core/base/utils.h"
 #include "core/host.h"
+#include "core/vfs.h"
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#ifdef _WIN32
+    #include <fcntl.h>
+    #include <io.h>
+#endif
+
+typedef struct {
+    VFS_SOURCE base;
+    uint8_t *data;
+    size_t size;
+} M_ARCHIVE;
 
 static const char *const m_Private[] = { "scoreth11.dat", "replay", "hint" };
+
+static M_ARCHIVE *m_PendingArchive;
 
 static bool m_InCalc;
 static bool m_Ready;
 static bool m_Seeded;
 static uint64_t m_FrameTime;
+
+static bool M_ContainsArchive(const VFS_SOURCE *source, const char *path);
+static RESULT M_OpenArchive(
+    VFS_SOURCE *source, const char *path, VFS_MODE mode, READER *reader);
+static void M_ListArchive(
+    const VFS_SOURCE *source, const char *dir,
+    void (*visit)(void *user, const char *name), void *user);
+static void M_CloseArchive(VFS_SOURCE *source);
+
+static const VFS_SOURCE_FUNCS m_ArchiveFuncs = {
+    .contains = M_ContainsArchive,
+    .open = M_OpenArchive,
+    .list = M_ListArchive,
+    .close = M_CloseArchive,
+};
+
+static bool M_ContainsArchive(
+    const VFS_SOURCE *const source, const char *const path)
+{
+    return strcmp(path, "th11.dat") == 0;
+}
+
+static RESULT M_OpenArchive(
+    VFS_SOURCE *const source, const char *const path, const VFS_MODE mode,
+    READER *const reader)
+{
+    FAIL_IF(!M_ContainsArchive(source, path), "%s is not in stdin", path);
+    const M_ARCHIVE *const archive = (const M_ARCHIVE *)source;
+    Reader_OpenBuffer(reader, archive->data, archive->size, "th11.dat");
+    return OK;
+}
+
+static void M_ListArchive(
+    const VFS_SOURCE *const source, const char *const dir,
+    void (*const visit)(void *user, const char *name), void *const user)
+{
+    if (*dir == '\0') {
+        visit(user, "th11.dat");
+    }
+}
+
+static void M_CloseArchive(VFS_SOURCE *const source)
+{
+    M_ARCHIVE *const archive = (M_ARCHIVE *)source;
+    Mem_Free(archive->data);
+    Mem_Free(archive);
+}
+
+static RESULT M_ReadArchive(void)
+{
+    const char *const text = getenv("TH11_ARCHIVE_STDIN_SIZE");
+    if (text == nullptr) {
+        return OK;
+    }
+    size_t size = 0;
+    FAIL_IF(*text == '\0', "TH11_ARCHIVE_STDIN_SIZE must be 1..256 MiB");
+    for (const char *digit = text; *digit != '\0'; digit++) {
+        FAIL_IF(
+            *digit < '0' || *digit > '9',
+            "TH11_ARCHIVE_STDIN_SIZE must be decimal bytes, 1..256 MiB");
+        size = size * 10 + (size_t)(*digit - '0');
+        FAIL_IF(
+            size > 256u * 1024u * 1024u,
+            "TH11_ARCHIVE_STDIN_SIZE exceeds 256 MiB");
+    }
+    FAIL_IF(size == 0, "TH11_ARCHIVE_STDIN_SIZE must be nonzero");
+#ifdef _WIN32
+    FAIL_IF(
+        _setmode(_fileno(stdin), _O_BINARY) == -1,
+        "cannot set TH11 archive stdin to binary mode");
+#endif
+    uint8_t *const data = Mem_Alloc(size);
+    const size_t count = fread(data, 1, size, stdin);
+    if (count != size || fgetc(stdin) != EOF || ferror(stdin) != 0) {
+        Mem_Free(data);
+        return FAIL("stdin does not hold the declared TH11 archive size");
+    }
+    m_PendingArchive = Mem_Alloc(sizeof(*m_PendingArchive));
+    *m_PendingArchive = (M_ARCHIVE) {
+        .base = { .funcs = &m_ArchiveFuncs, .name = "TH11 stdin archive" },
+        .data = data,
+        .size = size,
+    };
+    return OK;
+}
+
+static void M_Configure(void *const context)
+{
+    if (m_PendingArchive != nullptr) {
+        Vfs_MountSource(Host_GetFiles(), "", &m_PendingArchive->base, 1);
+        m_PendingArchive = nullptr;
+    }
+}
 
 static void M_CalcStart(void *const arg, void *const data)
 {
@@ -99,6 +210,9 @@ static bool M_InFrameLoop(void *const context)
 
 int main(int argc, char **argv)
 {
+    if (!Result_Log(M_ReadArchive(), LOG_LEVEL_ERROR)) {
+        return 2;
+    }
     DRIVER *driver = nullptr;
     const NATIVE_PORT port = {
         .port = {
@@ -110,6 +224,7 @@ int main(int argc, char **argv)
         .game = &g_GameDesc,
         .private_paths = m_Private,
         .private_count = ARRAY_SIZE(m_Private),
+        .configure = M_Configure,
         .prepare_input = M_PrepareInput,
         .hook = M_Hook,
         .in_frame_loop = M_InFrameLoop,
@@ -123,9 +238,16 @@ int main(int argc, char **argv)
     };
     if (!Result_Log(
             Hook_SubscribeAll(hooks, ARRAY_SIZE(hooks)), LOG_LEVEL_ERROR)) {
+        if (m_PendingArchive != nullptr) {
+            M_CloseArchive(&m_PendingArchive->base);
+        }
         return 2;
     }
     const int result = Native_Main(&port, argc, argv);
     Hook_Clear();
+    if (m_PendingArchive != nullptr) {
+        M_CloseArchive(&m_PendingArchive->base);
+        m_PendingArchive = nullptr;
+    }
     return result;
 }
