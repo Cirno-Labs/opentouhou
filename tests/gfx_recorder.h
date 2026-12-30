@@ -11,6 +11,9 @@ typedef struct {
     GFX_VERTEX vertices[4];
     GFX_STATE state;
     GFX_TEXTURE *texture;
+
+    // Holds the backend target handle; nullptr names the backbuffer.
+    void *target;
     GFX_PASS_VIEW view;
     bool has_world;
     MAT4 world;
@@ -21,6 +24,27 @@ typedef struct {
     uint32_t flags;
     GFX_PASS_VIEW view;
 } GFX_RECORDED_CLEAR;
+
+typedef enum {
+    GFX_RECORDED_EVENT_BIND,
+    GFX_RECORDED_EVENT_CLEAR,
+    GFX_RECORDED_EVENT_DRAW,
+} GFX_RECORDED_EVENT_KIND;
+
+typedef struct {
+    GFX_RECORDED_EVENT_KIND kind;
+    void *target;
+    int32_t first_quad;
+    int32_t quad_count;
+    uint32_t flags;
+    GFX_COLOR color;
+    GFX_PASS_VIEW view;
+} GFX_RECORDED_EVENT;
+
+// Return logical-pass target switches, clears and backend submissions in
+// call order since the last Gfx_BeginTick.
+int32_t GfxRecorder_EventCount(void);
+const GFX_RECORDED_EVENT *GfxRecorder_Event(int32_t index);
 
 // Starts core/gfx on a 640 x 480 logical screen with the recording backend.
 void GfxRecorder_Start(void);

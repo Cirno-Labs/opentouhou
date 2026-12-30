@@ -1,12 +1,15 @@
 #include "th11/game.h"
 
+#include "th11/anm.h"
 #include "th11/chain.h"
 #include "th11/game_time.h"
 #include "th11/progress.h"
 #include "th11/random.h"
+#include "th11/render.h"
 
 #include "core/base/hook.h"
 #include "core/base/log.h"
+#include "core/base/memory.h"
 #include "core/host.h"
 
 #define M_BUTTONS_PRIORITY 0
@@ -23,6 +26,9 @@ RESULT Game_Init(void)
 {
     Chain_Init();
     GameTime_Resume();
+    Anm_Init(&g_HeapAllocator);
+    Render_Reset();
+    MUST(Render_Register());
     Progress_Reset();
     Progress_Load();
     const BUTTONS_SAMPLE input = {};
@@ -55,6 +61,7 @@ bool Game_Tick(const BUTTONS_SAMPLE *const input)
         return false;
     }
     Chain_RunDraw();
+    Result_Log(Anm_FlushScreenCopies(), LOG_LEVEL_WARNING);
     return true;
 }
 
@@ -62,4 +69,6 @@ void Game_Shutdown(void)
 {
     Progress_Save();
     Chain_Shutdown();
+    Render_Shutdown();
+    Anm_Shutdown();
 }

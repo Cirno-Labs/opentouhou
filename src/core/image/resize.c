@@ -135,11 +135,13 @@ static uint8_t M_PackChannel(
     return (uint8_t)(expanded >> (filled - 8));
 }
 
-void Image_Resize(IMAGE *const image, const int32_t width, const int32_t height)
+static void M_Resize(
+    IMAGE *const image, const int32_t width, const int32_t height,
+    const int flags)
 {
     struct SwsContext *const sws = sws_getContext(
         image->width, image->height, AV_PIX_FMT_RGBA, width, height,
-        AV_PIX_FMT_RGBA, IMAGE_SWS_FLAGS, nullptr, nullptr, nullptr);
+        AV_PIX_FMT_RGBA, flags, nullptr, nullptr, nullptr);
     if (sws == nullptr) {
         LOG_FATAL(
             "failed to scale a %dx%d image to %dx%d", image->width,
@@ -160,20 +162,21 @@ void Image_Resize(IMAGE *const image, const int32_t width, const int32_t height)
     *image = result;
 }
 
-static void M_DownsampleTriangle(
+static void M_ResizeTriangle(
     IMAGE *const image, const int32_t width, const int32_t height,
     const IMAGE_DEPTH source_depth, const IMAGE_DEPTH destination_depth,
-    const bool dithered)
+    const uint8_t ranks[4][4], const bool reverse_odd_rows)
 {
-    if (width < 1 || height < 1 || width > image->width
-        || height > image->height) {
-        LOG_FATAL(
-            "Invalid triangle downsampling size: %dx%d from %dx%d", width,
-            height, image->width, image->height);
+    if (width < 1 || height < 1) {
+        LOG_FATAL("Invalid triangle size: %dx%d", width, height);
     }
     if (width == image->width && height == image->height) {
-        if (dithered) {
-            Image_QuantizeDithered(image, destination_depth);
+        if (ranks != nullptr) {
+            if (reverse_odd_rows) {
+                Image_QuantizeOrdered(image, destination_depth, ranks);
+            } else {
+                Image_QuantizeDithered(image, destination_depth);
+            }
         } else {
             Image_Quantize(image, destination_depth);
         }
@@ -214,8 +217,10 @@ static void M_DownsampleTriangle(
     IMAGE result = Image_Create(width, height, image->allocator);
     for (int32_t y = 0; y < height; y++) {
         for (int32_t x = 0; x < width; x++) {
-            const float bias = dithered
-                ? (float)(31 - 2 * g_ImageDitherRanks[y % 4][x % 4]) / 32.0f
+            const int32_t column =
+                reverse_odd_rows && (y & 1) != 0 ? width - 1 - x : x;
+            const float bias = ranks != nullptr
+                ? (float)(31 - 2 * ranks[y % 4][column % 4]) / 32.0f
                 : 0.5f;
             const size_t at = ((size_t)y * width + x) * 4;
             for (int32_t c = 0; c < 4; c++) {
@@ -235,14 +240,51 @@ void Image_DownsampleTriangle(
     IMAGE *const image, const int32_t width, const int32_t height,
     const IMAGE_DEPTH source_depth, const IMAGE_DEPTH destination_depth)
 {
-    M_DownsampleTriangle(
-        image, width, height, source_depth, destination_depth, false);
+    if (width < 1 || height < 1 || width > image->width
+        || height > image->height) {
+        LOG_FATAL(
+            "Invalid triangle downsampling size: %dx%d from %dx%d", width,
+            height, image->width, image->height);
+    }
+    M_ResizeTriangle(
+        image, width, height, source_depth, destination_depth, nullptr, false);
 }
 
 void Image_DownsampleTriangleDithered(
     IMAGE *const image, const int32_t width, const int32_t height,
     const IMAGE_DEPTH source_depth, const IMAGE_DEPTH destination_depth)
 {
-    M_DownsampleTriangle(
-        image, width, height, source_depth, destination_depth, true);
+    if (width < 1 || height < 1 || width > image->width
+        || height > image->height) {
+        LOG_FATAL(
+            "Invalid triangle downsampling size: %dx%d from %dx%d", width,
+            height, image->width, image->height);
+    }
+    M_ResizeTriangle(
+        image, width, height, source_depth, destination_depth,
+        g_ImageDitherRanks, false);
+}
+
+void Image_Resize(IMAGE *const image, const int32_t width, const int32_t height)
+{
+    M_Resize(image, width, height, IMAGE_SWS_FLAGS);
+}
+
+void Image_ResizeNearest(
+    IMAGE *const image, const int32_t width, const int32_t height)
+{
+    M_Resize(image, width, height, SWS_POINT | SWS_ACCURATE_RND | SWS_BITEXACT);
+}
+
+void Image_ResizeTriangleDithered(
+    IMAGE *const image, const int32_t width, const int32_t height,
+    const IMAGE_DEPTH source_depth, const IMAGE_DEPTH destination_depth,
+    const uint8_t ranks[4][4])
+{
+    if (width == image->width && height == image->height
+        && source_depth == destination_depth) {
+        return;
+    }
+    M_ResizeTriangle(
+        image, width, height, source_depth, destination_depth, ranks, true);
 }

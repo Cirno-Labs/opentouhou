@@ -10,14 +10,32 @@
 
 #include <string.h>
 
+#define M_SCREEN_COPY_COUNT 4
+
 typedef struct {
     GFX_TEXTURE *texture;
     IMAGE image;
+    IMAGE_DEPTH depth;
 } M_TEXTURE;
 
 typedef ARRAY(M_TEXTURE) M_TEXTURE_ARRAY;
 
+typedef struct {
+    int32_t slot;
+    GFX_RECT source;
+    GFX_RECT destination;
+} M_SCREEN_COPY;
+
+static const uint8_t m_SurfaceDitherRanks[4][4] = {
+    { 0, 8, 2, 10 },
+    { 12, 4, 14, 6 },
+    { 3, 11, 1, 9 },
+    { 15, 7, 13, 5 },
+};
+
 static M_TEXTURE_ARRAY m_Textures;
+static M_SCREEN_COPY m_ScreenCopies[M_SCREEN_COPY_COUNT];
+static int32_t m_ScreenCopyCount;
 
 static IMAGE_DEPTH M_Depth(const ANM_TEXTURE_FORMAT format)
 {
@@ -162,15 +180,8 @@ static void M_FixTransparent(
     }
 }
 
-static RESULT M_Store(const int32_t slot, IMAGE *const image)
+static void M_EnsureSlot(const int32_t slot)
 {
-    GFX_TEXTURE *texture = nullptr;
-    const RESULT result = GfxTexture_Create(image, &texture);
-    if (!IS_OK(result)) {
-        Image_Free(image);
-        return result;
-    }
-    Anm_FreeTexture(slot);
     if (m_Textures.allocator == nullptr) {
         Array_Create(&m_Textures, &g_HeapAllocator);
     }
@@ -182,8 +193,38 @@ static RESULT M_Store(const int32_t slot, IMAGE *const image)
             (size_t)(count - m_Textures.count) * sizeof(M_TEXTURE));
         m_Textures.count = count;
     }
+}
+
+static RESULT M_Store(
+    const int32_t slot, IMAGE *const image, const ANM_TEXTURE_FORMAT format)
+{
+    GFX_TEXTURE *texture = nullptr;
+    const RESULT result = GfxTexture_Create(image, &texture);
+    if (!IS_OK(result)) {
+        Image_Free(image);
+        return result;
+    }
+    Anm_FreeTexture(slot);
+    M_EnsureSlot(slot);
     m_Textures.items[slot].texture = texture;
     m_Textures.items[slot].image = *image;
+    m_Textures.items[slot].depth = M_Depth(format);
+    return OK;
+}
+
+static RESULT M_CreateTarget(
+    const int32_t slot, const int32_t width, const int32_t height)
+{
+    const bool rgb565 = g_Settings->color == SETTINGS_COLOR_16;
+    GFX_TEXTURE *texture = nullptr;
+    MUST(GfxTexture_CreateTarget(
+        width, height,
+        rgb565 ? GFX_TARGET_FORMAT_RGB565 : GFX_TARGET_FORMAT_RGB8, &texture));
+    Anm_FreeTexture(slot);
+    M_EnsureSlot(slot);
+    m_Textures.items[slot].texture = texture;
+    m_Textures.items[slot].depth =
+        rgb565 ? IMAGE_DEPTH_R5G6B5 : IMAGE_DEPTH_RGB8;
     return OK;
 }
 
@@ -236,7 +277,7 @@ static RESULT M_ReadEmbedded(
     }
     M_Quantize(&image, source);
     M_Quantize(&image, format);
-    return M_Store(slot, &image);
+    return M_Store(slot, &image, format);
 }
 
 static RESULT M_ReadExternal(
@@ -253,7 +294,7 @@ static RESULT M_ReadExternal(
     M_Quantize(&source, format);
     if (source.width == width && source.height == height) {
         M_FixTransparent(&source, format);
-        return M_Store(slot, &source);
+        return M_Store(slot, &source, format);
     }
     if (offset_x < 0 || offset_y < 0 || offset_x >= source.width
         || offset_y >= source.height) {
@@ -279,7 +320,40 @@ static RESULT M_ReadExternal(
     }
     M_Quantize(&image, format);
     M_FixTransparent(&image, format);
-    return M_Store(slot, &image);
+    return M_Store(slot, &image, format);
+}
+
+static RESULT M_ReadTextureImage(const int32_t slot, IMAGE *const out)
+{
+    GFX_TEXTURE *const texture = Anm_GetTexture(slot);
+    FAIL_IF(texture == nullptr, "ANM texture is not loaded");
+    if (GfxTexture_IsTarget(texture)) {
+        return GfxTexture_ReadTarget(texture, &g_HeapAllocator, out);
+    }
+    const IMAGE *const image = &m_Textures.items[slot].image;
+    return Image_Crop(
+        image, 0, 0, image->width, image->height, &g_HeapAllocator, out);
+}
+
+static RESULT M_CopyScreen(const M_SCREEN_COPY *const copy)
+{
+    if (Anm_GetTexture(copy->slot) == nullptr) {
+        return OK;
+    }
+    FAIL_IF(
+        copy->destination.width <= 0 || copy->destination.height <= 0,
+        "Invalid screen copy destination");
+    IMAGE pixels = {};
+    MUST(Gfx_ReadScreenRect(copy->source, &g_HeapAllocator, &pixels));
+    if (pixels.width != copy->destination.width
+        || pixels.height != copy->destination.height) {
+        Image_ResizeNearest(
+            &pixels, copy->destination.width, copy->destination.height);
+    }
+    const RESULT result =
+        Anm_UpdateTexture(copy->slot, copy->destination, &pixels);
+    Image_Free(&pixels);
+    return result;
 }
 
 RESULT Anm_ReadTexture(READER *const reader, const int32_t slot)
@@ -321,12 +395,12 @@ RESULT Anm_ReadTexture(READER *const reader, const int32_t slot)
     }
     if (name[1] == 'R') {
         Gfx_GetScreenSize(&width, &height);
+        return M_CreateTarget(slot, width, height);
     }
     FAIL_IF(width <= 0 || height <= 0, "invalid ANM render-target dimensions");
     IMAGE image = Image_Create(width, height, &g_HeapAllocator);
-    M_Quantize(
-        &image, name[1] == 'R' ? M_Format(ANM_TEXTURE_RGB8) : source_format);
-    return M_Store(slot, &image);
+    M_Quantize(&image, source_format);
+    return M_Store(slot, &image, source_format);
 }
 
 void Anm_FreeTexture(const int32_t slot)
@@ -347,6 +421,7 @@ void Anm_FreeTexture(const int32_t slot)
     }
     if (m_Textures.count == 0) {
         Array_Free(&m_Textures);
+        m_ScreenCopyCount = 0;
     }
 }
 
@@ -354,4 +429,153 @@ GFX_TEXTURE *Anm_GetTexture(const int32_t slot)
 {
     ASSERT(slot >= 0);
     return slot < m_Textures.count ? m_Textures.items[slot].texture : nullptr;
+}
+
+RESULT Anm_LoadTexture(
+    const int32_t slot, const char *const path, const ANM_TEXTURE_FORMAT format,
+    const uint32_t color_key)
+{
+    ASSERT(slot >= 0);
+    READER reader;
+    MUST(Vfs_Open(Host_GetFiles(), path, VFS_IN_MEMORY, &reader));
+    IMAGE image;
+    const RESULT result = Image_Decode(&reader, &g_HeapAllocator, &image);
+    Reader_Close(&reader);
+    MUST(result);
+    if (color_key != 0) {
+        Image_ColorKey(&image, color_key & 0x00ffffffu);
+    }
+    const ANM_TEXTURE_FORMAT selected = M_Format(format);
+    M_Quantize(&image, selected);
+    M_FixTransparent(&image, selected);
+    return M_Store(slot, &image, selected);
+}
+
+RESULT Anm_CreateTexture(
+    const int32_t slot, const int32_t width, const int32_t height,
+    const ANM_TEXTURE_FORMAT format)
+{
+    ASSERT(slot >= 0);
+    FAIL_IF(
+        width <= 0 || height <= 0 || width > 16384 || height > 16384,
+        "Invalid ANM texture dimensions");
+    IMAGE image = Image_Create(width, height, &g_HeapAllocator);
+    const ANM_TEXTURE_FORMAT selected = M_Format(format);
+    M_Quantize(&image, selected);
+    return M_Store(slot, &image, selected);
+}
+
+IMAGE_DEPTH Anm_GetTextureDepth(const int32_t slot)
+{
+    ASSERT(slot >= 0);
+    if (slot >= m_Textures.count) {
+        return IMAGE_DEPTH_RGBA8;
+    }
+    return m_Textures.items[slot].depth;
+}
+
+RESULT Anm_UpdateTexture(
+    const int32_t slot, const GFX_RECT rectangle, const IMAGE *const image)
+{
+    GFX_TEXTURE *const texture = Anm_GetTexture(slot);
+    FAIL_IF(texture == nullptr, "ANM texture is not loaded");
+    FAIL_IF(
+        image == nullptr || image->pixels == nullptr
+            || image->width != rectangle.width
+            || image->height != rectangle.height || rectangle.x < 0
+            || rectangle.y < 0 || rectangle.width <= 0 || rectangle.height <= 0
+            || (int64_t)rectangle.x + rectangle.width
+                > GfxTexture_GetWidth(texture)
+            || (int64_t)rectangle.y + rectangle.height
+                > GfxTexture_GetHeight(texture),
+        "Invalid ANM texture update rectangle");
+    IMAGE pixels;
+    MUST(Image_Crop(
+        image, 0, 0, image->width, image->height, &g_HeapAllocator, &pixels));
+    Image_Quantize(&pixels, Anm_GetTextureDepth(slot));
+    GfxTexture_Upload(texture, rectangle, &pixels);
+    RESULT result = OK;
+    if (!GfxTexture_IsTarget(texture)) {
+        result = Image_Paste(
+            &m_Textures.items[slot].image, rectangle.x, rectangle.y, &pixels);
+    }
+    Image_Free(&pixels);
+    return result;
+}
+
+RESULT Anm_CopyTextureRect(
+    const int32_t dest_slot, const GFX_RECT dest, const int32_t source_slot,
+    const GFX_RECT source)
+{
+    if (Anm_GetTexture(dest_slot) == nullptr
+        || Anm_GetTexture(source_slot) == nullptr) {
+        return OK;
+    }
+    const GFX_TEXTURE *const destination = Anm_GetTexture(dest_slot);
+    const GFX_TEXTURE *const input = Anm_GetTexture(source_slot);
+    FAIL_IF(
+        dest.x < 0 || dest.y < 0 || dest.width <= 0 || dest.height <= 0
+            || (int64_t)dest.x + dest.width > GfxTexture_GetWidth(destination)
+            || (int64_t)dest.y + dest.height
+                > GfxTexture_GetHeight(destination),
+        "Invalid ANM copy destination");
+    FAIL_IF(
+        source.x < 0 || source.y < 0 || source.width <= 0 || source.height <= 0
+            || (int64_t)source.x + source.width > GfxTexture_GetWidth(input)
+            || (int64_t)source.y + source.height > GfxTexture_GetHeight(input),
+        "Invalid ANM copy source");
+    IMAGE image = {};
+    MUST(M_ReadTextureImage(source_slot, &image));
+    IMAGE pixels = {};
+    RESULT result = Image_Crop(
+        &image, source.x, source.y, source.width, source.height,
+        &g_HeapAllocator, &pixels);
+    Image_Free(&image);
+    MUST(result);
+    const IMAGE_DEPTH depth = Anm_GetTextureDepth(dest_slot);
+    const IMAGE_DEPTH source_depth = Anm_GetTextureDepth(source_slot);
+    if (pixels.width != dest.width || pixels.height != dest.height
+        || source_depth != depth) {
+        Image_ResizeTriangleDithered(
+            &pixels, dest.width, dest.height, source_depth, depth,
+            m_SurfaceDitherRanks);
+    }
+    result = Anm_UpdateTexture(dest_slot, dest, &pixels);
+    Image_Free(&pixels);
+    return result;
+}
+
+bool Anm_RequestScreenCopy(
+    const int32_t slot, const GFX_RECT source, const GFX_RECT destination)
+{
+    if (m_ScreenCopyCount == M_SCREEN_COPY_COUNT) {
+        return false;
+    }
+    m_ScreenCopies[m_ScreenCopyCount++] = (M_SCREEN_COPY) {
+        .slot = slot,
+        .source = source,
+        .destination = destination,
+    };
+    return true;
+}
+
+bool Anm_HasScreenCopy(void)
+{
+    return m_ScreenCopyCount != 0;
+}
+
+RESULT Anm_FlushScreenCopies(void)
+{
+    RESULT result = OK;
+    const int32_t count = m_ScreenCopyCount;
+    m_ScreenCopyCount = 0;
+    for (int32_t i = 0; i < count; i++) {
+        const RESULT copied = M_CopyScreen(&m_ScreenCopies[i]);
+        if (IS_OK(result)) {
+            result = copied;
+        } else {
+            Result_Ignore(copied);
+        }
+    }
+    return result;
 }

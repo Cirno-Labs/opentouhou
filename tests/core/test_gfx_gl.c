@@ -138,6 +138,29 @@ static void M_CheckPixel(
     }
 }
 
+static const GFX_BLEND_FACTOR m_AnimationSources[] = {
+    GFX_BLEND_FACTOR_SOURCE_ALPHA,
+    GFX_BLEND_FACTOR_SOURCE_ALPHA,
+    GFX_BLEND_FACTOR_ZERO,
+    GFX_BLEND_FACTOR_ONE,
+    GFX_BLEND_FACTOR_INVERSE_DESTINATION_COLOR,
+    GFX_BLEND_FACTOR_DESTINATION_COLOR,
+    GFX_BLEND_FACTOR_INVERSE_SOURCE_COLOR,
+};
+
+static const GFX_BLEND_FACTOR m_AnimationDestinations[] = {
+    GFX_BLEND_FACTOR_INVERSE_SOURCE_ALPHA, GFX_BLEND_FACTOR_ONE,
+    GFX_BLEND_FACTOR_INVERSE_SOURCE_COLOR, GFX_BLEND_FACTOR_ZERO,
+    GFX_BLEND_FACTOR_INVERSE_SOURCE_ALPHA, GFX_BLEND_FACTOR_ZERO,
+    GFX_BLEND_FACTOR_INVERSE_SOURCE_ALPHA,
+};
+
+static const GFX_COLOR m_AnimationExpected[] = {
+    { 127, 128, 0, 255 }, { 255, 128, 0, 255 }, { 255, 0, 0, 255 },
+    { 0, 255, 0, 255 },   { 127, 255, 0, 255 }, { 0, 0, 0, 255 },
+    { 127, 0, 0, 255 },
+};
+
 static const GFX_STATE m_Opaque = {};
 
 TEST(clear_and_texture_orientation)
@@ -877,4 +900,256 @@ TEST(indexed_partial_upload_and_palette_only_tick)
     M_CheckPixel(&image, 7, 7, RED, 0);
     Image_Free(&image);
     GfxTexture_Destroy(texture);
+}
+
+TEST(render_targets_share_depth_and_backbuffer_reads_keep_the_root)
+{
+    REQUIRE_GL();
+    GFX_TEXTURE *target = nullptr;
+    CHECK_OK(
+        GfxTexture_CreateTarget(SIZE, SIZE, GFX_TARGET_FORMAT_RGB8, &target));
+    const GFX_STATE depth = {
+        .depth_test = GFX_DEPTH_LESS_EQUAL,
+        .depth_write = true,
+    };
+    Gfx_BeginTick(BLACK);
+    M_Rect(&depth, nullptr, 0, 0, SIZE, SIZE, 0.5f, RED, 1.0f);
+    CHECK_OK(Gfx_SetTarget(target));
+    Gfx_Clear(GFX_CLEAR_COLOR, BLUE);
+    M_Rect(&depth, nullptr, 0, 0, SIZE, SIZE, 0.75f, GREEN, 1.0f);
+    IMAGE screen = {};
+    CHECK_OK(Gfx_ReadScreenRect(
+        (GFX_RECT) { 0, 0, SIZE, SIZE }, &g_HeapAllocator, &screen));
+    M_CheckPixel(&screen, 4, 4, RED, 0);
+    Image_Free(&screen);
+    IMAGE pixels = {};
+    CHECK_OK(GfxTexture_ReadTarget(target, &g_HeapAllocator, &pixels));
+    M_CheckPixel(&pixels, 4, 4, BLUE, 0);
+    Image_Free(&pixels);
+    CHECK_OK(Gfx_SetTarget(nullptr));
+    M_Rect(&depth, nullptr, 0, 0, SIZE, SIZE, 0.25f, GREEN, 1.0f);
+    CHECK_OK(Gfx_SetTarget(target));
+    M_Rect(&depth, nullptr, 0, 0, SIZE, SIZE, 0.4f, RED, 1.0f);
+    CHECK_OK(GfxTexture_ReadTarget(target, &g_HeapAllocator, &pixels));
+    M_CheckPixel(&pixels, 4, 4, BLUE, 0);
+    Image_Free(&pixels);
+    screen = M_Screen();
+    M_CheckPixel(&screen, 4, 4, GREEN, 0);
+    Image_Free(&screen);
+    GfxTexture_Destroy(target);
+}
+
+TEST(
+    target_presentations_replay_texture_uploads_without_changing_logical_pixels)
+{
+    REQUIRE_GL();
+    GFX_TEXTURE *target = nullptr;
+    CHECK_OK(
+        GfxTexture_CreateTarget(SIZE, SIZE, GFX_TARGET_FORMAT_RGB8, &target));
+    GFX_TEXTURE *const texture = M_Texture(1, 1, &RED);
+    IMAGE green = Image_Create(1, 1, &g_HeapAllocator);
+    memcpy(green.pixels, &GREEN, 4);
+    Gfx_BeginTick(BLACK);
+    CHECK_OK(Gfx_SetTarget(target));
+    Gfx_Clear(GFX_CLEAR_COLOR, BLACK);
+    M_Rect(&m_Opaque, texture, 0, 0, 4, SIZE, 0.5f, WHITE, 1.0f);
+    GfxTexture_Upload(texture, (GFX_RECT) { 0, 0, 1, 1 }, &green);
+    M_Rect(&m_Opaque, texture, 4, 0, SIZE, SIZE, 0.5f, WHITE, 1.0f);
+    CHECK_OK(Gfx_SetTarget(nullptr));
+    M_Fill(&m_Opaque, target, WHITE);
+    IMAGE screen = M_Screen();
+    M_CheckPixel(&screen, 1, 4, RED, 0);
+    M_CheckPixel(&screen, 6, 4, GREEN, 0);
+    IMAGE before = {};
+    CHECK_OK(GfxTexture_ReadTarget(target, &g_HeapAllocator, &before));
+    IMAGE output = M_Output(true, 24);
+    M_CheckPixel(&output, 0, 8, BLUE, 0);
+    M_CheckPixel(&output, 6, 8, RED, 0);
+    M_CheckPixel(&output, 18, 8, GREEN, 0);
+    IMAGE again = M_Output(true, 24);
+    CHECK(memcmp(output.pixels, again.pixels, 24 * 16 * 4) == 0);
+    IMAGE after = {};
+    CHECK_OK(GfxTexture_ReadTarget(target, &g_HeapAllocator, &after));
+    CHECK(memcmp(before.pixels, after.pixels, SIZE * SIZE * 4) == 0);
+    Image_Free(&after);
+    Image_Free(&before);
+    Image_Free(&again);
+    Image_Free(&output);
+    Image_Free(&screen);
+    Image_Free(&green);
+    GfxTexture_Destroy(texture);
+    GfxTexture_Destroy(target);
+}
+
+TEST(target_upload_rectangles_scale_in_the_window_and_keep_opaque_alpha)
+{
+    REQUIRE_GL();
+    GFX_TEXTURE *target = nullptr;
+    CHECK_OK(
+        GfxTexture_CreateTarget(SIZE, SIZE, GFX_TARGET_FORMAT_RGB8, &target));
+    IMAGE green = Image_Create(4, SIZE, &g_HeapAllocator);
+    for (int32_t i = 0; i < 4 * SIZE; i++) {
+        memcpy(&green.pixels[i * 4], &(GFX_COLOR) { 0, 255, 0, 0 }, 4);
+    }
+    Gfx_BeginTick(BLACK);
+    CHECK_OK(Gfx_SetTarget(target));
+    Gfx_Clear(GFX_CLEAR_COLOR, RED);
+    GfxTexture_Upload(target, (GFX_RECT) { 4, 0, 4, SIZE }, &green);
+    CHECK_OK(Gfx_SetTarget(nullptr));
+    M_Fill(&m_Opaque, target, WHITE);
+    IMAGE screen = M_Screen();
+    M_CheckPixel(&screen, 6, 6, GREEN, 0);
+    IMAGE output = M_Output(true, 24);
+    M_CheckPixel(&output, 6, 12, RED, 0);
+    M_CheckPixel(&output, 18, 12, GREEN, 0);
+    Image_Free(&output);
+    Image_Free(&screen);
+    Image_Free(&green);
+    GfxTexture_Destroy(target);
+}
+
+TEST(rgb565_targets_quantize_uploads_and_sample_alpha_as_one)
+{
+    REQUIRE_GL();
+    GFX_TEXTURE *target = nullptr;
+    CHECK_OK(
+        GfxTexture_CreateTarget(SIZE, SIZE, GFX_TARGET_FORMAT_RGB565, &target));
+    IMAGE input = Image_Create(SIZE, SIZE, &g_HeapAllocator);
+    for (int32_t i = 0; i < SIZE * SIZE; i++) {
+        memcpy(&input.pixels[i * 4], &(GFX_COLOR) { 100, 140, 200, 0 }, 4);
+    }
+    Gfx_BeginTick(BLACK);
+    GfxTexture_Upload(target, (GFX_RECT) { 0, 0, SIZE, SIZE }, &input);
+    M_Fill(&m_Opaque, target, WHITE);
+    IMAGE screen = M_Screen();
+    M_CheckPixel(&screen, 3, 3, (GFX_COLOR) { 99, 142, 197, 255 }, 1);
+    IMAGE pixels = {};
+    CHECK_OK(GfxTexture_ReadTarget(target, &g_HeapAllocator, &pixels));
+    M_CheckPixel(&pixels, 3, 3, (GFX_COLOR) { 99, 142, 197, 255 }, 1);
+    Image_Free(&pixels);
+    Image_Free(&screen);
+    Image_Free(&input);
+    GfxTexture_Destroy(target);
+}
+
+TEST(destroyed_targets_survive_queued_draws_and_presentation)
+{
+    REQUIRE_GL();
+    GFX_TEXTURE *target = nullptr;
+    CHECK_OK(
+        GfxTexture_CreateTarget(SIZE, SIZE, GFX_TARGET_FORMAT_RGB8, &target));
+    Gfx_BeginTick(BLACK);
+    CHECK_OK(Gfx_SetTarget(target));
+    Gfx_Clear(GFX_CLEAR_COLOR, RED);
+    CHECK_OK(Gfx_SetTarget(nullptr));
+    M_Fill(&m_Opaque, target, WHITE);
+    GfxTexture_Destroy(target);
+    IMAGE screen = M_Screen();
+    M_CheckPixel(&screen, 4, 4, RED, 0);
+    IMAGE output = M_Output(true, 24);
+    M_CheckPixel(&output, 12, 8, RED, 0);
+    Image_Free(&output);
+    Image_Free(&screen);
+    Gfx_BeginTick(GREEN);
+    screen = M_Screen();
+    M_CheckPixel(&screen, 4, 4, GREEN, 0);
+    Image_Free(&screen);
+}
+
+TEST(custom_blend_factors_cover_the_seven_animation_states)
+{
+    REQUIRE_GL();
+    Gfx_BeginTick(RED);
+    for (int32_t i = 0; i < 7; i++) {
+        const GFX_STATE state = {
+            .blend = GFX_BLEND_CUSTOM,
+            .source_factor = m_AnimationSources[i],
+            .destination_factor = m_AnimationDestinations[i],
+        };
+        M_Rect(
+            &state, nullptr, (float)i, 0, (float)i + 1, SIZE, 0.5f,
+            (GFX_COLOR) { 0, 255, 0, 128 }, 1.0f);
+    }
+    IMAGE screen = M_Screen();
+    for (int32_t i = 0; i < 7; i++) {
+        M_CheckPixel(&screen, i, 4, m_AnimationExpected[i], 1);
+    }
+    Image_Free(&screen);
+}
+
+TEST(changing_screen_depth_invalidates_reads_until_the_next_tick)
+{
+    REQUIRE_GL();
+    Gfx_BeginTick(RED);
+    Gfx_EndTick();
+    IMAGE output = M_Output(false, 16);
+    Image_Free(&output);
+    CHECK_OK(Gfx_SetScreen16Bit(true));
+    IMAGE image = {};
+    CHECK(!Result_Ignore(Gfx_ReadScreen(&g_HeapAllocator, &image)));
+    CHECK(image.pixels == nullptr);
+    CHECK(!Result_Ignore(Gfx_ReadOutput(&g_HeapAllocator, &image)));
+    CHECK(image.pixels == nullptr);
+    Gfx_BeginTick(GREEN);
+    image = M_Screen();
+    M_CheckPixel(&image, 4, 4, GREEN, 0);
+    Image_Free(&image);
+}
+
+static void M_DrawMovingTarget(GFX_TEXTURE *const target, const float x)
+{
+    Gfx_BeginTick(BLUE);
+    CHECK_OK(Gfx_SetTarget(target));
+    Gfx_Clear(GFX_CLEAR_COLOR, BLUE);
+    const GFX_VERTEX vertices[4] = {
+        { { x, 0, 0.5f }, RED, {} },
+        { { x + 2, 0, 0.5f }, RED, {} },
+        { { x + 2, 2, 0.5f }, RED, {} },
+        { { x, 2, 0.5f }, RED, {} },
+    };
+    Gfx_DrawQuad(&m_Opaque, nullptr, vertices, 42);
+    CHECK_OK(Gfx_SetTarget(nullptr));
+    M_Fill(&m_Opaque, target, WHITE);
+    Gfx_EndTick();
+}
+
+TEST(target_geometry_interpolates_in_a_separate_correctly_oriented_surface)
+{
+    REQUIRE_GL();
+    GFX_TEXTURE *target = nullptr;
+    CHECK_OK(
+        GfxTexture_CreateTarget(SIZE, SIZE, GFX_TARGET_FORMAT_RGB8, &target));
+    M_DrawMovingTarget(target, 0);
+    M_DrawMovingTarget(target, 4);
+    IMAGE logical = {};
+    CHECK_OK(GfxTexture_ReadTarget(target, &g_HeapAllocator, &logical));
+    M_CheckPixel(&logical, 4, 1, RED, 0);
+    M_CheckPixel(&logical, 1, 1, BLUE, 0);
+    const GFX_OUTPUT output = { .width = 24, .height = 16, .border = GREEN };
+    CHECK_OK(Gfx_Present(true, 0.25f, &output));
+    IMAGE early = {};
+    CHECK_OK(Gfx_ReadOutput(&g_HeapAllocator, &early));
+    M_CheckPixel(&early, 0, 7, GREEN, 0);
+    M_CheckPixel(&early, 7, 1, RED, 0);
+    M_CheckPixel(&early, 11, 1, BLUE, 0);
+    M_CheckPixel(&early, 7, 13, BLUE, 0);
+    CHECK_OK(Gfx_Present(true, 0.75f, &output));
+    IMAGE late = {};
+    CHECK_OK(Gfx_ReadOutput(&g_HeapAllocator, &late));
+    M_CheckPixel(&late, 7, 1, BLUE, 0);
+    M_CheckPixel(&late, 11, 1, RED, 0);
+    M_CheckPixel(&late, 11, 13, BLUE, 0);
+    CHECK_OK(Gfx_Present(true, 0.25f, &output));
+    IMAGE again = {};
+    CHECK_OK(Gfx_ReadOutput(&g_HeapAllocator, &again));
+    CHECK(memcmp(early.pixels, again.pixels, 24 * 16 * 4) == 0);
+    IMAGE retained = {};
+    CHECK_OK(GfxTexture_ReadTarget(target, &g_HeapAllocator, &retained));
+    CHECK(memcmp(logical.pixels, retained.pixels, SIZE * SIZE * 4) == 0);
+    Image_Free(&retained);
+    Image_Free(&logical);
+    Image_Free(&again);
+    Image_Free(&late);
+    Image_Free(&early);
+    GfxTexture_Destroy(target);
 }

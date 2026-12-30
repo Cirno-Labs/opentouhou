@@ -1,5 +1,6 @@
 #include "th11/anm/vm.h"
 
+#include "th11/anm/draw.h"
 #include "th11/anm/lists.h"
 #include "th11/game_time.h"
 #include "th11/random.h"
@@ -89,7 +90,7 @@ typedef enum {
     M_OP_SCROLL_SPEED_U = 70,
     M_OP_SCROLL_SPEED_V = 71,
     M_OP_VISIBLE = 72,
-    M_OP_FLAG_11 = 73,
+    M_OP_DISABLE_DEPTH_WRITE = 73,
     M_OP_FOLLOW_SCROLL = 74,
     M_OP_WAIT = 75,
     M_OP_COLOR2 = 76,
@@ -186,11 +187,12 @@ static void M_ResetLook(ANM_VM *const vm)
     vm->shown = true;
     vm->rotation_changed = true;
     vm->scale_changed = false;
+    vm->transform_locked = false;
     vm->blend_mode = ANM_BLEND_ALPHA;
     vm->move_origin = false;
     vm->flip_x = false;
     vm->flip_y = false;
-    vm->flag_11 = false;
+    vm->disable_depth_write = false;
     vm->stopped = false;
     vm->follow_scroll = false;
     vm->use_color2 = false;
@@ -818,6 +820,7 @@ static void M_InitRing(ANM_VM *const vm)
     memset(ring, 0, sizeof(*ring));
     vm->ring = ring;
     vm->on_update = M_AdvanceRing;
+    vm->on_draw = Anm_DrawRing;
     ring->uv_speed = Random_F32Signed() * (1.0f / 120.0f);
     ring->unused_speed = Random_F32Signed() * (1.0f / 120.0f);
     const VEC3 at = Vec3_Add(vm->pos, vm->pos_offset);
@@ -1060,8 +1063,8 @@ static M_FLOW M_Run(ANM_VM *const vm, ANM_INSTR *const instr, const float speed)
     case M_OP_SCROLL_SPEED_V:
         vm->uv_scroll_speed_y = M_Float(vm, instr, 0);
         break;
-    case M_OP_FLAG_11:
-        vm->flag_11 = (instr->args[0].i & 1) != 0;
+    case M_OP_DISABLE_DEPTH_WRITE:
+        vm->disable_depth_write = (instr->args[0].i & 1) != 0;
         break;
     case M_OP_FOLLOW_SCROLL:
         vm->follow_scroll = (instr->args[0].i & 1) != 0;

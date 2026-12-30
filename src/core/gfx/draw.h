@@ -52,6 +52,10 @@ void Gfx_SetPersistentScreen(GFX_KEEP keep);
 // GfxView_GetScreen().
 void Gfx_SetView(const GFX_VIEW *view);
 
+// Binds a logical-screen-sized renderable texture, or the backbuffer for
+// nullptr. Preserves color and shares depth in draw order.
+RESULT Gfx_SetTarget(GFX_TEXTURE *texture);
+
 // Draws a quad, vertices in perimeter order, without a texture when texture
 // is nullptr. id identifies the quad across ticks, for blending, and must
 // be unique within one tick; 0 draws it without blending. A duplicate id

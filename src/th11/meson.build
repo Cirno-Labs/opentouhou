@@ -1,5 +1,6 @@
 th11_lib = static_library(
   'th11_lib',
+  'anm/draw.c',
   'anm/file.c',
   'anm/lists.c',
   'anm/vm.c',
@@ -7,11 +8,13 @@ th11_lib = static_library(
   'buttons.c',
   'chain.c',
   'data.c',
+  'd3dx.c',
   'enemy/ecl/file.c',
   'frame_timer.c',
   'game.c',
   'game_time.c',
   'random.c',
+  'render.c',
   'saves.c',
   'progress.c',
   'settings.c',
@@ -23,6 +26,7 @@ th11_lib = static_library(
     stg_crypt_lib,
     stg_lzss_lib,
     stg_angle_lib,
+    stg_sse_lib,
   ],
 )
 

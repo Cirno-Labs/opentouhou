@@ -9,6 +9,7 @@ struct GFX_TEXTURE {
     int32_t width;
     int32_t height;
     bool indexed;
+    bool target;
     void *handle; // the backend's, nullptr without a backend
     GFX_TEXTURE *next;
 };
@@ -51,6 +52,58 @@ RESULT GfxTexture_Create(const IMAGE *const image, GFX_TEXTURE **const out)
     return OK;
 }
 
+RESULT GfxTexture_CreateTarget(
+    const int32_t width, const int32_t height, const GFX_TARGET_FORMAT format,
+    GFX_TEXTURE **const out)
+{
+    *out = nullptr;
+    FAIL_IF(width <= 0 || height <= 0, "Invalid target size");
+    FAIL_IF(
+        format != GFX_TARGET_FORMAT_RGB8 && format != GFX_TARGET_FORMAT_RGB565,
+        "Invalid target format");
+    const GFX_BACKEND *const backend = Gfx_GetBackend();
+    GFX_TEXTURE *const texture = Mem_AllocZ(sizeof(*texture));
+    texture->width = width;
+    texture->height = height;
+    texture->target = true;
+    if (backend != nullptr) {
+        if (backend->create_target == nullptr) {
+            Mem_Free(texture);
+            return FAIL("Render targets are not supported by this backend");
+        }
+        const RESULT result =
+            backend->create_target(width, height, format, &texture->handle);
+        if (!IS_OK(result)) {
+            Mem_Free(texture);
+            return result;
+        }
+    }
+    texture->next = m_Textures;
+    m_Textures = texture;
+    *out = texture;
+    return OK;
+}
+
+bool GfxTexture_IsTarget(const GFX_TEXTURE *const texture)
+{
+    return texture != nullptr && texture->target;
+}
+
+RESULT GfxTexture_ReadTarget(
+    GFX_TEXTURE *const texture, const ALLOCATOR *const allocator,
+    IMAGE *const out)
+{
+    const GFX_BACKEND *const backend = Gfx_GetBackend();
+    Image_Free(out);
+    FAIL_IF(!GfxTexture_IsTarget(texture), "Texture is not a render target");
+    FAIL_IF(
+        texture->handle == nullptr || backend == nullptr
+            || backend->read_target == nullptr,
+        "Render target keeps no pixels");
+    Gfx_Flush();
+    return backend->read_target(texture->handle, allocator, out);
+}
+
 RESULT GfxTexture_CreateIndexed(
     const int32_t width, const int32_t height, GFX_TEXTURE **const out)
 {
@@ -83,7 +136,6 @@ void GfxTexture_UploadIndices(
     GFX_TEXTURE *const texture, const GFX_RECT rect,
     const uint8_t *const indices)
 {
-    const GFX_BACKEND *const backend = Gfx_GetBackend();
     ASSERT(texture->indexed && indices != nullptr);
     ASSERT(
         rect.x >= 0 && rect.y >= 0 && rect.width >= 0 && rect.height >= 0
@@ -92,22 +144,19 @@ void GfxTexture_UploadIndices(
     if (texture->handle == nullptr || rect.width == 0 || rect.height == 0) {
         return;
     }
-    Gfx_Flush();
-    backend->upload_indices(texture->handle, rect, indices);
+    Gfx_UploadIndices(texture, rect, indices);
 }
 
 void GfxTexture_UploadPalette(
     GFX_TEXTURE *const texture, const int32_t first, const int32_t count,
     const GFX_COLOR *const colors)
 {
-    const GFX_BACKEND *const backend = Gfx_GetBackend();
     ASSERT(texture->indexed && colors != nullptr);
     ASSERT(first >= 0 && count >= 0 && (int64_t)first + count <= 256);
     if (texture->handle == nullptr || count == 0) {
         return;
     }
-    Gfx_Flush();
-    backend->upload_palette(texture->handle, first, count, colors);
+    Gfx_UploadPalette(texture, first, count, colors);
 }
 
 RESULT GfxTexture_CreateEmpty(
@@ -151,7 +200,6 @@ void *GfxTexture_GetHandle(const GFX_TEXTURE *const texture)
 void GfxTexture_Upload(
     GFX_TEXTURE *const texture, const GFX_RECT rect, const IMAGE *const image)
 {
-    const GFX_BACKEND *const backend = Gfx_GetBackend();
     ASSERT(!texture->indexed);
     ASSERT(
         rect.x >= 0 && rect.y >= 0 && rect.width == image->width
@@ -161,8 +209,7 @@ void GfxTexture_Upload(
     if (texture->handle == nullptr || rect.width <= 0 || rect.height <= 0) {
         return;
     }
-    Gfx_Flush();
-    backend->upload_texture(texture->handle, rect, image);
+    Gfx_UploadTexture(texture, rect, image);
 }
 
 void GfxTexture_Destroy(GFX_TEXTURE *const texture)

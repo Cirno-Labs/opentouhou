@@ -61,3 +61,8 @@ void Image_Quantize(IMAGE *image, IMAGE_DEPTH depth);
 // Converts channels to depth with a repeating 4-by-4 ordered dither,
 // keeping 8-bit storage. Starts the pattern at the image's top left.
 void Image_QuantizeDithered(IMAGE *image, IMAGE_DEPTH depth);
+
+// Converts channels with the supplied 4-by-4 ordered dither ranks, from 0
+// through 15, reversing the pattern on odd rows. Keeps expanded 8-bit storage.
+void Image_QuantizeOrdered(
+    IMAGE *image, IMAGE_DEPTH depth, const uint8_t ranks[4][4]);
