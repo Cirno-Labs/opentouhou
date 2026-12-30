@@ -563,7 +563,7 @@ def recapture(args: argparse.Namespace) -> int:
             if not line.startswith("clock "):
                 lines.append(line)
         script = Path(tmp) / "script.txt"
-        script.write_text("\n".join(lines) + "\n")
+        script.write_text("\n".join(lines) + "\n", encoding="utf-8")
         files = list(args.file)
         if ini.has_section("preconditions"):
             for value in ini["preconditions"].values():
