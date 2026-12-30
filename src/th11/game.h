@@ -19,6 +19,9 @@
 #define GAME_EVENT_CALC_START "game/calc_start"
 #define GAME_EVENT_CALC_END "game/calc_end"
 
+// Raised before application reset; data is nullptr.
+#define GAME_EVENT_RESET "game/reset"
+
 typedef struct {
     uint16_t rng_seed;
     uint16_t effect_rng_seed;

@@ -7,6 +7,7 @@
 #include "th11/random.h"
 #include "th11/saves.h"
 #include "th11/settings.h"
+#include "th11/sound.h"
 #include "th11/version.h"
 
 #include "core/base/hook.h"
@@ -14,6 +15,12 @@
 #include "core/host.h"
 
 static bool m_GameInitialized;
+static bool m_ResetSound;
+
+static void M_Reset(void *const arg, void *const data)
+{
+    m_ResetSound = true;
+}
 
 static RESULT M_Init(void)
 {
@@ -30,6 +37,9 @@ static RESULT M_Init(void)
     Random_Seed(start.rng_seed);
     Random_SeedEffects(start.effect_rng_seed);
     Settings_Set(&start.settings);
+    MUST(Hook_Subscribe(GAME_EVENT_RESET, M_Reset, nullptr));
+    m_ResetSound = false;
+    Result_Log(Sound_Init(), LOG_LEVEL_WARNING);
     m_GameInitialized = true;
     MUST(Game_Init());
     return OK;
@@ -38,12 +48,21 @@ static RESULT M_Init(void)
 static bool M_Tick(const void *const input)
 {
     const bool running = Game_Tick(input);
+    if (m_ResetSound) {
+        m_ResetSound = false;
+        Sound_Shutdown();
+        Result_Log(Sound_Init(), LOG_LEVEL_WARNING);
+    }
+    Sound_Update();
     Result_Log(Saves_Write(), LOG_LEVEL_WARNING);
     return running;
 }
 
 static void M_Shutdown(void)
 {
+    Hook_Unsubscribe(GAME_EVENT_RESET, M_Reset, nullptr);
+    m_ResetSound = false;
+    Sound_Shutdown();
     if (m_GameInitialized) {
         Game_Shutdown();
         m_GameInitialized = false;

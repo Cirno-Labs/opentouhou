@@ -10,6 +10,7 @@ static const char *const m_HintNames[] = { "off", "on", "record", nullptr };
 static const CONFIG_OPTION m_Options[] = {
     CONFIG_ENUM(
         SETTINGS, "game", "music", music, SETTINGS_MUSIC_WAVE, m_MusicNames),
+    CONFIG_BOOL(SETTINGS, "game", "preload_music", preload_music, false),
     CONFIG_ENUM(
         SETTINGS, "game", "color", color, SETTINGS_COLOR_32, m_ColorNames),
     CONFIG_BOOL(SETTINGS, "game", "sound", sound, true),
