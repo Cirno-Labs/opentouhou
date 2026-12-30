@@ -5,6 +5,7 @@ th11_lib = static_library(
   'buttons.c',
   'chain.c',
   'data.c',
+  'enemy/ecl/file.c',
   'frame_timer.c',
   'game.c',
   'game_time.c',

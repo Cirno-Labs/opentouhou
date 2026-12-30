@@ -16,6 +16,14 @@ th11_tests = {
     'sources': th11_data_sources,
     'env': ['TEST_DIR', 'XDG_DATA_HOME'],
   },
+  'th11/enemy_ecl_file': {
+    'sources': th11_data_sources + [
+      'th11_ecl_builder.c',
+      'th11_anm_builder.c',
+      '../gfx_recorder.c',
+    ],
+    'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+  },
   'th11/frame_timer': {},
   'th11/game': {},
   'th11/random': {},
