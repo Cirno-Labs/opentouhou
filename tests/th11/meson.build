@@ -158,6 +158,14 @@ th11_tests = {
     'sources': th11_data_sources,
     'env': ['TEST_DIR', 'XDG_DATA_HOME'],
   },
+  'th11/enemy_ecl_vm': {
+    'sources': th11_data_sources + [
+      'th11_ecl_builder.c',
+      'th11_anm_builder.c',
+      '../gfx_recorder.c',
+    ],
+    'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+  },
   'th11/enemy_ecl_file': {
     'sources': th11_data_sources + [
       'th11_ecl_builder.c',
@@ -232,6 +240,34 @@ foreach name, t : th11_tests
       dependencies: t.get('deps', [sdl3, avcodec, avutil, avformat, swresample, cc_libm]),
     ),
     env: env,
+    suite: 'unit',
+  )
+endforeach
+th11_ecl_invalid = executable(
+  'test_th11_enemy_ecl_vm_invalid',
+  'test_th11_enemy_ecl_vm_invalid.c',
+  th11_data_sources + [
+    'th11_ecl_builder.c',
+    'th11_anm_builder.c',
+    '../gfx_recorder.c',
+  ],
+  objects: [test_host_fake],
+  implicit_include_directories: false,
+  link_with: th11_test_libs,
+  dependencies: [sdl3, avcodec, avutil, avformat, swresample, cc_libm],
+)
+foreach part, invalid : {
+  'invalid': ['vm->pc >= 0', {}],
+  'trace_invalid': ['memchr(text,', {'TH11_ECL_INVALID_TRACE': '1'}],
+}
+  test(
+    'th11/enemy_ecl_vm_' + part,
+    python,
+    args: [expect_fatal, invalid[0], th11_ecl_invalid],
+    env: {
+      'TEST_DIR': tests_tmp / ('th11_enemy_ecl_vm_' + part),
+      'XDG_DATA_HOME': tests_tmp / ('th11_enemy_ecl_vm_' + part),
+    } + invalid[1],
     suite: 'unit',
   )
 endforeach

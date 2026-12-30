@@ -12,6 +12,7 @@ th11_lib = static_library(
   'data.c',
   'd3dx.c',
   'enemy/ecl/file.c',
+  'enemy/ecl/vm.c',
   'frame_timer.c',
   'game.c',
   'hint.c',
