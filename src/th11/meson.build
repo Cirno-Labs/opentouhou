@@ -30,6 +30,7 @@ th11_lib = static_library(
   'scene.c',
   'scenes/title.c',
   'scenes/select.c',
+  'scenes/music_room.c',
   implicit_include_directories: false,
   dependencies: [core_dep],
   link_with: [

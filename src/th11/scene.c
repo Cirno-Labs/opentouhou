@@ -2,6 +2,7 @@
 
 #include "th11/loading.h"
 #include "th11/menu.h"
+#include "th11/scenes/music_room.h"
 #include "th11/scenes/select.h"
 #include "th11/scenes/title.h"
 
@@ -11,6 +12,7 @@
 static const SCENE_STRATEGY *const m_Scenes[SCENE_COUNT] = {
     [SCENE_TITLE] = &g_SceneTitle,
     [SCENE_SELECT] = &g_SceneSelect,
+    [SCENE_MUSIC_ROOM] = &g_SceneMusicRoom,
 };
 
 static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
@@ -42,6 +44,9 @@ static CHAIN_ELEM m_Elem;
 
 static RESULT M_BeginScene(const SCENE scene, const SCENE from)
 {
+    if (scene == SCENE_TITLE) {
+        MusicRoom_Reset();
+    }
     RESULT result;
     if (scene <= 0 || scene >= SCENE_COUNT || m_Scenes[scene] == nullptr) {
         result = FAIL("scene %d is not ported", scene);

@@ -8,6 +8,7 @@
 #include "th11/loading.h"
 #include "th11/random.h"
 #include "th11/saves.h"
+#include "th11/scenes/music_room.h"
 #include "th11/scenes/title.h"
 #include "th11/settings.h"
 #include "th11/sound.h"
@@ -55,6 +56,7 @@ static RESULT M_Init(void)
     MUST(Anm_InitText(nullptr));
     Title_Reset();
     M_KeepDemos();
+    Result_Log(MusicRoom_Load(), LOG_LEVEL_WARNING);
     Saves_Load();
     Hint_Load();
     const uint16_t seed = (uint16_t)Host_GetWallClock();
@@ -106,6 +108,7 @@ static void M_Shutdown(void)
     Result_Log(Hint_Write(), LOG_LEVEL_WARNING);
     Saves_Free();
     ReplayFiles_Clear();
+    MusicRoom_Free();
     Hint_Free();
     Anm_ShutdownText();
 }

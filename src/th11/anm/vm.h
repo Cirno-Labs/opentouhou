@@ -244,8 +244,9 @@ const ANM_STAGE_VIEW *Anm_GetStageView(void);
 // Renews the presentation identity after copying a VM or teleporting it.
 void Anm_RenewPresentation(ANM_VM *vm);
 
-// Resets vm, retaining pos_offset and layer. Sets both packed colors to zero
-// (transparent black), scale to one and the game RNG, with no script.
+// Resets vm, retaining pos_offset and layer. Sets the primary color to
+// opaque white, secondary to zero, scale to one and the game RNG, with no
+// script.
 void Anm_InitVm(ANM_VM *vm);
 
 // Switches scripts without clearing stored state. Resets script flags and
