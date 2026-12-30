@@ -451,6 +451,8 @@ static CHAIN_STATUS M_Update(void)
         M_UpdateMenu();
         break;
     case MENU_SCREEN_LEAVE:
+        // The original stops the music as it quits (0x0042CDF0).
+        Sound_StopMusic();
         Scene_Notify(SCENE_EVENT_SHUTDOWN);
         break;
     case MENU_SCREEN_REPLAY_SAVE:

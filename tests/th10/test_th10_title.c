@@ -3,6 +3,10 @@
 #include "th10/anm.h"
 #include "th10/menu.h"
 #include "th10/scenes/title.h"
+#include "th10/sound.h"
+
+#include "core/base/hook.h"
+#include "core/base/log.h"
 
 // Names the title menu's entries as the cursor counts them.
 #define M_ENTRY_START 0
@@ -59,6 +63,34 @@ TEST(cancel_moves_to_quit_and_quit_ends_the_game)
         running = MenuSetup_TickRunning(g_MenuNoInput);
     }
     CHECK(!running);
+    MenuSetup_Stop();
+}
+
+static void M_CountStops(void *const arg, void *const data)
+{
+    int32_t *const stops = arg;
+    if (*(const char *const *)data == nullptr) {
+        (*stops)++;
+    }
+}
+
+TEST(quit_stops_the_music_before_the_game_ends)
+{
+    MenuSetup_Start("quit_music");
+    MenuSetup_OpenMenu();
+    MenuSetup_Press(m_Bomb);
+    int32_t stops = 0;
+    CHECK(Result_Log(
+        Hook_Subscribe(SOUND_EVENT_MUSIC, M_CountStops, &stops),
+        LOG_LEVEL_ERROR));
+    MenuSetup_Press(m_Bomb);
+    bool running = true;
+    for (int32_t i = 0; i < 60 && running; i++) {
+        running = MenuSetup_TickRunning(g_MenuNoInput);
+    }
+    Hook_Unsubscribe(SOUND_EVENT_MUSIC, M_CountStops, &stops);
+    CHECK(!running);
+    CHECK_EQ_INT(stops, 1);
     MenuSetup_Stop();
 }
 
