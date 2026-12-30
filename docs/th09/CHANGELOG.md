@@ -6,6 +6,8 @@
 - Fixed "%%" in English text, which showed both percent signs.
 - Fixed the title music, which the original asks for as each match
   starts, just before the match's own music.
+- Fixed the title music, which began for a moment as the score entry
+  opened after a game.
 
 ## 1.2.0 (2026-12-28)
 

@@ -10,7 +10,10 @@
 #include "th09/saves.h"
 #include "th09/scene.h"
 #include "th09/session.h"
+#include "th09/sound.h"
 
+#include "core/base/hook.h"
+#include "core/base/log.h"
 #include "core/gfx.h"
 #include "stg/replay_files.h"
 
@@ -108,6 +111,30 @@ TEST(a_clear_enters_its_score_in_the_first_title_calc)
     CHECK(found);
     CHECK(found_cursor);
     CHECK(found_heading);
+    M_Stop();
+}
+
+// Counts the music pieces asked for since it was cleared.
+static int32_t m_Plays;
+
+static void M_CountPlay(void *const arg, void *const data)
+{
+    const char *const *const path = data;
+    if (*path != nullptr) {
+        m_Plays++;
+    }
+}
+
+TEST(the_score_entry_opens_without_the_title_piece)
+{
+    M_Start("score_no_piece", false);
+    m_Plays = 0;
+    CHECK(Result_Log(
+        Hook_Subscribe(SOUND_EVENT_MUSIC, M_CountPlay, nullptr),
+        LOG_LEVEL_ERROR));
+    M_OpenScore();
+    Hook_Unsubscribe(SOUND_EVENT_MUSIC, M_CountPlay, nullptr);
+    CHECK_EQ_INT(m_Plays, 0);
     M_Stop();
 }
 
