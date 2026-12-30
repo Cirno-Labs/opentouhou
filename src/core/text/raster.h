@@ -3,9 +3,9 @@
 #include "core/base/result.h"
 #include "core/base/types.h"
 
-// Rasterizes glyphs as GDI's antialiased text does, with FreeType: 4 by 4
-// samples of the hinted outline per pixel give 17 levels, one higher for
-// CFF; synthetic bold smears them right, synthetic italic slants them.
+// Rasterizes GDI text with embedded TrueType bitmaps when available; otherwise
+// 4 by 4 hinted-outline samples give 17 levels, one higher for CFF. Synthetic
+// bold smears glyphs right; synthetic italic slants outlines.
 
 typedef struct FONT FONT;
 typedef struct SDL_Surface SDL_Surface;

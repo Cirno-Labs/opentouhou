@@ -41,8 +41,14 @@ TEST(host_startup_seeds_before_progress_and_flushes_only_user_files)
     CHECK(Result_Ignore(Hook_Subscribe(GAME_EVENT_START, M_Seed, nullptr)));
     CHECK(Result_Ignore(g_GameDesc.init()));
     CHECK_EQ_INT(m_StartupSeed, 0x5555);
-    CHECK_EQ_INT(g_Random->generated, 512);
-    CHECK_EQ_INT(g_Progress->settings.random[0], 0x7ac4);
+    RANDOM_STATE text_seed;
+    RandomState_Seed(&text_seed, 0x1234);
+    for (int32_t i = 0; i < 256; i++) {
+        RandomState_U16(&text_seed);
+    }
+    const uint16_t first_progress_word = RandomState_U16(&text_seed);
+    CHECK_EQ_INT(g_Random->generated, 768);
+    CHECK_EQ_INT(g_Progress->settings.random[0], first_progress_word);
     CHECK_EQ_INT(g_EffectRandom->generated, 0);
     CHECK_EQ_INT(g_EffectRandom->seed, 0xabcd);
     Progress_CountPlay(0, 0);
@@ -61,21 +67,21 @@ TEST(host_startup_seeds_before_progress_and_flushes_only_user_files)
     CHECK(Result_Ignore(Chain_AddCalc(&reset, 1)));
     CHECK(g_GameDesc.tick(
         &(BUTTONS_SAMPLE) { .frame_microseconds = UINT64_C(65535999) }));
-    CHECK_EQ_INT(g_Random->generated, 1024);
+    CHECK_EQ_INT(g_Random->generated, 1536);
     CHECK_EQ_INT(g_EffectRandom->seed, 0xffff);
     CHECK_EQ_INT(g_EffectRandom->generated, 2);
     RANDOM_STATE expected;
     RandomState_Seed(&expected, 0xffff);
-    for (int32_t i = 0; i < 512; i++) {
+    for (int32_t i = 0; i < 768; i++) {
         RandomState_U16(&expected);
     }
     CHECK_EQ_INT(g_Random->seed, expected.seed);
-    CHECK_EQ_INT(g_Progress->settings.random[0], 0x7ac4);
+    CHECK_EQ_INT(g_Progress->settings.random[0], first_progress_word);
     CHECK_EQ_INT(Progress_GetRecord(0, 0)->play_count, 2);
     g_GameDesc.shutdown();
     CHECK(!File_Exists(original_score));
     CHECK(Result_Ignore(g_GameDesc.init()));
-    CHECK_EQ_INT(g_Random->generated, 512);
+    CHECK_EQ_INT(g_Random->generated, 768);
     CHECK_EQ_INT(Progress_GetRecord(0, 0)->play_count, 2);
     g_GameDesc.shutdown();
     Hook_Unsubscribe(GAME_EVENT_START, M_Seed, nullptr);
