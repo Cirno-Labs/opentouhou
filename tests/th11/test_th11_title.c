@@ -11,6 +11,7 @@
 #include "th11/menu.h"
 #include "th11/progress.h"
 #include "th11/replay.h"
+#include "th11/saves.h"
 #include "th11/scenes/title.h"
 #include "th11/settings.h"
 #include "th11/sound.h"
@@ -103,6 +104,7 @@ static void M_Setup(void)
     GfxRecorder_Start();
     CHECK(Result_Ignore(Th11Data_Mount(m_Directory)));
     FakeHost_Reset();
+    Saves_Load();
     Settings_Reset();
     Title_Reset();
     m_Starts = 0;
@@ -115,6 +117,7 @@ static void M_Setup(void)
 static void M_Teardown(void)
 {
     Game_Shutdown();
+    Saves_Free();
     Hook_Unsubscribe(TITLE_EVENT_START, M_Start, nullptr);
     ReplayFiles_Clear();
     Th11Data_Unmount();
@@ -503,5 +506,23 @@ TEST(partial_title_load_failure_frees_both_slots_and_restarts)
     M_Teardown();
     M_Setup();
     M_Ready();
+    M_Teardown();
+}
+
+TEST(cold_fixture_drops_cached_unlocks_from_the_previous_game)
+{
+    M_Setup();
+    Progress_OpenAllPractice();
+    Progress_CountPlay(0, 0);
+    CHECK(Progress_HasAnyClear());
+    CHECK(Progress_GetRecord(0, 0)->practice[1][5].open);
+    M_Teardown();
+    M_Setup();
+    CHECK(!Progress_HasAnyClear());
+    CHECK(!Progress_GetRecord(0, 0)->practice[1][5].open);
+    CHECK_EQ_INT(Progress_GetRecord(0, 0)->play_count, 0);
+    M_Ready();
+    CHECK_EQ_INT(g_Menu->cursors[MENU_CURSOR_PRIMARY].disabled_count, 1);
+    CHECK_EQ_INT(g_Menu->cursors[MENU_CURSOR_PRIMARY].disabled[0], 1);
     M_Teardown();
 }
