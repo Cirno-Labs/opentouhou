@@ -1200,7 +1200,7 @@ static void M_DismissForScene(void)
 static void M_UpdateLaunch(void)
 {
     if (g_Menu->timer.current == 1) {
-        Sound_FadeOutMusic(1.0f);
+        Sound_FadeOutMusic(2.0f);
         Session_SetScene(m_Select.pick.level, m_Select.pick.scene);
         Result_Log(Gameplay_Load(), LOG_LEVEL_ERROR);
         Hook_Call(SELECT_EVENT_START_STAGE, &m_Select.pick);

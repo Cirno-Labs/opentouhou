@@ -3,6 +3,8 @@
 ## Unreleased
 
 - Fixed "%%" in English text, which showed both percent signs.
+- Fixed the music fading out over one second instead of two as a scene or
+  replay starts.
 
 ## 1.0.1 (2026-12-28)
 
