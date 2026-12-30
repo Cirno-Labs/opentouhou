@@ -26,6 +26,7 @@ th11_tests = {
   },
   'th11/frame_timer': {},
   'th11/game': {},
+  'th11/harness': {'libs': [th11_harness_lib, harness_lib]},
   'th11/main': {
     'sources': th11_data_sources,
     'env': ['TEST_DIR', 'XDG_DATA_HOME'],
@@ -66,7 +67,7 @@ foreach name, t : th11_tests
       t.get('sources', []),
       objects: [test_host_fake],
       implicit_include_directories: false,
-      link_with: th11_test_libs,
+      link_with: t.get('libs', []) + th11_test_libs,
       dependencies: [sdl3],
     ),
     env: env,

@@ -13,6 +13,12 @@
 // Raised before startup seeds and settings apply; data is START_STATE.
 #define GAME_EVENT_START "game/start"
 
+// Bound only the live tick's calculation chain, excluding reset/exit cleanup.
+// Both carry no data. CHAIN_EVENT_CALC_END can recur within this scope
+// when the chain restarts; GAME_EVENT_CALC_END closes it once.
+#define GAME_EVENT_CALC_START "game/calc_start"
+#define GAME_EVENT_CALC_END "game/calc_end"
+
 typedef struct {
     uint16_t rng_seed;
     uint16_t effect_rng_seed;
