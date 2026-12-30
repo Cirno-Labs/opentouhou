@@ -280,7 +280,7 @@ TEST(extra_pages_wrap)
     M_CheckPages(4);
 }
 
-TEST(histories_use_total_names_selected_counts_and_clear_partial_page)
+TEST(histories_use_total_names_and_selected_counts)
 {
     M_Setup();
     M_Open();
@@ -310,11 +310,21 @@ TEST(histories_use_total_names_selected_counts_and_clear_partial_page)
         "No.%3d ？？？？？？？？？？？？？？？？？？？？？ %4d/%4d", next + 1,
         0, 0);
     M_ExpectText(M_Find(0, 26), text, 0x808080);
-    while (g_Menu->cursors[MENU_CURSOR_TERTIARY].selection + 1
-           < g_Menu->cursors[MENU_CURSOR_TERTIARY].count) {
-        M_Press(BUTTONS_MASK_ok);
-    }
-    const int32_t remainder = Saves_CountSpellCards(1) % 10;
+    M_Teardown();
+}
+
+TEST(last_partial_page_clears_unused_rows_and_filter_returns_to_page_one)
+{
+    M_Setup();
+    M_Open();
+    M_Press(BUTTONS_MASK_down);
+    CHECK_EQ_INT(g_Menu->cursors[MENU_CURSOR_SECONDARY].selection, 2);
+    M_Press(BUTTONS_MASK_ok);
+    Menu_Select(
+        MENU_CURSOR_TERTIARY, g_Menu->cursors[MENU_CURSOR_TERTIARY].count - 2);
+    M_Press(BUTTONS_MASK_ok);
+    const int32_t remainder = Saves_CountSpellCards(2) % 10;
+    CHECK(remainder > 0);
     if (remainder != 0) {
         for (int32_t row = remainder; row < 10; row++) {
             M_ExpectText(M_Find(0, 25 + row), " ", 0xffffff);
