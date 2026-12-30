@@ -10,6 +10,34 @@
 
 #define SHOT_OPTION_PLACE_COUNT 72
 
+typedef enum : uint8_t {
+    SHOT_KIND_PLAIN = 0,
+    SHOT_KIND_PIERCING = 1,
+    SHOT_KIND_MISSILE = 2,
+    SHOT_KIND_SPLASH = 3,
+    SHOT_KIND_LASER = 4,
+} SHOT_KIND;
+
+// Indices of the file's fire callback table; reserved entries are null.
+typedef enum : uint32_t {
+    SHOT_FIRE_NONE = 0,
+    SHOT_FIRE_HOMING = 1,
+    SHOT_FIRE_OPTION_ANGLE = 2,
+    SHOT_FIRE_RANDOM_ACCELERATION = 3,
+    SHOT_FIRE_RESERVED = 4,
+    SHOT_FIRE_COUNT,
+} SHOT_FIRE;
+
+// Indices of the separate update callback table.
+typedef enum : uint32_t {
+    SHOT_MOVE_NONE = 0,
+    SHOT_MOVE_HOMING = 1,
+    SHOT_MOVE_GRAVITY = 2,
+    SHOT_MOVE_OPTION = 3,
+    SHOT_MOVE_RESERVED = 4,
+    SHOT_MOVE_COUNT,
+} SHOT_MOVE;
+
 typedef struct {
     int8_t period;
     int8_t phase;
@@ -21,13 +49,13 @@ typedef struct {
     float angle;
     float speed;
     int8_t option; // 0 for the player, else the option from 1
-    uint8_t kind;
+    SHOT_KIND kind; // retains unknown file values too
     int16_t script; // of the character's ANM, less 5
     int16_t hit_script;
     int16_t sound;
     // Index the original callback tables; the shot runner resolves them.
-    uint32_t on_fire;
-    uint32_t on_update;
+    SHOT_FIRE on_fire;
+    SHOT_MOVE on_update;
     uint32_t other_callback;
     uint32_t on_hit;
 } SHOT;

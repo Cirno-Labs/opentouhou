@@ -11,7 +11,6 @@
 #define M_LIST_SIZE 8
 #define M_SHOT_SIZE 0x34
 #define M_OPTION_COUNT 8
-#define M_CALLBACK_COUNT 5
 
 static RESULT M_CountShots(
     READER *const reader, const uint32_t offset, int32_t *const count)
@@ -53,10 +52,10 @@ static RESULT M_ReadShot(READER *const reader, SHOT *const shot)
         shot->option < 0 || shot->option > M_OPTION_COUNT,
         "shot option %d is unknown", shot->option);
     FAIL_IF(
-        shot->on_fire >= M_CALLBACK_COUNT, "fire callback %u is unknown",
+        shot->on_fire >= SHOT_FIRE_COUNT, "fire callback %u is unknown",
         shot->on_fire);
     FAIL_IF(
-        shot->on_update >= M_CALLBACK_COUNT, "update callback %u is unknown",
+        shot->on_update >= SHOT_MOVE_COUNT, "update callback %u is unknown",
         shot->on_update);
     FAIL_IF(
         shot->other_callback != 0, "callback %u is unknown",
