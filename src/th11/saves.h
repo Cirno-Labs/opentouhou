@@ -1,5 +1,7 @@
 #pragma once
 
+#include "th11/replay.h"
+
 #include "core/base/result.h"
 #include "core/io/reader.h"
 #include "core/io/writer.h"
@@ -7,7 +9,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Owns cached scoreth11.dat bytes and queued user-file output.
+// Owns cached score and replay bytes and queued user-file output.
 // Reads and writes score and settings records field by field.
 
 #define SCORE_CHARACTER_COUNT 2
@@ -102,6 +104,41 @@ typedef struct {
     SCORE_RECORD records[SCORE_SHOT_SLOT_COUNT];
     SCORE_SETTINGS settings;
 } SCORE_FILE;
+
+#define SAVED_REPLAY_NUMBERED_COUNT 25
+#define SAVED_REPLAY_SLOT_COUNT 75
+#define SAVED_REPLAY_PATH_SIZE 0x200
+
+typedef struct {
+    bool valid;
+    int32_t year;
+    int32_t month;
+    int32_t day;
+    int32_t hour;
+    int32_t minute;
+} SAVED_REPLAY_CALENDAR;
+
+typedef struct {
+    bool valid;
+    char path[SAVED_REPLAY_PATH_SIZE];
+    REPLAY_SUMMARY summary;
+    // Hold CP932 byte glyphs for ASCII's byte cells, not Unicode text.
+    char display_name[HIGH_SCORE_NAME_BYTES];
+    char user_label[5];
+    SAVED_REPLAY_CALENDAR calendar;
+} SAVED_REPLAY;
+
+// Invalidates cached replay entries and requests a fresh host scan, without IO.
+void Saves_RequestReplayScan(void);
+
+// Fulfils a requested scan outside ticks, keeping raw playback bytes.
+void Saves_ScanReplays(void);
+
+// Reports completion even when no readable replay files exist.
+bool Saves_AreReplaysReady(void);
+
+// Borrows a cached entry, or returns nullptr for an out-of-range slot.
+const SAVED_REPLAY *Saves_GetSlot(int32_t slot);
 
 // Reads scoreth11.dat into memory.
 void Saves_Load(void);

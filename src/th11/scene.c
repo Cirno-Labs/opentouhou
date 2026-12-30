@@ -3,6 +3,7 @@
 #include "th11/loading.h"
 #include "th11/menu.h"
 #include "th11/scenes/music_room.h"
+#include "th11/scenes/replays.h"
 #include "th11/scenes/scores.h"
 #include "th11/scenes/select.h"
 #include "th11/scenes/title.h"
@@ -11,9 +12,8 @@
 #include "core/base/memory.h"
 
 static const SCENE_STRATEGY *const m_Scenes[SCENE_COUNT] = {
-    [SCENE_TITLE] = &g_SceneTitle,
-    [SCENE_SELECT] = &g_SceneSelect,
-    [SCENE_SCORES] = &g_SceneScores,
+    [SCENE_TITLE] = &g_SceneTitle,          [SCENE_SELECT] = &g_SceneSelect,
+    [SCENE_SCORES] = &g_SceneScores,        [SCENE_REPLAYS] = &g_SceneReplays,
     [SCENE_MUSIC_ROOM] = &g_SceneMusicRoom,
 };
 
