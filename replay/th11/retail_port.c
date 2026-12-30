@@ -3,13 +3,14 @@
 #include "replay/th11/addresses.h"
 #include "replay/th11/harness.h"
 #include "replay/th11/retail_state.h"
+#include "th11/buttons.h"
 
 #include "core/base/utils.h"
 
 #include <windows.h>
+#include <string.h>
 
-// Hooks the original's foundation state. Native title simulation remains
-// unimplemented; these retail rows begin at the real title-ready boundary.
+// Starts recorded rows at the original title-ready boundary.
 
 static const CLOCK_RANGE m_Pacing[] = {
     { RETAIL_GET_TIME, RETAIL_GET_TIME_SIZE },
@@ -28,6 +29,7 @@ static RETAIL_TITLE m_HeldTitle = { .update_task = &m_HeldTask };
 
 static RETAIL_TITLE *m_HeldTitlePtr = &m_HeldTitle;
 static bool m_Loaded;
+static uint32_t m_CaseWord;
 
 static bool M_Idle(void *const context)
 {
@@ -55,7 +57,12 @@ static uint32_t M_ReadHeld(void)
 
 static uint32_t M_CaseButtons(void)
 {
-    return Retail_Buttons(M_ReadHeld);
+    m_CaseWord = Retail_Buttons(M_ReadHeld);
+    uint32_t word = m_CaseWord;
+#define M_DIGIT(field_, mask_, digit_) word &= ~(mask_);
+    BUTTONS_DIGITS(M_DIGIT)
+#undef M_DIGIT
+    return word;
 }
 
 static uint32_t M_ReadInput(void)
@@ -150,8 +157,43 @@ static void M_RestartCalc(void)
         "ret\n");
 }
 
+[[gnu::used]] static int M_HoldDigits(uint8_t *destination) __asm__(
+    "th11_hold_digits");
+static int M_HoldDigits(uint8_t *const destination)
+{
+    memset(destination, 0, 256);
+#define M_DIGIT(field_, mask_, digit_)                                         \
+    if ((m_CaseWord & (mask_)) != 0) {                                         \
+        destination[(digit_) + 1] = 0x80;                                      \
+    }
+    BUTTONS_DIGITS(M_DIGIT)
+#undef M_DIGIT
+    return 1;
+}
+
+// The practice caller passes its keyboard destination in ESI.
+[[gnu::naked]] static void M_PracticeKeyboard(void)
+{
+    __asm__(
+        "pushl %ebp\n"
+        "pushl %ebx\n"
+        "pushl %esi\n"
+        "pushl %edi\n"
+        "pushl %esi\n"
+        "call th11_hold_digits\n"
+        "addl $4, %esp\n"
+        "popl %edi\n"
+        "popl %esi\n"
+        "popl %ebx\n"
+        "popl %ebp\n"
+        "ret\n");
+}
+
 static RESULT M_Hook(void *const context)
 {
+    MUST(Patch_Call(
+        RETAIL_PRACTICE_KEYBOARD_CALL, RETAIL_READ_MENU_KEYBOARD,
+        (uintptr_t)M_PracticeKeyboard));
     MUST(Patch_Value32(
         RETAIL_RESTART_CALC_SITE, RETAIL_RESTART_CALC,
         (uint32_t)(uintptr_t)M_RestartCalcChain));

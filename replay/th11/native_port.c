@@ -5,6 +5,7 @@
 #include "th11/game.h"
 #include "th11/main.h"
 #include "th11/random.h"
+#include "th11/scenes/title.h"
 #include "th11/settings.h"
 
 #include "core/base/hook.h"
@@ -12,12 +13,12 @@
 #include "core/base/utils.h"
 #include "core/host.h"
 
-// Runs the current native foundation. There is no native title boundary yet;
-// cases end by their explicit frame limit rather than a claimed menu idle.
-
 static const char *const m_Private[] = { "scoreth11.dat", "replay", "hint" };
 
 static bool m_InCalc;
+static bool m_Ready;
+static bool m_Seeded;
+static uint64_t m_FrameTime;
 
 static void M_CalcStart(void *const arg, void *const data)
 {
@@ -31,7 +32,7 @@ static void M_CalcStop(void *const arg, void *const data)
 
 static bool M_Idle(void *const context)
 {
-    return false;
+    return m_Ready && Scene_IsOpen(SCENE_TITLE) && !Scene_IsSwitching();
 }
 
 static void M_Start(void *const arg, void *const data)
@@ -48,7 +49,11 @@ static void M_CalcEnd(void *const arg, void *const data)
 {
     DRIVER *const *const driver = arg;
     if (m_InCalc && !Driver_Done(*driver)) {
-        Driver_EndCalc(*driver);
+        if (m_Ready) {
+            Driver_EndCalc(*driver);
+        } else {
+            Driver_SkipCalc(*driver);
+        }
     }
 }
 
@@ -61,19 +66,35 @@ static void M_PrepareInput(
     Driver_RecordClock(driver, TH11_CLOCK_FRAME, time);
     Driver_Clock(driver, TH11_CLOCK_FRAME, &time);
     sample->frame_microseconds = time;
+    m_FrameTime = time;
 }
 
 static void M_Hook(void *const context, DRIVER *const driver)
 {
     DRIVER **const hooked = context;
-    if (*hooked == nullptr) {
+    *hooked = driver;
+}
+
+static void M_TitleStart(void *const arg, void *const data)
+{
+    DRIVER *const *const driver = arg;
+    if (!m_Seeded) {
         size_t count;
-        const START_VALUE *const starts = Driver_Starts(driver, &count);
+        const START_VALUE *const starts = Driver_Starts(*driver, &count);
         const TH11_START start = Th11_Start(starts, count);
         Random_Seed(start.rng_seed);
         Random_SeedEffects(start.effect_rng_seed);
+        m_Seeded = true;
+        BUTTONS_SAMPLE sample = Buttons_DecodeWord(Driver_Buttons(*driver, 0));
+        sample.frame_microseconds = m_FrameTime;
+        Buttons_Latch(&sample);
     }
-    *hooked = driver;
+    m_Ready = true;
+}
+
+static bool M_InFrameLoop(void *const context)
+{
+    return !m_Ready;
 }
 
 int main(int argc, char **argv)
@@ -91,9 +112,11 @@ int main(int argc, char **argv)
         .private_count = ARRAY_SIZE(m_Private),
         .prepare_input = M_PrepareInput,
         .hook = M_Hook,
+        .in_frame_loop = M_InFrameLoop,
     };
     const HOOK_SUBSCRIPTION hooks[] = {
         { GAME_EVENT_START, M_Start, nullptr },
+        { TITLE_EVENT_START, M_TitleStart, &driver },
         { GAME_EVENT_CALC_START, M_CalcStart, nullptr },
         { GAME_EVENT_CALC_END, M_CalcStop, nullptr },
         { CHAIN_EVENT_CALC_END, M_CalcEnd, &driver },

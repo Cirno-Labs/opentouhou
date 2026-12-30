@@ -5,9 +5,8 @@
 
 #include <stdint.h>
 
-// Holds the state that the title and the scenes pushed over it share: the
-// screen, phase and timer, four cursors and their way back, and
-// title.anm's tracked sprites by script.
+// Owns shared menu state and tracked title animations.
+// Keeps persistent choices across Menu_Init and Menu_Shutdown.
 
 // The ANM slots of title.anm and title_v.anm.
 #define MENU_ANM_SLOT 24
@@ -66,6 +65,28 @@ typedef struct {
     bool ran;
 } MENU;
 
+// Keeps title selections across transient menu resource lifetimes.
+typedef struct {
+    int32_t character;
+    int32_t partner;
+    int32_t difficulty;
+    int32_t preferred_difficulty;
+    int32_t saved_character;
+    int32_t saved_partner;
+    int32_t practice_stage;
+    int32_t saved_difficulty;
+    bool practice;
+    int32_t practice_shortcut;
+} MENU_CHOICES;
+
+extern const MENU_CHOICES *const g_MenuChoices;
+
+// Clears cold-start choices, with current and preferred difficulty Normal.
+void Menu_ResetChoices(void);
+
+// Replaces all persistent choices with the supplied values.
+void Menu_SetChoices(const MENU_CHOICES *choices);
+
 extern const MENU *const g_Menu;
 
 // Requires title.anm in MENU_ANM_SLOT; sizes the handle map from its scripts.
@@ -82,6 +103,9 @@ void Menu_SetScreen(MENU_SCREEN screen);
 
 // Goes to phase of the screen, with the timer at -1.
 void Menu_SetPhase(int32_t phase);
+
+// Sets the current phase timer to a source milestone.
+void Menu_SetTimer(int32_t frame);
 
 // Steps the timer at the game speed and marks that a screen ran, at the
 // end of each screen's calc.

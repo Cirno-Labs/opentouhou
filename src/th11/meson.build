@@ -27,6 +27,9 @@ th11_lib = static_library(
   'screen_effect.c',
   'sound.c',
   'scene_strategy.c',
+  'scene.c',
+  'scenes/title.c',
+  'scenes/select.c',
   implicit_include_directories: false,
   dependencies: [core_dep],
   link_with: [
@@ -37,6 +40,8 @@ th11_lib = static_library(
     stg_sse_lib,
     stg_text_font_lib,
     stg_wave_lib,
+    stg_replay_files_lib,
+    core_scene_lib,
   ],
 )
 

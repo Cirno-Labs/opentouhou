@@ -37,6 +37,36 @@ static void M_WriteSpriteFile(
         AnmBuilder_End(anm, s);
     }
     M_AddScript(anm, script, 0, random);
+    if (script == 16) {
+        for (int32_t i = 17; i <= 18; i++) {
+            const int32_t footer = AnmBuilder_BeginScript(anm, i);
+            AnmBuilder_Instr(anm, footer, 1, 3200, 0, nullptr, 0);
+            const uint32_t interrupt = 1;
+            AnmBuilder_Instr(anm, footer, 64, 0, 0, &interrupt, 1);
+            AnmBuilder_Instr(anm, footer, 1, 0, 0, nullptr, 0);
+            AnmBuilder_End(anm, footer);
+        }
+    }
+    AnmBuilder_WriteFile(builder, directory, path);
+}
+
+static void M_WriteTitleFile(
+    ANM_BUILDER *const builder, const char *const directory,
+    const char *const path, const int32_t count)
+{
+    AnmBuilder_Init(builder);
+    ANM_BUILDER_ANM *anm = nullptr;
+    for (int32_t i = 0; i < count; i++) {
+        if (i % ANM_BUILDER_MAX_SCRIPTS == 0) {
+            anm = AnmBuilder_Add(builder, 16, 16, "@");
+        }
+        const int32_t script = AnmBuilder_BeginScript(anm, i);
+        AnmBuilder_Instr(anm, script, 1, 3200, 0, nullptr, 0);
+        const uint32_t interrupt = 1;
+        AnmBuilder_Instr(anm, script, 64, 0, 0, &interrupt, 1);
+        AnmBuilder_Instr(anm, script, 1, 0, 0, nullptr, 0);
+        AnmBuilder_End(anm, script);
+    }
     AnmBuilder_WriteFile(builder, directory, path);
 }
 
@@ -61,5 +91,7 @@ void Th11Loading_WriteFiles(const char *const directory)
     AnmBuilder_AddSprite(secondary, 1, 0, 0, 640, 480);
     M_AddScript(secondary, 82, 1, true);
     AnmBuilder_WriteFile(builder, directory, "text.anm");
+    M_WriteTitleFile(builder, directory, "title.anm", 144);
+    M_WriteTitleFile(builder, directory, "title_v.anm", 1);
     Mem_Free(builder);
 }

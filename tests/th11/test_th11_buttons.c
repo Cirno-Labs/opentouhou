@@ -67,7 +67,7 @@ TEST(schema_keeps_the_action_order_for_one_player)
         g_InputSchema.clocks[0].offset,
         offsetof(BUTTONS_SAMPLE, frame_microseconds));
     CHECK_EQ_INT(g_InputSchema.players, 1);
-    CHECK_EQ_INT(g_InputSchema.count, 17);
+    CHECK_EQ_INT(g_InputSchema.count, 26);
     CHECK_EQ_INT(BUTTONS_ACTION_shoot, 0);
     CHECK_EQ_INT(BUTTONS_ACTION_retry, 14);
     CHECK_EQ_INT(BUTTONS_ACTION_cycle_window_size, 15);
@@ -212,4 +212,21 @@ TEST(gameplay_sampling_keeps_only_the_low_word)
     CHECK_EQ_INT(g_PlayButtons->word, 0);
     CHECK_EQ_INT(g_PlayButtons->pressed, 0);
     CHECK_EQ_INT(g_PlayButtons->released, 0);
+}
+
+TEST(held_digits_remain_separate_from_physical_edges_and_repeats)
+{
+    Buttons_Latch(&(BUTTONS_SAMPLE) { .digit_7 = true, .digit_3 = true });
+    Buttons_Update();
+    CHECK_EQ_INT(Buttons_GetDigit(), 3);
+    CHECK_EQ_INT(g_Buttons->word, 0);
+    for (int32_t i = 0; i < 30; i++) {
+        Buttons_Update();
+    }
+    CHECK_EQ_INT(Buttons_GetDigit(), 3);
+    CHECK_EQ_INT(g_Buttons->repeated, 0);
+    Buttons_Latch(&(BUTTONS_SAMPLE) { .digit_9 = true });
+    CHECK_EQ_INT(Buttons_GetDigit(), 9);
+    Buttons_Latch(&(BUTTONS_SAMPLE) {});
+    CHECK_EQ_INT(Buttons_GetDigit(), 0);
 }

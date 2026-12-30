@@ -8,13 +8,17 @@
 #include "th11/loading.h"
 #include "th11/random.h"
 #include "th11/saves.h"
+#include "th11/scenes/title.h"
 #include "th11/settings.h"
 #include "th11/sound.h"
 #include "th11/version.h"
 
 #include "core/base/hook.h"
 #include "core/base/log.h"
+#include "core/base/memory.h"
 #include "core/host.h"
+#include "core/vfs.h"
+#include "stg/replay_files.h"
 
 static bool m_GameInitialized;
 static bool m_ResetResources;
@@ -24,10 +28,33 @@ static void M_Reset(void *const arg, void *const data)
     m_ResetResources = true;
 }
 
+static void M_KeepDemos(void)
+{
+    for (int32_t i = 0; i < TITLE_DEMO_COUNT; i++) {
+        const char *const path = Title_GetDemoPath(i);
+        READER reader;
+        if (!Result_Log(
+                Vfs_Open(Host_GetFiles(), path, VFS_IN_MEMORY, &reader),
+                LOG_LEVEL_WARNING)) {
+            continue;
+        }
+        const size_t size = Reader_Remaining(&reader);
+        uint8_t *const data = Reader_ReadAlloc(&reader, size, &g_HeapAllocator);
+        if (Result_Log(Reader_Result(&reader), LOG_LEVEL_WARNING)) {
+            ReplayFiles_Add(path, data, size);
+        } else if (data != nullptr) {
+            Allocator_Free(&g_HeapAllocator, data, size);
+        }
+        Reader_Close(&reader);
+    }
+}
+
 static RESULT M_Init(void)
 {
     MUST(Data_Mount());
     MUST(Anm_InitText(nullptr));
+    Title_Reset();
+    M_KeepDemos();
     Saves_Load();
     Hint_Load();
     const uint16_t seed = (uint16_t)Host_GetWallClock();
@@ -78,6 +105,7 @@ static void M_Shutdown(void)
     Result_Log(Saves_Write(), LOG_LEVEL_WARNING);
     Result_Log(Hint_Write(), LOG_LEVEL_WARNING);
     Saves_Free();
+    ReplayFiles_Clear();
     Hint_Free();
     Anm_ShutdownText();
 }

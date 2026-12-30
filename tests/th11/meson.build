@@ -3,6 +3,14 @@ th11_data_sources = [
   '../tha1_builder.c',
 ]
 th11_tests = {
+  'th11/title': {
+    'sources': th11_data_sources + [
+      'th11_anm_builder.c',
+      'th11_loading.c',
+      '../gfx_recorder.c',
+    ],
+    'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+  },
   'th11/menu': {
     'sources': th11_data_sources + [
       'th11_anm_builder.c',
@@ -144,6 +152,8 @@ th11_test_libs = [
   core_gfx_lib,
   core_image_lib,
   stg_text_font_lib,
+  stg_replay_files_lib,
+  core_scene_lib,
   core_config_lib,
   core_ini_lib,
   core_vfs_lib,

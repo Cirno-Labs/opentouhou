@@ -8,6 +8,9 @@
 
 #define M_LAYER 22
 
+static MENU_CHOICES m_Choices;
+const MENU_CHOICES *const g_MenuChoices = &m_Choices;
+
 static MENU m_Menu;
 const MENU *const g_Menu = &m_Menu;
 
@@ -76,6 +79,11 @@ void Menu_SetPhase(const int32_t phase)
 {
     m_Menu.phase = phase;
     FrameTimer_Set(&m_Menu.timer, -1);
+}
+
+void Menu_SetTimer(const int32_t frame)
+{
+    FrameTimer_Set(&m_Menu.timer, frame);
 }
 
 void Menu_EndScreen(void)
@@ -231,4 +239,16 @@ void Menu_Pop(const MENU_CURSOR_KIND kind)
     cursor->selection = cursor->way_back_selection[cursor->depth];
     cursor->count = cursor->way_back_count[cursor->depth];
     cursor->disabled_count = 0;
+}
+
+void Menu_ResetChoices(void)
+{
+    memset(&m_Choices, 0, sizeof(m_Choices));
+    m_Choices.difficulty = 1;
+    m_Choices.preferred_difficulty = 1;
+}
+
+void Menu_SetChoices(const MENU_CHOICES *const choices)
+{
+    m_Choices = *choices;
 }

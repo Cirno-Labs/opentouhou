@@ -13,6 +13,10 @@ static const INPUT_ACTION m_Actions[] = {
 #define M_STICK(field_, gamepad_, joystick_)                                   \
     INPUT_STICK(BUTTONS_SAMPLE, field_, gamepad_, joystick_),
     BUTTONS_ACTIONS(M_BUTTON, M_STICK)
+#define M_DIGIT(field_, mask_, digit_)                                         \
+    INPUT_BUTTON(BUTTONS_SAMPLE, field_, #digit_, nullptr, nullptr),
+        BUTTONS_DIGITS(M_DIGIT)
+#undef M_DIGIT
 #undef M_BUTTON
 #undef M_STICK
 };
@@ -79,6 +83,9 @@ BUTTONS_SAMPLE Buttons_DecodeWord(const uint32_t word)
 #define M_BIT(field_, ...) input.field_ = (word & BUTTONS_MASK_##field_) != 0;
 #define M_NO_BIT(...)
     BUTTONS_ACTIONS(M_BIT, M_NO_BIT)
+#define M_DIGIT(field_, bit_, digit_) input.field_ = (word & (bit_)) != 0;
+    BUTTONS_DIGITS(M_DIGIT)
+#undef M_DIGIT
 #undef M_BIT
 #undef M_NO_BIT
     return input;
@@ -134,4 +141,15 @@ bool Buttons_IsPressed(const uint32_t mask)
 bool Buttons_IsRepeated(const uint32_t mask)
 {
     return ((m_Buttons.pressed | m_Buttons.repeated) & mask) != 0;
+}
+
+int32_t Buttons_GetDigit(void)
+{
+#define M_DIGIT(field_, mask_, digit_)                                         \
+    if (m_Input.field_) {                                                      \
+        return digit_;                                                         \
+    }
+    BUTTONS_DIGITS(M_DIGIT)
+#undef M_DIGIT
+    return 0;
 }

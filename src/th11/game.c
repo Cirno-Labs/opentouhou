@@ -7,6 +7,8 @@
 #include "th11/progress.h"
 #include "th11/random.h"
 #include "th11/render.h"
+#include "th11/scene.h"
+#include "th11/scenes/title.h"
 #include "th11/screen_effect.h"
 #include "th11/sound.h"
 
@@ -45,7 +47,8 @@ RESULT Game_Init(void)
     Buttons_LatchKeyPress(nullptr);
     Buttons_ClearPlay();
     Chain_InitElem(&m_ButtonsElem, M_Buttons, nullptr);
-    return Chain_AddCalc(&m_ButtonsElem, M_BUTTONS_PRIORITY);
+    MUST(Chain_AddCalc(&m_ButtonsElem, M_BUTTONS_PRIORITY));
+    return Scene_Register();
 }
 
 bool Game_Tick(const BUTTONS_SAMPLE *const input)
@@ -54,6 +57,7 @@ bool Game_Tick(const BUTTONS_SAMPLE *const input)
     INPUT_BINDING key;
     const bool key_pressed = Host_GetKeyPress(&key);
     Buttons_LatchKeyPress(key_pressed ? &key : nullptr);
+    Title_Poll();
     Hook_Call(GAME_EVENT_CALC_START, nullptr);
     const CHAIN_RUN run = Chain_RunCalc();
     Hook_Call(GAME_EVENT_CALC_END, nullptr);
