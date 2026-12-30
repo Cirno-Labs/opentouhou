@@ -18,6 +18,14 @@ static uint8_t m_Pixels[4 * 2];
 static VFS *m_Files;
 static FILE *m_Log;
 
+static void M_WritePng(const char *const path, const IMAGE *const image)
+{
+    WRITER writer;
+    CHECK(Result_Log(Writer_OpenFile(&writer, path), LOG_LEVEL_ERROR));
+    Image_EncodePng(image, &writer);
+    CHECK(Result_Log(Writer_Close(&writer), LOG_LEVEL_ERROR));
+}
+
 // Writes a PNG of width by height pixels at path: white at column 1 of
 // row 1, transparent elsewhere.
 static void M_WriteImage(
@@ -26,11 +34,20 @@ static void M_WriteImage(
     IMAGE image = Image_Create(width, height, &g_HeapAllocator);
     memset(image.pixels, 0, (size_t)width * height * 4);
     memset(&image.pixels[(width + 1) * 4], 255, 4);
-    WRITER writer;
-    CHECK(Result_Log(Writer_OpenFile(&writer, path), LOG_LEVEL_ERROR));
-    Image_EncodePng(&image, &writer);
-    CHECK(Result_Log(Writer_Close(&writer), LOG_LEVEL_ERROR));
+    M_WritePng(path, &image);
     Image_Free(&image);
+}
+
+// Mounts directory as the images of the game's files and starts catching
+// the warnings.
+static void M_Mount(char *const directory)
+{
+    m_Files = Vfs_Create(&g_HeapAllocator);
+    CHECK(Result_Log(
+        Vfs_MountDir(m_Files, "images", directory, 0, false), LOG_LEVEL_ERROR));
+    Mem_Free(directory);
+    m_Log = tmpfile();
+    Log_SetFile(m_Log);
 }
 
 // Gives the title a 4x2 picture of index 0 whose palette is black and
@@ -56,12 +73,7 @@ static void M_Begin(
         M_WriteImage(path, width, height);
         Mem_Free(path);
     }
-    m_Files = Vfs_Create(&g_HeapAllocator);
-    CHECK(Result_Log(
-        Vfs_MountDir(m_Files, "images", directory, 0, false), LOG_LEVEL_ERROR));
-    Mem_Free(directory);
-    m_Log = tmpfile();
-    Log_SetFile(m_Log);
+    M_Mount(directory);
 }
 
 static void M_End(void)
@@ -130,5 +142,32 @@ TEST(no_image_changes_nothing)
     char *const warnings = M_Warnings();
     CHECK_EQ_STR(warnings, "");
     Mem_Free(warnings);
+    M_End();
+}
+
+// The HUD's mask takes a PNG like a sprite sheet: magenta clears a pixel,
+// white sets one and a transparent one keeps it.
+TEST(an_image_repaints_the_hud_mask)
+{
+    M_Begin("mask", 0, 0);
+    M_End();
+    uint8_t coverage[GRF_WIDTH * GRF_HEIGHT] = {};
+    coverage[0] = 1;
+    m_Assets.gameplay.hud.coverage = coverage;
+    IMAGE image = Image_Create(GRF_WIDTH, GRF_HEIGHT, &g_HeapAllocator);
+    memset(image.pixels, 0, (size_t)GRF_WIDTH * GRF_HEIGHT * 4);
+    const uint8_t clear[4] = { 255, 0, 255, 255 };
+    memcpy(&image.pixels[0], clear, 4);
+    memset(&image.pixels[4], 255, 4);
+    char *const directory = TestDir_Prepare("mask");
+    char *const path = TestDir_Join(directory, "MASK.GRF.png");
+    M_WritePng(path, &image);
+    Image_Free(&image);
+    Mem_Free(path);
+    M_Mount(directory);
+    M_Apply();
+    CHECK(coverage[0] == 0);
+    CHECK(coverage[1] == 1);
+    CHECK(coverage[2] == 0);
     M_End();
 }
