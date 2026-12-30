@@ -342,7 +342,7 @@ TEST(overlap_fades_only_inside_axis_strips_and_without_alpha_tween)
     vm->scale_y = 1;
     vm->sprite_height = 32;
     vm->alpha_interp.end_time = 0;
-    Hint_SetPlayerPosition((VEC3) { 0, 8, 0 });
+    Hint_SetPlayerPosition((VEC3) { 0, 8, 1234 });
     M_Advance();
     CHECK_EQ_INT(vm->color >> 24, 63);
     Hint_SetPlayerPosition((VEC3) { 46, 8, 0 });

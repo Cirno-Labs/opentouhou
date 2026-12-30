@@ -3,6 +3,8 @@ th11_data_sources = [
   '../tha1_builder.c',
 ]
 th11_tests = {
+  'th11/session': {},
+  'th11/playfield': {},
   'th11/stage': {
     'sources': th11_data_sources + [
       'th11_anm_builder.c',

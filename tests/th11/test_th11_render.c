@@ -6,6 +6,7 @@
 #include "th11/anm.h"
 #include "th11/chain.h"
 #include "th11/game_time.h"
+#include "th11/playfield.h"
 #include "th11/render.h"
 
 #include "core/base/color.h"
@@ -119,7 +120,15 @@ static void M_RunFrame(void)
 TEST(startup_and_runtime_camera_defaults_keep_distinct_viewports)
 {
     M_Setup("camera-defaults");
-    CHECK(Render_GetCamera(RENDER_STAGE_PLAY_AREA)->viewport.width == 384);
+    const VIEWPORT *const play =
+        &Render_GetCamera(RENDER_STAGE_PLAY_AREA)->viewport;
+    CHECK(memcmp(play, &g_Playfield->viewport, sizeof(*play)) == 0);
+    CHECK(
+        play->x == 32 && play->y == 16 && play->width == 384
+        && play->height == 448);
+    CHECK(Render_GetCamera(RENDER_STAGE_BACKGROUND)->viewport.x == 13);
+    CHECK(Render_GetCamera(RENDER_STAGE_BACKGROUND)->viewport.y == 0);
+    CHECK(Render_GetCamera(RENDER_STAGE_BACKGROUND)->viewport.height == 480);
     CHECK(Render_GetCamera(RENDER_STAGE_BACKGROUND)->viewport.width == 422);
     CHECK(Render_GetCamera(RENDER_STAGE_SCREEN)->position.z == 0);
     RENDER_CAMERA camera = *Render_GetCamera(RENDER_STAGE_BACKGROUND);

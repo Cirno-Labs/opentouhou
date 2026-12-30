@@ -10,6 +10,7 @@
 #include "th11/scene.h"
 #include "th11/scenes/title.h"
 #include "th11/screen_effect.h"
+#include "th11/session.h"
 #include "th11/sound.h"
 
 #include "core/base/hook.h"
@@ -29,6 +30,7 @@ static CHAIN_STATUS M_Buttons(void *const arg)
 
 RESULT Game_Init(void)
 {
+    Session_Reset();
     Sound_Reset();
     Chain_Init();
     ScreenEffect_Freeze(false);

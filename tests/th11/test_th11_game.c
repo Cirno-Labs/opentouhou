@@ -3,6 +3,7 @@
 #include "th11/chain.h"
 #include "th11/game.h"
 #include "th11/game_time.h"
+#include "th11/session.h"
 
 #include "core/base/hook.h"
 
@@ -85,12 +86,19 @@ TEST(quit_stops_before_drawing)
 TEST(reset_restarts_the_chain_and_clears_input_and_slowdown)
 {
     CHECK(Result_Ignore(Game_Init()));
+    Session_SetCharacter(CHARACTER_MARISA);
+    Session_AddScore(1234);
+    Session_SetReplay(true);
     GameTime_SlowDown(0.5f);
     CHAIN_ELEM reset;
     Chain_InitElem(&reset, M_Reset, nullptr);
     CHECK(Result_Ignore(Chain_AddCalc(&reset, 1)));
     CHECK(Game_Tick(&(BUTTONS_SAMPLE) { .shoot = true }));
     CHECK(GameTime_GetSpeed() == 1.0f);
+    CHECK_EQ_INT(g_Session->score.value, 0);
+    CHECK_EQ_INT(g_Session->run.character, CHARACTER_REIMU);
+    CHECK_EQ_INT(g_Session->run.stage, STAGE_1);
+    CHECK(!g_Session->run.in_replay);
     CHECK_EQ_INT(g_Buttons->word, 0);
     CHECK_EQ_INT(g_Buttons->pressed, 0);
     CHECK(Game_Tick(&(BUTTONS_SAMPLE) {}));
