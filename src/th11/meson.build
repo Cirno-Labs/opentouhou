@@ -1,6 +1,8 @@
 th11_lib = static_library(
   'th11_lib',
   'anm/file.c',
+  'anm/lists.c',
+  'anm/vm.c',
   'anm/texture.c',
   'buttons.c',
   'chain.c',
@@ -20,6 +22,7 @@ th11_lib = static_library(
     stg_tha1_lib,
     stg_crypt_lib,
     stg_lzss_lib,
+    stg_angle_lib,
   ],
 )
 

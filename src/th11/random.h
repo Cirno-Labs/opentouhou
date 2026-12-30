@@ -48,3 +48,12 @@ void Random_SeedEffects(uint16_t seed);
 
 // Changes the effect seed without clearing its draw count.
 void Random_RestoreSeedEffects(uint16_t seed);
+
+// Returns the next 32-bit value of the effect generator.
+uint32_t Random_EffectU32(void);
+
+// Returns a value from 0 up to 1 from the effect generator.
+float Random_EffectF32(void);
+
+// Returns a value from -1 up to 1 from the effect generator.
+float Random_EffectF32Signed(void);

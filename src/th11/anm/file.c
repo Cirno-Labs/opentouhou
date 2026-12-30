@@ -1,5 +1,6 @@
 #include "th11/anm/file.h"
 
+#include "th11/anm/lists.h"
 #include "th11/anm/texture.h"
 
 #include "core/base/assert.h"
@@ -287,6 +288,7 @@ void Anm_Free(const int32_t slot)
         return;
     }
     ANM_FILE *const file = &m_Files[slot];
+    Anm_RemoveFile(slot);
     for (int32_t i = 0; i < file->script_count; i++) {
         Mem_Free(file->scripts[i].instrs);
     }

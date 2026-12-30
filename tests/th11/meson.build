@@ -10,6 +10,20 @@ th11_tests = {
     ],
     'env': ['TEST_DIR', 'XDG_DATA_HOME'],
   },
+  'th11/anm_vm': {
+    'sources': th11_data_sources + [
+      'th11_anm_builder.c',
+      '../gfx_recorder.c',
+    ],
+    'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+  },
+  'th11/anm_lists': {
+    'sources': th11_data_sources + [
+      'th11_anm_builder.c',
+      '../gfx_recorder.c',
+    ],
+    'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+  },
   'th11/buttons': {},
   'th11/chain': {},
   'th11/data': {

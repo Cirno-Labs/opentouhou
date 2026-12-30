@@ -54,6 +54,8 @@ TEST(host_startup_seeds_before_progress_and_flushes_only_user_files)
     CHECK(File_Exists(user_score));
     CHECK(!File_Exists(original_score));
     Progress_CountPlay(0, 0);
+    Random_EffectU32();
+    CHECK_EQ_INT(g_EffectRandom->generated, 2);
     CHAIN_ELEM reset;
     Chain_InitElem(&reset, M_Reset, nullptr);
     CHECK(Result_Ignore(Chain_AddCalc(&reset, 1)));
@@ -61,7 +63,7 @@ TEST(host_startup_seeds_before_progress_and_flushes_only_user_files)
         &(BUTTONS_SAMPLE) { .frame_microseconds = UINT64_C(65535999) }));
     CHECK_EQ_INT(g_Random->generated, 1024);
     CHECK_EQ_INT(g_EffectRandom->seed, 0xffff);
-    CHECK_EQ_INT(g_EffectRandom->generated, 0);
+    CHECK_EQ_INT(g_EffectRandom->generated, 2);
     RANDOM_STATE expected;
     RandomState_Seed(&expected, 0xffff);
     for (int32_t i = 0; i < 512; i++) {
