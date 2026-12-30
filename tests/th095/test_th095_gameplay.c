@@ -137,12 +137,11 @@ TEST(the_stage_runs_after_a_calc_per_texture_of_its_anm_and_the_enemies)
     }
     CHECK(ChainProbe_GetDraw()->next == nullptr);
     CHECK_EQ_INT(g_PlayButtons->word, 0);
-    CHECK_EQ_INT(g_SoundEvents->music, SOUND_MUSIC_KEEP);
     Chain_RunCalc();
     CHECK(ChainProbe_GetDraw()->next != nullptr);
     CHECK_EQ_INT(g_PlayButtons->word, BUTTONS_MASK_photo);
-    CHECK_EQ_INT(g_SoundEvents->music, SOUND_MUSIC_PLAY);
-    CHECK_EQ_STR(g_SoundEvents->music_path, "bgm/th095_01.wav");
+    // The select or the replay browser starts the music as it gives way.
+    CHECK_EQ_INT(g_SoundEvents->music, SOUND_MUSIC_KEEP);
     // The run starts with the load, so the begin keeps what the scripts
     // set meanwhile.
     Session_SetScoreMultiplier(3.5f);

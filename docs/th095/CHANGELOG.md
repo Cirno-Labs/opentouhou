@@ -5,6 +5,8 @@
 - Fixed "%%" in English text, which showed both percent signs.
 - Fixed the music fading out over one second instead of two as a scene or
   replay starts.
+- Fixed the scene's music starting before the select or the replay browser
+  has faded out.
 
 ## 1.0.1 (2026-12-28)
 

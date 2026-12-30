@@ -158,9 +158,6 @@ static CHAIN_STATUS M_RunLoad(void *const arg)
     Result_Log(BulletPool_Register(), LOG_LEVEL_ERROR);
     Result_Log(LaserPool_Register(), LOG_LEVEL_ERROR);
     Result_Log(ItemPool_Register(), LOG_LEVEL_ERROR);
-    if (!g_Session->restarted) {
-        Sound_PlayMusic(Session_GetMusicPath());
-    }
     Session_SetRestarted(false);
     m_Loaded = true;
     return CHAIN_REMOVE;

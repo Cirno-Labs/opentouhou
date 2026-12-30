@@ -6,6 +6,7 @@
 #include "th095/replay.h"
 #include "th095/saves.h"
 #include "th095/scenes/gameplay.h"
+#include "th095/session.h"
 #include "th095/sound.h"
 #include "th095/strings.h"
 
@@ -181,6 +182,7 @@ static void M_UpdateLaunch(void)
         Result_Log(Gameplay_Load(), LOG_LEVEL_ERROR);
     } else if (g_Menu->timer.current == M_LAUNCH_CALCS) {
         M_DismissForScene();
+        Sound_PlayMusic(Session_GetMusicPath());
         Scene_Notify(SCENE_EVENT_START_SCENE);
     }
 }
