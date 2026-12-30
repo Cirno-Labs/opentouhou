@@ -21,3 +21,6 @@ void Title_UpdateTimers(void);
 
 // Returns nullptr for an index outside the compiled demo table.
 const char *Title_GetDemoPath(int32_t index);
+
+// Opens the replay browser on the next Title entry.
+void Title_SetReplayReturn(void);

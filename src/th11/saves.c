@@ -2,6 +2,7 @@
 
 #include "th11/random.h"
 
+#include "core/base/cp932.h"
 #include "core/base/log.h"
 #include "core/base/memory.h"
 #include "core/base/string.h"
@@ -9,8 +10,10 @@
 #include "core/vfs.h"
 #include "stg/crypt.h"
 #include "stg/lzss.h"
+#include "stg/replay_files.h"
 
 #include <string.h>
+#include <time.h>
 
 #define M_SCORE_PATH "scoreth11.dat"
 #define M_FILE_MAGIC 0x31314854 // "TH11"
@@ -38,6 +41,9 @@ typedef struct {
     size_t size;
     M_PENDING pending[M_PENDING_COUNT];
     SCORE_FILE score;
+    SAVED_REPLAY replays[SAVED_REPLAY_SLOT_COUNT];
+    bool replay_scan_requested;
+    bool replays_ready;
 } M_SAVES;
 
 static const CRYPT_KEY m_Key = { 0xac, 0x35, 0x10, 0 };
@@ -401,6 +407,113 @@ int32_t Saves_GetSpellCardDifficulty(const int32_t card)
     return m_SpellDifficulty[card];
 }
 
+static void M_ClearReplays(void)
+{
+    for (int32_t i = 0; i < SAVED_REPLAY_SLOT_COUNT; i++) {
+        SAVED_REPLAY *const entry = &m_Saves.replays[i];
+        if (entry->path[0] != 0) {
+            ReplayFiles_Remove(entry->path);
+        }
+        memset(entry, 0, sizeof(*entry));
+    }
+}
+
+static void M_ReadReplay(const char *const path, SAVED_REPLAY *const out)
+{
+    if (strlen(path) >= sizeof(out->path)) {
+        return;
+    }
+    READER reader;
+    VFS *const files = Host_GetUserFiles();
+    if (!Vfs_Exists(files, path)
+        || !Result_Log(
+            Vfs_Open(files, path, VFS_IN_MEMORY, &reader), LOG_LEVEL_WARNING)) {
+        return;
+    }
+    const size_t size = Reader_Remaining(&reader);
+    uint8_t *data = Reader_ReadAlloc(&reader, size, &g_HeapAllocator);
+    const bool read = Result_Log(Reader_Result(&reader), LOG_LEVEL_WARNING);
+    Reader_Close(&reader);
+    REPLAY_FILE *file = nullptr;
+    if (read) {
+        Reader_OpenBuffer(&reader, data, size, nullptr);
+        Result_Log(Replay_Load(&reader, &file), LOG_LEVEL_WARNING);
+        Reader_Close(&reader);
+    }
+    if (file != nullptr) {
+        Replay_Summarize(file, &out->summary);
+        const REPLAY_SUMMARY *const summary = &out->summary;
+        out->valid = summary->character >= 0 && summary->character < 2
+            && summary->partner >= 0 && summary->partner < 3
+            && summary->difficulty >= 0 && summary->difficulty < 5
+            && summary->last_stage >= 0 && summary->last_stage < 10;
+        if (out->valid) {
+            strcpy(out->path, path);
+            const uint8_t *const end = memchr(file->body, 0, 8);
+            const size_t length =
+                end != nullptr ? (size_t)(end - file->body) : 8;
+            memcpy(out->display_name, file->body, length);
+            const time_t timestamp = (time_t)summary->date;
+            if ((int64_t)timestamp == summary->date) {
+                const struct tm *const date = localtime(&timestamp);
+                if (date != nullptr && date->tm_mon >= 0 && date->tm_mon < 12
+                    && date->tm_mday >= 1 && date->tm_mday <= 31
+                    && date->tm_hour >= 0 && date->tm_hour < 24
+                    && date->tm_min >= 0 && date->tm_min < 60) {
+                    out->calendar.valid = true;
+                    out->calendar.year = date->tm_year % 100;
+                    out->calendar.month = date->tm_mon + 1;
+                    out->calendar.day = date->tm_mday;
+                    out->calendar.hour = date->tm_hour;
+                    out->calendar.minute = date->tm_min;
+                }
+            }
+            ReplayFiles_Add(path, data, size);
+            data = nullptr;
+        }
+        Replay_Free(file);
+    }
+    if (data != nullptr) {
+        Allocator_Free(&g_HeapAllocator, data, size);
+    }
+}
+
+static void M_ReadUserReplay(void *const user, const char *const name)
+{
+    int32_t *const slot = user;
+    if (*slot >= SAVED_REPLAY_SLOT_COUNT || strlen(name) < 11) {
+        return;
+    }
+    char *bytes = nullptr;
+    if (!Result_Ignore(Cp932_Encode(name, strlen(name), &bytes))) {
+        return;
+    }
+    if (strlen(bytes) < 11) {
+        Mem_Free(bytes);
+        return;
+    }
+    char prefix[8];
+    memcpy(prefix, bytes, 7);
+    prefix[7] = 0;
+    const char *tag = bytes + 7;
+    int32_t count = 0;
+    while (*tag != 0 && *tag != '.' && count < 4) {
+        tag += Cp932_IsLeadByte((uint8_t)*tag) && tag[1] != 0 ? 2 : 1;
+        count++;
+    }
+    if (Str_EqualIgnoreCase(prefix, "th11_ud")
+        && Str_EqualIgnoreCase(tag, ".rpy")) {
+        char *const path = Str_Format("replay/%s", name);
+        SAVED_REPLAY *const entry = &m_Saves.replays[(*slot)++];
+        M_ReadReplay(path, entry);
+        // Preserve the four-byte filename label, including a short tag's dot.
+        const size_t remaining = strlen(bytes + 7);
+        memcpy(entry->user_label, bytes + 7, remaining < 4 ? remaining : 4);
+        Mem_Free(path);
+    }
+    Mem_Free(bytes);
+}
+
 static void M_FreeScoreFile(void)
 {
     if (m_Saves.data != nullptr) {
@@ -494,6 +607,7 @@ RESULT Saves_Write(void)
 
 void Saves_Free(void)
 {
+    M_ClearReplays();
     M_FreeScoreFile();
     for (int32_t i = 0; i < M_PENDING_COUNT; i++) {
         M_FreePending(&m_Saves.pending[i]);
@@ -536,4 +650,39 @@ void Saves_PutScoreRecords(
     m_Saves.data = data;
     m_Saves.size = size;
     M_Queue(Str_Dup(M_SCORE_PATH), Mem_Dup(data, size), size);
+}
+
+void Saves_RequestReplayScan(void)
+{
+    M_ClearReplays();
+    m_Saves.replay_scan_requested = true;
+    m_Saves.replays_ready = false;
+}
+
+void Saves_ScanReplays(void)
+{
+    if (!m_Saves.replay_scan_requested) {
+        return;
+    }
+    for (int32_t i = 0; i < SAVED_REPLAY_NUMBERED_COUNT; i++) {
+        char *const path = Str_Format("replay/th11_%.2d.rpy", i + 1);
+        M_ReadReplay(path, &m_Saves.replays[i]);
+        Mem_Free(path);
+    }
+    int32_t slot = SAVED_REPLAY_NUMBERED_COUNT;
+    Vfs_List(Host_GetUserFiles(), "replay", M_ReadUserReplay, &slot);
+    m_Saves.replay_scan_requested = false;
+    m_Saves.replays_ready = true;
+}
+
+bool Saves_AreReplaysReady(void)
+{
+    return m_Saves.replays_ready;
+}
+
+const SAVED_REPLAY *Saves_GetSlot(const int32_t slot)
+{
+    return slot >= 0 && slot < SAVED_REPLAY_SLOT_COUNT //
+        ? &m_Saves.replays[slot]
+        : nullptr;
 }

@@ -448,3 +448,8 @@ const char *Title_GetDemoPath(const int32_t index)
         ? m_DemoPaths[index]
         : nullptr;
 }
+
+void Title_SetReplayReturn(void)
+{
+    m_Persistent.entry = M_ENTRY_REPLAY_RETURN;
+}
