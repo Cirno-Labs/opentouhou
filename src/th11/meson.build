@@ -19,6 +19,7 @@ th11_lib = static_library(
   'game_time.c',
   'random.c',
   'render.c',
+  'replay.c',
   'saves.c',
   'progress.c',
   'settings.c',
