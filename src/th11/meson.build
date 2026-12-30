@@ -14,6 +14,7 @@ th11_lib = static_library(
   'enemy/ecl/file.c',
   'frame_timer.c',
   'game.c',
+  'hint.c',
   'game_time.c',
   'random.c',
   'render.c',

@@ -3,6 +3,14 @@ th11_data_sources = [
   '../tha1_builder.c',
 ]
 th11_tests = {
+  'th11/hint': {
+    'sources': th11_data_sources + [
+      'th11_anm_builder.c',
+      '../gfx_recorder.c',
+    ],
+    'env': ['TEST_DIR', 'XDG_DATA_HOME', 'TEST_FONT_DIR'],
+    'libs': [test_fonts_lib],
+  },
   'th11/screen_effect': {'sources': ['../gfx_recorder.c']},
   'th11/anm_text': {
     'sources': th11_data_sources + [
