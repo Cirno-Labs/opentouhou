@@ -176,7 +176,7 @@ static void M_DismissForScene(void)
 static void M_UpdateLaunch(void)
 {
     if (g_Menu->timer.current == 1) {
-        Sound_FadeOutMusic(1.0f);
+        Sound_FadeOutMusic(2.0f);
         Replay_Select(Saves_GetSlot(m_Replays.picked)->path);
         Result_Log(Gameplay_Load(), LOG_LEVEL_ERROR);
     } else if (g_Menu->timer.current == M_LAUNCH_CALCS) {

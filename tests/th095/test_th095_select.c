@@ -6,6 +6,7 @@
 #include "th095/progress.h"
 #include "th095/saves.h"
 #include "th095/scenes/select.h"
+#include "th095/sound.h"
 
 #include "core/base/hook.h"
 #include "stg/chain.h"
@@ -48,11 +49,15 @@ static const BUTTONS_SAMPLE m_Down = { .down = true };
 static const BUTTONS_SAMPLE m_Photo = { .photo = true };
 static int32_t m_Starts;
 static SELECT_PICK m_Picked;
+static SOUND_FADE_CHANGE m_StartFade;
+static float m_StartFadeSeconds;
 
 static void M_OnStartStage(void *, void *const data)
 {
     m_Starts++;
     m_Picked = *(const SELECT_PICK *)data;
+    m_StartFade = g_SoundEvents->fade;
+    m_StartFadeSeconds = g_SoundEvents->fade_seconds;
 }
 
 // Chooses the title's entry under the cursor, Game Start on a new title.
@@ -183,6 +188,21 @@ TEST(a_pick_starts_the_stage_in_the_next_calc)
     CHECK_EQ_INT(m_Picked.scene, 0);
     MenuSetup_Tick(g_MenuNoInput);
     CHECK_EQ_INT(m_Starts, 1);
+    Hook_Clear();
+    MenuSetup_Stop();
+}
+
+TEST(the_launch_fades_the_music_over_two_seconds)
+{
+    m_StartFade = SOUND_FADE_KEEP;
+    CHECK(Result_Log(
+        Hook_Subscribe(SELECT_EVENT_START_STAGE, M_OnStartStage, nullptr),
+        LOG_LEVEL_ERROR));
+    M_OpenSelect("fade");
+    MenuSetup_Tick(m_Photo);
+    MenuSetup_Tick(g_MenuNoInput);
+    CHECK_EQ_INT(m_StartFade, SOUND_FADE_OUT);
+    CHECK(m_StartFadeSeconds == 2.0f);
     Hook_Clear();
     MenuSetup_Stop();
 }
