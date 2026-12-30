@@ -1,6 +1,7 @@
 #include "th11/game.h"
 
 #include "th11/anm.h"
+#include "th11/ascii.h"
 #include "th11/chain.h"
 #include "th11/game_time.h"
 #include "th11/progress.h"
@@ -60,6 +61,10 @@ bool Game_Tick(const BUTTONS_SAMPLE *const input)
     }
     if (run == CHAIN_RUN_QUIT) {
         return false;
+    }
+    float tick_rate;
+    if (Host_GetTickRate(&tick_rate)) {
+        Ascii_SetFrameRate(tick_rate);
     }
     Chain_RunDraw();
     Result_Log(Anm_FlushScreenCopies(), LOG_LEVEL_WARNING);

@@ -6,6 +6,7 @@ th11_lib = static_library(
   'anm/text.c',
   'anm/vm.c',
   'anm/texture.c',
+  'ascii.c',
   'buttons.c',
   'chain.c',
   'data.c',
