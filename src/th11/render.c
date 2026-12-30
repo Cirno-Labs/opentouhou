@@ -3,6 +3,7 @@
 #include "th11/anm.h"
 #include "th11/chain.h"
 #include "th11/d3dx.h"
+#include "th11/playfield.h"
 #include "th11/settings.h"
 
 #include "core/base/assert.h"
@@ -371,8 +372,7 @@ void Render_Reset(void)
     Render_Shutdown();
     memset(&m_State, 0, sizeof(m_State));
     Render_ResetCameras();
-    m_State.cameras[RENDER_STAGE_PLAY_AREA].viewport =
-        (VIEWPORT) { 32.0f, 16.0f, 384.0f, 448.0f, 0.0f, 1.0f };
+    m_State.cameras[RENDER_STAGE_PLAY_AREA].viewport = g_Playfield->viewport;
     m_State.cameras[RENDER_STAGE_BACKGROUND].viewport =
         (VIEWPORT) { 13.0f, 0.0f, 422.0f, 480.0f, 0.0f, 1.0f };
     m_State.clear_color = COLOR_ARGB(0xff, 0, 0, 0);

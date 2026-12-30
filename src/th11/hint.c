@@ -2,6 +2,7 @@
 
 #include "th11/anm.h"
 #include "th11/chain.h"
+#include "th11/playfield.h"
 #include "th11/settings.h"
 
 #include "core/base/color.h"
@@ -386,11 +387,7 @@ static void M_Show(HINT_TIP *const tip)
     Anm_Remove(&m_Hint.texts[slot]);
     tip->pos.y = (float)(tip->pos.y + tip->scale * 8.0);
     const int32_t first = tip->scale <= 1.0f ? M_SMALL_SCRIPT : M_LARGE_SCRIPT;
-    const VEC3 placed = {
-        (float)(tip->pos.x + 32.0 + 192.0),
-        (float)(tip->pos.y + 16.0),
-        tip->pos.z,
-    };
+    const VEC3 placed = Playfield_ToScreen(tip->pos);
     m_Hint.texts[slot] = Anm_SpawnAt(
         ANM_SPAWN_PRIMARY_BACK, M_TEXT_SLOT, first + slot, M_LAYER, placed);
     ANM_VM *const vm = Anm_Find(m_Hint.texts[slot]);
@@ -478,11 +475,8 @@ static void M_Update(void)
     if (stage > 0 && stage < HINT_STAGE_COUNT) {
         M_ShowDue(&m_Hint.lists.stages[stage]);
     }
-    const VEC3 player = {
-        (float)(m_Hint.player.x + 32.0 + 192.0),
-        (float)(m_Hint.player.y + 16.0),
-        0,
-    };
+    VEC3 player = Playfield_ToScreen(m_Hint.player);
+    player.z = 0;
     for (int32_t i = 0; i < HINT_TEXT_COUNT; i++) {
         M_Fade(i, player);
     }
