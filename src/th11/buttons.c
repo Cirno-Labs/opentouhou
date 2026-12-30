@@ -17,8 +17,12 @@ static const INPUT_ACTION m_Actions[] = {
 #undef M_STICK
 };
 
+static const INPUT_CLOCK_FIELD m_Clocks[] = {
+    INPUT_CLOCK(BUTTONS_SAMPLE, frame_microseconds, INPUT_CLOCK_FRAME),
+};
+
 const INPUT_SCHEMA g_InputSchema =
-    INPUT_SCHEMA_OF(BUTTONS_SAMPLE, m_Actions, 1);
+    INPUT_SCHEMA_WITH_CLOCKS_OF(BUTTONS_SAMPLE, m_Actions, m_Clocks, 1);
 
 static BUTTONS m_Buttons;
 const BUTTONS *const g_Buttons = &m_Buttons;

@@ -4,10 +4,12 @@
 #include "th11/data.h"
 #include "th11/game.h"
 #include "th11/random.h"
+#include "th11/saves.h"
 #include "th11/settings.h"
 #include "th11/version.h"
 
 #include "core/base/hook.h"
+#include "core/base/log.h"
 #include "core/host.h"
 
 static bool m_GameInitialized;
@@ -15,9 +17,8 @@ static bool m_GameInitialized;
 static RESULT M_Init(void)
 {
     MUST(Data_Mount());
-    MUST(Game_Init());
-    m_GameInitialized = true;
-    const uint16_t seed = (uint16_t)Host_GetDate();
+    Saves_Load();
+    const uint16_t seed = (uint16_t)Host_GetWallClock();
     START_STATE start = {
         .rng_seed = seed,
         .effect_rng_seed = seed,
@@ -27,12 +28,16 @@ static RESULT M_Init(void)
     Random_Seed(start.rng_seed);
     Random_SeedEffects(start.effect_rng_seed);
     Settings_Set(&start.settings);
+    m_GameInitialized = true;
+    MUST(Game_Init());
     return OK;
 }
 
 static bool M_Tick(const void *const input)
 {
-    return Game_Tick(input);
+    const bool running = Game_Tick(input);
+    Result_Log(Saves_Write(), LOG_LEVEL_WARNING);
+    return running;
 }
 
 static void M_Shutdown(void)
@@ -41,6 +46,8 @@ static void M_Shutdown(void)
         Game_Shutdown();
         m_GameInitialized = false;
     }
+    Result_Log(Saves_Write(), LOG_LEVEL_WARNING);
+    Saves_Free();
 }
 
 const GAME_DESC g_GameDesc = {

@@ -61,6 +61,11 @@ TEST(word_has_each_button_at_its_bit)
 // The INI keys follow this order, in one section.
 TEST(schema_keeps_the_action_order_for_one_player)
 {
+    CHECK_EQ_INT(g_InputSchema.clock_count, 1);
+    CHECK_EQ_INT(g_InputSchema.clocks[0].role, INPUT_CLOCK_FRAME);
+    CHECK_EQ_INT(
+        g_InputSchema.clocks[0].offset,
+        offsetof(BUTTONS_SAMPLE, frame_microseconds));
     CHECK_EQ_INT(g_InputSchema.players, 1);
     CHECK_EQ_INT(g_InputSchema.count, 17);
     CHECK_EQ_INT(BUTTONS_ACTION_shoot, 0);

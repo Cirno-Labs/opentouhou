@@ -2,6 +2,8 @@
 
 #include "th11/chain.h"
 #include "th11/game_time.h"
+#include "th11/progress.h"
+#include "th11/random.h"
 
 #include "core/base/log.h"
 #include "core/host.h"
@@ -20,6 +22,8 @@ RESULT Game_Init(void)
 {
     Chain_Init();
     GameTime_Resume();
+    Progress_Reset();
+    Progress_Load();
     const BUTTONS_SAMPLE input = {};
     Buttons_Latch(&input);
     Buttons_Update();
@@ -39,6 +43,9 @@ bool Game_Tick(const BUTTONS_SAMPLE *const input)
     const CHAIN_RUN run = Chain_RunCalc();
     if (run == CHAIN_RUN_RESET) {
         Game_Shutdown();
+        const uint16_t seed = (uint16_t)(input->frame_microseconds / 1000);
+        Random_RestoreSeed(seed);
+        Random_RestoreSeedEffects(seed);
         return Result_Log(Game_Init(), LOG_LEVEL_ERROR);
     }
     if (run == CHAIN_RUN_QUIT) {
@@ -50,5 +57,6 @@ bool Game_Tick(const BUTTONS_SAMPLE *const input)
 
 void Game_Shutdown(void)
 {
+    Progress_Save();
     Chain_Shutdown();
 }

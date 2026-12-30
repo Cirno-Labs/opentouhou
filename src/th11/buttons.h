@@ -29,6 +29,7 @@
 // clang-format on
 
 typedef struct {
+    uint64_t frame_microseconds;
 #define M_BUTTON_FIELD(field_, ...) bool field_;
 #define M_STICK_FIELD(field_, ...)                                             \
     float field_##_x;                                                          \

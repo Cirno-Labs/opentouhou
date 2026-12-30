@@ -113,3 +113,8 @@ void Random_SeedEffects(const uint16_t seed)
 {
     RandomState_Seed(&m_EffectRandom, seed);
 }
+
+void Random_RestoreSeedEffects(const uint16_t seed)
+{
+    RandomState_RestoreSeed(&m_EffectRandom, seed);
+}

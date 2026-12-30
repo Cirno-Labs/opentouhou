@@ -10,12 +10,16 @@ th11_lib = static_library(
   'game.c',
   'game_time.c',
   'random.c',
+  'saves.c',
+  'progress.c',
   'settings.c',
   'scene_strategy.c',
   implicit_include_directories: false,
   dependencies: [core_dep],
   link_with: [
     stg_tha1_lib,
+    stg_crypt_lib,
+    stg_lzss_lib,
   ],
 )
 
