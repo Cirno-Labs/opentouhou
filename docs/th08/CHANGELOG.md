@@ -3,6 +3,8 @@
 ## Unreleased
 
 - Fixed "%%" in English text, which showed both percent signs.
+- Fixed the beeps of the spell card timer, which played a frame earlier
+  than in the original.
 
 ## 1.3.0 (2026-12-28)
 

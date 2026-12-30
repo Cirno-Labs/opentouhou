@@ -1,6 +1,8 @@
+#include "tests/gfx_recorder.h"
 #include "tests/test.h"
 #include "tests/test_dir.h"
 #include "tests/th08/th08_data.h"
+#include "th08/game.h"
 #include "th08/game_time.h"
 #include "th08/settings.h"
 #include "th08/sound.h"
@@ -12,6 +14,7 @@
 #include "core/io/file.h"
 #include "core/io/reader.h"
 #include "core/io/writer.h"
+#include "stg/chain.h"
 
 #include <SDL3/SDL.h>
 #include <math.h>
@@ -838,4 +841,35 @@ TEST(player_without_audio_reports_failure_and_clears_the_events)
     CHECK_EQ_INT(g_SoundEvents->queue[0], -1);
     CHECK_EQ_INT(g_SoundEvents->music, SOUND_MUSIC_KEEP);
     Sound_Shutdown();
+}
+
+static CHAIN_STATUS M_PlayGraze(void *const arg)
+{
+    Sound_PlayEffect(SOUND_EFFECT_GRAZE);
+    return CHAIN_CONTINUE;
+}
+
+static CHAIN_STATUS M_PlayItem(void *const arg)
+{
+    Sound_PlayEffect(SOUND_EFFECT_ITEM);
+    return CHAIN_CONTINUE;
+}
+
+TEST(a_tick_plays_the_calc_sounds_and_keeps_the_draw_sounds_for_the_next)
+{
+    Sound_Reset();
+    GfxRecorder_Start();
+    Chain_Init();
+    CHAIN_ELEM calc;
+    CHAIN_ELEM draw;
+    Chain_InitElem(&calc, M_PlayGraze, nullptr);
+    Chain_InitElem(&draw, M_PlayItem, nullptr);
+    CHECK(IS_OK(Chain_AddCalc(&calc, 1)));
+    CHECK(IS_OK(Chain_AddDraw(&draw, 1)));
+    CHECK(Game_Tick(&(BUTTONS_SAMPLE) {}));
+    CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_EFFECT_ITEM);
+    CHECK_EQ_INT(g_SoundEvents->queue[1], -1);
+    Chain_Shutdown();
+    GfxRecorder_Stop();
+    Sound_Reset();
 }
