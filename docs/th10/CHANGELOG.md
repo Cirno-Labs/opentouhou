@@ -3,6 +3,8 @@
 ## Unreleased
 
 - Fixed "%%" in English text, which showed both percent signs.
+- Fixed the stop of the music at a stage start, which came as the stage
+  began loading, not as its music starts, as in the original.
 
 ## 1.2.0 (2026-12-28)
 

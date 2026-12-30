@@ -12,10 +12,13 @@
 #include "th10/scenes/gameplay.h"
 #include "th10/scenes/title.h"
 #include "th10/session.h"
+#include "th10/sound.h"
 #include "th10/stage.h"
 
+#include "core/base/hook.h"
 #include "core/base/log.h"
 #include "core/base/memory.h"
+#include "core/base/utils.h"
 #include "core/io/writer.h"
 #include "stg/replay_files.h"
 
@@ -312,5 +315,51 @@ TEST(a_next_stage_starts_on_its_30th_calc_as_the_stage_before_fades)
     // The loading sprite shows until the switch, whose interrupt 1 ends it.
     CHECK_EQ_INT(g_AsciiText->loading_sprite, 0);
     CHECK(Anm_Find(sprite) == nullptr);
+    MenuSetup_Stop();
+}
+
+typedef struct {
+    // Counts the calcs run since the recording began.
+    int32_t calc;
+    int32_t count;
+    // Holds the calc of each request, and whether it was a stop.
+    int32_t calcs[4];
+    bool stops[4];
+} M_MUSIC_LOG;
+
+static void M_LogMusic(void *const arg, void *const data)
+{
+    M_MUSIC_LOG *const log = arg;
+    const char *const *const path = data;
+    if (log->count < (int32_t)ARRAY_SIZE(log->calcs)) {
+        log->calcs[log->count] = log->calc;
+        log->stops[log->count] = *path == nullptr;
+    }
+    log->count++;
+}
+
+TEST(a_next_stage_stops_the_music_again_as_it_plays_its_own)
+{
+    M_AddLongLoadingSprite();
+    M_StartEasy("next_stage_music");
+    MenuSetup_Run(2);
+    M_MUSIC_LOG log = {};
+    CHECK(Result_Log(
+        Hook_Subscribe(SOUND_EVENT_MUSIC, M_LogMusic, &log), LOG_LEVEL_ERROR));
+    Session_AdvanceStage();
+    Scene_Notify(SCENE_EVENT_NEXT_STAGE);
+    for (int32_t i = 0; i < M_LAUNCH_TICKS && log.count < 3; i++) {
+        MenuSetup_Run(1);
+        log.calc++;
+    }
+    Hook_Unsubscribe(SOUND_EVENT_MUSIC, M_LogMusic, &log);
+    // The stage that ends stops the music, and the next one stops it again
+    // in the calc that plays its music, 30 calcs later.
+    CHECK_EQ_INT(log.count, 3);
+    CHECK(log.stops[0]);
+    CHECK(log.stops[1]);
+    CHECK(!log.stops[2]);
+    CHECK_EQ_INT(log.calcs[1] - log.calcs[0], 30);
+    CHECK_EQ_INT(log.calcs[2], log.calcs[1]);
     MenuSetup_Stop();
 }

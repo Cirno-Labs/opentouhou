@@ -108,8 +108,6 @@ static RESULT M_StartStage(void)
         m_DemoSign = Anm_Spawn(
             ANM_SPAWN_PRIMARY_BACK, GUI_SLOT, M_DEMO_SIGN_SCRIPT,
             M_DEMO_SIGN_LAYER);
-    } else {
-        Sound_StopMusic();
     }
     FrameTimer_Reset(&m_Gameplay.timer);
     m_Gameplay.switching = cleared;
@@ -126,6 +124,9 @@ static void M_SpawnMain(void)
 
 static void M_PlayMusic(void)
 {
+    // The original's Game::Init stops the music once the stage has loaded,
+    // right before it queues the stage's music (0x00417870).
+    Sound_StopMusic();
     const SESSION_STAGE_ROUTE *const route = Session_GetRoute();
     Sound_PlayMusic(route->music_paths[0]);
     Progress_MarkBgmHeard(route->bgm[0]);
