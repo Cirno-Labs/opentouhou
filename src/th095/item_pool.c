@@ -4,6 +4,7 @@
 #include "th095/game_time.h"
 #include "th095/player.h"
 #include "th095/render.h"
+#include "th095/session.h"
 #include "th095/sound.h"
 
 #include "stg/chain.h"
@@ -72,7 +73,9 @@ static CHAIN_STATUS M_Update(void *const arg)
             if (M_IsCollected(item)) {
                 item->active = false;
                 PlayerCamera_CollectItem();
-                Sound_PlayEffectAt(SOUND_EFFECT_ITEM, item->pos.x);
+                if (!g_Session->sounds_muted) {
+                    Sound_PlayEffectAt(SOUND_EFFECT_ITEM, item->pos.x);
+                }
                 continue;
             }
             Anm_Step(&item->vm);

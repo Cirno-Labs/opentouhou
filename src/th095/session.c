@@ -92,6 +92,7 @@ void Session_StartScene(void)
     m_Session.time_limit = 0;
     m_Session.score = 0;
     m_Session.score_multiplier = 1.0f;
+    m_Session.sounds_muted = false;
 }
 
 void Session_SetScene(const int32_t level, const int32_t scene)
@@ -127,6 +128,11 @@ void Session_AddScore(const int32_t score)
 void Session_SetScoreMultiplier(const float multiplier)
 {
     m_Session.score_multiplier = multiplier;
+}
+
+void Session_SetSoundsMuted(const bool muted)
+{
+    m_Session.sounds_muted = muted;
 }
 
 void Session_SetRestarted(const bool restarted)

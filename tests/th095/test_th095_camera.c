@@ -314,6 +314,21 @@ TEST(letting_go_of_the_faster_charge_stops_its_sound)
     M_Teardown();
 }
 
+TEST(muted_sounds_stop_the_faster_charge_sound_each_frame)
+{
+    M_Setup("muted");
+    M_Run(61, &m_Still);
+    Session_SetSoundsMuted(true);
+    Sound_Reset();
+    M_Run(5, &m_PhotoAim);
+    CHECK_EQ_INT(M_QueuedCount(SOUND_EFFECT_CHARGE_0), 0);
+    Sound_Reset();
+    M_Run(1, &m_PhotoAim);
+    CHECK_EQ_INT(M_QueuedCount(SOUND_EFFECT_CHARGE_0), SOUND_STOP_COUNT);
+    Session_SetSoundsMuted(false);
+    M_Teardown();
+}
+
 TEST(photo_at_full_charge_aims_the_viewfinder_and_slows_the_game)
 {
     M_Setup("aim");

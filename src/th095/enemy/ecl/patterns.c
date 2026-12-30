@@ -9,6 +9,7 @@
 #include "th095/player.h"
 #include "th095/render.h"
 #include "th095/screen_effect.h"
+#include "th095/session.h"
 #include "th095/sound.h"
 #include "th095/stage.h"
 
@@ -323,6 +324,16 @@ static void M_ResetBullets(ENEMY *const enemy, const ECL_INSTR *const instr)
     BulletPool_ResetTagged(vars->extra_ints[M_RESET_TAG_VAR]);
 }
 
+static void M_Mute(ENEMY *const enemy, const ECL_INSTR *const instr)
+{
+    Session_SetSoundsMuted(true);
+}
+
+static void M_Unmute(ENEMY *const enemy, const ECL_INSTR *const instr)
+{
+    Session_SetSoundsMuted(false);
+}
+
 const ECL_PATTERN g_EnemyEclPatterns[ECL_FUNC_COUNT] = {
     [ECL_FUNC_DEATH] = { .run = M_RunDeath },
     [ECL_FUNC_WIDE_BULLET_ENEMIES] = { .run = M_SpawnAtWideBullets },
@@ -339,6 +350,8 @@ const ECL_PATTERN g_EnemyEclPatterns[ECL_FUNC_COUNT] = {
     [ECL_FUNC_SPELL_BACKGROUND_CHANGE] = { .run = M_ChangeSpellBackground },
     [ECL_FUNC_SPELL_BACKGROUND_RESTORE] = { .run = M_RestoreSpellBackground },
     [ECL_FUNC_BEAM_300] = { .run = M_FireBeam300 },
+    [ECL_FUNC_MUTE] = { .run = M_Mute },
+    [ECL_FUNC_UNMUTE] = { .run = M_Unmute },
     [ECL_FUNC_BEAM_120] = { .run = M_FireBeam120 },
     [ECL_FUNC_PHOTO_TRANSITION_START] = { .run = M_StartPhotoTransition },
     [ECL_FUNC_PHOTO_TRANSITION_END] = { .run = M_EndPhotoTransition },

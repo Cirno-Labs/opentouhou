@@ -113,6 +113,10 @@ typedef enum {
     ECL_FUNC_SPELL_BACKGROUND_RESTORE = 13,
     // Fires ECL_FUNC_BEAM_40's beam, holding 300 frames.
     ECL_FUNC_BEAM_300 = 14,
+    // Mutes the sounds of g_Session->sounds_muted.
+    ECL_FUNC_MUTE = 15,
+    // Turns them back on.
+    ECL_FUNC_UNMUTE = 16,
     // Fires ECL_FUNC_BEAM_40's beam, holding 120 frames.
     ECL_FUNC_BEAM_120 = 17,
     // Starts a photo transition (stage.h) at full speed.

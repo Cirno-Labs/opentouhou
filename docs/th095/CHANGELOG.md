@@ -11,6 +11,8 @@
   player's shot sound or nothing.
 - Fixed the camera's focus sounds playing on after a photo or after the
   faster charge ends.
+- Fixed the sounds of the camera, the charge items and Aya's death playing in
+  the scenes whose script mutes them.
 
 ## 1.0.1 (2026-12-28)
 

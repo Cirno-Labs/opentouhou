@@ -42,6 +42,9 @@ typedef struct {
     // Set while a run that a menu's retry started loads: the HUD's frame
     // shows its restart in place of the music title.
     bool restarted;
+    // Set while the scene's script mutes the camera's sounds, those of the
+    // charge items and that of Aya's death.
+    bool sounds_muted;
 } SESSION;
 
 extern const SESSION *const g_Session;
@@ -51,7 +54,8 @@ extern const SESSION *const g_Session;
 void Session_Reset(void);
 
 // Starts a run of the scene, as its load begins: no time limit, a score
-// of 0 and a score multiplier of 1. The picked scene stays.
+// of 0, a score multiplier of 1 and no sounds muted. The picked
+// scene stays.
 void Session_StartScene(void);
 
 // Adds a scoring photo's score.
@@ -62,6 +66,9 @@ void Session_SetScoreMultiplier(float multiplier);
 
 // Sets whether the run that loads was started again by a menu's retry.
 void Session_SetRestarted(bool restarted);
+
+// Sets whether sounds_muted mutes its sounds, as the scene's script asks.
+void Session_SetSoundsMuted(bool muted);
 
 // Picks the scene that the next run plays.
 void Session_SetScene(int32_t level, int32_t scene);
