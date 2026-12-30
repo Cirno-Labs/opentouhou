@@ -26,6 +26,7 @@ th11_lib = static_library(
   'settings.c',
   'screen_effect.c',
   'sound.c',
+  'stage.c',
   'scene_strategy.c',
   'scene.c',
   'scenes/title.c',
