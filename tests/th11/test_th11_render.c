@@ -222,6 +222,43 @@ TEST(physical_fog_survives_a_false_cached_flag_and_camera_changes)
     M_Teardown();
 }
 
+TEST(active_viewport_survives_fog_and_origin_refresh_until_camera_selection)
+{
+    M_Setup("viewport-refresh");
+    RENDER_CAMERA camera = *Render_GetCamera(RENDER_STAGE_PLAY_AREA);
+    camera.direction = (VEC3) { 0, 0, -1 };
+    Render_SetCamera(RENDER_STAGE_PLAY_AREA, &camera);
+    Render_SelectPerspective(RENDER_STAGE_PLAY_AREA);
+    const MAT4 view = Render_GetWorldView()->view;
+    const MAT4 projection = Render_GetWorldView()->projection;
+    Render_SetViewport((VIEWPORT) { 0, 0, 640, 480, 0, 1 });
+    Render_SetFog(true);
+    Render_SetFogParameters(1, 5, COLOR_WHITE);
+    Render_SetShake((VEC2) { 2, 3 });
+    const ANM_ID id = Anm_Spawn(ANM_SPAWN_PRIMARY_BACK, M_SLOT, 0, 0);
+    ANM_VM *const vm = Anm_Find(id);
+    vm->draw_mode = ANM_DRAW_MODE_WORLD;
+    vm->pos = (VEC3) { 100, 100, 0 };
+    Gfx_BeginTick((GFX_COLOR) {});
+    Anm_DrawSprite(vm, Render_GetDraw());
+    Gfx_EndTick();
+    CHECK_EQ_INT(GfxRecorder_QuadCount(), 1);
+    CHECK(GfxRecorder_Quad(0)->view.scissor_width == 640);
+    CHECK(Render_GetWorldView()->viewport.width == 640);
+    CHECK(Render_GetCamera(RENDER_STAGE_PLAY_AREA)->viewport.width == 384);
+    CHECK(memcmp(&Render_GetWorldView()->view, &view, sizeof(view)) == 0);
+    CHECK(
+        memcmp(
+            &Render_GetWorldView()->projection, &projection, sizeof(projection))
+        == 0);
+    Render_SelectPerspective(RENDER_STAGE_PLAY_AREA);
+    Gfx_BeginTick((GFX_COLOR) {});
+    Anm_DrawSprite(vm, Render_GetDraw());
+    Gfx_EndTick();
+    CHECK(GfxRecorder_Quad(0)->view.scissor_width == 384);
+    M_Teardown();
+}
+
 TEST(composite_bindings_invalidate_before_front_file_storage_is_freed)
 {
     M_Setup("front-lifetime");

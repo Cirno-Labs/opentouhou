@@ -415,6 +415,84 @@ TEST(world_uv_cache_keeps_a_v_only_scroll_until_u_changes)
     M_Teardown();
 }
 
+TEST(solid_boxes_keep_source_blend_depth_and_invalidate_world_uv_cache)
+{
+    M_Setup("solid-box");
+    ANM_VM vm = M_Vm(ANM_DRAW_MODE_WORLD);
+    vm.pos = (VEC3) { 100, 100, 0 };
+    vm.blend_mode = ANM_BLEND_REPLACE;
+    ANM_DRAW draw = Anm_GetScreenDraw();
+    draw.depth_test = GFX_DEPTH_LESS_EQUAL;
+    Anm_DrawSprite(&vm, &draw);
+    vm.uv_scroll_y = 0.25f;
+    Anm_DrawSprite(&vm, &draw);
+    Anm_SetColorModulation(COLOR_ARGB(64, 0, 0, 0));
+    Anm_SetDepthWrite(false);
+    draw.view = Anm_GetScreenView((VIEWPORT) { 32, 16, 384, 448, 0, 1 }, 7);
+    Anm_DrawSolidBox((VEC2) { 5, 6 }, (VEC2) { 25, 36 }, COLOR_WHITE, &draw);
+    Anm_ResetColorModulation();
+    Anm_DrawSprite(&vm, &draw);
+    Gfx_EndTick();
+    CHECK_EQ_INT(GfxRecorder_QuadCount(), 4);
+    const GFX_RECORDED_QUAD *const solid = GfxRecorder_Quad(2);
+    CHECK(solid->texture == nullptr);
+    CHECK_EQ_INT(solid->state.source_factor, GFX_BLEND_FACTOR_ONE);
+    CHECK_EQ_INT(
+        solid->state.destination_factor, GFX_BLEND_FACTOR_INVERSE_SOURCE_ALPHA);
+    CHECK_EQ_INT(solid->state.depth_test, GFX_DEPTH_LESS_EQUAL);
+    CHECK(!solid->state.depth_write);
+    CHECK_EQ_INT(solid->vertices[0].color.red, 255);
+    CHECK_EQ_INT(solid->vertices[0].color.alpha, 255);
+    CHECK(solid->vertices[0].position.x == 5);
+    CHECK(solid->vertices[0].position.y == 6);
+    CHECK(solid->view.scissor_x == 32);
+    CHECK(solid->view.scissor_width == 384);
+    CHECK(GfxRecorder_Quad(1)->vertices[0].uv.y == 0.25f);
+    CHECK(GfxRecorder_Quad(3)->vertices[0].uv.y == 0.5f);
+    Anm_SetDepthWrite(true);
+    M_Teardown();
+}
+
+TEST(physical_viewport_changes_do_not_change_cpu_projection)
+{
+    M_Setup("physical-viewport");
+    const VIEWPORT viewport = { 32, 16, 384, 448, 0, 1 };
+    const ANM_CAMERA camera = {
+        .view = Anm_GetScreenView(viewport, ANM_VIEW_WORLD),
+        .right = { 1, 0, 0 },
+    };
+    Anm_SetCamera(&camera);
+    ANM_DRAW draw = Anm_GetScreenDraw();
+    draw.view = Anm_GetScreenView(viewport, ANM_VIEW_PLAY_AREA);
+    ANM_VM vm = M_Vm(ANM_DRAW_MODE_PROJECTED);
+    vm.pos = (VEC3) { 224, 240, 0.5f };
+    Anm_DrawSprite(&vm, &draw);
+    Anm_SetViewport((VIEWPORT) { 0, 0, 640, 480, 0, 1 });
+    Anm_DrawSprite(&vm, &draw);
+    vm.draw_mode = ANM_DRAW_MODE_WORLD;
+    Anm_DrawSprite(&vm, &draw);
+    Gfx_EndTick();
+    CHECK_EQ_INT(GfxRecorder_QuadCount(), 3);
+    CHECK(
+        GfxRecorder_Quad(0)->vertices[0].position.x
+        == GfxRecorder_Quad(1)->vertices[0].position.x);
+    CHECK(
+        GfxRecorder_Quad(0)->vertices[0].position.y
+        == GfxRecorder_Quad(1)->vertices[0].position.y);
+    CHECK(GfxRecorder_Quad(0)->view.scissor_width == 384);
+    CHECK(GfxRecorder_Quad(1)->view.scissor_width == 640);
+    CHECK(GfxRecorder_Quad(2)->view.scissor_width == 640);
+    CHECK(GfxRecorder_Quad(2)->has_world);
+    Anm_SetCamera(&camera);
+    vm.draw_mode = ANM_DRAW_MODE_PROJECTED;
+    Gfx_BeginTick((GFX_COLOR) {});
+    Anm_DrawSprite(&vm, &draw);
+    Gfx_EndTick();
+    CHECK_EQ_INT(GfxRecorder_QuadCount(), 1);
+    CHECK(GfxRecorder_Quad(0)->view.scissor_width == 384);
+    M_Teardown();
+}
+
 TEST(strip_variants_submit_the_same_live_vertex_geometry)
 {
     M_Setup("strip-variants");

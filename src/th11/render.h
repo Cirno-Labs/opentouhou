@@ -49,6 +49,9 @@ void Render_Select(RENDER_STAGE stage);
 // Applies stage's stored pose and perspective projection.
 void Render_SelectPerspective(RENDER_STAGE stage);
 
+// Replaces the active viewport, preserving camera templates and matrices.
+void Render_SetViewport(VIEWPORT viewport);
+
 // Enables distance fog for the active camera's world geometry.
 void Render_SetFog(bool enabled);
 
