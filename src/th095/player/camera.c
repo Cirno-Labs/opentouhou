@@ -349,6 +349,7 @@ static void M_TakePhoto(void)
     }
     GameTime_Resume();
     FrameTimer_Set(&m_Private.state_timer, 0);
+    Sound_StopEffect(SOUND_EFFECT_FOCUS);
     Sound_PlayEffect(SOUND_EFFECT_SHUTTER);
 }
 
@@ -365,6 +366,7 @@ static void M_CancelPhoto(void)
     FrameTimer_Set(&m_Private.state_timer, 0);
     m_Private.scored = false;
     m_Camera.state = PLAYER_CAMERA_CAPTURED;
+    Sound_StopEffect(SOUND_EFFECT_FOCUS);
 }
 
 static void M_ChargeNormally(void)
@@ -387,6 +389,7 @@ static void M_Unfocus(void)
 {
     m_Private.focused = false;
     m_Private.focus_frames = 0;
+    Sound_StopEffect(SOUND_EFFECT_CHARGE_0);
 }
 
 // Charges faster while photo and aim are held together. Returns false

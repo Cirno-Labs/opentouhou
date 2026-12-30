@@ -14,6 +14,7 @@
 #include "th095/player.h"
 #include "th095/render.h"
 #include "th095/session.h"
+#include "th095/sound.h"
 
 #include "core/base/memory.h"
 #include "core/gfx.h"
@@ -285,6 +286,31 @@ TEST(photo_and_aim_held_for_5_frames_ramp_the_faster_charge)
     }
     M_Run(200, &m_PhotoAim);
     CHECK(g_PlayerCamera->charge == 1.0f);
+    M_Teardown();
+}
+
+// Returns the pan count of sound in the sound queue, 0 when it is not
+// queued.
+static int32_t M_QueuedCount(const int32_t sound)
+{
+    for (int32_t i = 0; i < SOUND_QUEUE_SIZE; i++) {
+        if (g_SoundEvents->queue[i] == sound) {
+            return g_SoundEvents->pan_counts[i];
+        }
+    }
+    return 0;
+}
+
+TEST(letting_go_of_the_faster_charge_stops_its_sound)
+{
+    M_Setup("unfocus");
+    M_Run(61, &m_Still);
+    Sound_Reset();
+    M_Run(5, &m_PhotoAim);
+    CHECK_EQ_INT(M_QueuedCount(SOUND_EFFECT_CHARGE_0), 1);
+    Sound_Reset();
+    M_Run(1, &m_Still);
+    CHECK_EQ_INT(M_QueuedCount(SOUND_EFFECT_CHARGE_0), SOUND_STOP_COUNT);
     M_Teardown();
 }
 
