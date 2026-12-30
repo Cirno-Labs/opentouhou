@@ -316,14 +316,128 @@ static void M_FinishTitleLoad(void)
     }
 }
 
+#define M_STRINGIFY_VALUE(x) #x
+#define M_STRINGIFY(x) M_STRINGIFY_VALUE(x)
+
+typedef struct {
+    // Holds the track that a load command put into each slot.
+    char slots[RETAIL_MUSIC_SLOTS][AUDIO_TRACK_SIZE];
+    // Counts the effects of the original's queue that M_Audio has taken.
+    int32_t seen_effects;
+    // Tells that M_EmptySoundQueue has run once.
+    bool emptied;
+    AUDIO_QUEUE queue;
+} M_AUDIO;
+
+static M_AUDIO m_Audio;
+
+static size_t M_Audio(
+    void *const context, AUDIO_EVENT *const out, const size_t max)
+{
+    // The music hook queued the calc's music changes as they ran, so the
+    // effects that the calc added to the original's queue come after them.
+    const int32_t *const effects = RETAIL_SOUND_AT->queue;
+    while (m_Audio.seen_effects < RETAIL_SOUND_QUEUE_SIZE
+           && effects[m_Audio.seen_effects] >= 0) {
+        AudioQueue_Add(
+            &m_Audio.queue, AUDIO_EVENT_EFFECT, effects[m_Audio.seen_effects],
+            nullptr);
+        m_Audio.seen_effects++;
+    }
+    return AudioQueue_Take(&m_Audio.queue, out, max);
+}
+
+// Empties the original's queue of sound effects, as SoundManager::Update
+// does with a DirectSound device.
+static void M_EmptySoundQueue(void)
+{
+    // Update runs after the frame's calcs. The original starts the queue
+    // with zeros, which read as effect 0, so M_RunCalcChain empties it
+    // once before the first calc.
+    for (int32_t i = 0; i < RETAIL_SOUND_QUEUE_SIZE; i++) {
+        RETAIL_SOUND_AT->queue[i] = -1;
+    }
+    m_Audio.seen_effects = 0;
+    m_Audio.emptied = true;
+}
+
+// Queues the music request of a command as the game asks for it, before
+// the original checks that music is on.
+[[gnu::used]] static void M_SoundCommand(
+    const char *path, int32_t kind, int32_t arg) __asm__("th10_sound_command");
+static void M_SoundCommand(
+    const char *const path, const int32_t kind, const int32_t arg)
+{
+    AUDIO_QUEUE *const queue = &m_Audio.queue;
+    const bool slot = arg >= 0 && arg < RETAIL_MUSIC_SLOTS;
+    char track[AUDIO_TRACK_SIZE];
+    switch (kind) {
+    case RETAIL_SOUND_COMMAND_LOAD:
+        if (slot) {
+            AudioEvents_TrackName(path, m_Audio.slots[arg]);
+        }
+        break;
+    case RETAIL_SOUND_COMMAND_PLAY:
+        if (arg == -1) {
+            AudioEvents_TrackName(path, track);
+            AudioQueue_Add(queue, AUDIO_EVENT_MUSIC_PLAY, 0, track);
+        } else {
+            const char *const loaded = slot ? m_Audio.slots[arg] : nullptr;
+            AudioQueue_Add(queue, AUDIO_EVENT_MUSIC_PLAY, 0, loaded);
+        }
+        break;
+    case RETAIL_SOUND_COMMAND_STOP:
+        AudioQueue_Add(queue, AUDIO_EVENT_MUSIC_STOP, 0, nullptr);
+        break;
+    case RETAIL_SOUND_COMMAND_FADE_OUT:
+        // The wave music fades 60 frames a second.
+        AudioQueue_Add(queue, AUDIO_EVENT_MUSIC_FADE, arg * 60, nullptr);
+        break;
+    case RETAIL_SOUND_COMMAND_PAUSE:
+        AudioQueue_Add(queue, AUDIO_EVENT_MUSIC_PAUSE, 0, nullptr);
+        break;
+    case RETAIL_SOUND_COMMAND_RESUME:
+        AudioQueue_Add(queue, AUDIO_EVENT_MUSIC_RESUME, 0, nullptr);
+        break;
+    default:
+        break;
+    }
+}
+
+// Takes the game's calls of QueueCommand: M_SoundCommand reads the path
+// and the arguments, then the original runs with EAX, ECX and EDX as they
+// came.
+[[gnu::naked]] static void M_QueueSoundCommand(void)
+{
+    __asm__(
+        "    pushl %eax\n"
+        "    pushl %ecx\n"
+        "    pushl %edx\n"
+        "    pushl 20(%esp)\n"
+        "    pushl 20(%esp)\n"
+        "    pushl 8(%esp)\n"
+        "    call th10_sound_command\n"
+        "    addl $12, %esp\n"
+        "    popl %edx\n"
+        "    popl %ecx\n"
+        "    popl %eax\n"
+        "    pushl $" M_STRINGIFY(RETAIL_QUEUE_SOUND_COMMAND) "\n"
+        "    ret\n");
+}
+
 // Brackets each calc from the one that activates the title, which also
 // seeds the RNGs, and skips those of the game's loading. Returns 0 to quit.
 static int __attribute__((stdcall)) M_RunCalcChain(void *const chain)
 {
+    if (!m_Audio.emptied) {
+        M_EmptySoundQueue();
+    }
     M_FinishTitleLoad();
     m_Loaded = M_ActivateTitle() || m_Loaded;
     if (!m_Loaded) {
-        return ((M_RUN_CALC_CHAIN_FN)RETAIL_RUN_CALC_CHAIN)(chain);
+        const int result = ((M_RUN_CALC_CHAIN_FN)RETAIL_RUN_CALC_CHAIN)(chain);
+        M_EmptySoundQueue();
+        return result;
     }
     M_FinishGameLoad();
     M_FinishEndingLoad();
@@ -345,6 +459,7 @@ static int __attribute__((stdcall)) M_RunCalcChain(void *const chain)
     } else {
         Retail_EndCalc();
     }
+    M_EmptySoundQueue();
     return result;
 }
 
@@ -368,9 +483,6 @@ static void M_MarkGameReady(void)
     InterlockedExchange(&m_GameReady, 1);
 }
 #pragma GCC diagnostic pop
-
-#define M_STRINGIFY_VALUE(x) #x
-#define M_STRINGIFY(x) M_STRINGIFY_VALUE(x)
 
 // Shows the driver's rate in place of the one that FPS::Draw measured, in
 // the color that FPS::Draw gives it, or nothing while the driver has none.
@@ -490,6 +602,9 @@ static void M_PutStage(void)
 
 static RESULT M_Hook(void *const context)
 {
+    MUST(Patch_CallsIn(
+        RETAIL_TEXT, RETAIL_TEXT_SIZE, RETAIL_QUEUE_SOUND_COMMAND,
+        (uintptr_t)M_QueueSoundCommand, RETAIL_QUEUE_SOUND_COMMAND_CALLS));
     MUST(Patch_Call(
         RETAIL_SWITCH_START_STAGE_CALL, RETAIL_REPLAY_START_STAGE,
         (uintptr_t)M_StartStage));
@@ -549,6 +664,7 @@ static const RETAIL_PORT m_Port = {
         .sample = Th10Retail_Sample,
         .idle = M_Idle,
         .seed = M_Seed,
+        .audio = M_Audio,
         .files = m_Files,
         .file_count = ARRAY_SIZE(m_Files),
     },
