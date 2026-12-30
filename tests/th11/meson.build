@@ -3,6 +3,10 @@ th11_data_sources = [
   '../tha1_builder.c',
 ]
 th11_tests = {
+  'th11/shot_type': {
+    'sources': th11_data_sources,
+    'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+  },
   'th11/session': {},
   'th11/playfield': {},
   'th11/stage': {
