@@ -29,6 +29,7 @@ typedef struct {
     bool fog;
     GFX_FOG device_fog;
     bool subscribed;
+    bool viewport_overridden;
     ANM_DRAW draw;
     ANM_CAMERA anm_camera;
     GFX_VIEW world_view;
@@ -158,6 +159,7 @@ static void M_Select(const RENDER_STAGE stage, const bool perspective)
     m_State.draw.interpolate = true;
     m_State.selected = stage;
     m_State.perspective = perspective;
+    m_State.viewport_overridden = false;
 }
 
 static void M_FreeTargets(void)
@@ -166,6 +168,14 @@ static void M_FreeTargets(void)
     m_State.secondary = nullptr;
     for (size_t i = 0; i < ARRAY_SIZE(m_State.composites); i++) {
         Anm_InitVm(&m_State.composites[i]);
+    }
+}
+
+static void M_RefreshCamera(void)
+{
+    Anm_SetCamera(&m_State.anm_camera);
+    if (m_State.viewport_overridden) {
+        Anm_SetViewport(m_State.draw.view.viewport);
     }
 }
 
@@ -316,7 +326,7 @@ static CHAIN_STATUS M_DrawLayer(void *const arg)
         m_State.cameras[RENDER_STAGE_BACKGROUND].origin = (VEC2) {};
         m_State.shake = (VEC2) {};
         m_State.anm_camera.origin = (VEC2) {};
-        Anm_SetCamera(&m_State.anm_camera);
+        M_RefreshCamera();
         break;
     case 48:
     case 63:
@@ -400,6 +410,14 @@ void Render_SelectPerspective(const RENDER_STAGE stage)
     M_Select(stage, true);
 }
 
+void Render_SetViewport(const VIEWPORT viewport)
+{
+    m_State.viewport_overridden = true;
+    m_State.draw.view.viewport = viewport;
+    m_State.world_view.viewport = viewport;
+    Anm_SetViewport(viewport);
+}
+
 void Render_SetFog(const bool enabled)
 {
     if (m_State.fog == enabled) {
@@ -409,7 +427,7 @@ void Render_SetFog(const bool enabled)
     m_State.device_fog.enabled = enabled;
     m_State.anm_camera.view.fog = m_State.device_fog;
     m_State.world_view.fog = m_State.device_fog;
-    Anm_SetCamera(&m_State.anm_camera);
+    M_RefreshCamera();
 }
 
 void Render_SetFogParameters(
@@ -420,7 +438,7 @@ void Render_SetFogParameters(
     m_State.device_fog.color = M_Unpack(color);
     m_State.anm_camera.view.fog = m_State.device_fog;
     m_State.world_view.fog = m_State.device_fog;
-    Anm_SetCamera(&m_State.anm_camera);
+    M_RefreshCamera();
 }
 
 const GFX_VIEW *Render_GetWorldView(void)
@@ -439,7 +457,7 @@ void Render_SetShake(const VEC2 shake)
     const VEC2 origin = m_State.cameras[m_State.selected].origin;
     m_State.anm_camera.origin =
         (VEC2) { origin.x + shake.x, origin.y + shake.y };
-    Anm_SetCamera(&m_State.anm_camera);
+    M_RefreshCamera();
 }
 
 VEC2 Render_GetShake(void)

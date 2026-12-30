@@ -61,9 +61,17 @@ void Anm_DrawRect(GFX_RECT rect, uint32_t color);
 // they fall between pixels, as the original's gauges.
 void Anm_DrawBox(VEC2 min, VEC2 max, uint32_t color);
 
+// Fills a pretransformed box through draw's viewport and depth state.
+// Keeps the active source blend and sets inverse-alpha destination blending.
+void Anm_DrawSolidBox(VEC2 min, VEC2 max, uint32_t color, const ANM_DRAW *draw);
+
 // Makes camera the one that the projected draw modes go through, whose
 // origin moves the others. Keeps a copy.
 void Anm_SetCamera(const ANM_CAMERA *camera);
+
+// Replaces the physical viewport without changing CPU camera projection.
+// Anm_SetCamera restores the camera's physical viewport.
+void Anm_SetViewport(VIEWPORT viewport);
 
 // Sets the active camera's fog interval and packed clamp color.
 void Anm_SetDistanceFade(float near, float far, uint32_t color);

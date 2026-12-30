@@ -24,6 +24,8 @@ typedef struct {
     VEC2 world_uv1;
     ANM_DRAW callback_draw;
     bool depth_write;
+    bool viewport_overridden;
+    VIEWPORT viewport;
 } M_STATE;
 
 static M_STATE m_State = {
@@ -121,6 +123,22 @@ static bool M_Visible(const ANM_VM *const vm)
         && Anm_GetTexture(vm->sprite_data->texture) != nullptr;
 }
 
+static void M_SetView(const GFX_VIEW *const view)
+{
+    GFX_VIEW physical = *view;
+    if (m_State.viewport_overridden) {
+        if (physical.pretransformed) {
+            physical = Anm_GetScreenView(m_State.viewport, view->id);
+            physical.fog = view->fog;
+            physical.offset_x = view->offset_x;
+            physical.offset_y = view->offset_y;
+        } else {
+            physical.viewport = m_State.viewport;
+        }
+    }
+    Gfx_SetView(&physical);
+}
+
 static uint64_t M_Id(
     const ANM_VM *const vm, const ANM_DRAW *const draw, const uint32_t n)
 {
@@ -185,7 +203,7 @@ static void M_Record(
         .id = M_Id(vm, draw, 0),
     };
     GFX_TEXTURE *const texture = Anm_GetTexture(vm->sprite_data->texture);
-    Gfx_SetView(view);
+    M_SetView(view);
     Gfx_DrawObject(&state, texture, vertices, &object);
 }
 
@@ -218,7 +236,9 @@ static void M_Submit(
         min_y = positions[i].y < min_y ? positions[i].y : min_y;
         max_y = positions[i].y > max_y ? positions[i].y : max_y;
     }
-    const VIEWPORT *const viewport = &draw->view.viewport;
+    const VIEWPORT *const viewport = m_State.viewport_overridden
+        ? &m_State.camera.view.viewport
+        : &draw->view.viewport;
     if (max_x < viewport->x || viewport->y > max_y
         || viewport->x + viewport->width < min_x
         || viewport->y + viewport->height < min_y) {
@@ -551,7 +571,7 @@ static void M_DrawStrip(const ANM_VM *const vm, const ANM_DRAW *const draw)
     };
     GFX_TEXTURE *const texture = Anm_GetTexture(vm->sprite_data->texture);
     const VEC2 uv_scroll = { vm->uv_scroll_x, vm->uv_scroll_y };
-    Gfx_SetView(&draw->view);
+    M_SetView(&draw->view);
     for (int32_t i = 0; i + 4 <= count; i += 2) {
         GFX_VERTEX quad[4];
         for (int32_t c = 0; c < 4; c++) {
@@ -593,7 +613,7 @@ static void M_DrawRing(const ANM_VM *const vm, const ANM_DRAW *const draw)
     };
     const ANM_VERTEX *const vertices = vm->ring->vertices;
     const int32_t count = ANM_RING_SPOKES + 2;
-    Gfx_SetView(&draw->view);
+    M_SetView(&draw->view);
     for (int32_t i = 1; i + 1 < count; i += 2) {
         const int32_t last = i + 2 < count ? i + 2 : i + 1;
         const int32_t corners[4] = { i, 0, last, i + 1 };
@@ -628,7 +648,7 @@ static void M_DrawFan(const ANM_VM *const vm, const ANM_DRAW *const draw)
         .filter = M_Filter(vm),
     };
     m_State.depth_write = false;
-    Gfx_SetView(&draw->view);
+    M_SetView(&draw->view);
     GFX_TEXTURE *const texture = Anm_GetTexture(vm->sprite_data->texture);
     for (int32_t i = 1; i + 1 < count; i += 2) {
         const int32_t corners[4] = {
@@ -716,9 +736,43 @@ void Anm_DrawBox(const VEC2 min, const VEC2 max, const uint32_t color)
         nullptr, vertices, 0);
 }
 
+void Anm_DrawSolidBox(
+    const VEC2 min, const VEC2 max, const uint32_t color,
+    const ANM_DRAW *const draw)
+{
+    Gfx_Flush();
+    const GFX_COLOR rgba = M_Unpack(color);
+    const GFX_VERTEX vertices[4] = {
+        { { min.x, min.y, 0 }, rgba, {} },
+        { { max.x, min.y, 0 }, rgba, {} },
+        { { max.x, max.y, 0 }, rgba, {} },
+        { { min.x, max.y, 0 }, rgba, {} },
+    };
+    m_State.destination = GFX_BLEND_FACTOR_INVERSE_SOURCE_ALPHA;
+    m_State.world_sprite = nullptr;
+    const GFX_STATE state = {
+        .blend = GFX_BLEND_CUSTOM,
+        .source_factor = m_State.source,
+        .destination_factor = m_State.destination,
+        .depth_test = draw->depth_test,
+        .depth_write = draw->depth_write && m_State.depth_write,
+        .alpha_ref = ANM_ALPHA_REF,
+    };
+    const GFX_VIEW view = Anm_GetScreenView(draw->view.viewport, 0);
+    Gfx_SetView(&view);
+    Gfx_DrawQuad(&state, nullptr, vertices, 0);
+}
+
 void Anm_SetCamera(const ANM_CAMERA *const camera)
 {
     m_State.camera = *camera;
+    m_State.viewport_overridden = false;
+}
+
+void Anm_SetViewport(const VIEWPORT viewport)
+{
+    m_State.viewport = viewport;
+    m_State.viewport_overridden = true;
 }
 
 void Anm_SetDistanceFade(

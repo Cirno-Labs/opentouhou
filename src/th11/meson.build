@@ -20,6 +20,7 @@ th11_lib = static_library(
   'saves.c',
   'progress.c',
   'settings.c',
+  'screen_effect.c',
   'scene_strategy.c',
   implicit_include_directories: false,
   dependencies: [core_dep],

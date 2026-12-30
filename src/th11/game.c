@@ -7,6 +7,7 @@
 #include "th11/progress.h"
 #include "th11/random.h"
 #include "th11/render.h"
+#include "th11/screen_effect.h"
 
 #include "core/base/hook.h"
 #include "core/base/log.h"
@@ -26,6 +27,8 @@ static CHAIN_STATUS M_Buttons(void *const arg)
 RESULT Game_Init(void)
 {
     Chain_Init();
+    ScreenEffect_Freeze(false);
+    ScreenEffect_SetGameState(false, false, false);
     GameTime_Resume();
     Anm_Init(&g_HeapAllocator);
     Render_Reset();
@@ -75,6 +78,7 @@ void Game_Shutdown(void)
 {
     Progress_Save();
     Chain_Shutdown();
+    ScreenEffect_SetGameState(false, false, false);
     Render_Shutdown();
     Anm_Shutdown();
 }
