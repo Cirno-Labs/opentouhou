@@ -1,6 +1,8 @@
+#include "tests/gfx_recorder.h"
 #include "tests/test.h"
 #include "tests/test_dir.h"
 #include "tests/th11/th11_data.h"
+#include "tests/th11/th11_loading.h"
 #include "th11/chain.h"
 #include "th11/data.h"
 #include "th11/game.h"
@@ -1040,6 +1042,8 @@ TEST(host_reset_restarts_audio_after_the_simulation_reset_hook)
     char *const directory = M_Prepare("host_reset", -1, 64, m_Tracks, 1);
     const TH11_DATA_FILE version = { "th11_0100a.ver", "0100a" };
     Th11Data_WriteArchive(directory, &version, 1);
+    Th11Loading_WriteFiles(directory);
+    GfxRecorder_Start();
     CHECK(Result_Log(M_Start(directory), LOG_LEVEL_ERROR));
     CHECK(Result_Log(g_GameDesc.init(), LOG_LEVEL_ERROR));
     Sound_PlayMusic("th11_00.mid");
@@ -1058,6 +1062,7 @@ TEST(host_reset_restarts_audio_after_the_simulation_reset_hook)
     Hook_Unsubscribe(GAME_EVENT_RESET, M_ObserveReset, nullptr);
     g_GameDesc.shutdown();
     M_Stop(directory);
+    GfxRecorder_Stop();
 }
 
 TEST(music_off_still_stops_an_active_controller_but_does_not_pause_it)

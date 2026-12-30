@@ -15,7 +15,7 @@
 
 #include <string.h>
 
-#define M_FRONT_SLOT 5
+#define M_TEXT_SLOT 0
 
 typedef struct {
     int16_t priority;
@@ -181,28 +181,28 @@ static void M_RefreshCamera(void)
 
 static void M_FileFree(void *const arg, void *const data)
 {
-    if (*(const int32_t *)data == M_FRONT_SLOT) {
+    if (*(const int32_t *)data == M_TEXT_SLOT) {
         M_FreeTargets();
     }
 }
 
 static void M_EnsureTargets(void)
 {
-    if (m_State.primary != nullptr || Anm_GetFile(M_FRONT_SLOT) == nullptr) {
+    if (m_State.primary != nullptr || Anm_GetFile(M_TEXT_SLOT) == nullptr) {
         return;
     }
     GFX_TEXTURE *const primary =
-        Anm_GetTexture(ANM_SLOT_TEXTURE(M_FRONT_SLOT, 2));
+        Anm_GetTexture(ANM_SLOT_TEXTURE(M_TEXT_SLOT, 2));
     GFX_TEXTURE *const secondary =
-        Anm_GetTexture(ANM_SLOT_TEXTURE(M_FRONT_SLOT, 3));
+        Anm_GetTexture(ANM_SLOT_TEXTURE(M_TEXT_SLOT, 3));
     if (!GfxTexture_IsTarget(primary) || !GfxTexture_IsTarget(secondary)) {
         return;
     }
     m_State.primary = primary;
     m_State.secondary = secondary;
-    Anm_StartScript(&m_State.composites[0], M_FRONT_SLOT, 81);
-    Anm_StartScript(&m_State.composites[1], M_FRONT_SLOT, 82);
-    Anm_StartScript(&m_State.composites[2], M_FRONT_SLOT, 81);
+    Anm_StartScript(&m_State.composites[0], M_TEXT_SLOT, 81);
+    Anm_StartScript(&m_State.composites[1], M_TEXT_SLOT, 82);
+    Anm_StartScript(&m_State.composites[2], M_TEXT_SLOT, 81);
 }
 
 static void M_ClearRegion(void)
@@ -491,6 +491,11 @@ RESULT Render_Register(void)
         MUST(Chain_AddDraw(&m_LayerElems[i], m_Layers[i].priority));
     }
     return OK;
+}
+
+void Render_PrepareTargets(void)
+{
+    M_EnsureTargets();
 }
 
 void Render_Shutdown(void)

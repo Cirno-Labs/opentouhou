@@ -3,6 +3,14 @@ th11_data_sources = [
   '../tha1_builder.c',
 ]
 th11_tests = {
+  'th11/loading': {
+    'sources': th11_data_sources + [
+      'th11_anm_builder.c',
+      'th11_loading.c',
+      '../gfx_recorder.c',
+    ],
+    'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+  },
   'th11/hint': {
     'sources': th11_data_sources + [
       'th11_anm_builder.c',
@@ -93,7 +101,11 @@ th11_tests = {
   'th11/game': {},
   'th11/harness': {'libs': [th11_harness_lib, harness_lib]},
   'th11/main': {
-    'sources': th11_data_sources,
+    'sources': th11_data_sources + [
+      'th11_anm_builder.c',
+      'th11_loading.c',
+      '../gfx_recorder.c',
+    ],
     'env': ['TEST_DIR', 'XDG_DATA_HOME'],
   },
   'th11/random': {},
@@ -101,7 +113,12 @@ th11_tests = {
   'th11/progress': {'env': ['TEST_DIR', 'XDG_DATA_HOME']},
   'th11/settings': {},
   'th11/sound': {
-    'sources': th11_data_sources + ['../audio_backend_fake.c'],
+    'sources': th11_data_sources + [
+      'th11_anm_builder.c',
+      'th11_loading.c',
+      '../audio_backend_fake.c',
+      '../gfx_recorder.c',
+    ],
     'deps': [sdl3, avcodec, avutil, avformat, swresample, cc_libm],
     'env': ['TEST_DIR', 'XDG_DATA_HOME'],
   },

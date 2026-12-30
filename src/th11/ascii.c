@@ -23,6 +23,7 @@ static CHAIN_ELEM m_CalcElem;
 static CHAIN_ELEM m_DrawElem;
 static CHAIN_ELEM m_OverlayDrawElem;
 static CHAIN_ELEM m_FpsDrawElem;
+static ANM_ID m_LoadingSprite;
 static const VEC3 m_FpsPos = { 588.0f, 470.0f, 0.0f };
 
 static void M_Delete(void *const arg)
@@ -33,6 +34,7 @@ static void M_Delete(void *const arg)
     Chain_Remove(&m_DrawElem);
     Chain_Remove(&m_OverlayDrawElem);
     Chain_Remove(&m_FpsDrawElem);
+    Anm_Remove(&m_LoadingSprite);
     Anm_InitVm(&m_Text.glyph);
     Anm_Free(ASCII_SLOT);
     Anm_Free(M_TEXT_SLOT);
@@ -288,12 +290,33 @@ RESULT Ascii_Register(void)
     return OK;
 }
 
+void Ascii_Remove(void)
+{
+    if (m_Text.registered) {
+        Chain_Remove(&m_CalcElem);
+    }
+}
+
 void Ascii_Activate(void)
 {
     m_Text.active = m_Text.registered;
     m_CalcElem.disabled = !m_Text.active;
     m_DrawElem.disabled = !m_Text.active;
     m_OverlayDrawElem.disabled = !m_Text.active;
+}
+
+void Ascii_StartLoadingSprite(const int32_t script, const VEC3 pos)
+{
+    if (m_LoadingSprite == 0) {
+        m_LoadingSprite =
+            Anm_SpawnAt(ANM_SPAWN_PRIMARY_BACK, ASCII_SLOT, script, 22, pos);
+    }
+}
+
+void Ascii_StopLoadingSprite(void)
+{
+    Anm_Interrupt(m_LoadingSprite, 1);
+    m_LoadingSprite = 0;
 }
 
 void Ascii_SetColor(const uint32_t color)
