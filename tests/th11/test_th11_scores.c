@@ -239,7 +239,7 @@ TEST(actual_route_filters_pages_and_single_pop_return)
     M_Teardown();
 }
 
-static void M_CheckPages(const int32_t difficulty)
+static void M_CheckPages(const int32_t difficulty, const bool later_pages)
 {
     M_Setup();
     M_Open();
@@ -247,7 +247,16 @@ static void M_CheckPages(const int32_t difficulty)
         M_Press(BUTTONS_MASK_down);
     }
     const int32_t pages = g_Menu->cursors[MENU_CURSOR_TERTIARY].count;
-    for (int32_t page = 1; page <= pages; page++) {
+    const int32_t middle =
+        difficulty == SCORE_DIFFICULTY_EXTRA ? pages : pages / 2;
+    if (later_pages) {
+        M_Press(BUTTONS_MASK_ok);
+        CHECK_EQ_INT(g_Menu->cursors[MENU_CURSOR_TERTIARY].selection, 1);
+        Menu_Select(MENU_CURSOR_TERTIARY, middle);
+    }
+    const int32_t first = later_pages ? middle + 1 : 1;
+    const int32_t last = later_pages ? pages : middle;
+    for (int32_t page = first; page <= last; page++) {
         M_Press(BUTTONS_MASK_ok);
         CHECK_EQ_INT(
             g_Menu->cursors[MENU_CURSOR_TERTIARY].selection, page % pages);
@@ -255,29 +264,49 @@ static void M_CheckPages(const int32_t difficulty)
     M_Teardown();
 }
 
-TEST(easy_pages_wrap)
+TEST(easy_pages_advance_to_middle)
 {
-    M_CheckPages(0);
+    M_CheckPages(0, false);
 }
 
-TEST(normal_pages_wrap)
+TEST(easy_later_pages_advance_and_wrap)
 {
-    M_CheckPages(1);
+    M_CheckPages(0, true);
 }
 
-TEST(hard_pages_wrap)
+TEST(normal_pages_advance_to_middle)
 {
-    M_CheckPages(2);
+    M_CheckPages(1, false);
 }
 
-TEST(lunatic_pages_wrap)
+TEST(normal_later_pages_advance_and_wrap)
 {
-    M_CheckPages(3);
+    M_CheckPages(1, true);
+}
+
+TEST(hard_pages_advance_to_middle)
+{
+    M_CheckPages(2, false);
+}
+
+TEST(hard_later_pages_advance_and_wrap)
+{
+    M_CheckPages(2, true);
+}
+
+TEST(lunatic_pages_advance_to_middle)
+{
+    M_CheckPages(3, false);
+}
+
+TEST(lunatic_later_pages_advance_and_wrap)
+{
+    M_CheckPages(3, true);
 }
 
 TEST(extra_pages_wrap)
 {
-    M_CheckPages(4);
+    M_CheckPages(4, false);
 }
 
 TEST(histories_use_total_names_and_selected_counts)
