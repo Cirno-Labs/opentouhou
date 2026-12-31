@@ -1,4 +1,5 @@
 #include "th11/bomb.h"
+#include "th11/bullet_pool.h"
 #include "th11/laser_pool.h"
 #include "th11/sound.h"
 
@@ -42,7 +43,8 @@ static void M_ApplyEffects(BOMB *const bomb, const BOMB_INPUT *const input)
             const VEC3 center = M_GetPosition(child);
             Bomb_ClearCircle(input, center, child->scale_y);
             LaserPool_ClearCircle(
-                center, child->scale_y, (~*input->spell_flags) & 1u, true);
+                center, child->scale_y,
+                (~*input->spell_flags) & BULLET_SPELL_RUNNING, true);
         }
     }
 }

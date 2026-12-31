@@ -11,7 +11,7 @@ static void M_Start(BOMB *const bomb, const BOMB_INPUT *const input)
         ANM_SPAWN_PRIMARY_BACK, PLAYER_ANM_SLOT, 36, PLAYER_SHOT_LAYER);
     input->lose_capture();
     Anm_StartScript(input->movement->primary, PLAYER_ANM_SLOT, 26);
-    input->set_player_flags(0, 2);
+    input->set_player_flags(0, PLAYER_FLAG_SPARED);
     Player_ResetPreviousStep(input->movement);
     input->count_bomb();
 }
@@ -21,7 +21,7 @@ static bool M_Update(BOMB *const bomb, const BOMB_INPUT *const input)
     if (Anm_Find(bomb->vm) == nullptr) {
         bomb->vm = 0;
         Anm_StartScript(input->movement->primary, PLAYER_ANM_SLOT, 0);
-        input->set_player_flags(2, 0);
+        input->set_player_flags(PLAYER_FLAG_SPARED, 0);
         Player_ResetPreviousStep(input->movement);
         input->set_invulnerable_frames(40);
         return true;

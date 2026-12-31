@@ -36,18 +36,20 @@ static void M_Start(BOMB *const bomb, const BOMB_INPUT *const input)
 static void M_ApplyEffects(BOMB *const bomb, const BOMB_INPUT *const input)
 {
     Bomb_ClearCircle(input, bomb->pos, 48.0f);
-    const bool items = (*input->spell_flags & 1u) == 0;
-    const bool restricted =
-        !items && *input->spell_id >= 158 && *input->spell_id <= 161;
+    const bool items = (*input->spell_flags & BULLET_SPELL_RUNNING) == 0;
+    const bool restricted = !items
+        && *input->spell_id >= BULLET_RESTRICTED_SPELL_FIRST
+        && *input->spell_id <= BULLET_RESTRICTED_SPELL_LAST;
     const float half_width = restricted ? (float)(32.0 / 3.0) : 32.0f;
     BulletPool_ClearBand(bomb->pos, 32.0f, items);
     input->clear_enemies_in_band(bomb->pos, half_width, items);
-    LaserPool_ClearCircle(bomb->pos, 48.0f, (~*input->spell_flags) & 1u, true);
+    LaserPool_ClearCircle(
+        bomb->pos, 48.0f, (~*input->spell_flags) & BULLET_SPELL_RUNNING, true);
     VEC3 center = bomb->pos;
     center.y = (float)(center.y - 224.0);
     LaserPool_ClearRect(
-        center, (VEC3) { 32.0f, 448.0f, 0.0f }, (*input->spell_flags & 1u) == 0,
-        true);
+        center, (VEC3) { 32.0f, 448.0f, 0.0f },
+        (*input->spell_flags & BULLET_SPELL_RUNNING) == 0, true);
 }
 
 static bool M_Update(BOMB *const bomb, const BOMB_INPUT *const input)
