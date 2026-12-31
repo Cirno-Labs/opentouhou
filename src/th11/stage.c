@@ -514,6 +514,7 @@ static void M_StepMesh(STAGE *const stage)
         Mesh_Reset(
             &mesh->grid, -radius, (float)(224.0 - radius), diameter, diameter);
     }
+    const float squared_radius = radius * radius;
     VEC3 camera_offset = {};
     int32_t index = 0;
     for (int32_t row = 0; row < mesh->grid.rows; row++) {
@@ -534,16 +535,15 @@ static void M_StepMesh(STAGE *const stage)
                 phase_x =
                     Angle_Normalize((float)(phase_x + (double)M_COLUMN_STEP));
             } else {
-                const double squared_radius = (float)(radius * radius);
                 camera_offset.x = (float)(position->x - 224.0);
                 camera_offset.y = (float)(position->y - 240.0);
                 camera_offset.z = position->z - camera_offset.z;
                 VEC3 displacement = camera_offset;
                 float factor = camera_offset.x * camera_offset.x
                     + camera_offset.y * camera_offset.y;
-                factor = (float)(squared_radius - factor);
+                factor = squared_radius - factor;
                 if (factor >= 0.0f) {
-                    factor = (float)(factor / squared_radius);
+                    factor = factor / squared_radius;
                     vertex->color = COLOR_ARGB(0x60, 0xff, 0xff, 0xff);
                     const float magnitude = (float)(factor * 32.0);
                     displacement = D3dx_Vec3Normalize(displacement);
