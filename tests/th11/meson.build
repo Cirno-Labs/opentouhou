@@ -4,6 +4,13 @@ th11_data_sources = [
 ]
 th11_tests = {
   'th11/angle': {},
+  'th11/popup_pool': {
+    'sources': th11_data_sources + [
+      'th11_anm_builder.c',
+      '../gfx_recorder.c',
+    ],
+    'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+  },
   'th11/player_shots': {
     'sources': th11_data_sources + [
       'th11_anm_builder.c',
