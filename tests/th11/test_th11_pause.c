@@ -40,7 +40,7 @@ static uint32_t m_RuntimeFlags;
 static uint32_t m_StageFlags;
 static uint32_t m_StateFlags;
 static uint32_t m_GameFlags;
-static int32_t m_Mode;
+static PAUSE_MODE m_Mode;
 static int32_t m_Frames;
 static int32_t m_Audio;
 static int32_t m_PauseCalls;
@@ -300,9 +300,9 @@ static void M_Init(void)
     FakeHost_Edit()->get_date = M_GetDate;
     m_RuntimeFlags = 0;
     m_StageFlags = 0;
-    m_StateFlags = 2;
+    m_StateFlags = PAUSE_STATE_ALLOWED;
     m_GameFlags = 0;
-    m_Mode = 0;
+    m_Mode = PAUSE_MODE_LIVE;
     m_Frames = 30;
     m_Audio = 6;
     m_PauseCalls = 0;
@@ -474,7 +474,7 @@ TEST(idle_gates_use_state_pointer_stage_flags_and_game_frames)
     M_Press(BUTTONS_MASK_menu);
     CHECK(!Scene_IsOpen(SCENE_PAUSE));
     m_Frames = 30;
-    m_StageFlags = 0x20;
+    m_StageFlags = PAUSE_STAGE_DEMO;
     M_Press(BUTTONS_MASK_menu);
     CHECK(!Scene_IsOpen(SCENE_PAUSE));
     m_StageFlags = 0;
@@ -484,7 +484,7 @@ TEST(idle_gates_use_state_pointer_stage_flags_and_game_frames)
     PAUSE_GAME game = m_Game;
     game.state_flags = nullptr;
     CHECK(Result_Ignore(Pause_Register(&game)));
-    m_StateFlags = 2;
+    m_StateFlags = PAUSE_STATE_ALLOWED;
     M_Press(BUTTONS_MASK_menu);
     CHECK(!Scene_IsOpen(SCENE_PAUSE));
     CHECK(Result_Ignore(Pause_Register(&m_Game)));
@@ -502,7 +502,7 @@ TEST(idle_gates_use_state_pointer_stage_flags_and_game_frames)
 TEST(runtime_auto_pause_enters_at_priority_nine_without_physical_key)
 {
     M_Setup();
-    m_RuntimeFlags = 0x10;
+    m_RuntimeFlags = PAUSE_RUNTIME_AUTO_PAUSE;
     M_Tick(0);
     CHECK(Scene_IsOpen(SCENE_PAUSE));
     CHECK(!m_PausedAtSeven && m_PausedAtTen);
@@ -563,7 +563,7 @@ TEST(stage_six_music_boundary_uses_game_frames_on_pause_and_resume)
 TEST(replay_end_excludes_resume_save_and_escape_but_keeps_raw_retry)
 {
     M_Setup();
-    m_Mode = 1;
+    m_Mode = PAUSE_MODE_REPLAY;
     CHECK(Result_Ignore(Pause_Open(PAUSE_ENTRY_REPLAY_END)));
     CHECK_EQ_INT(g_SoundEvents->queue[0], -1);
     M_Wait(12);
@@ -577,7 +577,7 @@ TEST(replay_end_excludes_resume_save_and_escape_but_keeps_raw_retry)
     CHECK_EQ_INT(M_GetEvent(91), 8);
     M_Press(BUTTONS_MASK_up);
     CHECK_EQ_INT(M_GetEvent(91), 10);
-    m_RuntimeFlags = 0x2000;
+    m_RuntimeFlags = PAUSE_RUNTIME_DEMO_RETURN;
     M_Press(BUTTONS_MASK_ok);
     M_Wait(12);
     CHECK_EQ_INT(m_Exits, 1);
@@ -588,7 +588,7 @@ TEST(replay_end_excludes_resume_save_and_escape_but_keeps_raw_retry)
 TEST(replay_normal_starts_resume_and_skips_save)
 {
     M_Setup();
-    m_Mode = 2;
+    m_Mode = PAUSE_MODE_REPLAY;
     M_Open(PAUSE_ENTRY_NORMAL);
     CHECK_EQ_INT(M_GetEvent(90), 7);
     M_Press(BUTTONS_MASK_down);
@@ -615,7 +615,7 @@ TEST(hotkey_quit_overrides_retry_and_guarded_title_honors_demo)
 {
     M_Setup();
     M_Open(PAUSE_ENTRY_NORMAL);
-    m_RuntimeFlags = 0x2000;
+    m_RuntimeFlags = PAUSE_RUNTIME_DEMO_RETURN;
     M_Press(BUTTONS_MASK_retry | BUTTONS_MASK_quit);
     M_Wait(12);
     CHECK_EQ_INT(m_Result, PAUSE_RESULT_DEMO_RETURN);
@@ -627,7 +627,7 @@ TEST(retry_hotkey_is_raw_even_in_demo)
 {
     M_Setup();
     M_Open(PAUSE_ENTRY_NORMAL);
-    m_RuntimeFlags = 0x2000;
+    m_RuntimeFlags = PAUSE_RUNTIME_DEMO_RETURN;
     M_Press(BUTTONS_MASK_retry);
     M_Wait(12);
     CHECK_EQ_INT(m_Result, PAUSE_RESULT_RETRY);
@@ -677,10 +677,10 @@ TEST(mode_one_game_over_and_clear_shortcut_emit_immediately_without_resources)
 {
     M_Setup();
     Anm_Free(GUI_SLOT);
-    m_Mode = 1;
+    m_Mode = PAUSE_MODE_REPLAY;
     CHECK(Result_Ignore(Pause_Open(PAUSE_ENTRY_GAME_OVER)));
     CHECK_EQ_INT(m_Result, PAUSE_RESULT_TITLE);
-    m_RuntimeFlags = 0x2000;
+    m_RuntimeFlags = PAUSE_RUNTIME_DEMO_RETURN;
     CHECK(Result_Ignore(Pause_Open(PAUSE_ENTRY_STAGE_CLEAR)));
     CHECK_EQ_INT(m_Result, PAUSE_RESULT_DEMO_RETURN);
     CHECK_EQ_INT(m_Exits, 2);
@@ -819,7 +819,7 @@ TEST(game_over_record_finish_uses_three_choices_and_title_guard)
     M_FinishRecord();
     M_Tick(0);
     CHECK(M_Find(GUI_SLOT, 103) != nullptr);
-    m_RuntimeFlags = 0x2000;
+    m_RuntimeFlags = PAUSE_RUNTIME_DEMO_RETURN;
     M_Press(BUTTONS_MASK_ok);
     M_Wait(12);
     CHECK_EQ_INT(m_Result, PAUSE_RESULT_DEMO_RETURN);

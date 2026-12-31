@@ -13,6 +13,35 @@ typedef enum {
     PAUSE_ENTRY_STAGE_CLEAR,
 } PAUSE_ENTRY;
 
+// Names the bits of PAUSE_GAME's runtime flags.
+typedef enum : uint32_t {
+    // Opens the menu without the menu button.
+    PAUSE_RUNTIME_AUTO_PAUSE = 0x10,
+    // Returns from a demo when the menu closes.
+    PAUSE_RUNTIME_DEMO_RETURN = 0x2000,
+} PAUSE_RUNTIME_FLAG;
+
+// Names the bits of PAUSE_GAME's stage flags.
+typedef enum : uint32_t {
+    // Keeps the score as a practice score, and ends the game at a game over
+    // instead of offering a continue.
+    PAUSE_STAGE_PRACTICE = 0x10,
+    // Keeps the menu shut.
+    PAUSE_STAGE_DEMO = 0x20,
+} PAUSE_STAGE_FLAG;
+
+// Names what PAUSE_GAME's mode points to.
+typedef enum : int32_t {
+    PAUSE_MODE_LIVE,
+    PAUSE_MODE_REPLAY,
+} PAUSE_MODE;
+
+// Names the bits of PAUSE_GAME's state flags.
+typedef enum : uint32_t {
+    // Lets the menu open.
+    PAUSE_STATE_ALLOWED = 0x2,
+} PAUSE_STATE_FLAG;
+
 // Names how the player leaves the menu, as PAUSE_GAME's exit takes it.
 typedef enum : int32_t {
     PAUSE_RESULT_DEMO_RETURN = 2,
@@ -24,14 +53,15 @@ typedef enum : int32_t {
 
 // Holds what the pause reads from gameplay and the calls that change it.
 typedef struct {
-    // Points to gameplay's runtime flags.
+    // Points to gameplay's PAUSE_RUNTIME_FLAG bits.
     const uint32_t *runtime_flags;
-    // Points to gameplay's stage flags.
+    // Points to gameplay's PAUSE_STAGE_FLAG bits.
     const uint32_t *stage_flags;
-    // Points to gameplay's state flags, or is nullptr while no state runs.
+    // Points to gameplay's PAUSE_STATE_FLAG bits, or is nullptr while no
+    // state runs.
     const uint32_t *state_flags;
-    // Points to 0 in live play and 1 in replay playback.
-    const int32_t *mode;
+    // Points to whether gameplay plays live or plays a replay back.
+    const PAUSE_MODE *mode;
     // Points to gameplay's calc count.
     const int32_t *frames;
     // Points to gameplay's audio state, which the menu sets and restores.

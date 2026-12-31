@@ -54,14 +54,6 @@
 #define M_CLOSE_FRAMES 12
 #define M_IDLE_FRAMES 30
 #define M_STAGE_SIX_AUDIO_FRAMES 300
-// Name the bits of PAUSE_GAME's flags that the pause reads. The pause menu
-// opens without the menu button under M_RUNTIME_AUTO_PAUSE, never in a
-// demo, and only while M_STATE_PAUSE_ALLOWED is set.
-#define M_RUNTIME_AUTO_PAUSE 0x10u
-#define M_RUNTIME_DEMO_RETURN 0x2000u
-#define M_STAGE_PRACTICE 0x10u
-#define M_STAGE_DEMO 0x20u
-#define M_STATE_PAUSE_ALLOWED 2u
 
 typedef enum {
     M_IDLE = 0,
@@ -256,7 +248,7 @@ static bool M_UsesPauseMusic(void)
 static void M_ExitTitle(void)
 {
     m_Pause.game.exit(
-        (*m_Pause.game.runtime_flags & M_RUNTIME_DEMO_RETURN) != 0
+        (*m_Pause.game.runtime_flags & PAUSE_RUNTIME_DEMO_RETURN) != 0
             ? PAUSE_RESULT_DEMO_RETURN
             : PAUSE_RESULT_TITLE);
 }
@@ -351,7 +343,7 @@ static void M_UpdateSlots(
         M_SetPhase(editor);
         M_SetName();
         const int32_t completion = m_Pause.save_mode
-                && (*m_Pause.game.stage_flags & M_STAGE_PRACTICE) == 0
+                && (*m_Pause.game.stage_flags & PAUSE_STAGE_PRACTICE) == 0
             ? 1
             : 0;
         Replay_PrepareSave(m_Pause.timestamp, completion);
@@ -426,8 +418,9 @@ static void M_UpdatePauseChoices(void)
             break;
         case M_TITLE:
             M_MarkChosen(M_QUIT_CHILD);
-            m_Pause.phase =
-                *m_Pause.game.mode != 0 ? M_PAUSE_CLOSE : M_CONFIRM_EXIT;
+            m_Pause.phase = *m_Pause.game.mode != PAUSE_MODE_LIVE
+                ? M_PAUSE_CLOSE
+                : M_CONFIRM_EXIT;
             break;
         case M_SAVE:
             M_MarkChosen(M_SAVE_CHILD);
@@ -435,8 +428,9 @@ static void M_UpdatePauseChoices(void)
             break;
         case M_RETRY:
             M_MarkChosen(M_RETRY_CHILD);
-            m_Pause.phase =
-                *m_Pause.game.mode != 0 ? M_PAUSE_CLOSE : M_CONFIRM_EXIT;
+            m_Pause.phase = *m_Pause.game.mode != PAUSE_MODE_LIVE
+                ? M_PAUSE_CLOSE
+                : M_CONFIRM_EXIT;
             break;
         }
         FrameTimer_Set(&m_Pause.time, 0);
@@ -508,7 +502,7 @@ static void M_UpdatePause(void)
         m_Pause.replay_end = m_Pause.phase == M_REPLAY_END_OPEN;
         m_Pause.phase = M_PAUSE_CHOICES;
         m_Pause.selection.count = 4;
-        if (*m_Pause.game.mode != 0 || m_Pause.replay_end) {
+        if (*m_Pause.game.mode != PAUSE_MODE_LIVE || m_Pause.replay_end) {
             MenuCursor_Disable(&m_Pause.selection, M_SAVE);
         }
         if (m_Pause.replay_end) {
@@ -569,7 +563,7 @@ static void M_UpdatePause(void)
         case M_RETRY:
             M_CloseAnimations();
             m_Pause.game.exit(
-                *m_Pause.game.mode != 0 //
+                *m_Pause.game.mode != PAUSE_MODE_LIVE
                     ? PAUSE_RESULT_REPLAY_RETRY
                     : PAUSE_RESULT_RETRY);
             break;
@@ -642,7 +636,7 @@ static void M_PrepareResult(const bool game_over)
         return;
     }
     Gui_CommitScore();
-    if ((*m_Pause.game.stage_flags & M_STAGE_PRACTICE) != 0) {
+    if ((*m_Pause.game.stage_flags & PAUSE_STAGE_PRACTICE) != 0) {
         Progress_KeepPracticeScore(
             g_Session->run.character, g_Session->run.partner,
             g_Session->run.difficulty, g_Session->run.stage,
@@ -830,11 +824,13 @@ static CHAIN_STATUS M_Update(void *const arg)
         return CHAIN_CONTINUE;
     }
     if (m_Pause.phase == M_IDLE) {
-        if (!m_Pause.active && (*m_Pause.game.stage_flags & M_STAGE_DEMO) == 0
+        if (!m_Pause.active
+            && (*m_Pause.game.stage_flags & PAUSE_STAGE_DEMO) == 0
             && (Buttons_IsPressed(BUTTONS_MASK_menu)
-                || (*m_Pause.game.runtime_flags & M_RUNTIME_AUTO_PAUSE) != 0)
+                || (*m_Pause.game.runtime_flags & PAUSE_RUNTIME_AUTO_PAUSE)
+                    != 0)
             && m_Pause.game.state_flags != nullptr
-            && (*m_Pause.game.state_flags & M_STATE_PAUSE_ALLOWED) != 0
+            && (*m_Pause.game.state_flags & PAUSE_STATE_ALLOWED) != 0
             && *m_Pause.game.frames >= M_IDLE_FRAMES) {
             Result_Log(Pause_Open(PAUSE_ENTRY_NORMAL), LOG_LEVEL_WARNING);
         }
@@ -999,7 +995,7 @@ static RESULT M_Begin(const SCENE from)
         m_Pause.phase = M_REPLAY_END_OPEN;
         break;
     case PAUSE_ENTRY_GAME_OVER:
-        m_Pause.phase = (*m_Pause.game.stage_flags & M_STAGE_PRACTICE) != 0
+        m_Pause.phase = (*m_Pause.game.stage_flags & PAUSE_STAGE_PRACTICE) != 0
             ? M_OVER_PREPARE
             : M_CONTINUE_PREPARE;
         break;
@@ -1028,7 +1024,8 @@ static RESULT M_Begin(const SCENE from)
     if (entry == PAUSE_ENTRY_NORMAL || entry == PAUSE_ENTRY_REPLAY_END) {
         int32_t script = M_REPLAY_END_SCRIPT;
         if (entry != PAUSE_ENTRY_REPLAY_END) {
-            script = *m_Pause.game.mode == 0 ? M_LIVE_SCRIPT : M_REPLAY_SCRIPT;
+            const bool live = *m_Pause.game.mode == PAUSE_MODE_LIVE;
+            script = live ? M_LIVE_SCRIPT : M_REPLAY_SCRIPT;
         }
         m_Pause.root = M_Spawn(GUI_SLOT, script);
         Anm_Interrupt(m_Pause.root, M_ROWS_INTERRUPT);
@@ -1154,7 +1151,7 @@ RESULT Pause_Open(const PAUSE_ENTRY entry)
             || g_SceneStack->scenes[g_SceneStack->depth - 1] != SCENE_GAMEPLAY,
         "Pause requires uncovered gameplay");
     if ((entry == PAUSE_ENTRY_GAME_OVER || entry == PAUSE_ENTRY_STAGE_CLEAR)
-        && *m_Pause.game.mode == 1) {
+        && *m_Pause.game.mode == PAUSE_MODE_REPLAY) {
         // Replay playback has no game over menu: it returns to the title.
         M_ExitTitle();
         return OK;
