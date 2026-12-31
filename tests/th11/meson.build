@@ -366,6 +366,7 @@ th11_tests = {
   },
   'th11/strings': {},
   'th11/scene_strategy': {},
+  'th11/engine_config': {},
 }
 th11_test_libs = [
   th11_lib,
@@ -381,6 +382,8 @@ th11_test_libs = [
   stg_text_font_lib,
   stg_replay_files_lib,
   core_scene_lib,
+  test_engine_file_lib,
+  core_json_lib,
   core_config_lib,
   core_ini_lib,
   core_vfs_lib,

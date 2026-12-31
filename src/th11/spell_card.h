@@ -87,8 +87,11 @@ void SpellCard_SetEnabled(bool enabled);
 
 // Starts spell card card named name, in Shift-JIS, with a time limit of
 // frames. The ring follows boss_pos until the card ends.
+// base is the card that the script names, before its difficulty: the
+// engine config's name for card falls back to the one for base.
 void SpellCard_Start(
-    int32_t card, const char *name, int32_t frames, const VEC3 *boss_pos);
+    int32_t card, int32_t base, const char *name, int32_t frames,
+    const VEC3 *boss_pos);
 
 // Ends the active spell card and awards its bonus if it is captured.
 void SpellCard_End(void);

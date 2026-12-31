@@ -569,7 +569,7 @@ TEST(a_pending_bomb_divides_the_damage_by_seven)
     actor->invulnerable_timer.current = 0;
     EnemySetup_SpawnBoss();
     fake_BombState.running = true;
-    SpellCard_Start(0, "Pending", 120, &g_EnemyPool->bosses[0]->final.pos);
+    SpellCard_Start(0, 0, "Pending", 120, &g_EnemyPool->bosses[0]->final.pos);
     CHECK(g_SpellCard->bomb_pending);
     fake_Bomb.damage = 14;
     EnemySetup_Run(2);

@@ -86,7 +86,7 @@ TEST(frozen_timeout_keeps_the_pool_variable_and_spell_bonus)
     EnemySetup_Begin();
     ENEMY *const actor = EnemySetup_Spawn();
     EnemySetup_SpawnBoss();
-    SpellCard_Start(0, "Frozen", 120, &g_EnemyPool->bosses[0]->final.pos);
+    SpellCard_Start(0, 0, "Frozen", 120, &g_EnemyPool->bosses[0]->final.pos);
     SpellCard_FreezeBonus(true);
     ECL_ARG interrupt[] = { { .i = 0 }, { .i = 50 }, { .i = 1 } };
     EnemySetup_Exec(actor, ECL_OP_SET_INTERRUPT, interrupt, 3, 0);
@@ -103,7 +103,7 @@ TEST(boss_guard_follows_the_spell_card_and_player_special)
     EnemySetup_Begin();
     ENEMY *const actor = EnemySetup_Spawn();
     EnemySetup_Int(actor, ECL_OP_SET_BOSS, 0);
-    SpellCard_Start(0xa5, "Protection", 120, &actor->final.pos);
+    SpellCard_Start(0xa5, 0xa5, "Protection", 120, &actor->final.pos);
     fake_BombState.running = true;
     actor->invulnerable_timer.current = 0;
     fake_Bomb.damage = 14;
@@ -349,7 +349,7 @@ TEST(faint_ripple_fades_in_its_middle_as_it_grows)
     EnemySetup_Begin();
     ENEMY *const actor = EnemySetup_Spawn();
     actor->final.pos = (VEC3) { 0.0f, 100.0f, 0.0f };
-    SpellCard_Start(0xad, "Faint", 120, &actor->final.pos);
+    SpellCard_Start(0xad, 0xad, "Faint", 120, &actor->final.pos);
     ECL_ARG ripple[] = { { .f = 100.0f }, { .i = (int32_t)0xff0000ffu } };
     EnemySetup_Exec(actor, ECL_OP_SET_RIPPLE, ripple, 2, 0);
     const ANM_VERTEX *const middle = &actor->ripple.mesh.vertices[8 * 17 + 8];

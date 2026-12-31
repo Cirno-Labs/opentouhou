@@ -1,6 +1,7 @@
 #include "th11/gui/dialogue.h"
 
 #include "th11/buttons.h"
+#include "th11/engine_config.h"
 #include "th11/game_time.h"
 #include "th11/player/movement.h"
 #include "th11/progress.h"
@@ -109,14 +110,19 @@ static void M_Focus(GUI_MSG *const msg, const GUI_MSG_SIDE speaker)
         Anm_Interrupt(msg->panel, speaker == GUI_MSG_SIDE_PLAYER ? 2 : 3);
     }
     msg->speaker = speaker;
+    // The engine config may have the boss's lines start where the player's do.
+    const bool boss_left = speaker == GUI_MSG_SIDE_BOSS
+        && g_EngineConfig->gui_layout.enemy_lines_left;
+    const VEC3 place =
+        msg->positions[boss_left ? GUI_MSG_SIDE_PLAYER : speaker];
     for (int32_t i = 0; i < 2; i++) {
-        M_Place(msg->lines[i], msg->positions[speaker]);
+        M_Place(msg->lines[i], place);
     }
     for (int32_t i = 0; i < 2; i++) {
         M_GetRequiredVm(&msg->lines[i])->origin.y = 0;
     }
     for (int32_t i = 0; i < 2; i++) {
-        M_Place(msg->annotations[i], msg->positions[speaker]);
+        M_Place(msg->annotations[i], place);
     }
     for (int32_t i = 0; i < 2; i++) {
         M_GetRequiredVm(&msg->annotations[i])->origin.y = 0;

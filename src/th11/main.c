@@ -3,6 +3,7 @@
 #include "th11/anm.h"
 #include "th11/buttons.h"
 #include "th11/data.h"
+#include "th11/engine_config.h"
 #include "th11/game.h"
 #include "th11/hint.h"
 #include "th11/loading.h"
@@ -58,12 +59,14 @@ static void M_KeepDemos(void)
 
 static RESULT M_Init(void)
 {
+    EngineConfig_Load(Host_GetFiles());
     MUST(Translation_Load(
         Host_GetFiles(), TRANSLATION_PATH, &g_HeapAllocator, &m_Translation));
+    EngineConfig_ApplyTranslation(m_Translation);
     Strings_Load(m_Translation);
     Translation_WarnUnused(m_Translation);
     MUST(Data_Mount());
-    MUST(Anm_InitText(nullptr));
+    MUST(Anm_InitText(g_EngineConfig->text.font));
     Title_Reset();
     Scores_Reset();
     Replays_Reset();
@@ -129,6 +132,7 @@ static void M_Shutdown(void)
     Strings_Free();
     Translation_Free(m_Translation);
     m_Translation = nullptr;
+    EngineConfig_Free();
 }
 
 const GAME_DESC g_GameDesc = {
