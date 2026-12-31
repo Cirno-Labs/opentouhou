@@ -12,6 +12,7 @@
 #include "th11/render.h"
 #include "th11/session.h"
 #include "th11/sound.h"
+#include "th11/spell_card.h"
 
 #include "core/base/color.h"
 #include "core/base/log.h"
@@ -156,6 +157,7 @@ static void M_Die(PLAYER *const player)
     if (!g_Session->run.in_replay) {
         Hint_AddCaution(movement->pos);
     }
+    SpellCard_LoseCapture();
 }
 
 static void M_UpdateDying(PLAYER *const player)
@@ -356,6 +358,7 @@ void Player_BeginCollision(void)
     Sound_PlayEffect(SOUND_EFFECT_PLAYER_DEATH);
     FrameTimer_Set(&player->invulnerable_timer, M_HIT_INVULNERABLE);
     Anm_StartScript(&player->primary, PLAYER_ANM_SLOT, 0);
+    SpellCard_LoseCapture();
 }
 
 static bool M_CanBeHit(const PLAYER *const player)

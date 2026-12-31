@@ -6,7 +6,7 @@
 #include <stdint.h>
 
 // Runs the enemy pool on a written stage for the enemy tests, with the
-// real item and popup owners and a fake player.
+// real item, popup and spell card owners and a fake player.
 
 // Checks that actual has the same bits as expected.
 void EnemySetup_CheckFloat(float actual, float expected);
@@ -23,6 +23,9 @@ void EnemySetup_End(void);
 
 // Spawns an enemy with 100 life that runs main.
 ENEMY *EnemySetup_Spawn(void);
+
+// Spawns an enemy and makes it boss 0, which a spell card needs.
+void EnemySetup_SpawnBoss(void);
 
 // Enables the pool and runs frames updates.
 void EnemySetup_Run(int32_t frames);

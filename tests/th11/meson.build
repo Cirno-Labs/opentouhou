@@ -10,6 +10,7 @@ th11_enemy_test = {
     '../gfx_recorder.c',
     'fakes/bomb.c',
     'fakes/player.c',
+    'fakes/replay.c',
   ],
   'env': ['TEST_DIR', 'XDG_DATA_HOME', 'TEST_FONT_DIR'],
   'libs': [test_fonts_lib],
@@ -62,6 +63,19 @@ th11_tests = {
     'libs': [test_fonts_lib],
   },
   'th11/enemy_pool': th11_enemy_test,
+  'th11/spell_time': {},
+  'th11/spell_card': {
+    'sources': th11_data_sources + [
+      'th11_ecl_builder.c',
+      'th11_anm_builder.c',
+      '../gfx_recorder.c',
+      'fakes/bomb.c',
+      'fakes/player.c',
+      'fakes/replay.c',
+    ],
+    'env': ['TEST_DIR', 'XDG_DATA_HOME', 'TEST_FONT_DIR'],
+    'libs': [test_fonts_lib],
+  },
   'th11/item_pool': {
     'sources': th11_data_sources + [
       'th11_anm_builder.c',

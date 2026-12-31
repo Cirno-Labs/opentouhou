@@ -55,6 +55,8 @@ th11_lib = static_library(
   'session.c',
   'screen_effect.c',
   'sound.c',
+  'spell_card.c',
+  'spell_time.c',
   'stage.c',
   'scene_strategy.c',
   'scene.c',

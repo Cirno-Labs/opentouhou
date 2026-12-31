@@ -4,6 +4,7 @@
 #include "th11/progress.h"
 #include "th11/render.h"
 #include "th11/session.h"
+#include "th11/spell_time.h"
 
 #include "core/base/color.h"
 
@@ -51,20 +52,6 @@ static void M_DrawClearBonus(GUI *const gui)
     Ascii_SetShadow(false);
 }
 
-static void M_DecodeBestTime(
-    const int32_t encoded, int32_t *const seconds, int32_t *const hundredths)
-{
-    const int32_t second = ((encoded / 100) % 100 + 34) % 100;
-    const int32_t fraction = (encoded % 100 + 67) % 100;
-    if (encoded / 100000 - 22 != second + fraction) {
-        *seconds = 999;
-        *hundredths = 99;
-    } else {
-        *seconds = second;
-        *hundredths = fraction;
-    }
-}
-
 static void M_DrawSpellTime(GUI *const gui)
 {
     if (!gui->spell_time_shown) {
@@ -88,13 +75,10 @@ static void M_DrawSpellTime(GUI *const gui)
             (VEC3) { 266, 198, 0 }, "%.2ds", gui->spell.frames % 60 * 100 / 60);
         Ascii_SetColor((vm->color & 0xff000000u) | 0x808080u);
         Ascii_SetScale(1, 1);
-        int32_t best_seconds;
-        int32_t best_hundredths;
-        M_DecodeBestTime(
-            gui->spell.encoded_best, &best_seconds, &best_hundredths);
-        Ascii_AddFormat((VEC3) { 222, 208, 0 }, "%3d.", best_seconds);
+        const SPELL_TIME best = SpellTime_Decode(gui->spell.encoded_best);
+        Ascii_AddFormat((VEC3) { 222, 208, 0 }, "%3d.", best.seconds);
         Ascii_SetScale(0.6f, 0.6f);
-        Ascii_AddFormat((VEC3) { 266, 214, 0 }, "%.2ds", best_hundredths);
+        Ascii_AddFormat((VEC3) { 266, 214, 0 }, "%.2ds", best.hundredths);
         M_ResetText();
     }
 }
