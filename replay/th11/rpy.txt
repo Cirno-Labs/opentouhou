@@ -1,0 +1,22 @@
+# Opens the replay of the first slot from the title, starts it at its
+# first stage and lets it play to its end. A press opens the title's
+# menu, and five ups then reach Replay from Start whichever entries are
+# locked.
+input 60 shoot
+input 61 none
+input 100 up
+input 101 none
+input 104 up
+input 105 none
+input 108 up
+input 109 none
+input 112 up
+input 113 none
+input 116 up
+input 117 none
+input 160 shoot
+input 161 none
+input 220 shoot
+input 221 none
+input 280 shoot
+input 281 none
