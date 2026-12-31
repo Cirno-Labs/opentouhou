@@ -8,6 +8,7 @@
 #include "th11/ascii.h"
 #include "th11/buttons.h"
 #include "th11/chain.h"
+#include "th11/gui/state.h"
 #include "th11/player/shot_type.h"
 #include "th11/replay.h"
 #include "th11/scene.h"
@@ -17,6 +18,7 @@
 #include "th11/session.h"
 #include "th11/sound.h"
 
+#include "core/base/hook.h"
 #include "core/base/memory.h"
 #include "core/io/writer.h"
 #include "stg/replay_files.h"
@@ -240,7 +242,8 @@ TEST(next_stage_keeps_the_player_and_the_pools)
     M_Start(&m_Stage1);
     M_Run(100);
     Fake_Clear();
-    Scene_Notify(SCENE_EVENT_NEXT_STAGE);
+    Hook_Call(GUI_EVENT_NEXT_STAGE, nullptr);
+    Session_AdvanceStage();
     CHECK_EQ_INT(Scene_Apply(), SCENE_APPLY_SWITCHED);
     CHECK(m_InGameplay);
     CHECK_EQ_STR(
@@ -249,6 +252,23 @@ TEST(next_stage_keeps_the_player_and_the_pools)
     CHECK_EQ_INT(g_FakeLog.stage, STAGE_2);
     CHECK(g_Session->run.stage_cleared);
     M_Teardown();
+}
+
+TEST(dialogue_events_clear_the_field_and_pull_in_the_options)
+{
+    M_Setup();
+    M_Start(&m_Stage1);
+    CHECK_EQ_INT(g_FakeLog.enemy_anm_slot, FAKE_ANM_SLOT + 2);
+    Fake_Clear();
+    Hook_Call(GUI_EVENT_MSG_START, nullptr);
+    CHECK_EQ_STR(g_FakeLog.text, "bullets.clear lasers.cancel enemies.kill ");
+    Fake_Clear();
+    Hook_Call(GUI_EVENT_STAGE_CLEAR_PLAYER, nullptr);
+    CHECK_EQ_STR(g_FakeLog.text, "player.clear ");
+    M_Teardown();
+    Fake_Clear();
+    Hook_Call(GUI_EVENT_MSG_START, nullptr);
+    CHECK_EQ_STR(g_FakeLog.text, "");
 }
 
 TEST(the_first_calc_of_the_stage_ends_the_loading_sprite)

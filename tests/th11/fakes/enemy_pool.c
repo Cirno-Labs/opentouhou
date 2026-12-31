@@ -30,3 +30,13 @@ int32_t EnemyEcl_FindSub(const char *const name)
     g_FakeLog.sub_name = name;
     return FAKE_SUB;
 }
+
+int32_t EnemyEcl_GetAnmSlot(const int32_t file)
+{
+    return FAKE_ANM_SLOT + file;
+}
+
+void EnemyPool_KillAll(void)
+{
+    Fake_Log("enemies.kill");
+}

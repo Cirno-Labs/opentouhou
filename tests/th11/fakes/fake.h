@@ -58,6 +58,9 @@ extern FAKE_REPLAY fake_Replay;
 // Holds the sub that EnemyEcl_FindSub finds by any name.
 #define FAKE_SUB 7
 
+// Offsets the ANM slot that EnemyEcl_GetAnmSlot gives for each file.
+#define FAKE_ANM_SLOT 20
+
 // Bounds the call log's text, nul included.
 #define FAKE_LOG_SIZE 2048
 
@@ -74,6 +77,8 @@ typedef struct {
     const char *sub_name;
     // Records the sub of the last EnemyPool_Spawn.
     int32_t spawned_sub;
+    // Records the slot of the last Gui_SetEnemyAnmSlot.
+    int32_t enemy_anm_slot;
 } FAKE_LOG;
 
 extern FAKE_LOG g_FakeLog;

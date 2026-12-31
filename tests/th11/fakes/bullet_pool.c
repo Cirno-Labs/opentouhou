@@ -21,3 +21,8 @@ void BulletPool_Reset(void)
 void BulletPool_SetEnabled(const bool enabled)
 {
 }
+
+void BulletPool_ClearAll(void)
+{
+    Fake_Log("bullets.clear");
+}

@@ -21,3 +21,8 @@ void LaserPool_Reset(void)
 void LaserPool_SetEnabled(const bool enabled)
 {
 }
+
+void LaserPool_CancelAll(void)
+{
+    Fake_Log("lasers.cancel");
+}
