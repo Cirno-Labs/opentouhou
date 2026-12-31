@@ -89,6 +89,7 @@ th11_tests = {
   'th11/enemy_ecl_self': th11_enemy_test,
   'th11/enemy_ecl_shots': th11_enemy_test,
   'th11/enemy_ecl_spawn': th11_enemy_test,
+  'th11/enemy_ecl_world': th11_enemy_test,
   'th11/enemy_pool': th11_enemy_test,
   'th11/spell_time': {},
   'th11/spell_card': {
@@ -434,14 +435,7 @@ th11_enemy_host_invalid = executable(
   dependencies: [sdl3, avcodec, avutil, avformat, swresample, cc_libm],
 )
 foreach opcode : [
-  '151',
-  '152',
-  '153',
-  '158',
-  '16d',
-  '19a',
   '1b8',
-  '1b9',
   '1bb',
   '1bc',
   '1bd',

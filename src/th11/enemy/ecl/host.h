@@ -31,6 +31,9 @@ ECL_STEP EnemyEcl_ExecuteShot(ENEMY *enemy, const ECL_INSTR *instr);
 // changes or cancels the lasers of an id.
 ECL_STEP EnemyEcl_ExecuteLaser(ENEMY *enemy, const ECL_INSTR *instr);
 
+// Runs a world instruction of enemy: shakes, dialogue and stage-wide clears.
+ECL_STEP EnemyEcl_ExecuteWorld(ENEMY *enemy, const ECL_INSTR *instr);
+
 // Returns where enemy's shooter index fires from: its final.pos plus the
 // shooter's offset, or its origin plus the offset while it has one.
 VEC3 EnemyEcl_ShotPos(const ENEMY *enemy, int32_t index);
