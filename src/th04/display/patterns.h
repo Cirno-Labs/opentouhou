@@ -8,8 +8,7 @@ typedef enum {
     PATTERN_FONT,
 } PATTERN_MASK;
 
-// Returns eight rows of a compiled 8-pixel digit, multiplier or spark.
-const uint8_t *Patterns_GetPointDigit(uint8_t glyph);
+// Returns eight rows of a compiled 8-pixel spark.
 const uint8_t *Patterns_GetSpark(uint8_t cel);
 
 // Returns eight top rows or four bottom rows of the compiled pellet.

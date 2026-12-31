@@ -268,7 +268,7 @@ static RESULT M_Begin(const GAMEPLAY_ASSETS *const assets)
     Midboss_Begin();
     Boss_Begin();
     SparkPool_Begin();
-    PointNumberPool_Begin();
+    PointNumberPool_Begin(&assets->point_numbers);
     LaserPool_Begin();
     EffectPool_Init();
     Transition_Begin();

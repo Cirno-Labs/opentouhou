@@ -154,8 +154,13 @@ void Draw_GaijiString(
     const TEXT_GLYPH *gaiji, int16_t left, int16_t top, int16_t step,
     const uint8_t *glyphs, size_t count, uint8_t color);
 
-// Draws compiled masks with original pre-shift and vertical rolling.
-void Draw_PointDigit(int16_t left, int16_t top, uint8_t glyph, uint8_t color);
+// Draws a point number glyph of eight rows at left, top in color, rolling
+// past row 399.
+void Draw_PointDigit(
+    int16_t left, int16_t top, const uint8_t rows[8], uint8_t color);
+
+// Draws spark cel, by its low three bits, at left, top in color, rolling
+// past row 399.
 void Draw_Spark(int16_t left, int16_t top, uint8_t cel, uint8_t color);
 
 // Draws the compiled pellet mask as Draw_Spark does.
