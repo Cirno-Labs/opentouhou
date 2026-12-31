@@ -83,9 +83,6 @@ typedef struct {
 
 // Holds a shot type of one character and partner.
 typedef struct {
-    float hit_width;
-    float graze_width;
-    float item_width;
     float speed;
     float speed_focused;
     float speed_diagonal;

@@ -15,6 +15,7 @@
 #include "th11/sound.h"
 
 #include "core/base/memory.h"
+#include "core/base/utils.h"
 #include "core/math/common.h"
 
 #include <string.h>
@@ -111,21 +112,27 @@ static const bool m_SpellActive = false;
 static const int32_t m_SpellId = 0;
 static BULLET_INPUT m_BulletInput;
 
-static void M_Setup(void)
+// Sets up the player as character, whose shot type is the same for every
+// character.
+static void M_SetupAs(const CHARACTER character)
 {
     m_Directory = TestDir_Prepare("player-character");
     char *const directory = m_Directory;
     M_BuildAnm();
     AnmBuilder_WriteFile(&m_Builder, directory, "pl00.anm");
+    AnmBuilder_WriteFile(&m_Builder, directory, "pl01.anm");
     M_BuildBulletAnm();
     AnmBuilder_WriteFile(&m_Builder, directory, "bullet.anm");
     M_BuildShotType();
-    Th11Data_WriteFile(directory, "pl00a.sht", m_Sht, m_ShtSize);
+    const char *const shot_types[] = { "pl00a.sht", "pl01a.sht" };
+    for (size_t i = 0; i < ARRAY_SIZE(shot_types); i++) {
+        Th11Data_WriteFile(directory, shot_types[i], m_Sht, m_ShtSize);
+    }
     Th11Data_OpenFiles(directory);
     GfxRecorder_Start();
     Chain_Init();
     Session_Reset();
-    Session_SetCharacter(CHARACTER_REIMU);
+    Session_SetCharacter(character);
     Session_SetPartner(0);
     Sound_Reset();
     GameTime_Resume();
@@ -140,6 +147,11 @@ static void M_Setup(void)
     m_BulletInput.spell_active = &m_SpellActive;
     m_BulletInput.spell_id = &m_SpellId;
     CHECK(Result_Log(BulletPool_Register(&m_BulletInput), LOG_LEVEL_ERROR));
+}
+
+static void M_Setup(void)
+{
+    M_SetupAs(CHARACTER_REIMU);
 }
 
 static void M_Teardown(void)
@@ -217,16 +229,33 @@ TEST(the_alive_player_fires_while_shoot_is_held)
     M_Teardown();
 }
 
-TEST(the_items_boxes_follow_the_player)
+TEST(the_item_boxes_follow_the_player_at_the_characters_sizes)
 {
-    M_Setup();
-    M_Run(61, 0);
-    const VEC3 pos = g_Player->movement.pos;
-    CHECK(g_Player->collect_min.x == pos.x - 12.0f);
-    CHECK(g_Player->collect_max.y == pos.y + 12.0f);
-    CHECK(g_Player->focused_min.x == pos.x - 24.0f);
-    CHECK(g_Player->half_size.x == 1.0f);
-    M_Teardown();
+    static const struct {
+        CHARACTER character;
+        float collect;
+        float attract;
+        float focused;
+        float half_hit;
+        float item_speed;
+    } rows[] = {
+        { CHARACTER_REIMU, 15.0f, 30.0f, 50.0f, 1.0f, 5.0f },
+        { CHARACTER_MARISA, 17.5f, 35.0f, 59.0f, 1.75f, 7.0f },
+    };
+    for (size_t i = 0; i < ARRAY_SIZE(rows); i++) {
+        M_SetupAs(rows[i].character);
+        M_Run(61, 0);
+        const VEC3 pos = g_Player->movement.pos;
+        CHECK(g_Player->collect_min.x == pos.x - rows[i].collect);
+        CHECK(g_Player->collect_max.y == pos.y + rows[i].collect);
+        CHECK(g_Player->attract_min.x == pos.x - rows[i].attract);
+        CHECK(g_Player->attract_max.y == pos.y + rows[i].attract);
+        CHECK(g_Player->focused_min.x == pos.x - rows[i].focused);
+        CHECK(g_Player->focused_max.y == pos.y + rows[i].focused);
+        CHECK(g_Player->half_size.x == rows[i].half_hit);
+        CHECK(g_Player->sizes.item_speed == rows[i].item_speed);
+        M_Teardown();
+    }
 }
 
 static ITEM_PLAYER m_ItemPlayer;

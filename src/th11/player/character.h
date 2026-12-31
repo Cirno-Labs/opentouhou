@@ -23,6 +23,22 @@ typedef enum {
     PLAYER_CONTACT_GRAZE = 2,
 } PLAYER_CONTACT;
 
+// Holds a character's sizes and item speed. The numbers come from the
+// executable's data, not from the shot type files.
+typedef struct {
+    // Holds the width of the hitbox, which is also the hit circle's
+    // radius.
+    float hit_width;
+    // Holds how fast attracted items fly to the player.
+    float item_speed;
+    // Holds the width of the box that attracts items; the box that
+    // collects them is half as wide.
+    float item_width;
+    // Holds the width of the box that attracts items to the focused
+    // player.
+    float focused_width;
+} PLAYER_SIZES;
+
 typedef struct {
     // Records the PLAYER_MODE, which the laser pool reads as an integer.
     int32_t mode;
@@ -31,6 +47,8 @@ typedef struct {
     // Counts the frames since the player was created, for focus timing.
     FRAME_TIMER age_timer;
     SHOT_TYPE shot_type;
+    // Holds the character's sizes, set as the player is added.
+    PLAYER_SIZES sizes;
     // Shows the character, whose script the movement changes.
     ANM_VM primary;
     PLAYER_MOVEMENT movement;

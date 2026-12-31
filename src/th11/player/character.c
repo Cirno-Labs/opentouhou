@@ -60,6 +60,11 @@ static CHAIN_ELEM m_DrawElem;
 
 const PLAYER *const g_Player = &m_Player;
 
+static const PLAYER_SIZES m_Sizes[CHARACTER_COUNT] = {
+    [CHARACTER_REIMU] = { 2.0f, 5.0f, 60.0f, 100.0f },
+    [CHARACTER_MARISA] = { 3.5f, 7.0f, 70.0f, 118.0f },
+};
+
 static const char *const m_AnmPaths[CHARACTER_COUNT] = {
     [CHARACTER_REIMU] = "pl00.anm",
     [CHARACTER_MARISA] = "pl01.anm",
@@ -91,19 +96,20 @@ static void M_Move(PLAYER *const player)
 static void M_UpdateBounds(PLAYER *const player)
 {
     const VEC3 pos = player->movement.pos;
-    const float collect = player->shot_type.item_width * 0.25f;
-    const float full = player->shot_type.item_width * 0.5f;
+    const float collect = player->sizes.item_width * 0.25f;
+    const float attract = player->sizes.item_width * 0.5f;
+    const float focused = player->sizes.focused_width * 0.5f;
     const VEC3 collect_size = { collect, collect, 5.0f };
-    const VEC3 full_size = { full, full, 5.0f };
+    const VEC3 attract_size = { attract, attract, 5.0f };
+    const VEC3 focused_size = { focused, focused, 5.0f };
     player->hit_min = Vec3_Sub(pos, player->half_size);
     player->hit_max = Vec3_Add(pos, player->half_size);
     player->collect_min = Vec3_Sub(pos, collect_size);
     player->collect_max = Vec3_Add(pos, collect_size);
-    player->focused_min = Vec3_Sub(pos, full_size);
-    player->focused_max = Vec3_Add(pos, full_size);
-    // Uses the focused box as the attraction box.
-    player->attract_min = player->focused_min;
-    player->attract_max = player->focused_max;
+    player->attract_min = Vec3_Sub(pos, attract_size);
+    player->attract_max = Vec3_Add(pos, attract_size);
+    player->focused_min = Vec3_Sub(pos, focused_size);
+    player->focused_max = Vec3_Add(pos, focused_size);
 }
 
 static void M_ClearAll(void)
@@ -285,6 +291,7 @@ static RESULT M_Load(PLAYER *const player)
     char path[16];
     snprintf(path, sizeof(path), "pl%02d%c.sht", (int)character, 'a' + partner);
     MUST(Player_LoadShotType(path, &player->shot_type));
+    player->sizes = m_Sizes[character];
     Anm_StartScript(&player->primary, PLAYER_ANM_SLOT, 0);
     MUST(Player_CreateMovement(
         &player->movement, &player->shot_type, &player->primary));
@@ -308,7 +315,7 @@ RESULT Player_Register(void)
     player->mode = PLAYER_MODE_RESPAWNING;
     FrameTimer_Reset(&player->state_timer);
     FrameTimer_Reset(&player->age_timer);
-    const float half = player->shot_type.hit_width * 0.5f;
+    const float half = player->sizes.hit_width * 0.5f;
     player->half_size = (VEC3) { half, half, 5.0f };
     M_Glide(player);
     M_UpdateBounds(player);
@@ -423,8 +430,7 @@ int32_t Player_CheckCircle(const VEC3 pos, const float radius)
     const float dx = center.x - pos.x;
     const float dy = center.y - pos.y;
     const float distance = dx * dx + dy * dy;
-    // The shot type's hit width serves as the hit circle's radius.
-    const float reach = player->shot_type.hit_width;
+    const float reach = player->sizes.hit_width;
     if (distance < reach * reach + radius * radius) {
         return M_CanBeHit(player) ? M_Hit(player) : PLAYER_CONTACT_NONE;
     }

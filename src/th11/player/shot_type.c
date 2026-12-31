@@ -80,9 +80,9 @@ static RESULT M_Read(READER *const reader, SHOT_TYPE *const out)
 {
     Reader_Seek(reader, 2);
     out->list_count = Reader_ReadU16(reader);
-    out->hit_width = Reader_ReadF32(reader);
-    out->graze_width = Reader_ReadF32(reader);
-    out->item_width = Reader_ReadF32(reader);
+    // Skips the hit width, item speed and item width, which the
+    // character's sizes replace.
+    Reader_Skip(reader, 3 * sizeof(float));
     out->speed = Reader_ReadF32(reader);
     out->speed_focused = Reader_ReadF32(reader);
     out->speed_diagonal = Reader_ReadF32(reader);

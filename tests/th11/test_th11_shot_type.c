@@ -136,9 +136,6 @@ TEST(reads_header_and_every_partner_coordinate_without_recomputing_speeds)
     M_Build(10);
     SHOT_TYPE shot_type;
     CHECK(Result_Log(M_Read(&shot_type), LOG_LEVEL_ERROR));
-    CHECK(shot_type.hit_width == 3.25f);
-    CHECK(shot_type.graze_width == 24.5f);
-    CHECK(shot_type.item_width == 16.75f);
     CHECK(shot_type.speed == 4.5f);
     CHECK(shot_type.speed_focused == 2.25f);
     CHECK(shot_type.speed_diagonal == 3.125f);
