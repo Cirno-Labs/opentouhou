@@ -4,6 +4,7 @@
 #include "th11/bullet_pool.h"
 #include "th11/buttons.h"
 #include "th11/chain.h"
+#include "th11/enemy/pool.h"
 #include "th11/game_time.h"
 #include "th11/gui/state.h"
 #include "th11/hint.h"
@@ -311,6 +312,7 @@ void Player_Update(void)
         &player->shots, player->mode == PLAYER_MODE_ALIVE, !dialogue && !ending,
         (uint16_t)g_PlayButtons->word);
     const PLAYER_SHOT_INPUT shot_input = {
+        .targets = EnemyPool_GetTargets(),
         .blocked = dialogue,
         .host_present = true,
     };

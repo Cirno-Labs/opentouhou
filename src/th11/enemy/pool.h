@@ -341,6 +341,11 @@ void EnemyPool_SetEnabled(bool enabled);
 // listed ANM files and turns the elements on.
 void EnemyPool_Reset(void);
 
+// Returns the targets that homing shots aim at, or nullptr when no enemy
+// is live. Each target links to the next live enemy's, in spawn order.
+// The list holds only until the next spawn or kill.
+const PLAYER_TARGET *EnemyPool_GetTargets(void);
+
 // Spawns an enemy at the end of the list, running subroutine sub at the
 // rank bit of the difficulty, and runs its first frame at once. Returns
 // the enemy.
