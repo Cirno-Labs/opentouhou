@@ -12,6 +12,8 @@
 
 #include "core/math/common.h"
 
+#include <math.h>
+
 static ENEMY *M_Marked(void)
 {
     ENEMY *const enemy = EnemySetup_Spawn();
@@ -118,15 +120,17 @@ TEST(aim_hook_turns_the_waiting_beams_by_the_first_float_var)
     EnemySetup_End();
 }
 
-// Fires one still bullet of type at pos and returns it, or nullptr if
-// none flies there.
-static const BULLET *M_Fire(const int16_t type, const VEC3 pos)
+// Fires one still bullet of type and color at pos and returns it, or
+// nullptr if none flies there.
+static const BULLET *M_FireColored(
+    const int16_t type, const int16_t color, const VEC3 pos)
 {
     BULLET_SHOOTER shooter;
     BulletPool_ResetShooter(&shooter);
     shooter.pos = pos;
     shooter.aim = BULLET_AIM_FAN;
     shooter.type = type;
+    shooter.color = color;
     shooter.speed1 = 0;
     shooter.angle1 = 0;
     shooter.flags = 0;
@@ -135,11 +139,70 @@ static const BULLET *M_Fire(const int16_t type, const VEC3 pos)
     for (int32_t i = BULLET_COUNT - 1; i >= 0; i--) {
         const BULLET *const bullet = &g_BulletPool->bullets[i];
         if (bullet->state == BULLET_FLYING && bullet->pos.y == pos.y
-            && bullet->type == type) {
+            && bullet->type == type && bullet->color == color) {
             return bullet;
         }
     }
     return nullptr;
+}
+
+// Fires one still bullet of type and color 0 at pos, as M_FireColored.
+static const BULLET *M_Fire(const int16_t type, const VEC3 pos)
+{
+    return M_FireColored(type, 0, pos);
+}
+
+// Counts the flying bullets at pos.
+static int32_t M_CountAt(const VEC3 pos)
+{
+    int32_t count = 0;
+    for (int32_t i = 0; i < BULLET_COUNT; i++) {
+        const BULLET *const bullet = &g_BulletPool->bullets[i];
+        if (bullet->state == BULLET_FLYING && bullet->pos.x == pos.x
+            && bullet->pos.y == pos.y) {
+            count++;
+        }
+    }
+    return count;
+}
+
+// Returns the first bullet type that bullet.anm script draws.
+static int16_t M_TypeOfScript(const int32_t script)
+{
+    int16_t type = 0;
+    while (type < BULLET_TYPE_COUNT && g_BulletTypes[type].script != script) {
+        type++;
+    }
+    CHECK(type < BULLET_TYPE_COUNT);
+    return type;
+}
+
+// Makes actor's shooter fire one still bullet of type 0 and color 0.
+static void M_SetShooter(ENEMY *const actor, const int32_t index)
+{
+    BULLET_SHOOTER *const shooter = &actor->shooters[index];
+    BulletPool_ResetShooter(shooter);
+    shooter->aim = BULLET_AIM_FAN;
+    shooter->type = 0;
+    shooter->color = 0;
+    shooter->speed1 = 0;
+    shooter->angle1 = 0;
+    shooter->flags = 0;
+    shooter->bullet_sound = -1;
+}
+
+// Gives actor a beam at angle of length that clears color 5, firing every
+// 60 frames, with the timer at frame.
+static void M_SetBeam(
+    ENEMY *const actor, const float angle, const float length,
+    const int32_t frame)
+{
+    M_SetShooter(actor, 0);
+    actor->int_vars[0] = 5;
+    actor->int_vars[1] = 60;
+    actor->float_vars[0] = angle;
+    actor->float_vars[1] = length;
+    FrameTimer_Set(&actor->timer, frame);
 }
 
 // Gives actor a reversal field of diameter 20 and speed 2 at its spawn
@@ -235,10 +298,7 @@ TEST(spawn_hook_hatches_an_enemy_on_each_seed_bullet)
     ENEMY *const actor = EnemySetup_Spawn();
     actor->int_vars[2] = 7;
     actor->float_vars[5] = 1.5f;
-    int16_t seed_type = 0;
-    while (g_BulletTypes[seed_type].script != 64) {
-        seed_type++;
-    }
+    const int16_t seed_type = M_TypeOfScript(64);
     const BULLET *const seed =
         M_Fire(seed_type, (VEC3) { 10.0f, 150.0f, 0.0f });
     const BULLET *const other = M_Fire(0, (VEC3) { 20.0f, 160.0f, 0.0f });
@@ -256,6 +316,104 @@ TEST(spawn_hook_hatches_an_enemy_on_each_seed_bullet)
     CHECK_EQ_INT(hatched->drops.main, -2);
     CHECK_EQ_INT(hatched->int_vars[2], 7);
     EnemySetup_CheckFloat(hatched->float_vars[5], 1.5f);
+    EnemySetup_End();
+}
+
+TEST(beam_hook_fires_from_its_end_and_clears_its_color_on_it)
+{
+    EnemySetup_Begin();
+    ENEMY *const actor = EnemySetup_Spawn();
+    const VEC3 center = actor->final.pos;
+    fake_PlayerState.movement.pos = (VEC3) { 0.0f, 400.0f, 0.0f };
+    M_SetBeam(actor, 0.0f, 100.0f, 120);
+    const VEC3 on_pos = { center.x + 50.0f, center.y, 0.0f };
+    const BULLET *const on = M_FireColored(0, 5, on_pos);
+    const VEC3 behind_pos = { center.x - 50.0f, center.y + 1.0f, 0.0f };
+    const BULLET *const behind = M_FireColored(0, 5, behind_pos);
+    const VEC3 other_pos = { center.x + 60.0f, center.y + 2.0f, 0.0f };
+    const BULLET *const other = M_FireColored(0, 0, other_pos);
+    CHECK(on != nullptr && behind != nullptr && other != nullptr);
+    EnemySetup_Int(actor, ECL_OP_CALL_UPDATE_HOOK, ENEMY_UPDATE_BEAM_FIELD);
+    const VEC3 end = { center.x + 100.0f, center.y, center.z };
+    EnemySetup_CheckFloat(actor->shooters[0].pos.x, end.x);
+    EnemySetup_CheckFloat(actor->shooters[0].pos.y, end.y);
+    CHECK_EQ_INT(M_CountAt(end), 1);
+    CHECK(on->state != BULLET_FLYING);
+    CHECK_EQ_INT(behind->state, BULLET_FLYING);
+    CHECK_EQ_INT(other->state, BULLET_FLYING);
+    EnemySetup_End();
+}
+
+TEST(beam_hook_stops_at_the_edge_and_fires_more_near_the_player)
+{
+    EnemySetup_Begin();
+    ENEMY *const actor = EnemySetup_Spawn();
+    const VEC3 center = actor->final.pos;
+    const VEC3 end = { center.x + 184.0f, center.y, center.z };
+    M_SetBeam(actor, 0.0f, 300.0f, 64);
+    fake_PlayerState.movement.pos = (VEC3) { end.x, end.y + 10.0f, 0.0f };
+    EnemySetup_Int(actor, ECL_OP_CALL_UPDATE_HOOK, ENEMY_UPDATE_BEAM_FIELD);
+    EnemySetup_CheckFloat(actor->shooters[0].pos.x, end.x);
+    CHECK_EQ_INT(M_CountAt(end), 0);
+    FrameTimer_Set(&actor->timer, 63);
+    EnemySetup_Int(actor, ECL_OP_CALL_UPDATE_HOOK, ENEMY_UPDATE_BEAM_FIELD);
+    CHECK_EQ_INT(M_CountAt(end), 1);
+    fake_PlayerState.movement.pos = (VEC3) { end.x, end.y + 30.0f, 0.0f };
+    FrameTimer_Set(&actor->timer, 66);
+    EnemySetup_Int(actor, ECL_OP_CALL_UPDATE_HOOK, ENEMY_UPDATE_BEAM_FIELD);
+    CHECK_EQ_INT(M_CountAt(end), 1);
+    EnemySetup_End();
+}
+
+// Checks that actual is within a hundredth of expected.
+static void M_CheckNear(const float actual, const float expected)
+{
+    CHECK(fabsf(actual - expected) < 0.01f);
+}
+
+TEST(beam_hook_stops_at_the_left_edge)
+{
+    EnemySetup_Begin();
+    ENEMY *const actor = EnemySetup_Spawn();
+    const VEC3 center = actor->final.pos;
+    M_SetBeam(actor, MATH_PI, 300.0f, 1);
+    EnemySetup_Int(actor, ECL_OP_CALL_UPDATE_HOOK, ENEMY_UPDATE_BEAM_FIELD);
+    M_CheckNear(actor->shooters[0].pos.x, center.x - 184.0f);
+    M_CheckNear(actor->shooters[0].pos.y, center.y);
+    EnemySetup_End();
+}
+
+TEST(beam_hook_stops_at_the_bottom_by_the_reach_from_the_middle)
+{
+    EnemySetup_Begin();
+    ENEMY *const actor = EnemySetup_Spawn();
+    const VEC3 center = actor->final.pos;
+    M_SetBeam(actor, MATH_HALF_PI, 400.0f, 1);
+    EnemySetup_Int(actor, ECL_OP_CALL_UPDATE_HOOK, ENEMY_UPDATE_BEAM_FIELD);
+    // The reach is 432 - 224 whatever the enemy's height.
+    M_CheckNear(actor->shooters[0].pos.x, center.x);
+    M_CheckNear(actor->shooters[0].pos.y, center.y + 208.0f);
+    EnemySetup_End();
+}
+
+TEST(relay_hook_fires_from_each_relay_bullet_on_its_period)
+{
+    EnemySetup_Begin();
+    ENEMY *const actor = EnemySetup_Spawn();
+    M_SetShooter(actor, 1);
+    actor->shot_offsets[1] = (VEC2) { 5.0f, -5.0f };
+    actor->int_vars[1] = 4;
+    const BULLET *const relay =
+        M_Fire(M_TypeOfScript(191), (VEC3) { 30.0f, 120.0f, 0.0f });
+    const BULLET *const plain = M_Fire(0, (VEC3) { 60.0f, 140.0f, 0.0f });
+    CHECK(relay != nullptr && plain != nullptr);
+    FrameTimer_Set(&actor->timer, 9);
+    EnemySetup_Int(actor, ECL_OP_CALL_UPDATE_HOOK, ENEMY_UPDATE_RELAY_FIELD);
+    CHECK_EQ_INT(M_CountAt((VEC3) { 35.0f, 115.0f, 0.0f }), 0);
+    FrameTimer_Set(&actor->timer, 8);
+    EnemySetup_Int(actor, ECL_OP_CALL_UPDATE_HOOK, ENEMY_UPDATE_RELAY_FIELD);
+    CHECK_EQ_INT(M_CountAt((VEC3) { 35.0f, 115.0f, 0.0f }), 1);
+    CHECK_EQ_INT(M_CountAt((VEC3) { 65.0f, 135.0f, 0.0f }), 0);
     EnemySetup_End();
 }
 

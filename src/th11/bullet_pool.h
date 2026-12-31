@@ -377,3 +377,7 @@ void BulletPool_ClearCircleWithRetaliation(
 // and at or above pos.y, as BulletPool_ClearCircleButCountdown does. During
 // a restricted spell card, the half width is a third.
 void BulletPool_ClearBand(VEC3 pos, float half_width, bool items);
+
+// Clears the flying harmful bullets of color on the beam from pos at
+// angle, which is 295 long and 16 wide.
+void BulletPool_ClearBeam(VEC3 pos, float angle, int16_t color);
