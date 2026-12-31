@@ -203,8 +203,10 @@ static int32_t M_CheckPlayer(
         return result;
     }
     if ((m_Input->hud_blocked != nullptr && *m_Input->hud_blocked)
-        || *m_Input->player_mode == 2 || *m_Input->player_mode == 4
-        || *m_Input->player_mode == 3 || (*m_Input->player_flags & 2) != 0
+        || *m_Input->player_mode == PLAYER_MODE_DYING
+        || *m_Input->player_mode == PLAYER_MODE_HIT
+        || *m_Input->player_mode == PLAYER_MODE_CLEARING
+        || (*m_Input->player_flags & PLAYER_FLAG_SPARED) != 0
         || *m_Input->invulnerable_frames > 0) {
         return 0;
     }
@@ -226,6 +228,17 @@ static void M_Graze(const LASER *const laser)
     Session_AddGraze();
 }
 
+// A line laser runs the bullet commands with these differences:
+// - Of the moving behaviors, only ACCELERATE, TURN and BOUNCE move the
+//   laser. The others only set their running bit, which holds back later
+//   commands.
+// - TURN turns by args[0] as it is, with no angle sentinels.
+// - BOUNCE takes one bounce off its frames in the commands, so that the
+//   bounced piece, which copies them, bounces once fewer.
+// - CHANGE_TYPE starts the type's script plus the color, without remapping
+//   the sprites.
+// - STORE sets the id of the laser.
+// - CANCEL sets LASER_WAITING and leaves the laser in place.
 static void M_RunCommands(LASER *const laser)
 {
     while (laser->next_command < BULLET_COMMAND_COUNT) {
@@ -429,8 +442,6 @@ static void M_LineCommands(LASER *const laser, const float speed)
     if (laser->running == 0) {
         return;
     }
-    // Only acceleration, relative turns and bounces override the empty native
-    // motion methods. The other running bits still hold back later commands.
     if ((laser->running & BULLET_FLAG_ACCELERATE) != 0) {
         M_Accelerate(laser, speed);
     }
