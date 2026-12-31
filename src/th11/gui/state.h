@@ -248,6 +248,10 @@ void Gui_BeginStageClear(void);
 // restarts the transition timer.
 void Gui_EndStageClear(void);
 
+// Returns whether the stage clear result still holds the next stage back,
+// as it does for its first 120 frames.
+bool Gui_IsStageClearHeld(void);
+
 // Starts dialogue script index, as Gui_BeginMsg does.
 RESULT Gui_StartMsg(int32_t index);
 

@@ -19,6 +19,7 @@
 #define M_MARKER_FLAGS 6u
 #define M_SCORE_STEP_MAX 578910
 #define M_SCORE_EXTEND 1000000000
+#define M_STAGE_CLEAR_HOLD_FRAMES 120
 
 static GUI m_Gui;
 static GUI_MSG_FILE m_CachedMsg;
@@ -748,6 +749,12 @@ void Gui_EndStageClear(void)
     Anm_Interrupt(m_Gui.transition_caption, 1);
     m_Gui.flags &= ~GUI_FLAG_STAGE_CLEAR;
     FrameTimer_Reset(&m_Gui.transition);
+}
+
+bool Gui_IsStageClearHeld(void)
+{
+    return (m_Gui.flags & GUI_FLAG_STAGE_CLEAR) != 0
+        && m_Gui.transition.current < M_STAGE_CLEAR_HOLD_FRAMES;
 }
 
 RESULT Gui_StartMsg(const int32_t index)

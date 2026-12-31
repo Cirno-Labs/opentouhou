@@ -360,11 +360,16 @@ static CHAIN_STATUS M_Update(void)
         Gui_UpdateScore();
         return CHAIN_STOP;
     }
+    // The stage before holds a next stage back while it shows its result.
+    if (Gui_IsStageClearHeld()) {
+        return CHAIN_CONTINUE;
+    }
     // A first stage begins on its first calc. A next stage fades the stage
     // before it on its first calc, begins on its 30th, and counts its calcs
     // again from there.
     const int32_t frame = m_Gameplay.timer.current;
     if (frame == 0) {
+        Gui_EndStageClear();
         if (m_Gameplay.switching) {
             Stage_BeginFade();
             Gui_EndCaption();
