@@ -13,6 +13,7 @@
 #include "th11/sound.h"
 
 #include "core/base/assert.h"
+#include "core/base/utils.h"
 #include "core/math/common.h"
 #include "core/math/x87.h"
 #include "stg/angle.h"
@@ -26,6 +27,10 @@
 #define M_FIRE_OUTSIDE_FRAMES 10
 #define M_START_FAST_FRAMES 16
 #define M_GRAZE_SCRIPT 156
+#define M_CLEAR_SCRIPT 93
+#define M_EFFECT_LAYER 22
+#define M_CLEAR_SMALL_WIDTH 16.0f
+#define M_CLEAR_MEDIUM_WIDTH 32.0f
 #define M_GRAZE_SOUND 28
 #define M_CANCEL_ITEM_SPEED 0.6f
 #define M_SPRITE_FLY 2
@@ -46,6 +51,28 @@
 
 static const int32_t m_CancelByColor[8] = {
     2, 6, 10, 14, 18, 22, 26, 32,
+};
+
+// Tints the clear effect of BulletPool_ClearRect by the bullet's color, for
+// sprites up to M_CLEAR_SMALL_WIDTH wide.
+static const uint32_t m_ClearTintsSmall[16] = {
+    0xff808080, 0xffff1010, 0xffff1010, 0xff801080, 0xff801080, 0xff1010ff,
+    0xff1010ff, 0xff108080, 0xff108080, 0xff10ff10, 0xff10ff10, 0xff10ff10,
+    0xff808010, 0xff808010, 0xff808010, 0xff808080,
+};
+
+// Tints the clear effect for sprites up to M_CLEAR_MEDIUM_WIDTH wide.
+static const uint32_t m_ClearTintsMedium[8] = {
+    0xff808080, 0xffff1010, 0xff801080, 0xff1010ff,
+    0xff108080, 0xff10ff10, 0xff808010, 0xff808080,
+};
+
+// Tints the clear effect for wider sprites.
+static const uint32_t m_ClearTintsLarge[4] = {
+    0xffff1010,
+    0xff1010ff,
+    0xff10ff10,
+    0xff808010,
 };
 
 static const int32_t m_GrazeValues[5] = {
@@ -98,10 +125,10 @@ static void M_PlaySound(const int32_t sound)
     }
 }
 
-static void M_SpawnEffect(const int32_t script, const VEC3 pos)
+static ANM_ID M_SpawnEffect(const int32_t script, const VEC3 pos)
 {
-    Anm_SpawnAt(
-        ANM_SPAWN_PRIMARY_BACK, BULLET_ANM_SLOT, script, 22,
+    return Anm_SpawnAt(
+        ANM_SPAWN_PRIMARY_BACK, BULLET_ANM_SLOT, script, M_EFFECT_LAYER,
         Playfield_ToScreen(pos));
 }
 
@@ -1084,6 +1111,67 @@ void BulletPool_ClearAllButCountdown(void)
             Bullet_Clear(&m_Pool.bullets[i]);
         }
     }
+}
+
+static uint32_t M_ClearTint(const BULLET *const bullet)
+{
+    const float width = bullet->sprite.sprite_data->width;
+    const int32_t color = bullet->color;
+    const uint32_t *tints = m_ClearTintsLarge;
+    size_t count = ARRAY_SIZE(m_ClearTintsLarge);
+    if (width <= M_CLEAR_SMALL_WIDTH) {
+        tints = m_ClearTintsSmall;
+        count = ARRAY_SIZE(m_ClearTintsSmall);
+    } else if (width <= M_CLEAR_MEDIUM_WIDTH) {
+        tints = m_ClearTintsMedium;
+        count = ARRAY_SIZE(m_ClearTintsMedium);
+    }
+    ASSERT(color >= 0 && (size_t)color < count);
+    return tints[color];
+}
+
+static void M_ClearRect(const bool items)
+{
+    if (M_IsCancelRestricted()) {
+        return;
+    }
+    const VEC3 half = Vec3_Scale(m_Pool.clear_size, 0.5f);
+    const VEC3 low = Vec3_Sub(m_Pool.clear_center, half);
+    const VEC3 high = Vec3_Add(m_Pool.clear_center, half);
+    for (int32_t i = 0; i < BULLET_COUNT; i++) {
+        BULLET *const bullet = &m_Pool.bullets[i];
+        if (!M_IsCancellable(bullet)) {
+            continue;
+        }
+        const double x_half = bullet->hitbox_size.x * 0.5;
+        const double y_half = bullet->hitbox_size.y * 0.5;
+        const float left = (float)(bullet->pos.x - x_half);
+        const float top = (float)(bullet->pos.y - y_half);
+        const float right = (float)(bullet->pos.x + x_half);
+        const float bottom = (float)(bullet->pos.y + y_half);
+        if (right < low.x || left > high.x || bottom < low.y || top > high.y) {
+            continue;
+        }
+        bullet->removed = true;
+        if (items) {
+            M_DropItem(bullet->pos);
+        }
+        const ANM_ID id = M_SpawnEffect(M_CLEAR_SCRIPT, bullet->pos);
+        ANM_VM *const vm = Anm_Find(id);
+        if (vm != nullptr && bullet->sprite.sprite_data != nullptr) {
+            vm->color = M_ClearTint(bullet);
+        }
+    }
+}
+
+void BulletPool_ClearRect(void)
+{
+    M_ClearRect(false);
+}
+
+void BulletPool_ClearRectToItems(void)
+{
+    M_ClearRect(true);
 }
 
 void BulletPool_ClearCircle(const VEC3 pos, const float radius)
