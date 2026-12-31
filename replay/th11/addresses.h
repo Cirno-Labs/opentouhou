@@ -3,8 +3,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// TH11 1.00a's fixed image. Sites and private register ABIs were checked
-// against the pinned executable and match-units.toml's complete owners.
+// Describes retail 1.00a. It has no relocations, so addresses are absolute.
 
 // RunFrame, RunAdaptiveFrame and RunFixedRateFrame call the update chain
 // with its manager in EBX; no stack arguments are passed or removed.
@@ -44,7 +43,7 @@ static_assert(offsetof(RETAIL_INPUT, held) == 0x12c);
 static_assert(sizeof(RETAIL_INPUT) == 0x130);
 #define RETAIL_INPUT_AT ((RETAIL_INPUT *)0x004c92a8)
 
-// RandomStateView's unused halfword is retained when resetting a seed.
+// A seed reset leaves the unused halfword as it is.
 typedef struct {
     uint16_t seed;
     uint16_t reserved_0002;
@@ -52,13 +51,13 @@ typedef struct {
 } RETAIL_RNG;
 static_assert(offsetof(RETAIL_RNG, generated) == 4);
 static_assert(sizeof(RETAIL_RNG) == 8);
-// TextRandom supplies gameplay, including fan and random-sprite draws.
-// AnimationSceneRandom supplies the scene/effect stream.
+// The gameplay RNG, which also draws fans and random sprites, then the RNG
+// of the scenes and effects.
 #define RETAIL_RNG_AT ((RETAIL_RNG *)0x004c2f00)
 #define RETAIL_EFFECT_RNG_AT ((RETAIL_RNG *)0x004c2ef8)
 #define RETAIL_GAME_SPEED_AT ((const float *)0x004a7948)
 
-// Only the observed leading fields of ChainElement and TitleMenuView.
+// Hold only the leading fields of a chain element and of the title menu.
 typedef struct {
     int32_t priority;
     volatile uint32_t flags;

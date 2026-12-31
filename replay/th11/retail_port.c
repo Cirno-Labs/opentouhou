@@ -10,7 +10,7 @@
 #include <windows.h>
 #include <string.h>
 
-// Starts recorded rows at the original title-ready boundary.
+// Starts recording rows once the title is ready.
 
 static const CLOCK_RANGE m_Pacing[] = {
     { RETAIL_GET_TIME, RETAIL_GET_TIME_SIZE },
@@ -110,8 +110,9 @@ static uint32_t M_ReadInput(void)
     return word;
 }
 
-// The original takes its manager in EBX, as all three frame callers do.
-// This wrapper preserves the C callee-saved registers around that call.
+// Retail's chain runner takes its manager in EBX, as all three frame
+// callers pass it. The wrapper keeps the C callee-saved registers around
+// the call.
 [[gnu::used]] static int M_RunCalc(void *const chain) __asm__("th11_run_calc");
 static int M_RunCalc(void *const chain)
 {
@@ -158,8 +159,9 @@ static void M_RestartCalc(void)
 #define M_STRINGIFY_INNER(value) #value
 #define M_STRINGIFY(value) M_STRINGIFY_INNER(value)
 
-// The result-six dispatch arrives with a live chain stack. Preserve all
-// registers and flags, then continue at its original iteration boundary.
+// The chain's restart result arrives here with the chain's stack still in
+// use. Keeps every register and the flags, then goes back to where the
+// chain restarts its iteration.
 [[gnu::naked]] static void M_RestartCalcChain(void)
 {
     __asm__(
@@ -230,8 +232,9 @@ static RESULT M_Hook(void *const context)
         RETAIL_READ_INPUT_CALL, RETAIL_READ_INPUT, (uintptr_t)M_ReadInput);
 }
 
-// LoadRuntimeConfiguration's 60-byte 0x110003 block: no startup dialog,
-// windowed, no music/sound/frame skip/FPS, default thresholds and volumes.
+// The configuration that retail loads, version 0x110003: no start-up
+// dialog, windowed and without frame skip. Music, sound and the frame rate
+// are off; thresholds and volumes keep their defaults.
 static const uint8_t m_Config[0x3c] = {
     [0x00] = 0x03, [0x02] = 0x11, [0x16] = 0x58, [0x17] = 0x02, [0x18] = 0x58,
     [0x19] = 0x02, [0x1d] = 0x01, [0x1f] = 0x02, [0x20] = 100,  [0x21] = 80,
