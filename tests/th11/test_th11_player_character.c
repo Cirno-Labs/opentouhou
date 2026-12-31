@@ -9,6 +9,7 @@
 #include "th11/bullet_pool.h"
 #include "th11/buttons.h"
 #include "th11/chain.h"
+#include "th11/enemy/pool.h"
 #include "th11/game_time.h"
 #include "th11/gui/state.h"
 #include "th11/item_pool.h"
@@ -34,6 +35,10 @@
 // Names the hit's spark script in bullet.anm, of which a hit spawns 32.
 #define M_HIT_SPARK_SCRIPT 0x4d
 #define M_BULLET_SPRITE_COUNT 363
+#define M_ENEMY_LIFE 100
+// Places the enemy that the setup spawns above the player.
+#define M_ENEMY_X 0.0f
+#define M_ENEMY_Y 100.0f
 
 static ANM_BUILDER m_Builder;
 static uint8_t m_Sht[1024];
@@ -155,6 +160,7 @@ static void M_SetupAs(const CHARACTER character, const int32_t partner)
     Random_Seed(123);
     Anm_Init(&g_HeapAllocator);
     Buttons_Play(0, 0, 0);
+    EnemyPool_Reset();
     CHECK(Result_Log(Player_Register(), LOG_LEVEL_ERROR));
     memset(&m_BulletInput, 0, sizeof(m_BulletInput));
     m_BulletInput.player_pos = &g_Player->movement.pos;
@@ -163,6 +169,13 @@ static void M_SetupAs(const CHARACTER character, const int32_t partner)
     m_BulletInput.spell_active = &m_SpellActive;
     m_BulletInput.spell_id = &m_SpellId;
     CHECK(Result_Log(BulletPool_Register(&m_BulletInput), LOG_LEVEL_ERROR));
+    // The player fires only while the stage has an enemy. With no ECL file
+    // loaded, it runs no script.
+    const ENEMY_SPAWN spawn = {
+        .pos = { M_ENEMY_X, M_ENEMY_Y, 0.0f },
+        .life = M_ENEMY_LIFE,
+    };
+    CHECK(EnemyPool_Spawn(&spawn, -1) != nullptr);
 }
 
 static void M_Setup(void)
@@ -172,6 +185,7 @@ static void M_Setup(void)
 
 static void M_Teardown(void)
 {
+    EnemyPool_Reset();
     ItemPool_Remove();
     BulletPool_Remove();
     Player_Remove();
@@ -258,6 +272,17 @@ TEST(the_alive_player_fires_while_shoot_is_held)
     CHECK_EQ_INT(M_CountBullets(), 0);
     M_Run(5, BUTTONS_MASK_shoot);
     CHECK(M_CountBullets() > 0);
+    M_Teardown();
+}
+
+TEST(the_player_holds_fire_while_the_stage_has_no_enemy)
+{
+    M_Setup();
+    M_Run(61, 0);
+    EnemyPool_Reset();
+    M_Run(5, BUTTONS_MASK_shoot | BUTTONS_MASK_focus);
+    CHECK_EQ_INT(M_CountBullets(), 0);
+    CHECK(!g_Player->movement.focused);
     M_Teardown();
 }
 

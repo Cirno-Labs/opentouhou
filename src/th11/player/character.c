@@ -65,6 +65,12 @@ static CHAIN_ELEM m_DrawElem;
 
 const PLAYER *const g_Player = &m_Player;
 
+// The player neither fires nor focuses without enemies, as between stages.
+static bool M_HasEnemies(void)
+{
+    return g_EnemyPool->count != 0;
+}
+
 static const PLAYER_SIZES m_Sizes[CHARACTER_COUNT] = {
     [CHARACTER_REIMU] = { 2.0f, 5.0f, 60.0f, 100.0f },
     [CHARACTER_MARISA] = { 3.5f, 7.0f, 70.0f, 118.0f },
@@ -92,7 +98,7 @@ static void M_Move(PLAYER *const player)
         .word = (uint16_t)g_PlayButtons->word,
         .pressed = (uint16_t)g_PlayButtons->pressed,
         .age = player->age_timer.current,
-        .enabled = true,
+        .enabled = M_HasEnemies(),
         .blocked = Gui_IsMsgRunning(),
         .collapse_options = (player->flags & PLAYER_FLAG_CLEARED) != 0,
     };
@@ -313,8 +319,8 @@ void Player_Update(void)
     const bool dialogue = Gui_IsMsgRunning();
     const bool ending = Gui_IsEnding();
     Player_UpdateFiring(
-        &player->shots, player->mode == PLAYER_MODE_ALIVE, !dialogue && !ending,
-        (uint16_t)g_PlayButtons->word);
+        &player->shots, player->mode == PLAYER_MODE_ALIVE,
+        !dialogue && !ending && M_HasEnemies(), (uint16_t)g_PlayButtons->word);
     const PLAYER_SHOT_INPUT shot_input = {
         .targets = EnemyPool_GetTargets(),
         .special_gravity = g_Bomb->running,
