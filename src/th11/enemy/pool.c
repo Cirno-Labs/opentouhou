@@ -746,6 +746,9 @@ ENEMY *EnemyPool_Spawn(const ENEMY_SPAWN *const spawn, const int32_t sub)
     enemy->contact_size = (VEC2) { 24.0f, 24.0f };
     enemy->boss_index = -1;
     enemy->layer_base = 1;
+    for (int32_t i = 0; i < ENEMY_SHOOTER_COUNT; i++) {
+        enemy->shooters[i].bullet_sound = BULLET_NO_SOUND;
+    }
     enemy->target.pos = &enemy->final.pos;
     enemy->target.flags = &enemy->flags;
     if (spawn->mirrored) {

@@ -114,23 +114,39 @@ static ECL_STEP M_Execute(
     case ECL_OP_SET_PLAYER_ENABLED:
     case ECL_OP_ADD_SCORE_POPUP:
         return EnemyEcl_ExecuteSelf(enemy, instr);
+    case ECL_OP_RESET_SHOOTER:
+    case ECL_OP_FIRE:
+    case ECL_OP_SET_SHOT_TYPE:
+    case ECL_OP_SET_SHOT_OFFSET:
+    case ECL_OP_SET_SHOT_OFFSET_POLAR:
+    case ECL_OP_SET_SHOT_SPAWN_DISTANCE:
+    case ECL_OP_SET_SHOT_ORIGIN:
+    case ECL_OP_SET_SHOT_ANGLE:
+    case ECL_OP_SET_SHOT_SPEED:
+    case ECL_OP_SET_SHOT_COUNT:
+    case ECL_OP_SET_SHOT_SPEED_BY_DIFFICULTY:
+    case ECL_OP_SET_SHOT_COUNT_BY_DIFFICULTY:
+    case ECL_OP_SET_SHOT_SPEED_BY_RANK_3:
+    case ECL_OP_SET_SHOT_SPEED_BY_RANK_5:
+    case ECL_OP_LERP_SHOT_SPEED_BY_RANK:
+    case ECL_OP_SET_SHOT_COUNT_BY_RANK_3:
+    case ECL_OP_SET_SHOT_COUNT_BY_RANK_5:
+    case ECL_OP_LERP_SHOT_COUNT_BY_RANK:
+    case ECL_OP_SET_SHOT_AIM:
+    case ECL_OP_SET_SHOT_SOUND:
+    case ECL_OP_SET_SHOT_COMMAND:
+    case ECL_OP_COPY_SHOOTER:
+    case ECL_OP_CLEAR_RADIUS_TO_ITEMS:
+    case ECL_OP_CLEAR_RADIUS:
+    case ECL_OP_CLEAR_RADIUS_TO_ITEMS_BUT_COUNTDOWN:
+    case ECL_OP_CLEAR_RADIUS_BUT_COUNTDOWN:
+        return EnemyEcl_ExecuteShot(enemy, instr);
     case 0x151:
     case 0x152:
     case 0x153:
     case 0x158:
     case 0x16d:
-    case 0x190:
-    case 0x191:
-    case 0x192:
-    case 0x193:
-    case 0x194:
-    case 0x195:
-    case 0x196:
-    case 0x197:
-    case 0x198:
-    case 0x199:
     case 0x19a:
-    case 0x19b:
     case 0x19c:
     case 0x19d:
     case 0x19e:
@@ -139,32 +155,17 @@ static ECL_STEP M_Execute(
     case 0x1a1:
     case 0x1a2:
     case 0x1a3:
-    case 0x1a4:
-    case 0x1a5:
-    case 0x1a6:
-    case 0x1a7:
-    case 0x1a8:
-    case 0x1a9:
-    case 0x1aa:
-    case 0x1ab:
     case 0x1ac:
     case 0x1ad:
     case 0x1af:
     case 0x1b0:
     case 0x1b1:
     case 0x1b2:
-    case 0x1b3:
-    case 0x1b4:
-    case 0x1b5:
-    case 0x1b6:
-    case 0x1b7:
     case 0x1b8:
     case 0x1b9:
     case 0x1bb:
     case 0x1bc:
     case 0x1bd:
-    case 0x1be:
-    case 0x1bf:
     case 0x1c0:
     case 0x1c1:
         LOG_FATAL(

@@ -18,6 +18,8 @@ struct PLAYER_SHOTS;
 #define BULLET_COMMAND_COUNT 18
 #define BULLET_LAYER_COUNT 6 // the draw passes, drawn from 0
 #define BULLET_ANM_SLOT 6
+// The bullet sound of a shooter whose bullets play none.
+#define BULLET_NO_SOUND (-1)
 
 // Marks a running spell card in the spell card flags.
 #define BULLET_SPELL_RUNNING 1u
@@ -255,7 +257,7 @@ typedef struct {
     BULLET_AIM aim;
     uint32_t flags; // BULLET_FLAG
     int32_t sound; // posted with BULLET_FLAG_SOUND
-    int32_t bullet_sound; // BULLET::sound
+    int32_t bullet_sound; // BULLET::sound, or BULLET_NO_SOUND
     int32_t first_command; // the command each bullet starts from
 } BULLET_SHOOTER;
 

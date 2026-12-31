@@ -1,6 +1,7 @@
 #pragma once
 
 #include "th11/anm.h"
+#include "th11/bullet_pool.h"
 #include "th11/enemy/ecl/vm.h"
 #include "th11/player/shots.h"
 
@@ -18,6 +19,7 @@
 #define ENEMY_DROP_COUNT 12
 #define ENEMY_INTERRUPT_COUNT 8
 #define ENEMY_POOL_VAR_COUNT 3
+#define ENEMY_SHOOTER_COUNT 8
 
 // Names the bits of ENEMY's flags, which the scripts set and clear as a
 // word.
@@ -246,6 +248,15 @@ typedef struct ENEMY {
     int32_t layer_base;
     // Fires only at a player this far away or further, squared; 0 for any.
     float shot_range_squared;
+    // Holds the patterns its scripts set up and fire (ecl/shots.c).
+    BULLET_SHOOTER shooters[ENEMY_SHOOTER_COUNT];
+    // Offsets each shooter's fire from final.pos.
+    VEC2 shot_offsets[ENEMY_SHOOTER_COUNT];
+    // Places each shooter's fire at shot_offsets plus this point instead,
+    // while its shot_origin_set is true.
+    VEC2 shot_origins[ENEMY_SHOOTER_COUNT];
+    // Marks the shooters whose shot_origins hold a point.
+    bool shot_origin_set[ENEMY_SHOOTER_COUNT];
     // Holds ENEMY_FLAG bits.
     uint32_t flags;
     // Names the boss slot it holds while ENEMY_FLAG_BOSS is set.
