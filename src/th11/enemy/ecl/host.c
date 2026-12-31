@@ -157,14 +157,15 @@ static ECL_STEP M_Execute(
     case ECL_OP_LASER_BEAM_EX_OPAQUE:
     case ECL_OP_CANCEL_LASERS:
         return EnemyEcl_ExecuteLaser(enemy, instr);
-    case 0x151:
-    case 0x152:
-    case 0x153:
-    case 0x158:
-    case 0x16d:
-    case 0x19a:
+    case ECL_OP_SHAKE_SCREEN:
+    case ECL_OP_START_MSG:
+    case ECL_OP_WAIT_MSG:
+    case ECL_OP_SET_PROGRESS:
+    case ECL_OP_FREE_LASERS:
+    case ECL_OP_BULLETS_TO_ITEMS:
+    case ECL_OP_SEEK_STAGE_SCRIPT:
+        return EnemyEcl_ExecuteWorld(enemy, instr);
     case 0x1b8:
-    case 0x1b9:
     case 0x1bb:
     case 0x1bc:
     case 0x1bd:
