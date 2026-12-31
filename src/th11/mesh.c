@@ -69,8 +69,11 @@ RESULT Mesh_Create(
         Mem_Free(vm->strip);
         vm->strip = Mem_AllocArrZ((size_t)columns * 2, sizeof(ANM_VERTEX));
         vm->strip_capacity = columns;
-        vm->int_vars[0] = columns;
-        vm->draw_mode = ANM_DRAW_MODE_STRIP_ALT;
+        if (columns > 2 || alternate) {
+            vm->int_vars[0] = columns;
+        }
+        vm->draw_mode =
+            columns > 2 ? ANM_DRAW_MODE_STRIP_ALT : ANM_DRAW_MODE_UNROTATED;
         vm->on_draw = M_Draw;
         vm->draw_arg = mesh;
         vm->blend_mode = ANM_BLEND_ALPHA;

@@ -36,6 +36,8 @@ static const char *const m_ShotFiles[] = {
 
 static const int32_t m_PatchouliScripts[] = { 48, 50, 52, 54, 56 };
 
+static const uint32_t m_MeshPointCount[] = { 10000, 7 };
+
 static const BOMB_STRATEGY *const m_Strategies[] = {
     &g_BombYukari, &g_BombSuika,     &g_BombAya,
     &g_BombAlice,  &g_BombPatchouli, &g_BombNitori,
@@ -201,6 +203,9 @@ static void M_WriteAnimations(const char *const path, const bool bullets)
             AnmBuilder_Instr(anm, index, 3, 0, 0, &zero, 1);
             AnmBuilder_Instr(anm, index, 51, 0, 0, &alpha, 1);
             if (!bullets) {
+                if (script == 81 || script == 82) {
+                    AnmBuilder_Instr(anm, index, 6, 0, 1, m_MeshPointCount, 2);
+                }
                 const uint32_t scale[] = { M_Bits(12), M_Bits(40) };
                 AnmBuilder_Instr(anm, index, 50, 0, 0, scale, 2);
                 if (script == 37) {
@@ -464,6 +469,43 @@ static bool M_WasDrawn(const ANM_VM *const vm)
         }
     }
     return false;
+}
+
+static void M_CheckTwoColumnMesh(const bool alternate)
+{
+    M_Begin(0);
+    MESH mesh;
+    CHECK(Result_Ignore(Mesh_Create(&mesh, 3, 2, alternate)));
+    Mesh_Reset(&mesh, -50, 80, 100, 50);
+    ANM_VM *const first = Anm_Find(mesh.ids[0]);
+    ANM_VM *const second = Anm_Find(mesh.ids[1]);
+    CHECK(first != nullptr && second != nullptr);
+    CHECK_EQ_INT(first->draw_mode, ANM_DRAW_MODE_UNROTATED);
+    CHECK_EQ_INT(second->draw_mode, ANM_DRAW_MODE_UNROTATED);
+    CHECK_EQ_INT(first->int_vars[0], alternate ? 2 : 7);
+    CHECK_EQ_INT(second->int_vars[0], alternate ? 2 : 7);
+    Anm_UpdatePrimary();
+    M_Draw();
+    CHECK(M_WasDrawn(first));
+    CHECK(M_WasDrawn(second));
+    CHECK(first->draw_arg == &mesh && second->draw_arg == &mesh);
+    CHECK(first->strip[2].pos.y == mesh.positions[1].y);
+    CHECK(second->strip[2].pos.x == mesh.positions[3].x);
+    Mesh_Destroy(&mesh);
+    CHECK(first->on_draw == nullptr && second->on_draw == nullptr);
+    CHECK(first->draw_arg == nullptr && second->draw_arg == nullptr);
+    CHECK(first->removing && second->removing);
+    M_End();
+}
+
+TEST(two_column_normal_mesh_keeps_its_script_count_and_draws_quads)
+{
+    M_CheckTwoColumnMesh(false);
+}
+
+TEST(two_column_alternate_mesh_sets_count_and_draws_quads)
+{
+    M_CheckTwoColumnMesh(true);
 }
 
 TEST(registration_requires_actual_live_facts_callbacks_and_resources)
