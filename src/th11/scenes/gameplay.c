@@ -371,6 +371,7 @@ static CHAIN_STATUS M_Update(void)
     const int32_t frame = m_Gameplay.timer.current;
     if (frame == 0) {
         Gui_EndStageClear();
+        Stage_SetEnabled(true);
         if (m_Gameplay.switching) {
             Stage_BeginFade();
             Gui_EndCaption();

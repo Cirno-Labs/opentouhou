@@ -16,6 +16,10 @@ RESULT Stage_Register(void)
     return OK;
 }
 
+void Stage_SetEnabled([[maybe_unused]] const bool enabled)
+{
+}
+
 void Stage_BeginFade(void)
 {
     Fake_Log("stage.fade");
