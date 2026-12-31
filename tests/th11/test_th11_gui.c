@@ -1102,7 +1102,7 @@ static void M_ReachJapaneseInk(void)
     CHECK(ink_id != 0);
     if (ink_id != 0) {
         bool drew = false;
-        // Let the native interrupt-2 fade advance without changing its state.
+        // Let the interrupt-2 fade advance without changing its state.
         for (int32_t frame = 0; frame < 16 && !drew; frame++) {
             Anm_UpdatePrimary();
             ANM_VM *const vm = M_Vm(ink_id);

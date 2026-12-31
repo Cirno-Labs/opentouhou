@@ -128,10 +128,11 @@ static CHAIN_STATUS M_SampleAtSeven(void *const arg)
     return CHAIN_CONTINUE;
 }
 
+// Stands in for the world gate at priority 10: stops the chain while game
+// flag 0x10 is set.
 static CHAIN_STATUS M_RunWorldGate(void *const arg)
 {
     m_PausedAtTen = (m_GameFlags & 0x10) != 0;
-    // Implements the native World10 gate using the fixture's actual Game facts.
     return m_PausedAtTen ? CHAIN_STOP : CHAIN_CONTINUE;
 }
 
@@ -415,8 +416,7 @@ static void M_FinishRecord(void)
 {
     CHECK(M_FindText("            Score Ranking!!") != nullptr);
     M_SetLastName("        ");
-    // The initial nonempty saved name selects END without a private cursor
-    // setter.
+    // A saved name that is not empty starts the cursor on END.
     M_Press(BUTTONS_MASK_ok);
 }
 
