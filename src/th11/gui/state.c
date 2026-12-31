@@ -564,8 +564,6 @@ void Gui_UpdateScore(void)
             Gui_ShowHighScoreBanner();
         }
     }
-    // Both stock tables begin with this unreachable threshold. The original
-    // never increments its index with a score capped below one billion.
     if ((m_Gui.flags & GUI_FLAG_NO_EXTENDS) == 0
         && m_Gui.displayed_score >= M_SCORE_EXTEND) {
         const bool awarded = Session_Extend();
