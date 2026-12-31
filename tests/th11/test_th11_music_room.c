@@ -12,7 +12,6 @@
 #include "th11/loading.h"
 #include "th11/menu.h"
 #include "th11/progress.h"
-#include "th11/random.h"
 #include "th11/saves.h"
 #include "th11/scenes/music_room.h"
 #include "th11/scenes/title.h"
@@ -48,10 +47,6 @@ static void M_WriteAnm(
                 anm, sprite, 0, (float)((i - first_text) * 20), 640, 20);
             const uint32_t arg = (uint32_t)sprite++;
             AnmBuilder_Instr(anm, script, 3, 0, 0, &arg, 1);
-        }
-        if (first_text == 169 && (i == 169 || i == 170)) {
-            const uint32_t random[] = { 10000, 1000 };
-            AnmBuilder_Instr(anm, script, 40, 0, 1, random, 2);
         }
         AnmBuilder_Instr(anm, script, 63, 0, 0, nullptr, 0);
         for (uint32_t event = 2; event <= 3; event++) {
