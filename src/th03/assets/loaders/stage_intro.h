@@ -14,7 +14,12 @@ typedef struct {
     PI_IMAGE enemies[5];
     SPRITE_BANK numbers;
     FONTS_TEXT titles[9];
+    // The second row of each title; empty in the original.
+    FONTS_TEXT second_titles[9];
     FONTS_TEXT names[9];
+    // Whether any title has a second row, which moves the screen to a
+    // three-row layout.
+    bool two_rows;
 } STAGE_INTRO_ASSETS;
 
 // Loads all stage-intro pictures and resolves readable character text.

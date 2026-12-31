@@ -26,6 +26,15 @@
     STRING(STAGE_INTRO_TITLE_RIKAKO, "  　　　夢を探す科学        ")           \
     STRING(STAGE_INTRO_TITLE_CHIYURI, "　  時をかける夢幻の住人    ")          \
     STRING(STAGE_INTRO_TITLE_YUMEMI, "　  　　　夢幻伝説　　　    ")           \
+    STRING(STAGE_INTRO_TITLE2_REIMU, "")                                       \
+    STRING(STAGE_INTRO_TITLE2_MIMA, "")                                        \
+    STRING(STAGE_INTRO_TITLE2_MARISA, "")                                      \
+    STRING(STAGE_INTRO_TITLE2_ELLEN, "")                                       \
+    STRING(STAGE_INTRO_TITLE2_KOTOHIME, "")                                    \
+    STRING(STAGE_INTRO_TITLE2_KANA, "")                                        \
+    STRING(STAGE_INTRO_TITLE2_RIKAKO, "")                                      \
+    STRING(STAGE_INTRO_TITLE2_CHIYURI, "")                                     \
+    STRING(STAGE_INTRO_TITLE2_YUMEMI, "")                                      \
     STRING(STAGE_INTRO_NAME_REIMU, "   博麗　靈夢")                            \
     STRING(STAGE_INTRO_NAME_MIMA, "     魅 魔")                                \
     STRING(STAGE_INTRO_NAME_MARISA, "  霧雨　魔理沙 ")                         \
