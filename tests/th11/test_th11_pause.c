@@ -389,7 +389,7 @@ static void M_Teardown(void)
 static void M_Open(const PAUSE_ENTRY entry)
 {
     CHECK(Result_Ignore(Pause_Open(entry)));
-    M_Wait(12);
+    M_Wait(11);
 }
 
 static void M_Record(void)
@@ -521,7 +521,7 @@ TEST(
     CHECK_EQ_INT(m_Audio, 0);
     CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_EFFECT_PAUSE);
     CHECK_EQ_INT(g_SoundEvents->commands[0].kind, SOUND_MUSIC_PAUSE);
-    M_Wait(11);
+    M_Wait(10);
     CHECK_EQ_INT(M_GetEvent(89), 0);
     M_Tick(0);
     CHECK_EQ_INT(M_GetEvent(89), 7);
@@ -566,7 +566,7 @@ TEST(replay_end_excludes_resume_save_and_escape_but_keeps_raw_retry)
     m_Mode = PAUSE_MODE_REPLAY;
     CHECK(Result_Ignore(Pause_Open(PAUSE_ENTRY_REPLAY_END)));
     CHECK_EQ_INT(g_SoundEvents->queue[0], -1);
-    M_Wait(12);
+    M_Wait(11);
     CHECK_EQ_INT(M_GetEvent(91), 8);
     M_Press(BUTTONS_MASK_menu);
     M_Wait(12);
@@ -693,7 +693,7 @@ TEST(gui_hooks_use_replay_end_and_stage_clear_entries_and_unsubscribe)
 {
     M_Setup();
     Hook_Call(GUI_EVENT_CONTINUE, nullptr);
-    M_Wait(12);
+    M_Wait(11);
     CHECK(Scene_IsOpen(SCENE_PAUSE));
     CHECK_EQ_INT(M_GetEvent(91), 8);
     Pause_Remove();
@@ -1284,7 +1284,7 @@ TEST(external_entry_before_priority_nine_runs_its_opening_clock_in_that_calc)
     M_Tick(0);
     CHECK(Scene_IsOpen(SCENE_PAUSE));
     CHECK(m_PausedAtTen);
-    M_Wait(10);
+    M_Wait(9);
     CHECK_EQ_INT(M_GetEvent(91), 0);
     M_Tick(0);
     CHECK_EQ_INT(M_GetEvent(91), 8);
