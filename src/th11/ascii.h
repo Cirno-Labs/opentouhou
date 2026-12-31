@@ -63,6 +63,8 @@ typedef struct {
     // Holds the rate that the frame rate counter shows.
     float frame_rate;
     bool hides_frame_rate;
+    // Holds the loading screen's sprite, or 0 while none runs.
+    ANM_ID loading_sprite;
 } ASCII_TEXT;
 
 extern const ASCII_TEXT *const g_AsciiText;

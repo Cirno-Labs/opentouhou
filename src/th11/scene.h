@@ -42,6 +42,8 @@ enum SCENE_EVENT : int32_t {
     SCENE_EVENT_OPEN_PAUSE,
     SCENE_EVENT_OPEN_GAME_OVER,
     SCENE_EVENT_RESUME_GAME,
+    SCENE_EVENT_RETRY,
+    SCENE_EVENT_NEXT_STAGE,
 };
 
 // Names how a run is played.
