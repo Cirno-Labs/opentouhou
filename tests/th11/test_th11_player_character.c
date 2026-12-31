@@ -186,13 +186,27 @@ TEST(the_player_glides_in_from_the_bottom_edge)
 {
     M_Setup();
     CHECK_EQ_INT(g_Player->mode, PLAYER_MODE_RESPAWNING);
+    CHECK(g_Player->movement.pos.y == 400.0f);
+    M_Run(1, 0);
     CHECK(g_Player->movement.pos.y == 480.0f);
-    M_Run(31, 0);
+    M_Run(30, 0);
     CHECK_EQ_INT(g_Player->mode, PLAYER_MODE_RESPAWNING);
     CHECK(g_Player->movement.pos.y == 440.0f);
     M_Run(30, 0);
     CHECK_EQ_INT(g_Player->mode, PLAYER_MODE_ALIVE);
     CHECK(g_Player->movement.pos.y == 400.0f);
+    M_Teardown();
+}
+
+TEST(a_stage_starts_with_the_player_alive_where_it_stands)
+{
+    M_Setup();
+    Player_StartStage();
+    CHECK_EQ_INT(g_Player->mode, PLAYER_MODE_ALIVE);
+    CHECK_EQ_INT(g_Player->state_timer.current, 0);
+    CHECK_EQ_INT(g_Player->shots.fire_timer.current, -1);
+    M_Run(1, BUTTONS_MASK_up);
+    CHECK(g_Player->movement.pos.y == 395.5f);
     M_Teardown();
 }
 
