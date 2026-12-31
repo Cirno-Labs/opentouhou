@@ -2,10 +2,10 @@
 
 #include "th11/scene.h"
 
-// Owns the native pause, continue and game-over session and its two clocks.
-// Borrows a real gameplay view until removal; scene strategies mark its
-// overlay.
+// Runs the pause menu and the game over menu over gameplay, with the
+// continue and the retry. Reads and changes gameplay through a PAUSE_GAME.
 
+// Names why the menu over gameplay opens.
 typedef enum {
     PAUSE_ENTRY_NORMAL,
     PAUSE_ENTRY_REPLAY_END,
@@ -13,6 +13,7 @@ typedef enum {
     PAUSE_ENTRY_STAGE_CLEAR,
 } PAUSE_ENTRY;
 
+// Names how the player leaves the menu, as PAUSE_GAME's exit takes it.
 typedef enum : int32_t {
     PAUSE_RESULT_DEMO_RETURN = 2,
     PAUSE_RESULT_TITLE = 4,
@@ -21,36 +22,50 @@ typedef enum : int32_t {
     PAUSE_RESULT_CONTINUE = 14,
 } PAUSE_RESULT;
 
+// Holds what the pause reads from gameplay and the calls that change it.
 typedef struct {
-    // Uses 0x10 for auto-pause and 0x2000 for the demo return result.
+    // Points to gameplay's runtime flags.
     const uint32_t *runtime_flags;
-    // Uses 0x10 for practice and 0x20 to block idle pause entry.
+    // Points to gameplay's stage flags.
     const uint32_t *stage_flags;
-    // Requires bit 2 for idle entry; may be nullptr when no state is active.
+    // Points to gameplay's state flags, or is nullptr while no state runs.
     const uint32_t *state_flags;
-    // Holds 0 for live play or 1 for playback; other modes use replay menus.
+    // Points to 0 in live play and 1 in replay playback.
     const int32_t *mode;
-    // Counts Game calcs for the startup and stage-six music gates.
+    // Points to gameplay's calc count.
     const int32_t *frames;
+    // Points to gameplay's audio state, which the menu sets and restores.
     const int32_t *audio_state;
-    // Mutate the owning Game; exit leaves continue and retry counters to Game.
+    // Pauses or resumes gameplay.
     void (*set_paused)(bool paused);
+    // Sets gameplay's audio state.
     void (*set_audio_state)(int32_t state);
+    // Leaves the menu with result. Gameplay counts the continues and the
+    // retries.
     void (*exit)(PAUSE_RESULT result);
 } PAUSE_GAME;
 
+// Marks the pause menu over gameplay on the scene stack.
 extern const SCENE_STRATEGY g_ScenePause;
+
+// Marks the game over menu over gameplay on the scene stack.
 extern const SCENE_STRATEGY g_SceneGameOver;
 
-// Validates the complete borrowed view before replacing an owner and its
-// chains.
+// Binds the pause to game, which must outlive it, and adds its calc
+// (priority 9) and draw (priority 58) elements. Replaces an earlier
+// binding. Reports failure when a member of game is nullptr, except
+// state_flags.
 RESULT Pause_Register(const PAUSE_GAME *game);
 
-// Removes owned resources, chains and hooks, without calling borrowed methods.
+// Closes an open menu, and removes the elements and the bound game. Calls
+// none of the game's functions.
 void Pause_Remove(void);
 
-// Pushes a marker over gameplay, or dispatches the native replay shortcut.
+// Opens the menu for entry over gameplay: the pause menu for NORMAL and
+// REPLAY_END, else the game over menu. Reports failure unless gameplay is
+// the top scene.
 RESULT Pause_Open(PAUSE_ENTRY entry);
 
-// Samples the host date and selected score-row calendars outside ticks.
+// Reads the date from the host clock, outside game ticks, for the score
+// rows that the menu shows.
 void Pause_UpdateDates(void);

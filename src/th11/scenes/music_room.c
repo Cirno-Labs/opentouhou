@@ -111,7 +111,7 @@ static RESULT M_Line(M_TEXT *const text, char *const out, const size_t capacity)
         text->position++;
     }
     if (text->position == text->size) {
-        // Leave the last line unchanged when it has no newline.
+        // Drops a last line without a newline and keeps out as it was.
         return OK;
     }
     const size_t length = text->position - start;
