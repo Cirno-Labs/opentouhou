@@ -5,6 +5,7 @@
 #include "th11/buttons.h"
 #include "th11/frame_timer.h"
 #include "th11/game_time.h"
+#include "th11/loading.h"
 #include "th11/progress.h"
 #include "th11/scene.h"
 #include "th11/screen_effect.h"
@@ -40,7 +41,6 @@
 #define M_FIRST_LINE_SCRIPT 0x44 // of text.anm
 #define M_SHOW_INTERRUPT 2
 #define M_HIDE_INTERRUPT 3
-#define M_LOADING_SCRIPT 16
 #define M_FADE_PRIORITY 67
 #define M_ENDLESS_WAIT 999
 #define M_WAIT_SKIP_FRAMES 6 // a held skip button passes a wait this often
@@ -447,8 +447,7 @@ static M_STEP M_Run(void)
             break;
         case M_OP_LOAD_ANM: {
             const int32_t slot = M_FIRST_SLOT + instr->args[0];
-            Ascii_StartLoadingSprite(
-                M_LOADING_SCRIPT, (VEC3) { 480.0f, 392.0f, 0.0f });
+            Loading_StartSprite();
             Anm_Free(slot);
             const RESULT loaded = Anm_LoadCached(slot, instr->text);
             if (!Result_Log(loaded, LOG_LEVEL_ERROR)) {
@@ -547,7 +546,7 @@ static RESULT M_Begin(const SCENE from)
     FrameTimer_Reset(&ending->timer);
     FrameTimer_Reset(&ending->wait);
     Ascii_HideFrameRate(true);
-    Ascii_StartLoadingSprite(M_LOADING_SCRIPT, (VEC3) { 480.0f, 392.0f, 0.0f });
+    Loading_StartSprite();
     const int32_t number = M_Choose(ending);
     const RESULT result = M_LoadFile(m_EndingPaths[number], &ending->script);
     if (!IS_OK(result)) {
