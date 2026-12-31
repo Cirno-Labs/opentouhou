@@ -333,7 +333,7 @@ static void M_BeginStage(void)
     Hint_SetEnabled(true);
     const bool skip_logo = false;
     const int32_t stage_bonus = 0;
-    Gui_StartStage(skip_logo, g_Session->run.in_replay, stage_bonus);
+    Gui_StartStage(skip_logo, first, stage_bonus);
     Gui_SetEnabled(true);
     if (!g_Session->run.in_demo) {
         M_PlayMusic();

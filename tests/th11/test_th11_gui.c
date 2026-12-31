@@ -308,13 +308,21 @@ TEST(registration_and_stage_start_match_embedded_scripts_and_pause_callbacks)
     CHECK_EQ_INT(g_Gui->marker.script_index, 0);
     CHECK_EQ_INT(M_Vm(g_Gui->frame)->script_index, 0);
     Gui_StartStage(true, true, 1);
-    CHECK_EQ_INT(M_Vm(g_Gui->replay_caption)->pending_interrupt, 3);
+    CHECK_EQ_INT(M_Vm(g_Gui->start_caption)->pending_interrupt, 3);
     CHECK_EQ_INT(M_Vm(g_Gui->difficulty_caption)->script_index, 0x3f);
     CHECK_EQ_INT(Chain_RunCalc(), CHAIN_RUN_CONTINUE);
     CHECK_EQ_INT(g_Gui->timer.current, 0);
     Gui_SetEnabled(true);
     CHECK_EQ_INT(Chain_RunCalc(), CHAIN_RUN_CONTINUE);
     CHECK_EQ_INT(g_Gui->timer.current, 1);
+    M_End();
+}
+
+TEST(a_later_stage_of_a_run_shows_no_difficulty_at_the_top)
+{
+    M_Begin();
+    CHECK_EQ_INT(g_Gui->start_caption, 0);
+    CHECK_EQ_INT(M_Vm(g_Gui->difficulty_caption)->script_index, 0x3f);
     M_End();
 }
 
