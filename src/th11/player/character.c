@@ -158,6 +158,10 @@ static void M_SpawnHitEffect(const int32_t script, const VEC3 screen)
 static void M_Die(PLAYER *const player)
 {
     Session_LoseLife();
+    // The last death leaves lives at -1, which the panel has no star for.
+    if (g_Session->player.lives >= 0) {
+        Gui_RefreshLives();
+    }
     player->mode = PLAYER_MODE_DYING;
     FrameTimer_Reset(&player->state_timer);
     FrameTimer_Set(&player->invulnerable_timer, M_DEATH_INVULNERABLE);

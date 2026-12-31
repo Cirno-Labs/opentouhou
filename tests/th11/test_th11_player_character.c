@@ -10,6 +10,7 @@
 #include "th11/buttons.h"
 #include "th11/chain.h"
 #include "th11/game_time.h"
+#include "th11/gui/state.h"
 #include "th11/item_pool.h"
 #include "th11/player/character.h"
 #include "th11/random.h"
@@ -474,6 +475,23 @@ TEST(a_hit_takes_a_life_after_8_frames_and_the_player_respawns)
     CHECK(g_Player->death_pos.y == 400.0f);
     CHECK_EQ_INT(g_Player->invulnerable_timer.current, 279);
     CHECK(!g_Player->out_of_lives);
+    M_Teardown();
+}
+
+TEST(a_death_redraws_the_lives_in_the_side_panel)
+{
+    M_SetupDeath(2);
+    Gui_RefreshLives();
+    CHECK(g_Gui->lives[2].shown);
+    Player_BeginCollision();
+    M_Run(9, 0);
+    CHECK_EQ_INT(g_Session->player.lives, 1);
+    CHECK(g_Gui->lives[0].shown);
+    CHECK_EQ_INT(g_Gui->lives[0].pending_interrupt, 2);
+    // The star after the last life shows the fragments of the next one.
+    CHECK(g_Gui->lives[1].shown);
+    CHECK_EQ_INT(g_Gui->lives[1].pending_interrupt, 7);
+    CHECK(!g_Gui->lives[2].shown);
     M_Teardown();
 }
 
