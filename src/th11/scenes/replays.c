@@ -244,7 +244,7 @@ static void M_DrawHeader(const int32_t slot, const VEC3 pos)
         return;
     }
     const REPLAY_SUMMARY *const summary = &entry->summary;
-    const SAVED_REPLAY_CALENDAR *const date = &entry->calendar;
+    const REPLAY_CALENDAR *const date = &entry->calendar;
     const char *const character =
         m_Characters[summary->character * 3 + summary->partner];
     const char *const difficulty = m_Difficulties[summary->difficulty];

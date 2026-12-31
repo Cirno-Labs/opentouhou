@@ -85,6 +85,17 @@ void Progress_SaveHighScoreLists(
     const HIGH_SCORE_LIST lists[SCORE_DIFFICULTY_COUNT][SCORE_SHOT_SLOT_COUNT],
     const LAST_NAME *last_name);
 
+// Inserts before an equal score in the selected ten-row list. Preserves
+// the target row's reserved byte and returns its index, or -1.
+int32_t Progress_InsertHighScore(
+    int32_t character, int32_t partner, int32_t difficulty,
+    const HIGH_SCORE *entry);
+
+// Copies all nine name bytes into one row of the selected list.
+void Progress_SetHighScoreName(
+    int32_t character, int32_t partner, int32_t difficulty, int32_t entry,
+    const LAST_NAME *name);
+
 // Sets the last name typed to last_name, which the next Progress_Save
 // writes.
 void Progress_SetLastName(const LAST_NAME *last_name);

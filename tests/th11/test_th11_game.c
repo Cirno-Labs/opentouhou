@@ -352,7 +352,9 @@ TEST(shutdown_discards_registered_replay_and_detaches_its_borrowed_game)
     CHECK(!g_Replay->active);
     WRITER writer;
     Writer_OpenBuffer(&writer, &g_HeapAllocator, nullptr);
-    CHECK(!Result_Ignore(Replay_Save(&writer, "absent", false)));
+    CHECK(!Result_Ignore(Replay_Save(
+        &writer,
+        &(REPLAY_SAVE_INFO) { .name = "absent", .continued = false })));
     CHECK_EQ_INT(Writer_Tell(&writer), 0);
     CHECK(Result_Ignore(Writer_Close(&writer)));
     Replay_Discard();

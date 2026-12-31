@@ -383,6 +383,11 @@ static CHAIN_STATUS M_Update(void)
     case MENU_SCREEN_MAIN:
         M_UpdateMenu();
         break;
+    case MENU_SCREEN_REPLAY_SAVE:
+        if (!Scene_IsOpen(SCENE_REPLAY_SAVE)) {
+            Scene_Notify(SCENE_EVENT_OPEN_REPLAY_SAVE);
+        }
+        break;
     case MENU_SCREEN_LEAVE:
         Sound_StopMusic();
         Scene_Notify(SCENE_EVENT_SHUTDOWN);

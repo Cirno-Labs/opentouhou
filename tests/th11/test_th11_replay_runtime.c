@@ -200,7 +200,9 @@ static REPLAY_FILE *M_Save(const char *const path, const bool continued)
 {
     WRITER writer;
     Writer_OpenBuffer(&writer, &g_HeapAllocator, nullptr);
-    CHECK(Result_Ignore(Replay_Save(&writer, "native", continued)));
+    CHECK(Result_Ignore(Replay_Save(
+        &writer,
+        &(REPLAY_SAVE_INFO) { .name = "native", .continued = continued })));
     size_t size;
     uint8_t *const bytes = Writer_TakeBuffer(&writer, &size);
     CHECK(Result_Ignore(Writer_Close(&writer)));
@@ -464,7 +466,9 @@ TEST(transactional_registration_and_detached_game_gates)
     CHECK(!g_Replay->active);
     WRITER writer;
     Writer_OpenBuffer(&writer, &g_HeapAllocator, nullptr);
-    CHECK(!Result_Ignore(Replay_Save(&writer, "absent", false)));
+    CHECK(!Result_Ignore(Replay_Save(
+        &writer,
+        &(REPLAY_SAVE_INFO) { .name = "absent", .continued = false })));
     CHECK_EQ_INT(Writer_Tell(&writer), 0);
     CHECK(Result_Ignore(Writer_Close(&writer)));
     Replay_Discard();
@@ -605,7 +609,8 @@ TEST(first_failed_save_preserves_sentinel_and_saved_order)
     };
     void (*const old_handler)(int) = signal(SIGXFSZ, SIG_IGN);
     CHECK_EQ_INT(setrlimit(RLIMIT_FSIZE, &limit), 0);
-    const RESULT result = Replay_Save(&failed, "failure", true);
+    const RESULT result = Replay_Save(
+        &failed, &(REPLAY_SAVE_INFO) { .name = "failure", .continued = true });
     CHECK_EQ_INT(setrlimit(RLIMIT_FSIZE, &old_limit), 0);
     signal(SIGXFSZ, old_handler);
     CHECK(!Result_Ignore(result));
