@@ -18,6 +18,7 @@
 #define M_FRAME_SCRIPT 92
 #define M_BACKDROP_SCRIPT 99
 #define M_LAYER 22
+#define M_LOADING_SCRIPT 16
 
 typedef enum {
     M_PHASE_INIT,
@@ -212,8 +213,9 @@ static CHAIN_STATUS M_Update(void)
         break;
     case M_PHASE_LAUNCH:
         if (g_Menu->timer.current == 2) {
+            const VEC3 loading_pos = { 480.0f, 392.0f, 0.0f };
             ScreenEffect_FadeOut(57, 32, 0);
-            Ascii_StartLoadingSprite(6, (VEC3) { 480, 392, 0 });
+            Ascii_StartLoadingSprite(M_LOADING_SCRIPT, loading_pos);
         }
         if (g_Menu->timer.current >= 32 && Saves_AreReplaysReady()) {
             M_Launch();
