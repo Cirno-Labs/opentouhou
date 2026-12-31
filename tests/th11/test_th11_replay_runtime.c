@@ -412,6 +412,32 @@ TEST(start_stage_snapshots_movement_and_extends)
     M_End();
 }
 
+TEST(stage_records_show_only_while_their_stage_runs)
+{
+    M_Begin();
+    CHECK(Replay_GetRecordingStage() == nullptr);
+    CHECK(Replay_GetReplayedStage() == nullptr);
+    M_Record(false);
+    uint8_t *const recording = Replay_GetRecordingStage();
+    CHECK(recording != nullptr);
+    CHECK(Replay_GetReplayedStage() == nullptr);
+    recording[0x40] = 0x5a;
+    M_Ticks(1);
+    Replay_PrepareSave(1700000000, 0);
+    Replay_Free(M_Save("records.rpy", false));
+    Replay_Discard();
+    CHECK(Replay_GetRecordingStage() == nullptr);
+    CHECK(Result_Ignore(
+        Replay_Register(REPLAY_PLAY, "records.rpy", &m_Game, false)));
+    CHECK(Replay_GetReplayedStage() == nullptr);
+    CHECK(Result_Ignore(Replay_StartStage(&m_Movement, false)));
+    const uint8_t *const replayed = Replay_GetReplayedStage();
+    CHECK(replayed != nullptr);
+    CHECK_EQ_INT(replayed[0x40], 0x5a);
+    CHECK(Replay_GetRecordingStage() == nullptr);
+    M_End();
+}
+
 TEST(transactional_registration_and_detached_game_gates)
 {
     M_Begin();

@@ -925,6 +925,24 @@ RESULT Replay_StartStage(PLAYER_MOVEMENT *const movement, const bool new_run)
     return OK;
 }
 
+uint8_t *Replay_GetRecordingStage(void)
+{
+    if (!m_Replay.active || m_Replay.mode != REPLAY_RECORD
+        || m_Replay.stage < 0) {
+        return nullptr;
+    }
+    return m_Runtime.stages[m_Replay.stage].record;
+}
+
+const uint8_t *Replay_GetReplayedStage(void)
+{
+    if (!m_Replay.active || m_Replay.mode != REPLAY_PLAY
+        || m_Replay.stage < 0) {
+        return nullptr;
+    }
+    return m_Runtime.file->stages[m_Replay.stage].record;
+}
+
 void Replay_SetPaused(const bool paused)
 {
     m_Runtime.calc.disabled = paused;
