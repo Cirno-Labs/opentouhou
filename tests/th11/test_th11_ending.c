@@ -1034,6 +1034,12 @@ TEST(normal_end_opens_title_before_requesting_name_entry)
     CHECK_EQ_INT(g_Menu->cursors[MENU_CURSOR_PRIMARY].depth, 0);
     CHECK(!g_AsciiText->hides_frame_rate);
 
+    // The title's menu starts in the frame after the one it opens in.
+    Menu_BeginCalc();
+    M_Tick(0, true);
+    CHECK_EQ_INT(g_Menu->screen, MENU_SCREEN_ENTER);
+    CHECK(!Scene_IsOpen(SCENE_SCORE_ENTRY));
+
     Menu_BeginCalc();
     M_Tick(0, true);
     CHECK(!Scene_IsSwitching());
