@@ -78,7 +78,7 @@ static int32_t M_Subtract(const int32_t left, const int32_t right)
     return (int32_t)((uint32_t)left - (uint32_t)right);
 }
 
-static void M_Damage(ENEMY *const enemy, const int32_t damage)
+void Enemy_Damage(ENEMY *const enemy, const int32_t damage)
 {
     if (enemy->scaled_damage) {
         enemy->scaled_life = M_Subtract(enemy->scaled_life, damage);
@@ -367,20 +367,26 @@ static void M_Protection(ENEMY *const enemy)
     }
 }
 
-static bool M_TakeDamage(ENEMY *const enemy)
+int32_t Enemy_SampleDamage(const VEC3 pos, const VEC2 size)
 {
-    const VEC3 size = { enemy->hit_size.x, enemy->hit_size.y, 0.0f };
+    const VEC3 box = { size.x, size.y, 0.0f };
     // The shots deal damage only on a frame on which the player's timer
     // moves.
     const bool frame_changed =
         g_Player->state_timer.current != g_Player->state_timer.previous;
     int32_t special = 0;
     if (frame_changed && g_Bomb->running) {
-        special = Bomb_CalcDamage(enemy->final.pos, size);
+        special = Bomb_CalcDamage(pos, box);
     }
-    int32_t damage = Player_CalcShotDamage(
-        Player_GetShots(), enemy->final.pos, size, frame_changed,
-        g_Bomb->running, special);
+    return Player_CalcShotDamage(
+        Player_GetShots(), pos, box, frame_changed, g_Bomb->running, special);
+}
+
+static bool M_TakeDamage(ENEMY *const enemy)
+{
+    int32_t damage = enemy->damage_hook != nullptr
+        ? enemy->damage_hook(enemy)
+        : Enemy_SampleDamage(enemy->final.pos, enemy->hit_size);
     if (g_Player->mode == PLAYER_MODE_DYING
         || g_Player->mode == PLAYER_MODE_RESPAWNING) {
         damage /= 5;
@@ -405,7 +411,7 @@ static bool M_TakeDamage(ENEMY *const enemy)
     }
     if ((enemy->flags & ENEMY_FLAG_INVINCIBLE) == 0
         && enemy->invulnerable_timer.current <= 0) {
-        M_Damage(enemy, damage);
+        Enemy_Damage(enemy, damage);
     }
     if (M_Interrupt(enemy)
         && EnemyEcl_RunScript(&enemy->script, GameTime_GetSpeed())
@@ -529,6 +535,24 @@ static void M_Present(ENEMY *const enemy)
     }
 }
 
+static void M_Touch(const ENEMY *const enemy)
+{
+    const int32_t contact = Player_CheckCircle(
+        enemy->final.pos, (float)(enemy->contact_size.x * 0.5));
+    if ((enemy->flags & ENEMY_FLAG_GRAZE) != 0 && contact == 2
+        && enemy->timer.current % 3 == 0) {
+        Session_AddGraze();
+        Anm_SpawnAt(
+            ANM_SPAWN_PRIMARY_BACK, ECL_ANM_SLOT_BULLET, 0x9c, 0x16,
+            Playfield_ToScreen(g_Player->movement.pos));
+        ASSERT(
+            g_Session->run.difficulty >= 0
+            && g_Session->run.difficulty < DIFFICULTY_COUNT);
+        Session_AddGauge(m_GrazeGauge[g_Session->run.difficulty]);
+        Sound_PlayEffectAt(SOUND_EFFECT_GRAZE, g_Player->movement.pos.x);
+    }
+}
+
 static bool M_Tick(ENEMY *const enemy)
 {
     if ((enemy->flags & ENEMY_FLAG_TICKED) != 0) {
@@ -578,6 +602,9 @@ static bool M_Tick(ENEMY *const enemy)
     if (EnemyEcl_RunScript(&enemy->script, speed) == ECL_RUN_DELETE) {
         return false;
     }
+    if (enemy->update_hook != nullptr && enemy->update_hook(enemy)) {
+        return false;
+    }
     M_Protection(enemy);
     enemy->flags &= ~(uint32_t)ENEMY_FLAG_HIT;
     if ((enemy->flags & (ENEMY_FLAG_NO_HIT | ENEMY_FLAG_INTANGIBLE)) == 0
@@ -590,19 +617,10 @@ static bool M_Tick(ENEMY *const enemy)
             | ENEMY_FLAG_UNSCROLLED))
             == 0
         && enemy->contact_timer.current <= 0) {
-        const int32_t contact = Player_CheckCircle(
-            enemy->final.pos, (float)(enemy->contact_size.x * 0.5));
-        if ((enemy->flags & ENEMY_FLAG_GRAZE) != 0 && contact == 2
-            && enemy->timer.current % 3 == 0) {
-            Session_AddGraze();
-            Anm_SpawnAt(
-                ANM_SPAWN_PRIMARY_BACK, ECL_ANM_SLOT_BULLET, 0x9c, 0x16,
-                Playfield_ToScreen(g_Player->movement.pos));
-            ASSERT(
-                g_Session->run.difficulty >= 0
-                && g_Session->run.difficulty < DIFFICULTY_COUNT);
-            Session_AddGauge(m_GrazeGauge[g_Session->run.difficulty]);
-            Sound_PlayEffectAt(SOUND_EFFECT_GRAZE, g_Player->movement.pos.x);
+        if (enemy->contact_hook != nullptr) {
+            enemy->contact_hook(enemy);
+        } else {
+            M_Touch(enemy);
         }
     }
     M_Present(enemy);

@@ -83,6 +83,7 @@ th11_tests = {
     'env': ['TEST_DIR', 'XDG_DATA_HOME', 'TEST_FONT_DIR'],
     'libs': [test_fonts_lib],
   },
+  'th11/enemy_callbacks': th11_enemy_test,
   'th11/enemy_ecl_anm': th11_enemy_test,
   'th11/enemy_ecl_move': th11_enemy_test,
   'th11/enemy_ecl_lasers': th11_enemy_test,
@@ -425,26 +426,28 @@ foreach part, invalid : {
   )
 endforeach
 
-th11_enemy_host_invalid = executable(
-  'test_th11_enemy_ecl_host_invalid',
-  'test_th11_enemy_ecl_host_invalid.c',
-  '../gfx_recorder.c',
+th11_enemy_callbacks_invalid = executable(
+  'test_th11_enemy_callbacks_invalid',
+  'test_th11_enemy_callbacks_invalid.c',
   objects: [test_host_fake],
   implicit_include_directories: false,
   link_with: th11_test_libs,
   dependencies: [sdl3, avcodec, avutil, avformat, swresample, cc_libm],
 )
-foreach opcode : [
-  '1bb',
-  '1bc',
-  '1bd',
-  '1c1',
-]
+foreach name, invalid : {
+  'update_past_end': ['update', '13', 'update hook 13 does not exist'],
+  'update_unported': ['update', '5', 'update hook 5 is not implemented yet'],
+  'damage_past_end': ['damage', '2', 'damage hook 2 does not exist'],
+  'contact_negative': ['contact', '-1', 'contact hook -1 does not exist'],
+}
   test(
-    'th11/enemy_deferred_' + opcode,
+    'th11/enemy_callbacks_' + name,
     python,
-    args: [expect_fatal, 'opcode 0x0' + opcode, th11_enemy_host_invalid],
-    env: {'TH11_ENEMY_DEFERRED_OPCODE': opcode},
+    args: [expect_fatal, invalid[2], th11_enemy_callbacks_invalid],
+    env: {
+      'TH11_ENEMY_HOOK_TABLE': invalid[0],
+      'TH11_ENEMY_HOOK_INDEX': invalid[1],
+    },
     suite: 'unit',
   )
 endforeach

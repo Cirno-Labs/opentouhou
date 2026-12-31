@@ -32,6 +32,8 @@ typedef struct {
     int32_t circle_tests;
     // Holds the radius of the last Player_CheckCircle.
     float last_radius;
+    // Counts the calls of Player_TakeHit.
+    int32_t hits;
 } FAKE_PLAYER;
 
 // Shows as g_Player; a test creates its movement and shots and sets its

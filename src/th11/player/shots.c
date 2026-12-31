@@ -21,6 +21,21 @@
 #define M_MOTION_POLAR 1u
 #define M_MOTION_ELLIPTICAL 2u
 
+// Holds the damage past which only M_SOFT_SHARE of each M_SOFT_PART
+// counts.
+#define M_SOFT_CAP 30
+#define M_SOFT_SHARE 3
+#define M_SOFT_PART 5
+
+// Holds the capped damage past which it counts again from M_HARD_BASE,
+// one M_HARD_PART at a time.
+#define M_HARD_CAP 70
+#define M_HARD_BASE 50
+#define M_HARD_PART 5
+
+// Holds the most damage that one sample deals.
+#define M_MAX_DAMAGE 80
+
 static const SHOT m_RetaliationShot = {
     .period = 30,
     .damage = 20,
@@ -648,6 +663,21 @@ void Player_UpdateDamageSources(PLAYER_SHOTS *const shots)
     }
 }
 
+int32_t Player_CapDamage(int32_t damage)
+{
+    if (damage < M_SOFT_CAP) {
+        return damage;
+    }
+    // Huge sums wrap around 32 bits instead of overflowing.
+    const int32_t above = M_Multiply(M_Add(damage, -M_SOFT_CAP), M_SOFT_SHARE);
+    damage = M_Add(above / M_SOFT_PART, M_SOFT_CAP);
+    if (damage < M_HARD_CAP) {
+        return damage;
+    }
+    damage = (damage - M_HARD_BASE) / M_HARD_PART + M_HARD_BASE;
+    return damage >= M_MAX_DAMAGE ? M_MAX_DAMAGE : damage;
+}
+
 int32_t Player_CalcShotDamage(
     PLAYER_SHOTS *const shots, const VEC3 pos, const VEC3 size,
     const bool frame_changed, const bool bomb_active,
@@ -693,15 +723,7 @@ int32_t Player_CalcShotDamage(
             source->damage = 0;
         }
     }
-    if (damage >= 30) {
-        damage = M_Add(M_Add(M_Multiply(damage, 3), -90) / 5, 30);
-        if (damage >= 70) {
-            damage = (damage - 50) / 5 + 50;
-            if (damage >= 80) {
-                damage = 80;
-            }
-        }
-    }
+    damage = Player_CapDamage(damage);
     if (damage != 0) {
         Session_AddScore((damage / 10 + 10) / 10);
     }

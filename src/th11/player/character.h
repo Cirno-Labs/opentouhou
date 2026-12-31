@@ -111,6 +111,11 @@ PLAYER_SHOTS *Player_GetShots(void);
 // laser pool calls it once its own test found a hit.
 void Player_BeginCollision(void);
 
+// Hits the player as a touching bullet does, unless it is invulnerable.
+// Returns PLAYER_CONTACT_HIT, or PLAYER_CONTACT_NONE for a player who
+// cannot be hit.
+int32_t Player_TakeHit(void);
+
 // Tests a bullet's box of size at pos against the player and returns a
 // PLAYER_CONTACT. A hit on a player who can be hit starts the hit, unless
 // the player is invulnerable.

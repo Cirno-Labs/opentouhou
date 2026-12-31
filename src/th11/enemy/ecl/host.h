@@ -3,8 +3,7 @@
 #include "th11/enemy/pool.h"
 
 // Runs the enemy opcodes that the script VM leaves to its host, each group
-// in its own file. The opcodes of modules that the host does not reach yet
-// are fatal; unknown opcodes are skipped.
+// in its own file. Unknown opcodes are skipped.
 
 // Runs an enemy's opcodes and serves its variables (ecl/vars.h). Each enemy
 // copies it and sets context to itself.
