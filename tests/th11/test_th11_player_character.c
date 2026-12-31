@@ -112,9 +112,9 @@ static const bool m_SpellActive = false;
 static const int32_t m_SpellId = 0;
 static BULLET_INPUT m_BulletInput;
 
-// Sets up the player as character, whose shot type is the same for every
-// character.
-static void M_SetupAs(const CHARACTER character)
+// Sets up the player as character with partner, whose shot type is the
+// same for every character and partner.
+static void M_SetupAs(const CHARACTER character, const int32_t partner)
 {
     m_Directory = TestDir_Prepare("player-character");
     char *const directory = m_Directory;
@@ -124,7 +124,7 @@ static void M_SetupAs(const CHARACTER character)
     M_BuildBulletAnm();
     AnmBuilder_WriteFile(&m_Builder, directory, "bullet.anm");
     M_BuildShotType();
-    const char *const shot_types[] = { "pl00a.sht", "pl01a.sht" };
+    const char *const shot_types[] = { "pl00a.sht", "pl00b.sht", "pl01a.sht" };
     for (size_t i = 0; i < ARRAY_SIZE(shot_types); i++) {
         Th11Data_WriteFile(directory, shot_types[i], m_Sht, m_ShtSize);
     }
@@ -133,7 +133,7 @@ static void M_SetupAs(const CHARACTER character)
     Chain_Init();
     Session_Reset();
     Session_SetCharacter(character);
-    Session_SetPartner(0);
+    Session_SetPartner(partner);
     Sound_Reset();
     GameTime_Resume();
     Random_Seed(123);
@@ -151,7 +151,7 @@ static void M_SetupAs(const CHARACTER character)
 
 static void M_Setup(void)
 {
-    M_SetupAs(CHARACTER_REIMU);
+    M_SetupAs(CHARACTER_REIMU, 0);
 }
 
 static void M_Teardown(void)
@@ -243,7 +243,7 @@ TEST(the_item_boxes_follow_the_player_at_the_characters_sizes)
         { CHARACTER_MARISA, 17.5f, 35.0f, 59.0f, 1.75f, 7.0f },
     };
     for (size_t i = 0; i < ARRAY_SIZE(rows); i++) {
-        M_SetupAs(rows[i].character);
+        M_SetupAs(rows[i].character, 0);
         M_Run(61, 0);
         const VEC3 pos = g_Player->movement.pos;
         CHECK(g_Player->collect_min.x == pos.x - rows[i].collect);
@@ -260,13 +260,9 @@ TEST(the_item_boxes_follow_the_player_at_the_characters_sizes)
 
 static ITEM_PLAYER m_ItemPlayer;
 
-// Gives the player lives, and the item pool that a death drops into.
-static void M_SetupDeath(const int32_t lives)
+// Adds the item pool, reading the player, and lets the player glide in.
+static void M_AddItems(void)
 {
-    M_Setup();
-    SESSION state = *g_Session;
-    state.player.lives = lives;
-    Session_Restore(&state);
     memset(&m_ItemPlayer, 0, sizeof(m_ItemPlayer));
     m_ItemPlayer.collect_min = &g_Player->collect_min;
     m_ItemPlayer.collect_max = &g_Player->collect_max;
@@ -279,6 +275,40 @@ static void M_SetupDeath(const int32_t lives)
         ItemPool_Register(Player_GetMovement(), &m_ItemPlayer),
         LOG_LEVEL_ERROR));
     M_Run(61, 0);
+}
+
+// Gives the player lives, and the item pool that a death drops into.
+static void M_SetupDeath(const int32_t lives)
+{
+    M_Setup();
+    SESSION state = *g_Session;
+    state.player.lives = lives;
+    Session_Restore(&state);
+    M_AddItems();
+}
+
+// Drops an item far above the player and runs frames without buttons.
+static ITEM_STATE M_RunStill(const int32_t frames)
+{
+    ItemPool_Spawn((VEC3) { 0, 100, 0 }, ITEM_POINT, 0xffffffff, 0, 0);
+    M_Run(frames, 0);
+    return g_ItemPool->items[0].state;
+}
+
+TEST(suika_attracts_the_items_after_10_still_frames)
+{
+    M_SetupAs(CHARACTER_REIMU, 1);
+    M_AddItems();
+    CHECK_EQ_INT(M_RunStill(11), ITEM_SEEKING);
+    M_Teardown();
+}
+
+TEST(other_partners_leave_the_items_falling_when_still)
+{
+    M_Setup();
+    M_AddItems();
+    CHECK_EQ_INT(M_RunStill(11), ITEM_FALLING);
+    M_Teardown();
 }
 
 static VEC3 M_Near(const float dx)

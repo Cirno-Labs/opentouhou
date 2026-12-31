@@ -89,7 +89,9 @@ static void M_Move(PLAYER *const player)
         .age = player->age_timer.current,
         .enabled = true,
     };
-    Player_UpdateMovement(&player->movement, &input);
+    if (Player_UpdateMovement(&player->movement, &input)) {
+        ItemPool_Attract();
+    }
 }
 
 // Moves the hitbox and the item boxes with the player.
