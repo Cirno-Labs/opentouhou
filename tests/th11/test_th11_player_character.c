@@ -250,6 +250,16 @@ TEST(the_alive_player_fires_while_shoot_is_held)
     M_Teardown();
 }
 
+TEST(a_cleared_stage_pulls_in_the_options_until_the_next_stage)
+{
+    M_Setup();
+    Player_ClearStage();
+    CHECK((g_Player->flags & PLAYER_FLAG_CLEARED) != 0);
+    Player_StartStage();
+    CHECK((g_Player->flags & PLAYER_FLAG_CLEARED) == 0);
+    M_Teardown();
+}
+
 TEST(the_item_boxes_follow_the_player_at_the_characters_sizes)
 {
     static const struct {

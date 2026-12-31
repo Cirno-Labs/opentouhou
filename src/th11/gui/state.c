@@ -760,6 +760,11 @@ bool Gui_IsMsgRunning(void)
     return m_Gui.msg.script != nullptr;
 }
 
+bool Gui_IsEnding(void)
+{
+    return (m_Gui.flags & GUI_FLAG_ENDING) != 0;
+}
+
 int32_t Gui_GetMsgDelay(void)
 {
     return m_Gui.msg.delay;
