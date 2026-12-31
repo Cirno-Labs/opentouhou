@@ -113,6 +113,12 @@ bool Player_UpdateMovement(
 // Sets the exact fixed position and its floating XY, preserving Z.
 void Player_SetMovementPosition(PLAYER_MOVEMENT *movement, PLAYER_POINT pos);
 
+// Restores replay position, focus and mode. A nonzero mode clears the
+// option count and refreshes the actual options twice in native order.
+void Player_RestoreMovement(
+    PLAYER_MOVEMENT *movement, PLAYER_POINT position, bool focused,
+    int32_t mode);
+
 // Refreshes options from valid Session power and the shot's loaded layout.
 // Recreates full-power glows even when the option count stays unchanged.
 void Player_RefreshOptions(PLAYER_MOVEMENT *movement);

@@ -203,12 +203,12 @@ TEST(gameplay_sampling_keeps_only_the_low_word)
         .cycle_window_size = true,
     };
     M_Update(input);
-    Buttons_TakeLive();
-    CHECK_EQ_INT(g_PlayButtons->word, 0x309);
-    CHECK_EQ_INT(g_PlayButtons->pressed, 0x309);
+    Buttons_TakeLive(false);
+    CHECK_EQ_INT(g_PlayButtons->word, 0x709);
+    CHECK_EQ_INT(g_PlayButtons->pressed, 0x709);
     CHECK_EQ_INT(g_Buttons->word, 0xa00309);
     Buttons_Play(0x0408, 0x0400, 0x0001);
-    CHECK_EQ_INT(g_PlayButtons->previous_word, 0x309);
+    CHECK_EQ_INT(g_PlayButtons->previous_word, 0x709);
     CHECK_EQ_INT(g_PlayButtons->word, 0x0408);
     CHECK_EQ_INT(g_PlayButtons->pressed, 0x0400);
     CHECK_EQ_INT(g_PlayButtons->released, 0x0001);
@@ -233,4 +233,73 @@ TEST(held_digits_remain_separate_from_physical_edges_and_repeats)
     CHECK_EQ_INT(Buttons_GetDigit(), 9);
     Buttons_Latch(&(BUTTONS_SAMPLE) {});
     CHECK_EQ_INT(Buttons_GetDigit(), 0);
+}
+
+TEST(gameplay_manual_chord_uses_prior_replay_hold_counts)
+{
+    M_Release();
+    Buttons_ClearPlay();
+    for (int32_t i = 0; i < 7; i++) {
+        M_Update((BUTTONS_SAMPLE) { .shoot = true, .focus = true });
+        Buttons_TakeLive(false);
+        CHECK_EQ_INT(g_PlayButtons->word, i < 5 ? 0x409 : 9);
+        CHECK_EQ_INT(g_Buttons->word, 9);
+    }
+    CHECK_EQ_INT(g_PlayButtons->held_frames[0], 7);
+    CHECK_EQ_INT(g_PlayButtons->held_frames[10], 0);
+    Buttons_ClearPlay();
+    for (int32_t i = 0; i < 5; i++) {
+        Buttons_TakeLive(false);
+    }
+    M_Update((BUTTONS_SAMPLE) { .shoot = true });
+    Buttons_TakeLive(false);
+    M_Update((BUTTONS_SAMPLE) { .shoot = true, .focus = true });
+    Buttons_TakeLive(false);
+    CHECK_EQ_INT(g_PlayButtons->word, 9);
+}
+
+TEST(auto_focus_starts_at_eight_and_keeps_its_count_across_manual_mode)
+{
+    M_Release();
+    Buttons_ClearPlay();
+    M_Update((BUTTONS_SAMPLE) { .shoot = true });
+    for (int32_t i = 1; i <= 8; i++) {
+        Buttons_TakeLive(true);
+        CHECK_EQ_INT(g_PlayButtons->word, i < 8 ? 1 : 9);
+    }
+    CHECK_EQ_INT(g_PlayButtons->pressed, 8);
+    Buttons_TakeLive(false);
+    CHECK_EQ_INT(g_PlayButtons->word, 1);
+    Buttons_TakeLive(true);
+    CHECK_EQ_INT(g_PlayButtons->word, 9);
+    M_Update((BUTTONS_SAMPLE) { .focus = true });
+    Buttons_TakeLive(true);
+    CHECK_EQ_INT(g_PlayButtons->word, 0x408);
+    M_Update((BUTTONS_SAMPLE) { .shoot = true });
+    Buttons_TakeLive(true);
+    CHECK_EQ_INT(g_PlayButtons->word, 1);
+    Buttons_ClearPlay();
+    Buttons_TakeLive(true);
+    CHECK_EQ_INT(g_PlayButtons->word, 1);
+}
+
+TEST(clear_frame_retains_replay_history_repeat_and_held_state)
+{
+    Buttons_ClearPlay();
+    M_Update((BUTTONS_SAMPLE) { .shoot = true });
+    for (int32_t i = 0; i < 26; i++) {
+        Buttons_TakeLive(false);
+    }
+    const BUTTONS before = *g_PlayButtons;
+    Buttons_ClearPlayFrame();
+    CHECK_EQ_INT(g_PlayButtons->word, 0);
+    CHECK_EQ_INT(g_PlayButtons->previous_word, before.previous_word);
+    CHECK_EQ_INT(g_PlayButtons->held_frames[0], before.held_frames[0]);
+    CHECK_EQ_INT(g_PlayButtons->repeated, before.repeated);
+    CHECK_EQ_INT(g_PlayButtons->held, before.held);
+    Buttons_Play(8, 0x400, 0x800);
+    CHECK_EQ_INT(g_PlayButtons->pressed, 0x400);
+    CHECK_EQ_INT(g_PlayButtons->released, 0x800);
+    CHECK_EQ_INT(g_PlayButtons->repeated, before.repeated);
+    CHECK_EQ_INT(g_PlayButtons->held_frames[0], before.held_frames[0]);
 }

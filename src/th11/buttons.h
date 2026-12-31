@@ -68,6 +68,7 @@ typedef enum : uint32_t {
 #undef M_BUTTON_MASK
 #undef M_STICK_MASK
         BUTTONS_MASK_ok = BUTTONS_MASK_shoot | BUTTONS_MASK_confirm,
+    BUTTONS_MASK_cycle_mode = 0x400,
     BUTTONS_MASK_cancel = BUTTONS_MASK_bomb | BUTTONS_MASK_menu,
     BUTTONS_MASK_play = 0xffff,
     BUTTONS_MASK_wake = BUTTONS_MASK_shoot | BUTTONS_MASK_bomb
@@ -104,12 +105,15 @@ uint16_t Buttons_GetKeyPress(void);
 void Buttons_Update(void);
 
 // Samples the physical low word into gameplay input and derives its edges.
-void Buttons_TakeLive(void);
+void Buttons_TakeLive(bool auto_focus);
 
 // Installs the three words of one recorded frame without deriving edges.
 void Buttons_Play(uint16_t word, uint16_t pressed, uint16_t released);
 
-// Clears only the recorded gameplay input.
+// Clears only the current three replay words, retaining counters and history.
+void Buttons_ClearPlayFrame(void);
+
+// Clears the recorded gameplay input and retained auto-focus hold.
 void Buttons_ClearPlay(void);
 
 // Returns whether any physical button of mask went down this tick.

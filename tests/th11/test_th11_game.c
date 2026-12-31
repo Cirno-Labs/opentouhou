@@ -4,9 +4,11 @@
 #include "th11/frame_timing.h"
 #include "th11/game.h"
 #include "th11/game_time.h"
+#include "th11/replay.h"
 #include "th11/session.h"
 
 #include "core/base/hook.h"
+#include "core/base/memory.h"
 
 static uint32_t m_SeenWord;
 static char m_Log[8];
@@ -312,4 +314,46 @@ TEST(shutdown_detaches_borrowed_gameplay_flags)
     FrameTiming_Update(1);
     CHECK_EQ_INT(m_TimingClears, 0);
     CHECK(g_FrameTiming->elapsed == 0 && g_FrameTiming->limit == 0);
+}
+
+static void M_ContinueReplay(void)
+{
+    Session_Continue();
+}
+
+static void M_GameDeleted(void *const arg)
+{
+    bool *const deleted = arg;
+    *deleted = true;
+    CHECK(g_Replay->active);
+}
+
+TEST(shutdown_discards_registered_replay_and_detaches_its_borrowed_game)
+{
+    CHECK(Result_Ignore(Game_Init()));
+    uint32_t flags = 0;
+    uint32_t input_flags = 0;
+    uint8_t config[REPLAY_CONFIG_SIZE] = {};
+    const REPLAY_GAME game = {
+        .flags = &flags,
+        .config = config,
+        .input_flags = &input_flags,
+        .continue_menu = M_ContinueReplay,
+    };
+    CHECK(Result_Ignore(Replay_Register(REPLAY_RECORD, nullptr, &game, true)));
+    CHECK(g_Replay->active);
+    bool deleted = false;
+    CHAIN_ELEM gameplay;
+    Chain_InitElem(&gameplay, nullptr, &deleted);
+    gameplay.deleted = M_GameDeleted;
+    CHECK(Result_Ignore(Chain_AddCalc(&gameplay, 10)));
+    Game_Shutdown();
+    CHECK(deleted);
+    CHECK(!g_Replay->active);
+    WRITER writer;
+    Writer_OpenBuffer(&writer, &g_HeapAllocator, nullptr);
+    CHECK(!Result_Ignore(Replay_Save(&writer, "absent", false)));
+    CHECK_EQ_INT(Writer_Tell(&writer), 0);
+    CHECK(Result_Ignore(Writer_Close(&writer)));
+    Replay_Discard();
 }

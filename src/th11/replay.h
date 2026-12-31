@@ -1,5 +1,7 @@
 #pragma once
 
+#include "th11/player/movement.h"
+
 #include "core/base/result.h"
 #include "core/io/reader.h"
 #include "core/io/writer.h"
@@ -8,7 +10,7 @@
 #include <stdint.h>
 
 // Reads and writes original-format replay files and their menu summaries.
-// Owns unpacked payloads and indexes their stage input and sample streams.
+// Owns unpacked payloads, recording segments and the native runtime chains.
 
 #define REPLAY_STAGE_SLOTS 8
 #define REPLAY_STAGE_RECORD_SIZE 0x90
@@ -59,6 +61,35 @@ typedef struct {
     int32_t stage_score_digits[REPLAY_STAGE_SLOTS];
 } REPLAY_SUMMARY;
 
+#define REPLAY_CONFIG_SIZE 0x3c
+
+typedef enum {
+    REPLAY_RECORD = 0,
+    REPLAY_PLAY = 1,
+} REPLAY_MODE;
+
+typedef struct {
+    const uint32_t *flags; // live Game flags; 0x04 gates pacing and drawing
+    uint8_t *config; // exactly 60 actual Game settings bytes
+    const uint32_t
+        *input_flags; // live runtime preferences; 0x200 enables auto-focus
+    void (*continue_menu)(void);
+} REPLAY_GAME;
+
+typedef struct {
+    bool active;
+    REPLAY_MODE mode;
+    int32_t stage;
+    int32_t frame;
+    uint8_t fps;
+    int64_t date;
+    int32_t last_stage;
+    bool practice;
+    bool saved;
+} REPLAY;
+
+extern const REPLAY *const g_Replay;
+
 // Reads a t11r version4 file and allocates *out. Leaves *out nullptr on
 // failure, including malformed headers, payloads and stage streams.
 RESULT Replay_Load(READER *reader, REPLAY_FILE **out);
@@ -73,3 +104,35 @@ void Replay_Summarize(const REPLAY_FILE *file, REPLAY_SUMMARY *out);
 // comment sections. Preserves opaque payload bytes. Formats the supplied
 // date in local time outside ticks; never samples a clock.
 RESULT Replay_Write(WRITER *writer, const REPLAY_FILE *file);
+
+// Borrows a complete live Game view and creates the owner or prepares its
+// next stage. Playback reads the existing cache by path and restores settings.
+// First recording snapshots Session counters and writes its stage keys;
+// subsequent records start blank. new_run marks the native new-run bit.
+// Invalid mode, view, stage or file leaves the active owner unchanged.
+RESULT Replay_Register(
+    REPLAY_MODE mode, const char *path, const REPLAY_GAME *game, bool new_run);
+
+// Borrows every reference until detached with nullptr. Invalid views leave
+// the binding unchanged; detaching retains all replay and Session state.
+RESULT Replay_SetGame(const REPLAY_GAME *game);
+
+// Disables all replay chains and snapshots or restores actual Movement.
+// Requires a created Movement and the current Session stage's record.
+// new_run retains initial counters; a subsequent blank record stays blank.
+// When false, snapshots current Session counters before storing Movement.
+RESULT Replay_StartStage(PLAYER_MOVEMENT *movement, bool new_run);
+
+void Replay_SetPaused(bool paused);
+void Replay_EnableAuxiliary(void);
+void Replay_StopRecording(void);
+
+// Caches a caller-sampled timestamp and completion marker outside ticks.
+void Replay_PrepareSave(int64_t date, int32_t completion);
+
+// Retains buffers and the native first-save state even after write failure.
+RESULT Replay_Save(WRITER *writer, const char *name, bool continued);
+
+// Removes all chains and releases owned storage. Accepts repeated calls
+// and deletion through Chain_Shutdown.
+void Replay_Discard(void);

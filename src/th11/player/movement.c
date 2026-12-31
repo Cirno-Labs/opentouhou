@@ -623,6 +623,20 @@ void Player_SetMovementPosition(
     movement->pos.y = (float)(pos.y * (1.0 / 128.0));
 }
 
+void Player_RestoreMovement(
+    PLAYER_MOVEMENT *const movement, const PLAYER_POINT position,
+    const bool focused, const int32_t mode)
+{
+    Player_SetMovementPosition(movement, position);
+    movement->focused = focused;
+    movement->mode = mode;
+    if (mode != 0) {
+        movement->option_count = 0;
+        Player_RefreshOptions(movement);
+        Player_RefreshOptions(movement);
+    }
+}
+
 void Player_RefreshOptions(PLAYER_MOVEMENT *const movement)
 {
     M_RefreshOptions(movement);

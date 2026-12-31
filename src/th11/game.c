@@ -8,6 +8,7 @@
 #include "th11/progress.h"
 #include "th11/random.h"
 #include "th11/render.h"
+#include "th11/replay.h"
 #include "th11/scene.h"
 #include "th11/scenes/title.h"
 #include "th11/screen_effect.h"
@@ -90,6 +91,7 @@ void Game_Shutdown(void)
     Result_Ignore(FrameTiming_SetGame(nullptr));
     Progress_Save();
     Chain_Shutdown();
+    Replay_Discard();
     ScreenEffect_SetGameState(false, false, false);
     Render_Shutdown();
     Anm_Shutdown();
