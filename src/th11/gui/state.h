@@ -254,6 +254,9 @@ RESULT Gui_StartMsg(int32_t index);
 // Returns whether a dialogue script runs.
 bool Gui_IsMsgRunning(void);
 
+// Returns whether the final stage's clear has begun the ending.
+bool Gui_IsEnding(void);
+
 // Returns 1 in the frame after the dialogue releases the stage's timeline,
 // and 0 otherwise.
 int32_t Gui_GetMsgDelay(void);

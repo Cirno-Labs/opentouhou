@@ -88,6 +88,8 @@ static void M_Move(PLAYER *const player)
         .pressed = (uint16_t)g_PlayButtons->pressed,
         .age = player->age_timer.current,
         .enabled = true,
+        .blocked = Gui_IsMsgRunning(),
+        .collapse_options = (player->flags & PLAYER_FLAG_CLEARED) != 0,
     };
     if (Player_UpdateMovement(&player->movement, &input)) {
         ItemPool_Attract();
@@ -265,10 +267,15 @@ void Player_Update(void)
     const float speed = GameTime_GetSpeed();
     FrameTimer_Tick(&player->state_timer, speed);
     FrameTimer_Tick(&player->age_timer, speed);
+    const bool dialogue = Gui_IsMsgRunning();
+    const bool ending = Gui_IsEnding();
     Player_UpdateFiring(
-        &player->shots, player->mode == PLAYER_MODE_ALIVE, true,
+        &player->shots, player->mode == PLAYER_MODE_ALIVE, !dialogue && !ending,
         (uint16_t)g_PlayButtons->word);
-    const PLAYER_SHOT_INPUT shot_input = { .host_present = true };
+    const PLAYER_SHOT_INPUT shot_input = {
+        .blocked = dialogue,
+        .host_present = true,
+    };
     Player_UpdateShots(&player->shots, &shot_input);
 }
 
@@ -354,8 +361,16 @@ void Player_StartStage(void)
     FrameTimer_Set(&player->shots.fire_timer, -1);
     FrameTimer_Reset(&player->state_timer);
     FrameTimer_Reset(&player->age_timer);
-    player->flags &= ~(uint32_t)(PLAYER_FLAG_SPARED | PLAYER_FLAG_ARMED);
+    const uint32_t dropped =
+        PLAYER_FLAG_SPARED | PLAYER_FLAG_ARMED | PLAYER_FLAG_CLEARED;
+    player->flags &= ~dropped;
     Player_ResetOptions(&player->movement);
+}
+
+void Player_ClearStage(void)
+{
+    m_Player.flags |= PLAYER_FLAG_CLEARED;
+    Player_CollapseOptions(&m_Player.movement);
 }
 
 PLAYER_MOVEMENT *Player_GetMovement(void)

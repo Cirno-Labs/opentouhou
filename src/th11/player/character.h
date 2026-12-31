@@ -94,9 +94,14 @@ RESULT Player_Register(void);
 // files.
 void Player_Remove(void);
 
-// Makes the player alive at once as a stage starts, with its timers
-// restarted, its special flags cleared and its options reset.
+// Makes the player alive at once as a stage starts and restarts its
+// timers. Resets the options and lets them out again. Drops the special
+// flags and the stage clear.
 void Player_StartStage(void);
+
+// Sets PLAYER_FLAG_CLEARED as the stage is cleared, which pulls the
+// options into the player.
+void Player_ClearStage(void);
 
 // Runs the player for one frame: its mode, then the shots.
 void Player_Update(void);

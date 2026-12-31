@@ -17,6 +17,8 @@
 #define M_BULLET_ANM_SLOT 6
 #define M_FOCUS_SCRIPT 0x4a
 #define M_MODE_INPUT 0x400
+#define M_OPTION_INTERRUPT_RESET 2
+#define M_OPTION_INTERRUPT_COLLAPSE 3
 
 static const int32_t m_OptionRows[2][PLAYER_OPTION_COUNT] = {
     { 0, 1, 3, 6, 10, 11, 13, 16 },
@@ -643,13 +645,24 @@ void Player_RefreshOptions(PLAYER_MOVEMENT *const movement)
     M_RefreshOptions(movement);
 }
 
-void Player_ResetOptions(PLAYER_MOVEMENT *const movement)
+static void M_InterruptOptions(
+    PLAYER_MOVEMENT *const movement, const int32_t interrupt)
 {
     for (int32_t i = 0; i < PLAYER_OPTION_COUNT; i++) {
-        Anm_Interrupt(movement->options[i].vm, 2);
-        Anm_Interrupt(movement->options[i].full_power_vm, 2);
+        Anm_Interrupt(movement->options[i].vm, interrupt);
+        Anm_Interrupt(movement->options[i].full_power_vm, interrupt);
     }
     movement->collapse_frames = 0;
+}
+
+void Player_ResetOptions(PLAYER_MOVEMENT *const movement)
+{
+    M_InterruptOptions(movement, M_OPTION_INTERRUPT_RESET);
+}
+
+void Player_CollapseOptions(PLAYER_MOVEMENT *const movement)
+{
+    M_InterruptOptions(movement, M_OPTION_INTERRUPT_COLLAPSE);
 }
 
 void Player_ResetPreviousStep(PLAYER_MOVEMENT *const movement)

@@ -517,6 +517,10 @@ TEST(options_jump_then_ease_and_collapse_on_the_thirtieth_frame)
     Player_ResetOptions(&m_Movement);
     CHECK_EQ_INT(m_Movement.collapse_frames, 0);
     CHECK_EQ_INT(M_GetVm(id)->pending_interrupt, 2);
+    m_Movement.collapse_frames = 5;
+    Player_CollapseOptions(&m_Movement);
+    CHECK_EQ_INT(m_Movement.collapse_frames, 0);
+    CHECK_EQ_INT(M_GetVm(id)->pending_interrupt, 3);
     M_End();
 }
 

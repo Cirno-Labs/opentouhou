@@ -25,12 +25,14 @@ typedef enum {
     PLAYER_MODE_HIT = 4,
 } PLAYER_MODE;
 
-// Marks the player flags that the specials set and test.
+// Marks the player flags that the specials and the stage clear set.
 typedef enum {
     // Spares the player from lasers while Yukari's special runs.
     PLAYER_FLAG_SPARED = 0x2,
     // Keeps Nitori's special armed; clearing it detonates the special.
     PLAYER_FLAG_ARMED = 0x4,
+    // Pulls the options in once the stage is cleared.
+    PLAYER_FLAG_CLEARED = 0x8,
 } PLAYER_FLAG;
 
 // Holds a position or a step in 1/128 pixel units.
@@ -173,6 +175,10 @@ void Player_RefreshOptions(PLAYER_MOVEMENT *movement);
 // Sends interrupt 2 to the animations of every option and restarts the
 // collapse count.
 void Player_ResetOptions(PLAYER_MOVEMENT *movement);
+
+// Pulls every option into the player, as a cleared stage does, and
+// restarts the collapse count.
+void Player_CollapseOptions(PLAYER_MOVEMENT *movement);
 
 // Forgets the last step, so the next one leans the character anew.
 void Player_ResetPreviousStep(PLAYER_MOVEMENT *movement);
