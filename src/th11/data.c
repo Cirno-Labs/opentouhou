@@ -8,10 +8,12 @@
 
 #define M_VERSION_FILE "th11_0100a.ver"
 #define M_ARCHIVE_FILE "th11.dat"
+#define M_MUSIC_FILE "thbgm.dat"
 #define M_ARCHIVE_PRIORITY 11
 
 const char *const g_DataArchives[DATA_ARCHIVE_COUNT] = {
     M_ARCHIVE_FILE,
+    M_MUSIC_FILE,
 };
 
 static const THA1_KEYS m_Keys = {
