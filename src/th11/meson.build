@@ -24,6 +24,7 @@ th11_lib = static_library(
   'data.c',
   'd3dx.c',
   'enemy/pool.c',
+  'enemy/ripple.c',
   'enemy/ecl/host.c',
   'enemy/ecl/vars.c',
   'enemy/ecl/spawn.c',

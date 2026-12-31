@@ -129,6 +129,7 @@ static void M_Free(ENEMY *const enemy)
     }
     Player_DropTarget(Player_GetShots(), &enemy->target);
     EnemyEcl_DestroyScript(&enemy->script);
+    EnemyRipple_Destroy(&enemy->ripple);
     Mem_Free(enemy);
 }
 
@@ -605,6 +606,7 @@ static bool M_Tick(ENEMY *const enemy)
         }
     }
     M_Present(enemy);
+    EnemyRipple_Update(&enemy->ripple, enemy->final.pos);
     if (enemy->invulnerable_timer.current > 0) {
         FrameTimer_Advance(&enemy->invulnerable_timer, -1.0f, speed);
     }
