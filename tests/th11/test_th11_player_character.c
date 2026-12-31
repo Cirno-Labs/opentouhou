@@ -298,6 +298,24 @@ TEST(a_cleared_stage_pulls_in_the_options_until_the_next_stage)
     M_Teardown();
 }
 
+TEST(a_stage_brings_back_the_options_that_the_clear_took_away)
+{
+    M_Setup();
+    M_Run(61, 0);
+    // One option's worth of power.
+    Session_SetPower(g_Session->player.power_unit);
+    Player_RefreshOptions(Player_GetMovement());
+    CHECK_EQ_INT(g_Player->movement.option_count, 1);
+    Player_ClearStage();
+    M_Run(30, 0);
+    CHECK_EQ_INT(g_Player->movement.option_count, 0);
+    CHECK(!g_Player->movement.options[0].active);
+    Player_StartStage();
+    CHECK_EQ_INT(g_Player->movement.option_count, 1);
+    CHECK(g_Player->movement.options[0].active);
+    M_Teardown();
+}
+
 TEST(the_item_boxes_follow_the_player_at_the_characters_sizes)
 {
     static const struct {
