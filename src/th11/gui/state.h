@@ -86,7 +86,7 @@ typedef struct {
     ANM_ID bonus_digits[GUI_BONUS_DIGITS];
     ANM_ID caption;
     ANM_ID status;
-    ANM_ID replay_caption;
+    ANM_ID start_caption;
     ANM_ID difficulty_caption;
     ANM_ID clear_caption;
     ANM_ID transition_caption;
@@ -160,10 +160,10 @@ void Gui_ClearStageResources(bool keep_stage_resources);
 RESULT Gui_LoadStage(void);
 
 // Spawns the panel and the captions of a stage, and disables the elements.
-// Shows the stage logo unless skip_logo is set or a demo runs. A zero
-// stage_bonus on stage 1 outside a replay shows the opening caption.
-void Gui_StartStage(
-    bool skip_logo, bool show_replay_caption, int32_t stage_bonus);
+// The stage logo shows unless skip_logo is set or a demo runs. On the run's
+// first stage, new_run shows the difficulty at the top of the playfield. A
+// zero stage_bonus on stage 1 outside a replay shows the opening caption.
+void Gui_StartStage(bool skip_logo, bool new_run, int32_t stage_bonus);
 
 // Enables or disables the update element and both draw elements.
 void Gui_SetEnabled(bool enabled);

@@ -358,7 +358,7 @@ void Gui_Remove(const bool keep_stage_resources)
         Chain_Remove(&m_CalcElem);
         Chain_Remove(&m_FrontElem);
         Chain_Remove(&m_DrawElem);
-        Anm_Remove(&m_Gui.replay_caption);
+        Anm_Remove(&m_Gui.start_caption);
         Anm_Remove(&m_Gui.transition_caption);
         for (int32_t i = 0; i < GUI_BONUS_DIGITS; i++) {
             Anm_Remove(&m_Gui.bonus_digits[i]);
@@ -424,8 +424,7 @@ RESULT Gui_LoadStage(void)
 }
 
 void Gui_StartStage(
-    const bool skip_logo, const bool show_replay_caption,
-    const int32_t stage_bonus)
+    const bool skip_logo, const bool new_run, const int32_t stage_bonus)
 {
     Gui_SetEnabled(false);
     if (m_Gui.frame == 0) {
@@ -455,14 +454,14 @@ void Gui_StartStage(
         && stage_bonus == 0) {
         M_Spawn(GUI_SLOT, 0x2c);
     }
-    if (show_replay_caption) {
-        m_Gui.replay_caption =
+    if (new_run) {
+        m_Gui.start_caption =
             M_Spawn(GUI_SLOT, g_Session->run.difficulty + 0x39);
-        Anm_Interrupt(m_Gui.replay_caption, 3);
+        Anm_Interrupt(m_Gui.start_caption, 3);
     }
     m_Gui.difficulty_caption =
         M_Spawn(GUI_SLOT, g_Session->run.difficulty + 0x3e);
-    Anm_Interrupt(m_Gui.replay_caption, 3);
+    Anm_Interrupt(m_Gui.start_caption, 3);
     m_Gui.boss.lives = 0;
 }
 

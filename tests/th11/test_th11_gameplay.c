@@ -167,6 +167,7 @@ TEST(start_registers_the_owners_in_order)
     Fake_Clear();
     M_Run(2);
     CHECK_EQ_STR(g_FakeLog.text, M_FIRST_CALC_LOG);
+    CHECK(fake_GuiNewRun);
     CHECK_EQ_INT(*m_Frames, 2);
     CHECK_EQ_INT(g_Session->timeline.stage_frames, 2);
     M_Teardown();
@@ -354,6 +355,7 @@ TEST(a_next_stage_begins_on_its_30th_calc_as_the_stage_before_fades)
     CHECK(g_AsciiText->loading_sprite != 0);
     M_Run(1);
     CHECK_EQ_STR(g_FakeLog.text, M_FIRST_CALC_LOG);
+    CHECK(!fake_GuiNewRun);
     CHECK_EQ_INT(g_AsciiText->loading_sprite, 0);
     CHECK_EQ_INT(*m_Frames, 1);
     CHECK_EQ_INT(g_Session->timeline.stage_frames, 1);

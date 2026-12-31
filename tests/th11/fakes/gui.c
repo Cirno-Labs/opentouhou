@@ -5,6 +5,7 @@
 bool fake_GuiMsgRunning;
 bool fake_GuiStageClearHeld;
 int32_t fake_GuiStageClearTicks;
+bool fake_GuiNewRun;
 
 RESULT Gui_Register(const VEC3 *const player_pos)
 {
@@ -29,9 +30,9 @@ RESULT Gui_LoadStage(void)
 }
 
 void Gui_StartStage(
-    const bool skip_logo, const bool show_replay_caption,
-    const int32_t stage_bonus)
+    const bool skip_logo, const bool new_run, const int32_t stage_bonus)
 {
+    fake_GuiNewRun = new_run;
     Fake_Log("gui.start");
 }
 
