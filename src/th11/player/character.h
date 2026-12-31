@@ -1,0 +1,101 @@
+#pragma once
+
+#include "th11/anm.h"
+#include "th11/frame_timer.h"
+#include "th11/player/movement.h"
+#include "th11/player/shot_type.h"
+#include "th11/player/shots.h"
+
+#include "core/base/result.h"
+#include "core/math/vec.h"
+
+#include <stdbool.h>
+#include <stdint.h>
+
+// Runs the player during a stage: loads its animation and shot type, glides
+// it in, moves it, fires its shots and draws it. A hit kills the player
+// 8 frames later, and it respawns while lives are left.
+
+// Tells what a collision test found.
+typedef enum {
+    PLAYER_CONTACT_NONE = 0,
+    PLAYER_CONTACT_HIT = 1,
+    PLAYER_CONTACT_GRAZE = 2,
+} PLAYER_CONTACT;
+
+typedef struct {
+    // Records the PLAYER_MODE, which the laser pool reads as an integer.
+    int32_t mode;
+    // Counts the frames of the current mode.
+    FRAME_TIMER state_timer;
+    // Counts the frames since the player was created, for focus timing.
+    FRAME_TIMER age_timer;
+    SHOT_TYPE shot_type;
+    // Shows the character, whose script the movement changes.
+    ANM_VM primary;
+    PLAYER_MOVEMENT movement;
+    PLAYER_SHOTS shots;
+    // Measures half the hitbox, which lasers test against.
+    VEC3 half_size;
+    // Marks the PLAYER_FLAG bits, which lasers read.
+    uint32_t flags;
+    // Counts down the frames in which the player cannot be hit.
+    FRAME_TIMER invulnerable_timer;
+    // Bounds the hitbox, which the bullets test.
+    VEC3 hit_min;
+    VEC3 hit_max;
+    // Holds where the player died; the bullets around it clear as it
+    // respawns.
+    VEC3 death_pos;
+    // Marks a death with no lives left, after which the scene opens the
+    // continue or game over menu.
+    bool out_of_lives;
+    // Bounds the box in which items are collected.
+    VEC3 collect_min;
+    VEC3 collect_max;
+    // Bounds the box in which items start to fly to the player.
+    VEC3 attract_min;
+    VEC3 attract_max;
+    // Bounds the box in which items fly to the focused player.
+    VEC3 focused_min;
+    VEC3 focused_max;
+} PLAYER;
+
+extern const PLAYER *const g_Player;
+
+// Clears the player, as Player_Register does first.
+void Player_Reset(void);
+
+// Loads plNN.anm and the shot type of g_Session's character and partner,
+// creates the movement and shots, and adds the update element (priority 16)
+// and the draw element (priority 22). Installs the shot type's power limits
+// in g_Session. On failure, frees what it loaded.
+RESULT Player_Register(void);
+
+// Removes the elements, the movement's and shots' animations, and frees the
+// files.
+void Player_Remove(void);
+
+// Resets the options' animations as a stage starts.
+void Player_StartStage(void);
+
+// Runs the player for one frame: its mode, then the shots.
+void Player_Update(void);
+
+// Gives the movement that the replay and the pools borrow.
+PLAYER_MOVEMENT *Player_GetMovement(void);
+
+// Gives the shots that the pools damage enemies with.
+PLAYER_SHOTS *Player_GetShots(void);
+
+// Hits the player: plays the hit effects and starts PLAYER_MODE_HIT. The
+// laser pool calls it once its own test found a hit.
+void Player_BeginCollision(void);
+
+// Tests a bullet's box of size at pos against the player and returns a
+// PLAYER_CONTACT. A hit on a player who can be hit starts the hit, unless
+// the player is invulnerable.
+int32_t Player_CheckRectangle(VEC3 pos, VEC2 size);
+
+// Tests a bullet's circle of radius at pos as Player_CheckRectangle does.
+int32_t Player_CheckCircle(VEC3 pos, float radius);

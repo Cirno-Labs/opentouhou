@@ -1,0 +1,363 @@
+#include "tests/gfx_recorder.h"
+#include "tests/test.h"
+#include "tests/test_dir.h"
+#include "tests/th11/th11_anm_builder.h"
+#include "tests/th11/th11_data.h"
+#include "th11/anm.h"
+#include "th11/bullet_pool.h"
+#include "th11/buttons.h"
+#include "th11/chain.h"
+#include "th11/game_time.h"
+#include "th11/item_pool.h"
+#include "th11/player/character.h"
+#include "th11/random.h"
+#include "th11/session.h"
+#include "th11/sound.h"
+
+#include "core/base/memory.h"
+#include "core/math/common.h"
+
+#include <string.h>
+
+#define M_LIST_COUNT 2
+#define M_LISTS_OFFSET 0x268
+#define M_SHOT_SIZE 0x34
+// Gives bullet.anm the scripts and sprites that the bullet and item pools
+// check for.
+#define M_BULLET_SCRIPT_COUNT 194
+#define M_BULLET_SPRITE_COUNT 363
+
+static ANM_BUILDER m_Builder;
+static uint8_t m_Sht[1024];
+static size_t m_ShtSize;
+static char *m_Directory;
+
+static void M_Put(const size_t offset, const void *const value, size_t size)
+{
+    memcpy(&m_Sht[offset], value, size);
+}
+
+static void M_PutU32(const size_t offset, const uint32_t value)
+{
+    M_Put(offset, &value, sizeof(value));
+}
+
+static void M_PutF32(const size_t offset, const float value)
+{
+    M_Put(offset, &value, sizeof(value));
+}
+
+// Writes a shot type with two lists of one straight shot each.
+static void M_BuildShotType(void)
+{
+    memset(m_Sht, 0, sizeof(m_Sht));
+    const uint16_t list_count = M_LIST_COUNT;
+    M_Put(2, &list_count, sizeof(list_count));
+    M_PutF32(4, 2.0f);
+    M_PutF32(8, 16.0f);
+    M_PutF32(12, 48.0f);
+    M_PutF32(0x10, 4.5f);
+    M_PutF32(0x14, 2.0f);
+    M_PutF32(0x18, 3.125f);
+    M_PutF32(0x1c, 1.375f);
+    M_PutU32(0x24, 20);
+    m_ShtSize = M_LISTS_OFFSET + M_LIST_COUNT * 8;
+    for (int32_t i = 0; i < M_LIST_COUNT; i++) {
+        const size_t at = m_ShtSize;
+        M_PutU32(M_LISTS_OFFSET + (size_t)i * 8, (uint32_t)at);
+        m_Sht[at] = 1;
+        M_PutF32(at + 12, 4.0f);
+        M_PutF32(at + 16, 8.0f);
+        M_PutF32(at + 20, -(float)MATH_HALF_PI);
+        M_PutF32(at + 24, 4.0f);
+        const int16_t scripts[] = { 1, 2, -1 };
+        M_Put(at + 30, scripts, sizeof(scripts));
+        m_ShtSize += M_SHOT_SIZE;
+        m_Sht[m_ShtSize++] = 0xff;
+    }
+}
+
+static void M_BuildAnm(void)
+{
+    AnmBuilder_Init(&m_Builder);
+    ANM_BUILDER_ANM *const anm = AnmBuilder_Add(&m_Builder, 64, 64, "@");
+    AnmBuilder_AddSprite(anm, 0, 0, 0, 24, 6);
+    for (int32_t i = 0; i <= 0x4a; i++) {
+        const int32_t script = AnmBuilder_BeginScript(anm, i);
+        const uint32_t sprite = 0;
+        AnmBuilder_Instr(anm, script, 3, 0, 0, &sprite, 1);
+        AnmBuilder_Instr(anm, script, 1, 1000, 0, nullptr, 0);
+        AnmBuilder_End(anm, script);
+    }
+}
+
+static void M_BuildBulletAnm(void)
+{
+    AnmBuilder_Init(&m_Builder);
+    ANM_BUILDER_ANM *const anm = AnmBuilder_Add(&m_Builder, 512, 64, "@");
+    for (int32_t i = 0; i < M_BULLET_SPRITE_COUNT; i++) {
+        AnmBuilder_AddSprite(anm, i, 0, 0, 8, 8);
+    }
+    for (int32_t i = 0; i < M_BULLET_SCRIPT_COUNT; i++) {
+        const int32_t script = AnmBuilder_BeginScript(anm, i);
+        const uint32_t sprite = 0;
+        AnmBuilder_Instr(anm, script, 3, 0, 0, &sprite, 1);
+        AnmBuilder_Instr(anm, script, 1, 1000, 0, nullptr, 0);
+        AnmBuilder_End(anm, script);
+    }
+}
+
+static const uint32_t m_SpellFlags = 0;
+static const int32_t m_SpellId = 0;
+static BULLET_INPUT m_BulletInput;
+
+static void M_Setup(void)
+{
+    m_Directory = TestDir_Prepare("player-character");
+    char *const directory = m_Directory;
+    M_BuildAnm();
+    AnmBuilder_WriteFile(&m_Builder, directory, "pl00.anm");
+    M_BuildBulletAnm();
+    AnmBuilder_WriteFile(&m_Builder, directory, "bullet.anm");
+    M_BuildShotType();
+    Th11Data_WriteFile(directory, "pl00a.sht", m_Sht, m_ShtSize);
+    Th11Data_OpenFiles(directory);
+    GfxRecorder_Start();
+    Chain_Init();
+    Session_Reset();
+    Session_SetCharacter(CHARACTER_REIMU);
+    Session_SetPartner(0);
+    Sound_Reset();
+    GameTime_Resume();
+    Random_Seed(123);
+    Anm_Init(&g_HeapAllocator);
+    Buttons_Play(0, 0, 0);
+    CHECK(Result_Log(Player_Register(), LOG_LEVEL_ERROR));
+    memset(&m_BulletInput, 0, sizeof(m_BulletInput));
+    m_BulletInput.player_pos = &g_Player->movement.pos;
+    m_BulletInput.check_rectangle = Player_CheckRectangle;
+    m_BulletInput.check_circle = Player_CheckCircle;
+    m_BulletInput.spell_flags = &m_SpellFlags;
+    m_BulletInput.spell_id = &m_SpellId;
+    CHECK(Result_Log(BulletPool_Register(&m_BulletInput), LOG_LEVEL_ERROR));
+}
+
+static void M_Teardown(void)
+{
+    ItemPool_Remove();
+    BulletPool_Remove();
+    Player_Remove();
+    Chain_Shutdown();
+    Anm_Shutdown();
+    GfxRecorder_Stop();
+    Mem_Free(m_Directory);
+}
+
+static void M_Run(const int32_t frames, const uint16_t word)
+{
+    for (int32_t i = 0; i < frames; i++) {
+        Buttons_Play(word, 0, 0);
+        Player_Update();
+    }
+}
+
+static int32_t M_CountBullets(void)
+{
+    int32_t count = 0;
+    for (int32_t i = 0; i < PLAYER_BULLET_COUNT; i++) {
+        count += g_Player->shots.bullets[i].state != PLAYER_BULLET_FREE;
+    }
+    return count;
+}
+
+TEST(the_player_glides_in_from_the_bottom_edge)
+{
+    M_Setup();
+    CHECK_EQ_INT(g_Player->mode, PLAYER_MODE_RESPAWNING);
+    CHECK(g_Player->movement.pos.y == 480.0f);
+    M_Run(31, 0);
+    CHECK_EQ_INT(g_Player->mode, PLAYER_MODE_RESPAWNING);
+    CHECK(g_Player->movement.pos.y == 440.0f);
+    M_Run(30, 0);
+    CHECK_EQ_INT(g_Player->mode, PLAYER_MODE_ALIVE);
+    CHECK(g_Player->movement.pos.y == 400.0f);
+    M_Teardown();
+}
+
+TEST(the_player_ignores_the_buttons_until_the_glide_ends)
+{
+    M_Setup();
+    const float x = g_Player->movement.pos.x;
+    M_Run(30, BUTTONS_MASK_left | BUTTONS_MASK_shoot);
+    CHECK(g_Player->movement.pos.x == x);
+    CHECK_EQ_INT(M_CountBullets(), 0);
+    M_Teardown();
+}
+
+TEST(the_alive_player_moves_with_the_buttons)
+{
+    M_Setup();
+    M_Run(61, 0);
+    const float x = g_Player->movement.pos.x;
+    M_Run(1, BUTTONS_MASK_left);
+    CHECK(g_Player->movement.pos.x < x);
+    const float y = g_Player->movement.pos.y;
+    M_Run(1, BUTTONS_MASK_up);
+    CHECK(g_Player->movement.pos.y < y);
+    M_Teardown();
+}
+
+TEST(the_alive_player_fires_while_shoot_is_held)
+{
+    M_Setup();
+    M_Run(61, 0);
+    CHECK_EQ_INT(M_CountBullets(), 0);
+    M_Run(5, BUTTONS_MASK_shoot);
+    CHECK(M_CountBullets() > 0);
+    M_Teardown();
+}
+
+TEST(the_items_boxes_follow_the_player)
+{
+    M_Setup();
+    M_Run(61, 0);
+    const VEC3 pos = g_Player->movement.pos;
+    CHECK(g_Player->collect_min.x == pos.x - 12.0f);
+    CHECK(g_Player->collect_max.y == pos.y + 12.0f);
+    CHECK(g_Player->focused_min.x == pos.x - 24.0f);
+    CHECK(g_Player->half_size.x == 1.0f);
+    M_Teardown();
+}
+
+static ITEM_PLAYER m_ItemPlayer;
+
+// Gives the player lives, and the item pool that a death drops into.
+static void M_SetupDeath(const int32_t lives)
+{
+    M_Setup();
+    SESSION state = *g_Session;
+    state.player.lives = lives;
+    Session_Restore(&state);
+    memset(&m_ItemPlayer, 0, sizeof(m_ItemPlayer));
+    m_ItemPlayer.collect_min = &g_Player->collect_min;
+    m_ItemPlayer.collect_max = &g_Player->collect_max;
+    m_ItemPlayer.attract_min = &g_Player->attract_min;
+    m_ItemPlayer.attract_max = &g_Player->attract_max;
+    m_ItemPlayer.focused_min = &g_Player->focused_min;
+    m_ItemPlayer.focused_max = &g_Player->focused_max;
+    CHECK(Result_Log(
+        ItemPool_Register(Player_GetMovement(), &m_ItemPlayer),
+        LOG_LEVEL_ERROR));
+    M_Run(61, 0);
+}
+
+static VEC3 M_Near(const float dx)
+{
+    const VEC3 pos = g_Player->movement.pos;
+    return (VEC3) { pos.x + dx, pos.y, pos.z };
+}
+
+TEST(a_box_on_the_hitbox_hits_the_player)
+{
+    M_Setup();
+    M_Run(61, 0);
+    const int32_t contact =
+        Player_CheckRectangle(M_Near(0.0f), (VEC2) { 4.0f, 4.0f });
+    CHECK_EQ_INT(contact, PLAYER_CONTACT_HIT);
+    CHECK_EQ_INT(g_Player->mode, PLAYER_MODE_HIT);
+    CHECK_EQ_INT(g_Player->invulnerable_timer.current, 6);
+    M_Teardown();
+}
+
+TEST(a_box_within_24_pixels_grazes_the_player)
+{
+    M_Setup();
+    M_Run(61, 0);
+    const int32_t contact =
+        Player_CheckRectangle(M_Near(20.0f), (VEC2) { 4.0f, 4.0f });
+    CHECK_EQ_INT(contact, PLAYER_CONTACT_GRAZE);
+    CHECK_EQ_INT(g_Player->mode, PLAYER_MODE_ALIVE);
+    M_Teardown();
+}
+
+TEST(a_box_further_away_misses_the_player)
+{
+    M_Setup();
+    M_Run(61, 0);
+    const int32_t contact =
+        Player_CheckRectangle(M_Near(30.0f), (VEC2) { 4.0f, 4.0f });
+    CHECK_EQ_INT(contact, PLAYER_CONTACT_NONE);
+    M_Teardown();
+}
+
+TEST(a_circle_hits_grazes_or_misses_by_its_distance)
+{
+    M_Setup();
+    M_Run(61, 0);
+    // The hit circle has the shot type's hit width, 2, as its radius; a
+    // graze reaches 40 further.
+    CHECK_EQ_INT(Player_CheckCircle(M_Near(43.0f), 2.0f), PLAYER_CONTACT_NONE);
+    CHECK_EQ_INT(Player_CheckCircle(M_Near(41.0f), 2.0f), PLAYER_CONTACT_GRAZE);
+    CHECK_EQ_INT(g_Player->mode, PLAYER_MODE_ALIVE);
+    CHECK_EQ_INT(Player_CheckCircle(M_Near(2.5f), 2.0f), PLAYER_CONTACT_HIT);
+    CHECK_EQ_INT(g_Player->mode, PLAYER_MODE_HIT);
+    M_Teardown();
+}
+
+TEST(a_hit_player_is_neither_hit_nor_grazed_again)
+{
+    M_Setup();
+    M_Run(61, 0);
+    Player_BeginCollision();
+    const int32_t contact =
+        Player_CheckRectangle(M_Near(0.0f), (VEC2) { 4.0f, 4.0f });
+    CHECK_EQ_INT(contact, PLAYER_CONTACT_NONE);
+    CHECK_EQ_INT(Player_CheckCircle(M_Near(0.0f), 2.0f), PLAYER_CONTACT_NONE);
+    M_Teardown();
+}
+
+TEST(an_invulnerable_player_is_touched_but_not_hit)
+{
+    M_SetupDeath(2);
+    Player_BeginCollision();
+    M_Run(41, 0);
+    CHECK_EQ_INT(g_Player->mode, PLAYER_MODE_RESPAWNING);
+    CHECK(g_Player->invulnerable_timer.current > 0);
+    CHECK_EQ_INT(Player_CheckCircle(M_Near(0.0f), 2.0f), PLAYER_CONTACT_HIT);
+    CHECK_EQ_INT(g_Player->mode, PLAYER_MODE_RESPAWNING);
+    M_Teardown();
+}
+
+TEST(a_hit_takes_a_life_after_8_frames_and_the_player_respawns)
+{
+    M_SetupDeath(2);
+    Player_BeginCollision();
+    M_Run(9, 0);
+    CHECK_EQ_INT(g_Player->mode, PLAYER_MODE_HIT);
+    CHECK_EQ_INT(g_Session->player.lives, 2);
+    M_Run(1, 0);
+    CHECK_EQ_INT(g_Player->mode, PLAYER_MODE_DYING);
+    CHECK_EQ_INT(g_Session->player.lives, 1);
+    CHECK_EQ_INT(g_Player->invulnerable_timer.current, 179);
+    M_Run(30, 0);
+    CHECK_EQ_INT(g_Player->mode, PLAYER_MODE_DYING);
+    M_Run(1, 0);
+    CHECK_EQ_INT(g_Player->mode, PLAYER_MODE_RESPAWNING);
+    CHECK(g_Player->movement.pos.x == 0.0f);
+    CHECK(g_Player->movement.pos.y == 480.0f);
+    CHECK(g_Player->death_pos.y == 400.0f);
+    CHECK_EQ_INT(g_Player->invulnerable_timer.current, 279);
+    CHECK(!g_Player->out_of_lives);
+    M_Teardown();
+}
+
+TEST(a_death_with_no_lives_left_ends_the_run)
+{
+    M_SetupDeath(0);
+    Player_BeginCollision();
+    M_Run(41, 0);
+    CHECK_EQ_INT(g_Session->player.lives, -1);
+    CHECK_EQ_INT(g_Player->mode, PLAYER_MODE_DYING);
+    CHECK(g_Player->out_of_lives);
+    M_Teardown();
+}
