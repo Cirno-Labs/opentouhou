@@ -489,17 +489,35 @@ static RESULT M_Hook(void *const context)
         RETAIL_READ_INPUT_CALL, RETAIL_READ_INPUT, (uintptr_t)M_ReadInput);
 }
 
-// The configuration that retail loads, version 0x110003: no start-up
-// dialog, windowed and without frame skip. Music, sound and the frame rate
-// are off; thresholds and volumes keep their defaults.
-static const uint8_t m_Config[0x3c] = {
-    [0x00] = 0x03, [0x02] = 0x11, [0x16] = 0x58, [0x17] = 0x02, [0x18] = 0x58,
-    [0x19] = 0x02, [0x1d] = 0x01, [0x1f] = 0x02, [0x20] = 100,  [0x21] = 80,
-    [0x23] = 0x02, [0x2b] = 0x80, [0x2f] = 0x80,
-};
+// Holds th11.cfg: windowed, 32-bit color, no music or sound, no frame skip
+// and the default volumes, with no start-up dialog.
+// The literal's terminating NUL is not part of the file.
+static const char m_Config[] =
+    // Version 0x110003.
+    "\x03\x00\x11\x00"
+    // The pad buttons of shoot, bomb, focus, menu, up, down, left, right
+    // and skip.
+    "\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+    // Pad thresholds x and y, 600 each.
+    "\x58\x02\x58\x02"
+    // Color, music, sound, windowed and frame skip.
+    "\x00\x00\x00\x01\x00"
+    // The unknown byte at 0x1f.
+    "\x02"
+    // The music and sound volumes, 100 and 80.
+    "\x64\x50"
+    // The bytes at 0x22 and 0x23.
+    "\x00\x02"
+    "\x00\x00\x00\x00"
+    // The unknown words at 0x28 and 0x2c.
+    "\x00\x00\x00\x80\x00\x00\x00\x80"
+    "\x00\x00\x00\x00\x00\x00\x00\x00"
+    // Flags.
+    "\x00\x00\x00\x00";
+static_assert(sizeof(m_Config) - 1 == 0x3c);
 
 static const STAGED_FILE m_Files[] = {
-    { "th11.cfg", m_Config, sizeof(m_Config) },
+    { "th11.cfg", (const uint8_t *)m_Config, sizeof(m_Config) - 1 },
 };
 
 static const RETAIL_PORT m_Port = {
