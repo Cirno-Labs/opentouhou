@@ -210,8 +210,34 @@ static int M_ReadKeyboard(uint8_t *const destination)
         "ret\n");
 }
 
+// Drops the sound manager's queued commands. The loading thread polls the
+// queue for its command to be taken, so the writes must reach memory
+// rather than stay in a register.
+static void M_DropSoundCommands(RETAIL_SOUND_MANAGER *const sound)
+{
+    for (int32_t i = 0; i < RETAIL_SOUND_COMMANDS; i++) {
+        ((volatile RETAIL_SOUND_COMMAND *)&sound->commands[i])->kind = 0;
+    }
+}
+
+// Drops the sound manager's queued commands while it is disabled, as runs
+// play no sound and it takes none then, so that the game's loading thread
+// does not wait for them forever.
+static int M_UpdateSound(void)
+{
+    RETAIL_SOUND_MANAGER *const sound = RETAIL_SOUND_AT;
+    if (sound->enabled != 0) {
+        return ((int (*)(void))RETAIL_SOUND_UPDATE)();
+    }
+    M_DropSoundCommands(sound);
+    return 0;
+}
+
 static RESULT M_Hook(void *const context)
 {
+    MUST(Patch_Call(
+        RETAIL_SOUND_UPDATE_CALL, RETAIL_SOUND_UPDATE,
+        (uintptr_t)M_UpdateSound));
     MUST(Patch_Call(
         RETAIL_SCORES_KEYBOARD_CALL, RETAIL_READ_MENU_KEYBOARD,
         (uintptr_t)M_MenuKeyboard));
