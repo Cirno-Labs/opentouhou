@@ -1,6 +1,7 @@
 #pragma once
 
 #include "th11/anm.h"
+#include "th11/bullet_type.h"
 #include "th11/frame_timer.h"
 
 #include "core/base/result.h"
@@ -12,7 +13,6 @@
 // Borrows actual player collision functions and gameplay facts.
 
 #define BULLET_COUNT 2000
-#define BULLET_TYPE_COUNT 29
 #define BULLET_COMMAND_COUNT 18
 #define BULLET_LAYER_COUNT 6 // the draw passes, drawn from 0
 #define BULLET_ANM_SLOT 6

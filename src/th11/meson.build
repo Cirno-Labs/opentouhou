@@ -10,6 +10,8 @@ th11_lib = static_library(
   'ascii.c',
   'buttons.c',
   'bullet_pool.c',
+  'bullet_type.c',
+  'laser_pool.c',
   'chain.c',
   'data.c',
   'd3dx.c',
