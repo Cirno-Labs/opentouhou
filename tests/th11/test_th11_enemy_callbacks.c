@@ -120,10 +120,10 @@ TEST(aim_hook_turns_the_waiting_beams_by_the_first_float_var)
     EnemySetup_End();
 }
 
-// Fires one still bullet of type and color at pos and returns it, or
-// nullptr if none flies there.
-static const BULLET *M_FireColored(
-    const int16_t type, const int16_t color, const VEC3 pos)
+// Fires one still bullet of type and color at pos, facing angle, and
+// returns it, or nullptr if none flies there.
+static const BULLET *M_FireFacing(
+    const int16_t type, const int16_t color, const VEC3 pos, const float angle)
 {
     BULLET_SHOOTER shooter;
     BulletPool_ResetShooter(&shooter);
@@ -132,7 +132,7 @@ static const BULLET *M_FireColored(
     shooter.type = type;
     shooter.color = color;
     shooter.speed1 = 0;
-    shooter.angle1 = 0;
+    shooter.angle1 = angle;
     shooter.flags = 0;
     shooter.bullet_sound = -1;
     BulletPool_FirePattern(&shooter);
@@ -144,6 +144,14 @@ static const BULLET *M_FireColored(
         }
     }
     return nullptr;
+}
+
+// Fires one still bullet of type and color at pos, facing angle 0, as
+// M_FireFacing.
+static const BULLET *M_FireColored(
+    const int16_t type, const int16_t color, const VEC3 pos)
+{
+    return M_FireFacing(type, color, pos, 0.0f);
 }
 
 // Fires one still bullet of type and color 0 at pos, as M_FireColored.
@@ -417,6 +425,78 @@ TEST(relay_hook_fires_from_each_relay_bullet_on_its_period)
     EnemySetup_End();
 }
 
+TEST(queue_and_run_field_event_ids_have_hooks)
+{
+    CHECK(EnemyCallbacks_GetUpdate(ENEMY_UPDATE_QUEUE_FIELD_EVENT) != nullptr);
+    CHECK(EnemyCallbacks_GetUpdate(ENEMY_UPDATE_RUN_FIELD_EVENT) != nullptr);
+}
+
+TEST(radial_hook_converts_inside_the_ripple_and_back_outside)
+{
+    EnemySetup_Begin();
+    ENEMY *const actor = EnemySetup_Spawn();
+    const VEC3 center = actor->final.pos;
+    actor->ripple.radius = 132.0f;
+    const VEC3 near_pos = { center.x + 50.0f, center.y, 0.0f };
+    const BULLET *const near = M_FireColored(0, 6, near_pos);
+    const VEC3 far_pos = { center.x, center.y + 150.0f, 0.0f };
+    const BULLET *const far = M_FireColored(0, 3, far_pos);
+    CHECK(near != nullptr && far != nullptr);
+    EnemySetup_Int(
+        actor, ECL_OP_CALL_UPDATE_HOOK, ENEMY_UPDATE_RADIAL_CONVERSION);
+    CHECK(near->converted);
+    CHECK_EQ_INT(near->type, 28);
+    CHECK_EQ_INT(near->color, 1);
+    const double field_size = g_BulletTypes[28].hitbox_size;
+    EnemySetup_CheckFloat(
+        near->hitbox_size.x, (float)(field_size * (double)1.2f));
+    CHECK_EQ_INT(near->sprite.pending_interrupt, 2);
+    CHECK(!far->converted);
+    CHECK_EQ_INT(far->type, 0);
+    actor->ripple.radius = 40.0f;
+    EnemySetup_Int(
+        actor, ECL_OP_CALL_UPDATE_HOOK, ENEMY_UPDATE_RADIAL_CONVERSION);
+    CHECK(!near->converted);
+    CHECK_EQ_INT(near->type, 1);
+    CHECK_EQ_INT(near->color, 6);
+    EnemySetup_CheckFloat(near->hitbox_size.x, g_BulletTypes[1].hitbox_size);
+    EnemySetup_End();
+}
+
+TEST(angular_hook_converts_along_the_angle_of_each_color_group)
+{
+    EnemySetup_Begin();
+    ENEMY *const actor = EnemySetup_Spawn();
+    actor->float_vars[0] = 0.0f;
+    actor->float_vars[1] = 1.0f;
+    actor->float_vars[2] = 0.5f;
+    const VEC3 center = actor->final.pos;
+    const VEC3 paired_pos = { center.x, center.y + 10.0f, 0.0f };
+    const BULLET *const paired = M_FireColored(0, 1, paired_pos);
+    const VEC3 other_pos = { center.x, center.y + 20.0f, 0.0f };
+    const BULLET *const other = M_FireColored(5, 2, other_pos);
+    CHECK(paired != nullptr && other != nullptr);
+    EnemySetup_Int(
+        actor, ECL_OP_CALL_UPDATE_HOOK, ENEMY_UPDATE_ANGULAR_CONVERSION);
+    CHECK(paired->converted);
+    CHECK_EQ_INT(paired->type, 28);
+    CHECK_EQ_INT(paired->color, 1);
+    const double field_size = g_BulletTypes[28].hitbox_size;
+    EnemySetup_CheckFloat(
+        paired->hitbox_size.x, (float)(field_size * (double)1.6f));
+    // The bullet that stays still takes type 0.
+    CHECK(!other->converted);
+    CHECK_EQ_INT(other->type, 0);
+    CHECK_EQ_INT(other->color, 2);
+    actor->float_vars[0] = 2.0f;
+    EnemySetup_Int(
+        actor, ECL_OP_CALL_UPDATE_HOOK, ENEMY_UPDATE_ANGULAR_CONVERSION);
+    CHECK(!paired->converted);
+    CHECK_EQ_INT(paired->type, 1);
+    CHECK_EQ_INT(paired->color, 6);
+    EnemySetup_End();
+}
+
 TEST(arc_damage_widens_with_life_and_caps_the_sum)
 {
     EnemySetup_Begin();
@@ -453,5 +533,25 @@ TEST(arc_contact_hits_a_player_inside_the_boxes)
     fake_PlayerState.movement.pos = (VEC3) { 32.0f, 108.0f, 0.0f };
     actor->contact_hook(actor);
     CHECK_EQ_INT(fake_Player.hits, 32);
+    EnemySetup_End();
+}
+
+TEST(angular_hook_wraps_the_distance_across_pi)
+{
+    EnemySetup_Begin();
+    ENEMY *const actor = EnemySetup_Spawn();
+    actor->float_vars[0] = 3.0f;
+    actor->float_vars[1] = 0.0f;
+    actor->float_vars[2] = 0.5f;
+    const VEC3 center = actor->final.pos;
+    const VEC3 pos = { center.x, center.y + 10.0f, 0.0f };
+    const BULLET *const paired = M_FireFacing(0, 6, pos, -3.0f);
+    CHECK(paired != nullptr);
+    EnemySetup_CheckFloat(paired->angle, -3.0f);
+    // -3 lies 2 pi - 6, about 0.28, from 3: within the width.
+    EnemySetup_Int(
+        actor, ECL_OP_CALL_UPDATE_HOOK, ENEMY_UPDATE_ANGULAR_CONVERSION);
+    CHECK(paired->converted);
+    CHECK_EQ_INT(paired->color, 1);
     EnemySetup_End();
 }

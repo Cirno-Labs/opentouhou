@@ -507,6 +507,16 @@ void Render_Shutdown(void)
     M_FreeTargets();
 }
 
+void Render_InterruptPrimary(const int16_t interrupt)
+{
+    m_State.composites[0].pending_interrupt = interrupt;
+}
+
+void Render_StepPrimary(void)
+{
+    Anm_Step(&m_State.composites[0]);
+}
+
 void Render_SetOverlayColor(const uint32_t color)
 {
     m_State.composites[2].color = color;

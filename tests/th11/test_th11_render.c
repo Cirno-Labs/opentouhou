@@ -348,6 +348,66 @@ TEST(composites_use_text_targets_and_survive_unrelated_front_release)
     M_Teardown();
 }
 
+// Returns the red of the first quad drawn from texture, or -1 for none.
+static int32_t M_RedOf(const GFX_TEXTURE *const texture)
+{
+    for (int32_t i = 0; i < GfxRecorder_QuadCount(); i++) {
+        const GFX_RECORDED_QUAD *const quad = GfxRecorder_Quad(i);
+        if (quad->texture == texture) {
+            return quad->vertices[0].color.red;
+        }
+    }
+    return -1;
+}
+
+TEST(primary_composite_takes_interrupts_only_when_stepped)
+{
+    M_Setup("text-interrupt");
+    AnmBuilder_Init(&m_Builder);
+    ANM_BUILDER_ANM *const base = AnmBuilder_Add(&m_Builder, 640, 480, "@");
+    for (int32_t i = 0; i < 81; i++) {
+        const int32_t script = AnmBuilder_BeginScript(base, i);
+        AnmBuilder_End(base, script);
+    }
+    AnmBuilder_Add(&m_Builder, 640, 480, "@");
+    ANM_BUILDER_ANM *const primary = AnmBuilder_Add(&m_Builder, 640, 480, "@R");
+    AnmBuilder_AddSprite(primary, 0, 0, 0, 640, 480);
+    const int32_t script = AnmBuilder_BeginScript(primary, 81);
+    const uint32_t sprite = 0;
+    const uint32_t alpha = 255;
+    const uint32_t white[3] = { 255, 255, 255 };
+    const uint32_t mode = ANM_DRAW_MODE_UNROTATED_NO_ROUND;
+    const uint32_t interrupt = 3;
+    const uint32_t red[3] = { 3, 0, 0 };
+    AnmBuilder_Instr(primary, script, 3, 0, 0, &sprite, 1);
+    AnmBuilder_Instr(primary, script, 51, 0, 0, &alpha, 1);
+    AnmBuilder_Instr(primary, script, 52, 0, 0, white, 3);
+    AnmBuilder_Instr(primary, script, 67, 0, 0, &mode, 1);
+    AnmBuilder_Instr(primary, script, 63, 0, 0, nullptr, 0);
+    AnmBuilder_Instr(primary, script, 64, 0, 0, &interrupt, 1);
+    AnmBuilder_Instr(primary, script, 52, 0, 0, red, 3);
+    AnmBuilder_Instr(primary, script, 63, 0, 0, nullptr, 0);
+    AnmBuilder_End(primary, script);
+    ANM_BUILDER_ANM *const secondary =
+        AnmBuilder_Add(&m_Builder, 640, 480, "@R");
+    AnmBuilder_AddSprite(secondary, 1, 0, 0, 640, 480);
+    M_AddScript(secondary, 82, 1);
+    AnmBuilder_WriteFile(&m_Builder, m_Directory, "text-test.anm");
+    Th11Data_Unmount();
+    CHECK(Result_Log(Th11Data_Mount(m_Directory), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Anm_Load(0, "text-test.anm"), LOG_LEVEL_ERROR));
+    const GFX_TEXTURE *const target = Anm_GetTexture(ANM_SLOT_TEXTURE(0, 2));
+    M_RunFrame();
+    CHECK_EQ_INT(M_RedOf(target), 255);
+    Render_InterruptPrimary(3);
+    M_RunFrame();
+    CHECK_EQ_INT(M_RedOf(target), 255);
+    Render_StepPrimary();
+    M_RunFrame();
+    CHECK_EQ_INT(M_RedOf(target), 3);
+    M_Teardown();
+}
+
 TEST(camera_snapshots_preserve_separate_motion_delta_and_position)
 {
     Render_Reset();

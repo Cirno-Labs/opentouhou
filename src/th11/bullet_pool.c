@@ -34,6 +34,19 @@
 #define M_CLEAR_MEDIUM_WIDTH 32.0f
 #define M_GRAZE_SOUND 28
 #define M_CANCEL_ITEM_SPEED 0.6f
+// Names the bullet type that a field bullet turns back into.
+#define M_PLAIN_TYPE 1
+// Names the bullet type of the bullets that the field conversions make.
+#define M_FIELD_TYPE 28
+// Names the sprite interrupt that a bullet's change of look sends.
+#define M_RESTYLE_INTERRUPT 2
+// Holds how much bigger than its type's a radial field bullet's hitbox is.
+#define M_RADIAL_FIELD_SCALE 1.2f
+// Holds how much bigger than its type's an angular field bullet's hitbox
+// is.
+#define M_ANGULAR_FIELD_SCALE 1.6f
+// Holds how far inside the ripple's radius the radial conversion stops.
+#define M_RADIAL_INSET 32.0
 #define M_SPRITE_FLY 2
 #define M_SPRITE_CANCEL 1
 #define M_SPRITE_SPAWN_1 7
@@ -198,19 +211,29 @@ static int32_t M_CancelScript(const int16_t type, const int16_t color)
     }
 }
 
+// Gives bullet the look, hitbox and cancel script of type in color, with
+// a square hitbox of size.
+static void M_Restyle(
+    BULLET *const bullet, const int16_t type, const int16_t color,
+    const float size)
+{
+    bullet->type = type;
+    bullet->color = color;
+    bullet->hitbox_size = (VEC2) { size, size };
+    M_StartSprite(bullet, g_BulletTypes[type].script);
+    bullet->circle_hitbox = g_BulletTypes[type].cancel_kind == 2;
+    bullet->cancel_script = M_CancelScript(type, color);
+}
+
 static void M_ChangeAppearance(
     BULLET *const bullet, const BULLET_COMMAND *const command,
     const bool signal)
 {
-    bullet->type = (int16_t)command->frames;
-    bullet->color = (int16_t)command->count;
-    const float size = g_BulletTypes[command->frames].hitbox_size;
-    bullet->hitbox_size = (VEC2) { size, size };
-    M_StartSprite(bullet, g_BulletTypes[command->frames].script);
-    bullet->circle_hitbox = g_BulletTypes[bullet->type].cancel_kind == 2;
-    bullet->cancel_script = M_CancelScript(bullet->type, bullet->color);
+    const int16_t type = (int16_t)command->frames;
+    const float size = g_BulletTypes[type].hitbox_size;
+    M_Restyle(bullet, type, (int16_t)command->count, size);
     if (signal) {
-        bullet->sprite.pending_interrupt = 2;
+        bullet->sprite.pending_interrupt = M_RESTYLE_INTERRUPT;
     }
 }
 
@@ -925,7 +948,7 @@ static int32_t M_FireCell(
     bullet->harmful = true;
     bullet->grazed = false;
     bullet->removed = false;
-    bullet->conversion = 0;
+    bullet->converted = false;
     M_StartSprite(bullet, g_BulletTypes[shooter->type].script);
     bullet->circle_hitbox = g_BulletTypes[shooter->type].cancel_kind == 2;
     bullet->cancel_script = M_CancelScript(shooter->type, shooter->color);
@@ -1338,6 +1361,95 @@ void BulletPool_ClearBand(const VEC3 pos, float half_width, const bool items)
         Bullet_Clear(bullet);
         if (items && !M_IsOutsideMargin(bullet->pos, 2.0f)) {
             M_DropItem(bullet->pos);
+        }
+    }
+}
+
+// Turns bullet into a field bullet of color, with a hitbox scale times
+// the type's, and plays the conversion sound.
+static void M_Convert(
+    BULLET *const bullet, const int16_t color, const float scale)
+{
+    Sound_PlayEffectAt(SOUND_EFFECT_KIRA_0, bullet->pos.x);
+    bullet->converted = true;
+    const double size = g_BulletTypes[M_FIELD_TYPE].hitbox_size;
+    M_Restyle(bullet, M_FIELD_TYPE, color, (float)(size * (double)scale));
+    bullet->sprite.pending_interrupt = M_RESTYLE_INTERRUPT;
+}
+
+// Turns a field bullet back into a plain one of color.
+static void M_Unconvert(BULLET *const bullet, const int16_t color)
+{
+    bullet->converted = false;
+    const float size = g_BulletTypes[M_PLAIN_TYPE].hitbox_size;
+    M_Restyle(bullet, M_PLAIN_TYPE, color, size);
+    bullet->sprite.pending_interrupt = M_RESTYLE_INTERRUPT;
+}
+
+// Pairs each plain bullet color, first, with the color it takes as a
+// radial field bullet. A color in no pair goes by the last pair.
+static const int16_t m_RadialColors[][2] = { { 6, 1 }, { 13, 3 }, { 2, 0 } };
+
+// Returns the color that a bullet of color takes when the radial
+// conversion turns it into a field bullet, or with to_field false, back.
+static int16_t M_RadialColor(const int16_t color, const bool to_field)
+{
+    const size_t to = to_field ? 1 : 0;
+    const size_t last = ARRAY_SIZE(m_RadialColors) - 1;
+    for (size_t i = 0; i < last; i++) {
+        if (m_RadialColors[i][1 - to] == color) {
+            return m_RadialColors[i][to];
+        }
+    }
+    return m_RadialColors[last][to];
+}
+
+void BulletPool_ConvertRadial(const VEC3 center, const float radius)
+{
+    const double edge = (double)radius - M_RADIAL_INSET;
+    for (int32_t i = 0; i < BULLET_COUNT; i++) {
+        BULLET *const bullet = &m_Pool.bullets[i];
+        if (!M_FliesHarmful(bullet)) {
+            continue;
+        }
+        const float dx = bullet->pos.x - center.x;
+        const float dy = bullet->pos.y - center.y;
+        const float distance_squared = dx * dx + dy * dy;
+        const int16_t color = bullet->color;
+        if (distance_squared >= edge * edge) {
+            if (bullet->converted) {
+                M_Unconvert(bullet, M_RadialColor(color, false));
+            }
+        } else if (!bullet->converted) {
+            const int16_t field = M_RadialColor(color, true);
+            M_Convert(bullet, field, M_RADIAL_FIELD_SCALE);
+        }
+    }
+}
+
+void BulletPool_ConvertAngular(
+    const float paired_angle, const float other_angle, const float width)
+{
+    for (int32_t i = 0; i < BULLET_COUNT; i++) {
+        BULLET *const bullet = &m_Pool.bullets[i];
+        if (!M_FliesHarmful(bullet)) {
+            continue;
+        }
+        // Colors 1 and 6 form the paired group, every other color the
+        // other group. A plain paired bullet is 6 and a field one 1; the
+        // other group's are 2 and 0.
+        const bool paired = bullet->color == 6 || bullet->color == 1;
+        // The original sets the type first, even on bullets that stay.
+        bullet->type = paired ? 1 : 0;
+        const float angle = paired ? paired_angle : other_angle;
+        const float distance =
+            (float)fabs(Angle_WrappedDifference(bullet->angle, angle));
+        if (distance > width) {
+            if (bullet->converted) {
+                M_Unconvert(bullet, paired ? 6 : 2);
+            }
+        } else if (!bullet->converted) {
+            M_Convert(bullet, paired ? 1 : 0, M_ANGULAR_FIELD_SCALE);
         }
     }
 }

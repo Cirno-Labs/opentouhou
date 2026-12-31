@@ -189,7 +189,9 @@ typedef struct BULLET {
     bool removed; // freed at its next update
     bool circle_hitbox;
     int32_t command_value; // set by BULLET_FLAG_STORE
-    int32_t conversion;
+    // Marks a field bullet, one that a field conversion made and that can
+    // turn back into a plain one.
+    bool converted;
     struct BULLET *next_drawn; // in its layer; only drawing reads it
     int32_t next_command;
     BULLET_COMMAND commands[BULLET_COMMAND_COUNT];
@@ -381,3 +383,16 @@ void BulletPool_ClearBand(VEC3 pos, float half_width, bool items);
 // Clears the flying harmful bullets of color on the beam from pos at
 // angle, which is 295 long and 16 wide.
 void BulletPool_ClearBeam(VEC3 pos, float angle, int16_t color);
+
+// Turns the flying harmful bullets well inside the ripple of radius
+// around center into field bullets, with a sound. The field bullets
+// outside it turn back into plain ones. Each keeps its color group.
+void BulletPool_ConvertRadial(VEC3 center, float radius);
+
+// Turns the flying harmful bullets that fly within width of an angle into
+// field bullets, with a sound. The field bullets outside it turn back into
+// plain ones. Bullets of color 1 and 6 go by paired_angle, the rest by
+// other_angle. Each also first takes type 1 if it is of color 1 or 6 and
+// type 0 if not, even one that stays as it is.
+void BulletPool_ConvertAngular(
+    float paired_angle, float other_angle, float width);
