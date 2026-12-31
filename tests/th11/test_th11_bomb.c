@@ -825,6 +825,25 @@ TEST(aya_follows_live_player_and_clears_old_radius_before_scale_snapshot)
     M_End();
 }
 
+TEST(aya_damage_compares_against_the_float_squared_radius)
+{
+    M_Begin(2);
+    CHECK_EQ_INT(Bomb_Start(), BOMB_STARTED);
+    Player_SetMovementPosition(&m_Movement, (PLAYER_POINT) { 1280, 25600 });
+    M_Tick();
+    // 40 + 2^-17 squared rounds down in float, onto the target's own
+    // distance, so only a float compare leaves the target outside.
+    const float radius = 40.0f + 0x1p-17f;
+    ANM_VM *const vm = Anm_Find(g_Bomb->vm);
+    vm->scale_y = radius;
+    M_Tick();
+    CHECK(g_Bomb->radius == radius);
+    const VEC3 target = { g_Bomb->pos.x + radius, g_Bomb->pos.y, 0 };
+    CHECK(radius * radius < (double)radius * radius);
+    CHECK_EQ_INT(Bomb_CalcDamage(target, (VEC3) {}), 0);
+    M_End();
+}
+
 TEST(aya_ring_jitters_after_real_vm_step_and_draws_without_more_randomness)
 {
     M_Begin(2);
