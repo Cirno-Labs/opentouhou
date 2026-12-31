@@ -95,7 +95,7 @@ void EnemyRipple_Update(ENEMY_RIPPLE *const ripple, const VEC3 pos)
     Mesh_Reset(mesh, left, top, extent, extent);
     // The grid's points are in screen pixels.
     const VEC3 center = Playfield_ToScreen(pos);
-    const double squared_radius = (double)radius * radius;
+    const float squared_radius = radius * radius;
     float phase_x = ripple->phase.x;
     float phase_y = ripple->phase.y;
     for (int32_t i = 0; i < mesh->rows * mesh->columns; i++) {
@@ -104,9 +104,9 @@ void EnemyRipple_Update(ENEMY_RIPPLE *const ripple, const VEC3 pos)
         const VEC3 difference = Vec3_Sub(*point, center);
         const float distance =
             difference.x * difference.x + difference.y * difference.y;
-        float weight = (float)(squared_radius - distance);
-        if (weight >= 0.0f) {
-            weight = (float)(weight / squared_radius);
+        const float remainder = squared_radius - distance;
+        if (remainder >= 0.0f) {
+            const float weight = remainder / squared_radius;
             const uint8_t point_alpha =
                 faint ? (uint8_t)(int32_t)(alpha * weight) : 255;
             vertex->color = M_Color(ripple->color, weight, point_alpha);

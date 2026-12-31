@@ -5,6 +5,7 @@
 #include "th11/chain.h"
 #include "th11/enemy/ecl/host.h"
 #include "th11/enemy/pool.h"
+#include "th11/enemy/ripple.h"
 #include "th11/gui/state.h"
 #include "th11/item_pool.h"
 #include "th11/popup_pool.h"
@@ -324,6 +325,22 @@ TEST(ripple_grows_tints_its_middle_and_ends_at_limit_zero)
     EnemySetup_Exec(actor, ECL_OP_SET_RIPPLE, none, 2, 0);
     CHECK_EQ_INT(actor->ripple.mesh.rows, 0);
     EnemySetup_Run(1);
+    EnemySetup_End();
+}
+
+TEST(ripple_compares_against_the_float_squared_radius)
+{
+    EnemySetup_Begin();
+    ENEMY_RIPPLE ripple = {};
+    EnemyRipple_Start(&ripple, 100.0f, 0xff0000ffu);
+    // This radius squares up in float, onto the float distance of point
+    // 231, which only the float compare keeps inside the ripple.
+    const float radius = 0x1.498358p+5f;
+    CHECK(radius * radius > (double)radius * radius);
+    ripple.radius = radius;
+    EnemyRipple_Update(&ripple, (VEC3) { 0.0f, 100.0f, 0.0f });
+    CHECK_EQ_INT(ripple.mesh.vertices[13 * 17 + 10].color, 0xffffffff);
+    EnemyRipple_Destroy(&ripple);
     EnemySetup_End();
 }
 
