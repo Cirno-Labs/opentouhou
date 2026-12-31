@@ -20,6 +20,7 @@ th11_lib = static_library(
   'loading.c',
   'menu.c',
   'playfield.c',
+  'popup_pool.c',
   'player/shot_type.c',
   'player/movement.c',
   'player/shots.c',
