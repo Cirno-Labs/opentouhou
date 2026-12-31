@@ -60,14 +60,8 @@
 
 static const VEC3 m_LoadingPos = { 480.0f, 392.0f, 0.0f };
 
-static struct {
-    // Counts the stage's calcs.
-    FRAME_TIMER timer;
-    // Records how the run started, which a retry starts again.
-    SCENE_EVENT_START_ARGS start;
-    // Marks that a next stage waits for the stage before it to give way.
-    bool switching;
-} m_Gameplay;
+static GAMEPLAY m_Gameplay;
+const GAMEPLAY *const g_Gameplay = &m_Gameplay;
 
 // Marks that the pause menu holds the stage still.
 static bool m_Paused;
