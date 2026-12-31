@@ -1,5 +1,6 @@
 #include "th11/player/character.h"
 
+#include "th11/bomb.h"
 #include "th11/bullet_pool.h"
 #include "th11/buttons.h"
 #include "th11/chain.h"
@@ -39,6 +40,9 @@
 #define M_HIT_SPARK_COUNT 32
 #define M_HIT_INVULNERABLE 6
 #define M_HIT_FRAMES 8
+// Names the alive frame that a deathbomb starts the player at. It is past
+// M_CLEAR_FRAMES, so the clear of the first alive frames does not run.
+#define M_DEATHBOMB_FRAME 60
 #define M_DEATH_INVULNERABLE 180
 #define M_DEATH_DROP_FRAME 3
 #define M_DYING_FRAMES 30
@@ -201,6 +205,35 @@ static void M_UpdateDying(PLAYER *const player)
     FrameTimer_Set(&player->state_timer, 0);
 }
 
+// Starts the partner's special when bomb is held, none runs and the power
+// holds a level, at the cost of that level. Returns whether it started;
+// a caller with nothing to do on a start may ignore it.
+static bool M_TryBomb(PLAYER *const player)
+{
+    const int32_t power = g_Session->player.power;
+    const int32_t unit = g_Session->player.power_unit;
+    if (g_Bomb->input == nullptr || g_Bomb->running || power / unit == 0
+        || (g_PlayButtons->word & BUTTONS_MASK_bomb) == 0) {
+        return false;
+    }
+    Bomb_Start();
+    Session_SetPower((int32_t)((uint32_t)power - (uint32_t)unit));
+    Player_RefreshOptions(&player->movement);
+    return true;
+}
+
+// Saves a hit player with a bomb, back to alive past the first frames'
+// clear. Returns whether the bomb started.
+static bool M_Deathbomb(PLAYER *const player)
+{
+    if (!M_TryBomb(player)) {
+        return false;
+    }
+    FrameTimer_Set(&player->state_timer, M_DEATHBOMB_FRAME);
+    player->mode = PLAYER_MODE_ALIVE;
+    return true;
+}
+
 static void M_UpdateMode(PLAYER *const player)
 {
     // The gauge stays empty from a hit until the player is alive again.
@@ -216,6 +249,10 @@ static void M_UpdateMode(PLAYER *const player)
         FrameTimer_Set(&player->state_timer, 0);
         [[fallthrough]];
     case PLAYER_MODE_ALIVE:
+        // A running dialogue holds the bomb back, but not the deathbomb.
+        if (!Gui_IsMsgRunning()) {
+            M_TryBomb(player);
+        }
         if (player->state_timer.current < M_CLEAR_FRAMES) {
             M_ClearAll();
         }
@@ -224,6 +261,7 @@ static void M_UpdateMode(PLAYER *const player)
     case PLAYER_MODE_HIT:
         Session_EmptyGauge();
         if (player->state_timer.current < M_HIT_FRAMES) {
+            M_Deathbomb(player);
             break;
         }
         M_Die(player);
@@ -381,6 +419,21 @@ PLAYER_MOVEMENT *Player_GetMovement(void)
 PLAYER_SHOTS *Player_GetShots(void)
 {
     return &m_Player.shots;
+}
+
+void Player_SetFlags(const uint32_t clear, const uint32_t set)
+{
+    m_Player.flags = (m_Player.flags & ~clear) | set;
+}
+
+void Player_SetMode(const PLAYER_MODE mode)
+{
+    m_Player.mode = mode;
+}
+
+void Player_SetInvulnerableFrames(const int32_t frames)
+{
+    FrameTimer_Set(&m_Player.invulnerable_timer, frames);
 }
 
 void Player_BeginCollision(void)

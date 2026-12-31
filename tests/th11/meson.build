@@ -144,6 +144,7 @@ th11_tests = {
     'sources': th11_data_sources + [
       'th11_anm_builder.c',
       '../gfx_recorder.c',
+      'fakes/bomb.c',
     ],
     'env': ['TEST_DIR', 'XDG_DATA_HOME'],
   },

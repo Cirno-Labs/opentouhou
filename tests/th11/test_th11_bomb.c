@@ -83,7 +83,7 @@ static void M_SetFlags(const uint32_t clear, const uint32_t set)
     m_PlayerFlags = (m_PlayerFlags & ~clear) | set;
 }
 
-static void M_SetMode(const int32_t mode)
+static void M_SetMode(const PLAYER_MODE mode)
 {
     m_PlayerMode = mode;
 }
