@@ -6,6 +6,7 @@
 #include "tests/th11/th11_loading.h"
 #include "th11/anm.h"
 #include "th11/ascii.h"
+#include "th11/frame_timing.h"
 #include "th11/game.h"
 #include "th11/loading.h"
 #include "th11/menu.h"
@@ -27,6 +28,7 @@
 static char *m_Directory;
 static int32_t m_Starts;
 static bool m_ActiveInput;
+static double m_ClockAtStart;
 
 static SCENE_FLOW m_Flow;
 static SCENE_EVENT_START_ARGS m_Launch;
@@ -70,6 +72,7 @@ static void M_AllowGameplay(void)
 static void M_Start(void *const arg, void *const data)
 {
     m_Starts++;
+    m_ClockAtStart = g_FrameTiming->clock_seconds;
     CHECK(g_Loading->frames >= 180);
     CHECK_EQ_INT(g_Menu->screen, MENU_SCREEN_ENTER);
     CHECK(Anm_GetFile(1) == nullptr);
@@ -157,7 +160,13 @@ TEST(loading_boundary_precedes_buttons_and_first_controller_calc)
     M_Frames(1);
     CHECK_EQ_INT(m_Starts, 0);
     m_ActiveInput = true;
-    M_Frames(1);
+    Gfx_BeginTick((GFX_COLOR) {});
+    CHECK(Game_Tick(&(BUTTONS_SAMPLE) {
+        .frame_microseconds = UINT64_C(1700000001250000),
+        .origin_microseconds = UINT64_C(1700000000000000),
+    }));
+    Gfx_EndTick();
+    CHECK(m_ClockAtStart == 1.25);
     CHECK_EQ_INT(m_Starts, 1);
     CHECK_EQ_INT(g_Buttons->pressed, BUTTONS_MASK_down);
     CHECK_EQ_INT(Buttons_GetDigit(), 5);

@@ -232,6 +232,7 @@ th11_tests = {
     'env': ['TEST_DIR', 'XDG_DATA_HOME'],
   },
   'th11/frame_timer': {},
+  'th11/frame_timing': {},
   'th11/game': {},
   'th11/harness': {'libs': [th11_harness_lib, harness_lib]},
   'th11/main': {
