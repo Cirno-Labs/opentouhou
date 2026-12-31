@@ -629,6 +629,32 @@ TEST(a_track_that_cannot_be_played_leaves_silence)
     M_Stop(directory);
 }
 
+// Plays a track whose stored size runs past the end of thbgm.dat, as the
+// last retail track's does, and checks that it plays its PCM.
+static void M_CheckStoredPastTheEnd(const char *const name, const bool preload)
+{
+    const TRACK tracks[] = {
+        { "last.wav", 16, 4 * 64 + 4096, 0, 4 * 64, 0, 0 },
+    };
+    char *const directory = M_Prepare(name, -1, 64, tracks, 1);
+    CHECK(Result_Log(M_StartMode(directory, preload), LOG_LEVEL_ERROR));
+    Sound_PrepareMusic(0, "last.mid");
+    Sound_PlayPreparedMusic(0);
+    M_CheckNear(M_StartMusic(), M_MusicValue(0));
+    M_CheckNear(M_Mix(), M_MusicValue(1));
+    M_Stop(directory);
+}
+
+TEST(a_track_stored_past_the_end_of_thbgm_dat_plays_its_pcm)
+{
+    M_CheckStoredPastTheEnd("stored_past", false);
+}
+
+TEST(a_track_stored_past_the_end_of_thbgm_dat_preloads_its_pcm)
+{
+    M_CheckStoredPastTheEnd("stored_past_preload", true);
+}
+
 TEST(music_requests_keep_order_and_use_the_full_capacity)
 {
     Sound_Reset();

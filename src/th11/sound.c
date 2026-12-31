@@ -141,18 +141,21 @@ static RESULT M_LoadBgmTrack(
         track->loop_end <= 0
             || (track->size != 0 && (uint32_t)track->loop_end > track->size)
             || track->loop_end % block != 0 || start % block != 0
-            || (track->loop_end != 0 && start >= track->loop_end),
+            || start >= track->loop_end,
         "track %s of %s has a loop that is not whole sample frames", name,
         M_BGM_PATH);
-    const size_t size = preload ? track->size : (size_t)track->loop_end;
-    FAIL_IF(size < (size_t)track->loop_end, "track %s has no stored PCM", name);
+    // The stored size runs into the next track, and past the end of
+    // thbgm.dat for the last one, so only the loop end is read.
+    const size_t size = (size_t)track->loop_end;
+    FAIL_IF(
+        (uint64_t)track->offset + size > Reader_Size(file),
+        "track %s ends past the end of %s", name, M_BGM_PATH);
     MUST(Reader_Narrow(file, track->offset, size));
     if (preload) {
         uint8_t *const data = Reader_ReadAlloc(file, size, &g_HeapAllocator);
         MUST(Reader_Result(file));
         Reader_Close(file);
         Reader_OpenOwnedBuffer(file, data, size, &g_HeapAllocator, M_BGM_PATH);
-        MUST(Reader_Narrow(file, 0, (size_t)track->loop_end));
     }
     const AUDIO_PLAY_OPTIONS options = {
         .group = AUDIO_GROUP_MUSIC,
