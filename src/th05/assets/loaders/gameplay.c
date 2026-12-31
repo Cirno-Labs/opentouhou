@@ -178,6 +178,7 @@ static RESULT M_Load(
     }
     MUST(CurveBullets_Load(files, &out->curve_bullets));
     MUST(Hud_Load(font, allocator, &out->hud));
+    MUST(PointNumberPool_Load(files, &out->point_numbers));
     MUST(Transition_Load(files, font, allocator, &out->transition));
     MUST(StageBonus_Load(font, allocator, &out->bonus));
     for (STAGE stage = STAGE_ONE; stage <= STAGE_EXTRA; stage++) {
