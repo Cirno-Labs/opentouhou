@@ -61,6 +61,21 @@ typedef struct {
     int32_t stage_score_digits[REPLAY_STAGE_SLOTS];
 } REPLAY_SUMMARY;
 
+typedef struct {
+    bool valid;
+    int32_t year; // local tm_year % 100
+    int32_t month;
+    int32_t day;
+    int32_t hour;
+    int32_t minute;
+} REPLAY_CALENDAR;
+
+typedef struct {
+    const char *name; // UTF-8, at most eight CP932 bytes
+    bool continued;
+    const REPLAY_CALENDAR *calendar;
+} REPLAY_SAVE_INFO;
+
 #define REPLAY_CONFIG_SIZE 0x3c
 
 typedef enum {
@@ -86,9 +101,17 @@ typedef struct {
     int32_t last_stage;
     bool practice;
     bool saved;
+    int32_t character;
+    int32_t partner;
+    int32_t difficulty;
+    float slowdown;
 } REPLAY;
 
 extern const REPLAY *const g_Replay;
+
+// Converts a timestamp to local calendar fields outside ticks.
+// Clears out when the timestamp cannot be represented.
+void Replay_GetCalendar(int64_t date, REPLAY_CALENDAR *out);
 
 // Reads a t11r version4 file and allocates *out. Leaves *out nullptr on
 // failure, including malformed headers, payloads and stage streams.
@@ -127,11 +150,13 @@ void Replay_SetPaused(bool paused);
 void Replay_EnableAuxiliary(void);
 void Replay_StopRecording(void);
 
-// Caches a caller-sampled timestamp and completion marker outside ticks.
+// Stores a caller-sampled timestamp and completion marker without host reads.
 void Replay_PrepareSave(int64_t date, int32_t completion);
 
 // Retains buffers and the native first-save state even after write failure.
-RESULT Replay_Save(WRITER *writer, const char *name, bool continued);
+// Uses supplied calendar fields without host reads. A null calendar converts
+// the prepared timestamp outside ticks.
+RESULT Replay_Save(WRITER *writer, const REPLAY_SAVE_INFO *info);
 
 // Removes all chains and releases owned storage. Accepts repeated calls
 // and deletion through Chain_Shutdown.

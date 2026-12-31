@@ -111,21 +111,12 @@ typedef struct {
 
 typedef struct {
     bool valid;
-    int32_t year;
-    int32_t month;
-    int32_t day;
-    int32_t hour;
-    int32_t minute;
-} SAVED_REPLAY_CALENDAR;
-
-typedef struct {
-    bool valid;
     char path[SAVED_REPLAY_PATH_SIZE];
     REPLAY_SUMMARY summary;
     // Hold CP932 byte glyphs for ASCII's byte cells, not Unicode text.
     char display_name[HIGH_SCORE_NAME_BYTES];
     char user_label[5];
-    SAVED_REPLAY_CALENDAR calendar;
+    REPLAY_CALENDAR calendar;
 } SAVED_REPLAY;
 
 // Invalidates cached replay entries and requests a fresh host scan, without IO.
@@ -139,6 +130,11 @@ bool Saves_AreReplaysReady(void);
 
 // Borrows a cached entry, or returns nullptr for an out-of-range slot.
 const SAVED_REPLAY *Saves_GetSlot(int32_t slot);
+
+// Consumes data on every path. Parses and caches a numbered replay and
+// queues its user-file write, with calendar already sampled outside ticks.
+RESULT Saves_PutReplayFile(
+    int32_t slot, uint8_t *data, size_t size, const REPLAY_CALENDAR *calendar);
 
 // Reads scoreth11.dat into memory.
 void Saves_Load(void);

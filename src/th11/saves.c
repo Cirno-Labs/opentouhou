@@ -13,7 +13,6 @@
 #include "stg/replay_files.h"
 
 #include <string.h>
-#include <time.h>
 
 #define M_SCORE_PATH "scoreth11.dat"
 #define M_FILE_MAGIC 0x31314854 // "TH11"
@@ -28,7 +27,7 @@
 #define M_CHECKSUM_START 8
 #define M_DEFAULT_TOP_SCORE 1000000
 #define M_DEFAULT_SCORE_STEP 100000
-#define M_PENDING_COUNT 1
+#define M_PENDING_COUNT 2
 
 typedef struct {
     char *path; // in Host_GetUserFiles
@@ -418,11 +417,38 @@ static void M_ClearReplays(void)
     }
 }
 
+static RESULT M_ParseReplay(
+    const char *const path, const uint8_t *const data, const size_t size,
+    const REPLAY_CALENDAR *const calendar, SAVED_REPLAY *const out)
+{
+    FAIL_IF(strlen(path) >= sizeof(out->path), "Replay path is too long");
+    READER reader;
+    Reader_OpenBuffer(&reader, data, size, path);
+    REPLAY_FILE *file = nullptr;
+    const RESULT result = Replay_Load(&reader, &file);
+    Reader_Close(&reader);
+    MUST(result);
+    memset(out, 0, sizeof(*out));
+    Replay_Summarize(file, &out->summary);
+    const REPLAY_SUMMARY *const summary = &out->summary;
+    out->valid = summary->character >= 0 && summary->character < 2
+        && summary->partner >= 0 && summary->partner < 3
+        && summary->difficulty >= 0 && summary->difficulty < 5
+        && summary->last_stage >= 0 && summary->last_stage < 10;
+    if (out->valid) {
+        strcpy(out->path, path);
+        const uint8_t *const end = memchr(file->body, 0, 8);
+        const size_t length = end != nullptr ? (size_t)(end - file->body) : 8;
+        memcpy(out->display_name, file->body, length);
+        out->calendar = *calendar;
+    }
+    Replay_Free(file);
+    FAIL_IF(!out->valid, "Replay menu metadata is out of range");
+    return OK;
+}
+
 static void M_ReadReplay(const char *const path, SAVED_REPLAY *const out)
 {
-    if (strlen(path) >= sizeof(out->path)) {
-        return;
-    }
     READER reader;
     VFS *const files = Host_GetUserFiles();
     if (!Vfs_Exists(files, path)
@@ -431,49 +457,16 @@ static void M_ReadReplay(const char *const path, SAVED_REPLAY *const out)
         return;
     }
     const size_t size = Reader_Remaining(&reader);
-    uint8_t *data = Reader_ReadAlloc(&reader, size, &g_HeapAllocator);
+    uint8_t *const data = Reader_ReadAlloc(&reader, size, &g_HeapAllocator);
     const bool read = Result_Log(Reader_Result(&reader), LOG_LEVEL_WARNING);
     Reader_Close(&reader);
-    REPLAY_FILE *file = nullptr;
-    if (read) {
-        Reader_OpenBuffer(&reader, data, size, nullptr);
-        Result_Log(Replay_Load(&reader, &file), LOG_LEVEL_WARNING);
-        Reader_Close(&reader);
-    }
-    if (file != nullptr) {
-        Replay_Summarize(file, &out->summary);
-        const REPLAY_SUMMARY *const summary = &out->summary;
-        out->valid = summary->character >= 0 && summary->character < 2
-            && summary->partner >= 0 && summary->partner < 3
-            && summary->difficulty >= 0 && summary->difficulty < 5
-            && summary->last_stage >= 0 && summary->last_stage < 10;
-        if (out->valid) {
-            strcpy(out->path, path);
-            const uint8_t *const end = memchr(file->body, 0, 8);
-            const size_t length =
-                end != nullptr ? (size_t)(end - file->body) : 8;
-            memcpy(out->display_name, file->body, length);
-            const time_t timestamp = (time_t)summary->date;
-            if ((int64_t)timestamp == summary->date) {
-                const struct tm *const date = localtime(&timestamp);
-                if (date != nullptr && date->tm_mon >= 0 && date->tm_mon < 12
-                    && date->tm_mday >= 1 && date->tm_mday <= 31
-                    && date->tm_hour >= 0 && date->tm_hour < 24
-                    && date->tm_min >= 0 && date->tm_min < 60) {
-                    out->calendar.valid = true;
-                    out->calendar.year = date->tm_year % 100;
-                    out->calendar.month = date->tm_mon + 1;
-                    out->calendar.day = date->tm_mday;
-                    out->calendar.hour = date->tm_hour;
-                    out->calendar.minute = date->tm_min;
-                }
-            }
-            ReplayFiles_Add(path, data, size);
-            data = nullptr;
-        }
-        Replay_Free(file);
-    }
-    if (data != nullptr) {
+    const REPLAY_CALENDAR blank = {};
+    if (read
+        && Result_Log(
+            M_ParseReplay(path, data, size, &blank, out), LOG_LEVEL_WARNING)) {
+        Replay_GetCalendar(out->summary.date, &out->calendar);
+        ReplayFiles_Add(path, data, size);
+    } else {
         Allocator_Free(&g_HeapAllocator, data, size);
     }
 }
@@ -532,7 +525,7 @@ static void M_FreePending(M_PENDING *const pending)
     memset(pending, 0, sizeof(*pending));
 }
 
-static void M_Queue(char *const path, uint8_t *const data, const size_t size)
+static RESULT M_Queue(char *const path, uint8_t *const data, const size_t size)
 {
     M_PENDING *target = nullptr;
     for (int32_t i = 0; i < M_PENDING_COUNT; i++) {
@@ -546,15 +539,15 @@ static void M_Queue(char *const path, uint8_t *const data, const size_t size)
         }
     }
     if (target == nullptr) {
-        LOG_WARNING("Dropped the save of %s", path);
         Mem_Free(path);
         Allocator_Free(&g_HeapAllocator, data, size);
-        return;
+        return FAIL("The save queue is full");
     }
     M_FreePending(target);
     target->path = path;
     target->data = data;
     target->size = size;
+    return OK;
 }
 
 static void M_LoadScoreFile(void)
@@ -649,7 +642,37 @@ void Saves_PutScoreRecords(
     M_FreeScoreFile();
     m_Saves.data = data;
     m_Saves.size = size;
-    M_Queue(Str_Dup(M_SCORE_PATH), Mem_Dup(data, size), size);
+    Result_Log(
+        M_Queue(Str_Dup(M_SCORE_PATH), Mem_Dup(data, size), size),
+        LOG_LEVEL_WARNING);
+}
+
+RESULT Saves_PutReplayFile(
+    const int32_t slot, uint8_t *const data, const size_t size,
+    const REPLAY_CALENDAR *const calendar)
+{
+    if (slot < 0 || slot >= SAVED_REPLAY_NUMBERED_COUNT || data == nullptr
+        || calendar == nullptr) {
+        Allocator_Free(&g_HeapAllocator, data, size);
+        return FAIL("Invalid replay save arguments");
+    }
+    char *const path = Str_Format("replay/th11_%.2d.rpy", slot + 1);
+    SAVED_REPLAY entry;
+    const RESULT result = M_ParseReplay(path, data, size, calendar, &entry);
+    if (!IS_OK(result)) {
+        Mem_Free(path);
+        Allocator_Free(&g_HeapAllocator, data, size);
+        return result;
+    }
+    uint8_t *const cached = Mem_Dup(data, size);
+    const RESULT queued = M_Queue(path, data, size);
+    if (!IS_OK(queued)) {
+        Allocator_Free(&g_HeapAllocator, cached, size);
+        return queued;
+    }
+    m_Saves.replays[slot] = entry;
+    ReplayFiles_Add(entry.path, cached, size);
+    return OK;
 }
 
 void Saves_RequestReplayScan(void)

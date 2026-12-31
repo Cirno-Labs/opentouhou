@@ -295,7 +295,9 @@ static RESULT M_CopyBody(const REPLAY_FILE *const file, REPLAY_FILE *const copy)
     return M_ReadStages(copy);
 }
 
-static RESULT M_PrintInfo(WRITER *const text, const REPLAY_FILE *const file)
+static RESULT M_PrintInfo(
+    WRITER *const text, const REPLAY_FILE *const file,
+    const REPLAY_CALENDAR *calendar)
 {
     FAIL_IF(
         file->character < 0 || file->character >= 2 || file->partner < 0
@@ -305,16 +307,18 @@ static RESULT M_PrintInfo(WRITER *const text, const REPLAY_FILE *const file)
         file->difficulty < 0
             || (size_t)file->difficulty >= ARRAY_SIZE(m_Difficulties),
         "replay difficulty is out of range");
-    const time_t timestamp = (time_t)file->date;
-    FAIL_IF((int64_t)timestamp != file->date, "replay date is out of range");
-    const struct tm *const date = localtime(&timestamp);
-    FAIL_IF(date == nullptr, "replay date is out of range");
+    REPLAY_CALENDAR converted;
+    if (calendar == nullptr) {
+        Replay_GetCalendar(file->date, &converted);
+        calendar = &converted;
+    }
+    FAIL_IF(!calendar->valid, "replay date is out of range");
     char *line = Str_Format(
         "東方地霊殿 リプレイファイル情報\r\nVersion 1.00a\r\n"
         "Name %s\r\nDate %.2d/%.2d/%.2d %.2d:%.2d\r\n"
         "Chara %s\r\nRank %s\r\n",
-        file->name, date->tm_year % 100, date->tm_mon + 1, date->tm_mday,
-        date->tm_hour, date->tm_min,
+        file->name, calendar->year, calendar->month, calendar->day,
+        calendar->hour, calendar->minute,
         m_Characters[file->character * 3 + file->partner],
         m_Difficulties[file->difficulty]);
     M_WriteText(text, line);
@@ -374,11 +378,13 @@ static RESULT M_WriteUser(
     return Writer_Result(writer);
 }
 
-static RESULT M_WriteUsers(WRITER *const writer, const REPLAY_FILE *const file)
+static RESULT M_WriteUsers(
+    WRITER *const writer, const REPLAY_FILE *const file,
+    const REPLAY_CALENDAR *const calendar)
 {
     WRITER text;
     Writer_OpenBuffer(&text, &g_HeapAllocator, nullptr);
-    RESULT result = M_PrintInfo(&text, file);
+    RESULT result = M_PrintInfo(&text, file, calendar);
     size_t size;
     const size_t length = Writer_Tell(&text);
     char *const info = (char *)Writer_TakeBuffer(&text, &size);
@@ -392,7 +398,9 @@ static RESULT M_WriteUsers(WRITER *const writer, const REPLAY_FILE *const file)
     return M_WriteUser(writer, 1, comment, strlen(comment));
 }
 
-static RESULT M_WritePacked(WRITER *const writer, const REPLAY_FILE *const file)
+static RESULT M_WritePacked(
+    WRITER *const writer, const REPLAY_FILE *const file,
+    const REPLAY_CALENDAR *const calendar)
 {
     WRITER packer;
     Writer_OpenBuffer(&packer, &g_HeapAllocator, nullptr);
@@ -433,7 +441,22 @@ static RESULT M_WritePacked(WRITER *const writer, const REPLAY_FILE *const file)
     Allocator_Free(&g_HeapAllocator, packed, packed_size);
     Allocator_Free(&g_HeapAllocator, sealed, packed_size);
     MUST(Writer_Result(writer));
-    return M_WriteUsers(writer, file);
+    return M_WriteUsers(writer, file, calendar);
+}
+
+static RESULT M_Write(
+    WRITER *const writer, const REPLAY_FILE *const file,
+    const REPLAY_CALENDAR *const calendar)
+{
+    REPLAY_FILE copy = {};
+    RESULT result = M_CopyBody(file, &copy);
+    if (IS_OK(result)) {
+        result = M_WritePacked(writer, &copy, calendar);
+    }
+    if (copy.body != nullptr) {
+        Allocator_Free(&g_HeapAllocator, copy.body, copy.body_size);
+    }
+    return result;
 }
 
 RESULT Replay_Load(READER *const reader, REPLAY_FILE **const out)
@@ -489,15 +512,28 @@ void Replay_Summarize(const REPLAY_FILE *const file, REPLAY_SUMMARY *const out)
 
 RESULT Replay_Write(WRITER *const writer, const REPLAY_FILE *const file)
 {
-    REPLAY_FILE copy = {};
-    RESULT result = M_CopyBody(file, &copy);
-    if (IS_OK(result)) {
-        result = M_WritePacked(writer, &copy);
+    return M_Write(writer, file, nullptr);
+}
+
+void Replay_GetCalendar(const int64_t value, REPLAY_CALENDAR *const out)
+{
+    memset(out, 0, sizeof(*out));
+    const time_t timestamp = (time_t)value;
+    if ((int64_t)timestamp != value) {
+        return;
     }
-    if (copy.body != nullptr) {
-        Allocator_Free(&g_HeapAllocator, copy.body, copy.body_size);
+    const struct tm *const date = localtime(&timestamp);
+    if (date == nullptr || date->tm_mon < 0 || date->tm_mon >= 12
+        || date->tm_mday < 1 || date->tm_mday > 31 || date->tm_hour < 0
+        || date->tm_hour >= 24 || date->tm_min < 0 || date->tm_min >= 60) {
+        return;
     }
-    return result;
+    out->valid = true;
+    out->year = date->tm_year % 100;
+    out->month = date->tm_mon + 1;
+    out->day = date->tm_mday;
+    out->hour = date->tm_hour;
+    out->minute = date->tm_min;
 }
 
 static uint32_t M_GetU32(const uint8_t *const data, const size_t at)
@@ -813,6 +849,10 @@ RESULT Replay_Register(
         m_Replay.last_stage = file->last_stage;
         M_RestoreStage(stage, true);
     }
+    m_Replay.character = M_GetI32(m_Runtime.header, 0x5c);
+    m_Replay.partner = M_GetI32(m_Runtime.header, 0x60);
+    m_Replay.difficulty = M_GetI32(m_Runtime.header, 0x64);
+    m_Replay.slowdown = file != nullptr ? file->slowdown : 0;
     Chain_InitElem(
         &m_Runtime.calc, mode == REPLAY_RECORD ? M_RecordFrame : M_PlayFrame,
         nullptr);
@@ -915,21 +955,21 @@ void Replay_PrepareSave(const int64_t date, const int32_t completion)
     }
 }
 
-RESULT Replay_Save(
-    WRITER *const writer, const char *const name, const bool continued)
+RESULT Replay_Save(WRITER *const writer, const REPLAY_SAVE_INFO *const info)
 {
     FAIL_IF(
         !m_Replay.active || m_Replay.mode != REPLAY_RECORD,
         "Replay has no recording to save");
     FAIL_IF(
-        writer == nullptr || name == nullptr,
+        writer == nullptr || info == nullptr || info->name == nullptr,
         "Replay save arguments are missing");
+    const char *const name = info->name;
     char *encoded = nullptr;
     MUST(Cp932_Encode(name, strlen(name), &encoded));
     const size_t name_size = strlen(encoded);
     Mem_Free(encoded);
     FAIL_IF(name_size > M_NAME_SIZE, "Replay name exceeds eight CP932 bytes");
-    if (!m_Replay.saved && continued) {
+    if (!m_Replay.saved && info->continued) {
         M_AppendEvent(
             &m_Runtime.stages[m_Replay.stage], 0xffff, 0xffff, 0xffff);
     }
@@ -978,6 +1018,7 @@ RESULT Replay_Save(
     const float progress =
         (float)(g_FrameTiming->elapsed / g_FrameTiming->limit);
     file.slowdown = (float)(100.0 - progress * 100.0);
+    m_Replay.slowdown = file.slowdown;
     file.character = M_GetI32(m_Runtime.header, 0x5c);
     file.partner = M_GetI32(m_Runtime.header, 0x60);
     file.difficulty = M_GetI32(m_Runtime.header, 0x64);
@@ -986,7 +1027,7 @@ RESULT Replay_Save(
     file.config_flags = M_GetU32(m_Runtime.header, 0x50);
     file.body = Writer_TakeBuffer(&body, &file.body_size);
     Result_Ignore(Writer_Close(&body));
-    const RESULT result = Replay_Write(writer, &file);
+    const RESULT result = M_Write(writer, &file, info->calendar);
     Allocator_Free(&g_HeapAllocator, file.body, file.body_size);
     m_Replay.saved = true;
     return result;

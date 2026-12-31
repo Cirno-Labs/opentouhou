@@ -13,9 +13,14 @@
 #include "core/base/memory.h"
 
 static const SCENE_STRATEGY *const m_Scenes[SCENE_COUNT] = {
-    [SCENE_TITLE] = &g_SceneTitle,          [SCENE_SELECT] = &g_SceneSelect,
-    [SCENE_SCORES] = &g_SceneScores,        [SCENE_REPLAYS] = &g_SceneReplays,
-    [SCENE_MUSIC_ROOM] = &g_SceneMusicRoom, [SCENE_ENDING] = &g_SceneEnding,
+    [SCENE_SCORE_ENTRY] = &g_SceneScoreEntry,
+    [SCENE_REPLAY_SAVE] = &g_SceneReplaySave,
+    [SCENE_TITLE] = &g_SceneTitle,
+    [SCENE_SELECT] = &g_SceneSelect,
+    [SCENE_SCORES] = &g_SceneScores,
+    [SCENE_REPLAYS] = &g_SceneReplays,
+    [SCENE_MUSIC_ROOM] = &g_SceneMusicRoom,
+    [SCENE_ENDING] = &g_SceneEnding,
 };
 
 static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
@@ -30,6 +35,10 @@ static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
         { .on = SCENE_EVENT_START, .switch_to = SCENE_GAMEPLAY },
         { .on = SCENE_EVENT_SHUTDOWN, .switch_to = SCENE_QUIT },
         { .on = SCENE_EVENT_RESET, .switch_to = SCENE_RESET }),
+    [SCENE_SCORE_ENTRY] =
+        SCENE_EDGES_OF({ .on = SCENE_EVENT_DONE, .pop = true }),
+    [SCENE_REPLAY_SAVE] =
+        SCENE_EDGES_OF({ .on = SCENE_EVENT_DONE, .pop = true }),
     [SCENE_SELECT] = SCENE_EDGES_OF({ .on = SCENE_EVENT_DONE, .pop = true }),
     [SCENE_OPTIONS] = SCENE_EDGES_OF({ .on = SCENE_EVENT_DONE, .pop = true }),
     [SCENE_MUSIC_ROOM] =

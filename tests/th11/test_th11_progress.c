@@ -106,3 +106,89 @@ TEST(high_score_lists_last_name_and_heard_tracks_keep_their_slots)
     CHECK(g_Progress->settings.bgm_heard[31]);
     CHECK(!g_Progress->settings.bgm_heard[0]);
 }
+
+TEST(insertion_precedes_ties_preserves_reserved_and_changes_only_selected_list)
+{
+    Progress_Reset();
+    memset(m_Lists, 0, sizeof(m_Lists));
+    for (int32_t row = 0; row < HIGH_SCORE_LIST_SIZE; row++) {
+        HIGH_SCORE *const entry = &m_Lists[2][5].entries[row];
+        entry->score = 100 - row * 10;
+        entry->reserved = (uint8_t)(row + 80);
+        entry->date = 1000 + row;
+        memset(entry->name, 'a' + row, 8);
+    }
+    Progress_SaveHighScoreLists(m_Lists, &m_Name);
+    const HIGH_SCORE candidate = {
+        .score = 80,
+        .stage = 8,
+        .continues = 0xfe,
+        .name = "        ",
+        .reserved = 255,
+        .date = INT64_C(0x123456789),
+        .slowdown = -12.5f,
+    };
+    CHECK_EQ_INT(Progress_InsertHighScore(1, 2, 2, &candidate), 2);
+    const SCORE_RECORD *const record = Progress_GetRecord(1, 2);
+    const HIGH_SCORE *const list = record->high_scores[2];
+    CHECK_EQ_INT(list[2].reserved, 82);
+    CHECK_EQ_INT(list[2].stage, 8);
+    CHECK_EQ_INT(list[2].continues, 254);
+    CHECK_EQ_INT(list[2].date, candidate.date);
+    CHECK(list[2].slowdown == -12.5f);
+    CHECK(memcmp(&list[3], &m_Lists[2][5].entries[2], sizeof(*list)) == 0);
+    CHECK(memcmp(&list[9], &m_Lists[2][5].entries[8], sizeof(*list)) == 0);
+    CHECK_EQ_INT(Progress_GetRecord(1, 1)->high_scores[2][2].score, 0);
+    CHECK_EQ_INT(
+        g_Progress->records[SCORE_ALL_SHOTS].high_scores[2][2].score, 0);
+    CHECK_EQ_INT(record->high_scores[1][0].score, 0);
+    CHECK_EQ_INT(record->play_count, 0);
+}
+
+TEST(insertion_uses_signed_scores_and_rejects_below_tenth_without_mutation)
+{
+    Progress_Reset();
+    memset(m_Lists, 0, sizeof(m_Lists));
+    for (int32_t row = 0; row < HIGH_SCORE_LIST_SIZE; row++) {
+        m_Lists[0][0].entries[row].score = -row;
+    }
+    Progress_SaveHighScoreLists(m_Lists, &m_Name);
+    HIGH_SCORE candidate = { .score = INT32_MIN };
+    CHECK_EQ_INT(Progress_InsertHighScore(0, 0, 0, &candidate), -1);
+    CHECK(
+        memcmp(
+            Progress_GetRecord(0, 0)->high_scores[0], m_Lists[0][0].entries,
+            sizeof(m_Lists[0][0].entries))
+        == 0);
+    candidate.score = -9;
+    CHECK_EQ_INT(Progress_InsertHighScore(0, 0, 0, &candidate), 9);
+    candidate.score = INT32_MAX;
+    CHECK_EQ_INT(Progress_InsertHighScore(0, 0, 0, &candidate), 0);
+    CHECK_EQ_INT(Progress_GetRecord(0, 0)->high_scores[0][1].score, 0);
+}
+
+TEST(high_score_name_setter_copies_nine_bytes_and_leaves_last_name_separate)
+{
+    Progress_Reset();
+    const LAST_NAME raw = { .name = {
+        'a',
+        0x82,
+        0xa0,
+        'd',
+        'e',
+        'f',
+        'g',
+        'h',
+        0x7f,
+    }, };
+    Progress_SetLastName(&m_Name);
+    Progress_SetHighScoreName(1, 2, 4, 9, &raw);
+    CHECK(
+        memcmp(
+            Progress_GetRecord(1, 2)->high_scores[4][9].name, raw.name,
+            sizeof(raw.name))
+        == 0);
+    CHECK_EQ_STR((const char *)g_Progress->settings.last_name, "ABC     ");
+    CHECK_EQ_INT(Progress_GetRecord(1, 2)->high_scores[4][8].name[0], 0);
+    CHECK_EQ_INT(Progress_GetRecord(1, 1)->high_scores[4][9].name[0], 0);
+}

@@ -126,6 +126,40 @@ void Progress_SaveHighScoreLists(
     Progress_Save();
 }
 
+int32_t Progress_InsertHighScore(
+    const int32_t character, const int32_t partner, const int32_t difficulty,
+    const HIGH_SCORE *const entry)
+{
+    HIGH_SCORE *const list =
+        m_Progress.records[character * SCORE_PARTNER_COUNT + partner]
+            .high_scores[difficulty];
+    int32_t row = 0;
+    while (row < HIGH_SCORE_LIST_SIZE && list[row].score > entry->score) {
+        row++;
+    }
+    if (row == HIGH_SCORE_LIST_SIZE) {
+        return -1;
+    }
+    const uint8_t reserved = list[row].reserved;
+    for (int32_t i = HIGH_SCORE_LIST_SIZE - 1; i > row; i--) {
+        list[i] = list[i - 1];
+    }
+    list[row] = *entry;
+    list[row].reserved = reserved;
+    return row;
+}
+
+void Progress_SetHighScoreName(
+    const int32_t character, const int32_t partner, const int32_t difficulty,
+    const int32_t entry, const LAST_NAME *const name)
+{
+    memcpy(
+        m_Progress.records[character * SCORE_PARTNER_COUNT + partner]
+            .high_scores[difficulty][entry]
+            .name,
+        name->name, sizeof(name->name));
+}
+
 void Progress_SetLastName(const LAST_NAME *const last_name)
 {
     memcpy(

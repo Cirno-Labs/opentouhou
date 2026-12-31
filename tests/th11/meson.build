@@ -95,6 +95,15 @@ th11_tests = {
     ],
     'env': ['TEST_DIR', 'XDG_DATA_HOME'],
   },
+  'th11/score_entry': {
+    'sources': th11_data_sources + [
+      'th11_anm_builder.c',
+      'th11_loading.c',
+      '../gfx_recorder.c',
+    ],
+    'env': ['TEST_DIR', 'XDG_DATA_HOME', 'TEST_FONT_DIR'],
+    'libs': [test_fonts_lib],
+  },
   'th11/scores': {
     'sources': th11_data_sources + [
       'th11_anm_builder.c',
