@@ -82,31 +82,31 @@ TEST(init_sets_four_independent_cursors_to_their_defaults)
     M_End();
 }
 
-TEST(screen_and_phase_changes_use_minus_one_before_tail_advancement)
+TEST(screen_and_phase_changes_start_the_timer_at_zero)
 {
     M_Begin();
     Menu_SetScreen(MENU_SCREEN_PARTNER);
     CHECK_EQ_INT(g_Menu->screen, MENU_SCREEN_PARTNER);
     CHECK_EQ_INT(g_Menu->phase, 0);
-    CHECK_EQ_INT(g_Menu->timer.previous, -2);
-    CHECK_EQ_INT(g_Menu->timer.current, -1);
-    CHECK(g_Menu->timer.elapsed == -1.0f);
+    CHECK_EQ_INT(g_Menu->timer.previous, -1);
+    CHECK_EQ_INT(g_Menu->timer.current, 0);
+    CHECK(g_Menu->timer.elapsed == 0.0f);
     Menu_EndScreen();
     CHECK(g_Menu->ran);
-    CHECK_EQ_INT(g_Menu->timer.current, 0);
+    CHECK_EQ_INT(g_Menu->timer.current, 1);
     Menu_BeginCalc();
     CHECK(!g_Menu->ran);
-    CHECK_EQ_INT(g_Menu->timer.current, 0);
+    CHECK_EQ_INT(g_Menu->timer.current, 1);
     Menu_SetPhase(3);
     GameTime_SlowDown(0.25f);
     Menu_EndScreen();
     CHECK_EQ_INT(g_Menu->phase, 3);
-    CHECK_EQ_INT(g_Menu->timer.previous, -1);
-    CHECK(g_Menu->timer.elapsed == -0.75f);
+    CHECK_EQ_INT(g_Menu->timer.previous, 0);
+    CHECK(g_Menu->timer.elapsed == 0.25f);
     CHECK_EQ_INT(g_Menu->timer.current, 0);
     Menu_BeginCalc();
     Menu_EndScreen();
-    CHECK(g_Menu->timer.elapsed == -0.5f);
+    CHECK(g_Menu->timer.elapsed == 0.5f);
     GameTime_Resume();
     M_End();
 }

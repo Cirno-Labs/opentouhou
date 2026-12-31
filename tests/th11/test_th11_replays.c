@@ -387,7 +387,7 @@ TEST(stages_exclude_gaps_slide_delay_and_restore_slot)
     CHECK_EQ_INT(g_Menu->phase, 4);
     CHECK_EQ_INT(g_Menu->cursors[MENU_CURSOR_PRIMARY].selection, 1);
     CHECK_EQ_INT(g_Menu->cursors[MENU_CURSOR_PRIMARY].disabled_count, 5);
-    CHECK_EQ_INT(g_AsciiText->strings[0].pos.y, 110);
+    CHECK_EQ_INT(g_AsciiText->strings[0].pos.y, 107);
     CHECK_EQ_INT(g_AsciiText->strings[0].color, 0xffffffff);
     M_Press(BUTTONS_MASK_down | BUTTONS_MASK_cancel);
     CHECK_EQ_INT(g_Menu->phase, 4);

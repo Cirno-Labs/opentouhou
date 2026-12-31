@@ -348,7 +348,7 @@ static void M_Browse(void)
         }
         m_Room.comment_track = selected;
         m_Room.comment_row = 0;
-        Menu_SetTimer(-1);
+        Menu_SetTimer(0);
         if (!M_Heard(selected) && !m_Room.warned) {
             Sound_StopMusic();
             m_Room.warned = true;

@@ -86,7 +86,7 @@ void Menu_SetScreen(const MENU_SCREEN screen)
 void Menu_SetPhase(const int32_t phase)
 {
     m_Menu.phase = phase;
-    FrameTimer_Set(&m_Menu.timer, -1);
+    FrameTimer_Reset(&m_Menu.timer);
 }
 
 void Menu_SetTimer(const int32_t frame)
