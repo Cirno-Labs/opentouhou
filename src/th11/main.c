@@ -15,16 +15,19 @@
 #include "th11/scenes/title.h"
 #include "th11/settings.h"
 #include "th11/sound.h"
+#include "th11/strings.h"
 #include "th11/version.h"
 
 #include "core/base/hook.h"
 #include "core/base/log.h"
 #include "core/base/memory.h"
 #include "core/host.h"
+#include "core/text/translation.h"
 #include "core/vfs.h"
 #include "stg/replay_files.h"
 
 static bool m_GameInitialized;
+static TRANSLATION *m_Translation;
 static bool m_ResetResources;
 
 static void M_Reset(void *const arg, void *const data)
@@ -55,6 +58,10 @@ static void M_KeepDemos(void)
 
 static RESULT M_Init(void)
 {
+    MUST(Translation_Load(
+        Host_GetFiles(), TRANSLATION_PATH, &g_HeapAllocator, &m_Translation));
+    Strings_Load(m_Translation);
+    Translation_WarnUnused(m_Translation);
     MUST(Data_Mount());
     MUST(Anm_InitText(nullptr));
     Title_Reset();
@@ -119,6 +126,9 @@ static void M_Shutdown(void)
     MusicRoom_Free();
     Hint_Free();
     Anm_ShutdownText();
+    Strings_Free();
+    Translation_Free(m_Translation);
+    m_Translation = nullptr;
 }
 
 const GAME_DESC g_GameDesc = {

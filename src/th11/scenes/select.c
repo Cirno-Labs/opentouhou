@@ -9,6 +9,7 @@
 #include "th11/scenes/title.h"
 #include "th11/screen_effect.h"
 #include "th11/sound.h"
+#include "th11/strings.h"
 
 #include "core/base/color.h"
 
@@ -68,10 +69,6 @@ typedef struct {
     // Holds the frame sprite of ascii.anm.
     ANM_ID frame;
 } M_SELECT;
-
-static const char *const m_StageNames[] = {
-    "Stage 1", "Stage 2", "Stage 3", "Stage 4", "Stage 5", "Stage 6",
-};
 
 static const int32_t m_OtherPartners[SCORE_PARTNER_COUNT][2] = {
     { 1, 2 },
@@ -574,12 +571,14 @@ static void M_Draw(void)
     Ascii_SetFont(ASCII_FONT_NORMAL);
     Ascii_SetShadow(true);
     for (int32_t stage = 0; stage < PRACTICE_STAGE_COUNT; stage++) {
-        const char *const name = m_StageNames[stage];
+        const char *const name = g_Strings[STRING_STAGE_1 + stage];
         Ascii_SetColor(M_PracticeColor(stage, scores[stage].open));
         if (scores[stage].open) {
-            Ascii_AddFormat(pos, "%s  %.8d0", name, scores[stage].score);
+            Ascii_AddFormat(
+                pos, g_Strings[STRING_PRACTICE_SCORE], name,
+                scores[stage].score);
         } else {
-            Ascii_AddFormat(pos, "%s  ---------", name);
+            Ascii_AddFormat(pos, g_Strings[STRING_PRACTICE_SCORE_EMPTY], name);
         }
         pos.y += M_PRACTICE_ROW_HEIGHT;
     }

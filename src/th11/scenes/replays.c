@@ -9,6 +9,7 @@
 #include "th11/scenes/title.h"
 #include "th11/screen_effect.h"
 #include "th11/sound.h"
+#include "th11/strings.h"
 
 #include "core/base/color.h"
 
@@ -37,30 +38,6 @@ typedef struct {
 
 static M_REPLAYS m_Replays;
 static int32_t m_LastSlot;
-
-static const char *const m_Characters[] = {
-    "ReimuA ", "ReimuB ", "ReimuC ", "MarisaA", "MarisaB", "MarisaC",
-};
-
-static const char *const m_Difficulties[] = {
-    "Easy   ", "Normal ", "Hard   ", "Lunatic", "Extra  ",
-};
-
-static const char *const m_Stages[] = {
-    "test   ", "Stage 1", "Stage 2", "Stage 3", "Stage 4",
-    "Stage 5", "Stage 6", "Extra  ", "Clear  ", "ExClear",
-};
-
-static const char *const m_StageLabels[] = {
-    "tst", "St1", "St2", "St3", "St4", "St5", "St6", "Ex ", "All", "ExA",
-};
-
-static const char *const m_Formats[] = {
-    "No.%.2d %s %.2d/%.2d/%.2d %.2d:%.2d %s %s %s %2.1f%%",
-    "No.%.2d -------- --/--/-- --:-- ------- ------- --- ---%%",
-    "%s  %s %.2d/%.2d/%.2d %.2d:%.2d %s %s %s %2.1f%%",
-    "User  -------- --/--/-- --:-- ------- ------- --- ---%%",
-};
 
 static int32_t M_Selected(const MENU_CURSOR_KIND cursor)
 {
@@ -241,37 +218,42 @@ static void M_DrawHeader(const int32_t slot, const VEC3 pos)
     const SAVED_REPLAY *const entry = Saves_GetSlot(slot);
     const bool user = slot >= M_ROWS;
     if (entry == nullptr || !entry->valid) {
-        Ascii_AddFormat(pos, m_Formats[user ? 3 : 1], slot + 1);
+        const STRING empty =
+            user ? STRING_MENU_REPLAY_USER_EMPTY : STRING_MENU_REPLAY_EMPTY;
+        Ascii_AddFormat(pos, g_Strings[empty], slot + 1);
         return;
     }
     const REPLAY_SUMMARY *const summary = &entry->summary;
     const REPLAY_CALENDAR *const date = &entry->calendar;
-    const char *const character =
-        m_Characters[summary->character * 3 + summary->partner];
-    const char *const difficulty = m_Difficulties[summary->difficulty];
-    const char *const stage = m_StageLabels[summary->last_stage];
+    const int32_t shot = summary->character * 3 + summary->partner;
+    const char *const character = g_Strings[STRING_SHOT_TYPE_REIMU_A + shot];
+    const char *const difficulty =
+        g_Strings[STRING_DIFFICULTY_EASY + summary->difficulty];
+    const char *const stage =
+        g_Strings[STRING_STAGE_SHORT_TEST + summary->last_stage];
     if (!date->valid) {
         if (user) {
             Ascii_AddFormat(
-                pos, "%s  %s --/--/-- --:-- %s %s %s %2.1f%%",
+                pos, g_Strings[STRING_MENU_REPLAY_USER_UNDATED],
                 entry->user_label, entry->display_name, character, difficulty,
                 stage, (double)summary->slowdown);
         } else {
             Ascii_AddFormat(
-                pos, "No.%.2d %s --/--/-- --:-- %s %s %s %2.1f%%", slot + 1,
+                pos, g_Strings[STRING_MENU_REPLAY_UNDATED], slot + 1,
                 entry->display_name, character, difficulty, stage,
                 (double)summary->slowdown);
         }
     } else if (user) {
         Ascii_AddFormat(
-            pos, m_Formats[2], entry->user_label, entry->display_name,
-            date->year, date->month, date->day, date->hour, date->minute,
-            character, difficulty, stage, (double)summary->slowdown);
+            pos, g_Strings[STRING_MENU_REPLAY_USER], entry->user_label,
+            entry->display_name, date->year, date->month, date->day, date->hour,
+            date->minute, character, difficulty, stage,
+            (double)summary->slowdown);
     } else {
         Ascii_AddFormat(
-            pos, m_Formats[0], slot + 1, entry->display_name, date->year,
-            date->month, date->day, date->hour, date->minute, character,
-            difficulty, stage, (double)summary->slowdown);
+            pos, g_Strings[STRING_MENU_REPLAY], slot + 1, entry->display_name,
+            date->year, date->month, date->day, date->hour, date->minute,
+            character, difficulty, stage, (double)summary->slowdown);
     }
 }
 
@@ -307,13 +289,15 @@ static void M_Draw(void)
             pos.y = 128;
             for (int32_t stage = 1; stage <= M_STAGES; stage++) {
                 Ascii_SetColor(stage - 1 == selected ? 0xffffff00 : 0xff808080);
+                const char *const name = g_Strings[STRING_STAGE_TEST + stage];
                 if (entry->summary.stages[stage]) {
                     Ascii_AddFormat(
-                        pos, "%s  %.8d%d", m_Stages[stage],
+                        pos, g_Strings[STRING_RESULT_PRACTICE], name,
                         entry->summary.stage_scores[stage],
                         entry->summary.stage_score_digits[stage]);
                 } else {
-                    Ascii_AddFormat(pos, "%s  ---------", m_Stages[stage]);
+                    Ascii_AddFormat(
+                        pos, g_Strings[STRING_PRACTICE_SCORE_EMPTY], name);
                 }
                 pos.y += 18;
             }

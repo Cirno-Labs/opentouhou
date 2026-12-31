@@ -364,6 +364,7 @@ th11_tests = {
     'deps': [sdl3, avcodec, avutil, avformat, swresample, cc_libm],
     'env': ['TEST_DIR', 'XDG_DATA_HOME'],
   },
+  'th11/strings': {},
   'th11/scene_strategy': {},
 }
 th11_test_libs = [
@@ -387,6 +388,15 @@ th11_test_libs = [
   core_math_lib,
   core_base_lib,
 ]
+# Every test links TestStrings_Load (tests/test_strings.h).
+th11_test_strings = static_library(
+  'th11_test_strings',
+  '../test_strings.c',
+  c_args: ['-DTEST_STRINGS_HEADER="th11/strings.h"'],
+  implicit_include_directories: false,
+  dependencies: [core_dep],
+  build_by_default: false,
+).extract_all_objects(recursive: false)
 foreach name, t : th11_tests
   part = name.replace('/', '_')
   env = {}
@@ -399,7 +409,7 @@ foreach name, t : th11_tests
       'test_' + part,
       'test_' + part + '.c',
       t.get('sources', []),
-      objects: [test_host_fake],
+      objects: [test_host_fake, th11_test_strings],
       implicit_include_directories: false,
       link_with: t.get('libs', []) + th11_test_libs,
       dependencies: t.get('deps', [sdl3, avcodec, avutil, avformat, swresample, cc_libm]),

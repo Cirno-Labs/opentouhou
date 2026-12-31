@@ -8,6 +8,7 @@
 #include "th11/scenes/title.h"
 #include "th11/settings.h"
 #include "th11/sound.h"
+#include "th11/strings.h"
 
 #include "core/base/cp932.h"
 #include "core/base/log.h"
@@ -87,15 +88,23 @@ static M_TUNE *m_Tunes;
 static int32_t m_TuneCount;
 static bool m_Available;
 static M_ROOM m_Room;
-static const char *const m_Warning[M_COMMENT_ROWS] = {
-    "　",
-    "　　＊＊選択した曲はまだゲーム中で再生されていません＊＊",
-    " ",
-    "　　　　曲のコメントがネタバレになる恐れがあります。",
-    "　　　　　　　　　それでも再生しますか？",
-    "　",
-    "　　　再生したい方はもう一度決定ボタンを押してください",
-    "　　　再生したくない方は、カーソルを移動してください",
+// The string id of each row of the spoiler warning, or -1 for a blank row.
+static const int32_t m_WarningRows[M_COMMENT_ROWS] = {
+    -1,
+    STRING_MUSIC_ROOM_UNHEARD_1,
+    -1,
+    STRING_MUSIC_ROOM_UNHEARD_2,
+    STRING_MUSIC_ROOM_UNHEARD_3,
+    -1,
+    STRING_MUSIC_ROOM_UNHEARD_4,
+    STRING_MUSIC_ROOM_UNHEARD_5,
+};
+
+// The text of each blank row of the warning; the original's are not all alike.
+static const char *const m_WarningBlanks[M_COMMENT_ROWS] = {
+    [0] = "　",
+    [2] = " ",
+    [5] = "　",
 };
 
 static bool M_IsBreak(const uint8_t byte)
@@ -237,7 +246,7 @@ static void M_AddRows(void)
                 Result_Log(
                     Anm_RenderTextFmt(
                         vm, ANM_TEXT_LEFT, 0, 0xffffff, 0, ANM_TEXT_GOTHIC, 0,
-                        "No.%2d ？？？？？？？？？？？", track + 1),
+                        g_Strings[STRING_MUSIC_ROOM_LOCKED], track + 1),
                     LOG_LEVEL_WARNING);
             }
         }
@@ -258,11 +267,11 @@ static void M_ShowComment(void)
         m_Room.comments[row] = 0;
     } else {
         const bool warning = !M_Heard(m_Room.comment_track) && m_Room.warned;
-        M_Text(
-            vm, warning ? 0x8080ff : 0xffffff,
-            warning //
-                ? m_Warning[row]
-                : m_Tunes[m_Room.comment_track].comments[row]);
+        const int32_t id = m_WarningRows[row];
+        const char *const notice =
+            id < 0 ? m_WarningBlanks[row] : g_Strings[id];
+        const char *const comment = m_Tunes[m_Room.comment_track].comments[row];
+        M_Text(vm, warning ? 0x8080ff : 0xffffff, warning ? notice : comment);
         vm->pending_interrupt = M_SHOWN;
     }
     m_Room.comment_row++;

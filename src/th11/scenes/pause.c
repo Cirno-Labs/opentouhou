@@ -12,6 +12,7 @@
 #include "th11/replay.h"
 #include "th11/session.h"
 #include "th11/sound.h"
+#include "th11/strings.h"
 
 #include "core/base/color.h"
 #include "core/base/cp932.h"
@@ -130,23 +131,6 @@ static const HOOK_SUBSCRIPTION m_Subscriptions[] = {
 static M_SESSION m_Pause;
 static CHAIN_ELEM m_Calc;
 static CHAIN_ELEM m_Draw;
-
-static const char *const m_Characters[] = {
-    "ReimuA ", "ReimuB ", "ReimuC ", "MarisaA", "MarisaB", "MarisaC",
-};
-
-static const char *const m_Difficulties[] = {
-    "E", "N", "H", "L", "X",
-};
-
-static const char *const m_Stages[] = {
-    "tst", "St1", "St2", "St3", "St4", "St5", "St6", "Ex ", "All", "ExA",
-};
-
-static const char *const m_RankingStages[] = {
-    "test   ", "Stage 1", "Stage 2", "Stage 3", "Stage 4",
-    "Stage 5", "Stage 6", "Extra  ", "Clear  ", "ExClear",
-};
 
 static bool M_AreChoicesValid(void)
 {
@@ -850,15 +834,18 @@ static void M_DrawReplayRow(
     const int32_t partner, const int32_t difficulty, const int32_t stage)
 {
     const int32_t shot = character * SCORE_PARTNER_COUNT + partner;
+    const char *const shot_name = g_Strings[STRING_SHOT_TYPE_REIMU_A + shot];
+    const char *const rank =
+        g_Strings[STRING_DIFFICULTY_INITIAL_EASY + difficulty];
+    const char *const last = g_Strings[STRING_STAGE_SHORT_TEST + stage];
     if (date->valid) {
         Ascii_AddFormat(
-            pos, "No.%.2d %s %.2d/%.2d/%.2d %s %s %s", slot + 1, name,
-            date->year, date->month, date->day, m_Characters[shot],
-            m_Difficulties[difficulty], m_Stages[stage]);
+            pos, g_Strings[STRING_REPLAY_SAVE_SLOT], slot + 1, name, date->year,
+            date->month, date->day, shot_name, rank, last);
     } else {
         Ascii_AddFormat(
-            pos, "No.%.2d %s --/--/-- %s %s %s", slot + 1, name,
-            m_Characters[shot], m_Difficulties[difficulty], m_Stages[stage]);
+            pos, g_Strings[STRING_REPLAY_SAVE_UNDATED], slot + 1, name,
+            shot_name, rank, last);
     }
 }
 
@@ -876,8 +863,7 @@ static void M_DrawSlots(void)
                 summary->character, summary->partner, summary->difficulty,
                 summary->last_stage);
         } else {
-            Ascii_AddFormat(
-                pos, "No.%.2d -------- --/--/-- ------- - St-", row + 1);
+            Ascii_AddFormat(pos, g_Strings[STRING_REPLAY_SAVE_EMPTY], row + 1);
         }
     }
     Ascii_SetColor(COLOR_WHITE);
@@ -901,7 +887,7 @@ static void M_DrawEditor(void)
 
 static void M_DrawRanking(void)
 {
-    Ascii_AddString((VEC3) { 48, 64, 0 }, "            Score Ranking!!");
+    Ascii_AddString((VEC3) { 48, 64, 0 }, g_Strings[STRING_NAME_ENTRY_HEADER]);
     const int32_t selected =
         m_Pause.no_record ? -1 : m_Pause.selection.selection;
     if (!m_Pause.no_record) {
@@ -923,15 +909,15 @@ static void M_DrawRanking(void)
         name[HIGH_SCORE_NAME_BYTES] = 0;
         if (score->date != 0 && score->date == m_Pause.row_dates[row]
             && date->valid) {
-            const size_t stage =
-                score->stage < ARRAY_SIZE(m_RankingStages) ? score->stage : 0;
+            const int32_t last = STRING_STAGE_EXTRA_CLEAR - STRING_STAGE_TEST;
+            const int32_t stage = score->stage <= last ? score->stage : 0;
             Ascii_AddFormat(
-                pos, "%2d %s %.9ld%d %.2d/%.2d/%.2d %s", row + 1, name,
+                pos, g_Strings[STRING_NAME_ENTRY], row + 1, name,
                 (long)score->score, (int8_t)score->continues, date->year,
-                date->month, date->day, m_RankingStages[stage]);
+                date->month, date->day, g_Strings[STRING_STAGE_TEST + stage]);
         } else {
             Ascii_AddFormat(
-                pos, "%2d %s %.9ld%d --/--/-- Stage -", row + 1, name,
+                pos, g_Strings[STRING_NAME_ENTRY_EMPTY], row + 1, name,
                 (long)score->score, (int8_t)score->continues);
         }
     }
