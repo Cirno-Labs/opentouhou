@@ -734,8 +734,8 @@ static CHAIN_STATUS M_PlayFrame(void *const arg)
                 }
             }
             Buttons_Play(word, pressed, released);
-            // Preserve cross-stage sample bytes, but bound the native cursor at
-            // the body end.
+            // The samples may run on into the next stage's bytes; past the
+            // body's end, the sample reads as 0.
             m_Replay.fps = stage->sample_cursor < m_Runtime.file->body_size
                 ? m_Runtime.file->body[stage->sample_cursor]
                 : 0;
