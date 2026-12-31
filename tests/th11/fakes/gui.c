@@ -2,6 +2,8 @@
 #include "tests/th11/fakes/fake.h"
 #include "th11/gui/state.h"
 
+bool fake_GuiMsgRunning;
+
 RESULT Gui_Register(const VEC3 *const player_pos)
 {
     Fake_Log("gui");
@@ -41,4 +43,9 @@ void Gui_UpdateScore(void)
 
 void Gui_EndCaption(void)
 {
+}
+
+bool Gui_IsMsgRunning(void)
+{
+    return fake_GuiMsgRunning;
 }
