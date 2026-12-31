@@ -39,6 +39,7 @@
 // Places the enemy that the setup spawns above the player.
 #define M_ENEMY_X 0.0f
 #define M_ENEMY_Y 100.0f
+#define M_START_INVULNERABLE_FRAMES 120
 
 static ANM_BUILDER m_Builder;
 static uint8_t m_Sht[1024];
@@ -432,12 +433,31 @@ static VEC3 M_Near(const float dx)
 TEST(a_box_on_the_hitbox_hits_the_player)
 {
     M_Setup();
-    M_Run(61, 0);
+    M_Run(M_START_INVULNERABLE_FRAMES, 0);
     const int32_t contact =
         Player_CheckRectangle(M_Near(0.0f), (VEC2) { 4.0f, 4.0f });
     CHECK_EQ_INT(contact, PLAYER_CONTACT_HIT);
     CHECK_EQ_INT(g_Player->mode, PLAYER_MODE_HIT);
     CHECK_EQ_INT(g_Player->invulnerable_timer.current, 6);
+    M_Teardown();
+}
+
+TEST(the_player_starts_invulnerable_for_120_frames)
+{
+    M_Setup();
+    CHECK_EQ_INT(
+        g_Player->invulnerable_timer.current, M_START_INVULNERABLE_FRAMES);
+    // The invulnerable player flashes blue on every third frame.
+    for (int32_t frame = 1; frame < M_START_INVULNERABLE_FRAMES; frame++) {
+        M_Run(1, 0);
+        CHECK_EQ_INT(g_Player->primary.use_color2, frame % 3 == 1);
+    }
+    CHECK_EQ_INT(Player_CheckCircle(M_Near(0.0f), 2.0f), PLAYER_CONTACT_HIT);
+    CHECK_EQ_INT(g_Player->mode, PLAYER_MODE_ALIVE);
+    M_Run(1, 0);
+    CHECK_EQ_INT(g_Player->invulnerable_timer.current, 0);
+    CHECK_EQ_INT(Player_CheckCircle(M_Near(0.0f), 2.0f), PLAYER_CONTACT_HIT);
+    CHECK_EQ_INT(g_Player->mode, PLAYER_MODE_HIT);
     M_Teardown();
 }
 
@@ -465,7 +485,7 @@ TEST(a_box_further_away_misses_the_player)
 TEST(a_circle_hits_grazes_or_misses_by_its_distance)
 {
     M_Setup();
-    M_Run(61, 0);
+    M_Run(M_START_INVULNERABLE_FRAMES, 0);
     // The hit circle has the shot type's hit width, 2, as its radius; a
     // graze reaches 40 further.
     CHECK_EQ_INT(Player_CheckCircle(M_Near(43.0f), 2.0f), PLAYER_CONTACT_NONE);
