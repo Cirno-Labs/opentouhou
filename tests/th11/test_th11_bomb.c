@@ -551,6 +551,20 @@ TEST(inactive_and_terminal_calc_do_not_advance_the_special_timer)
     M_End();
 }
 
+TEST(start_counts_from_0_with_no_previous_frame)
+{
+    M_Begin(1);
+    M_Run(3);
+    CHECK_EQ_INT(Bomb_Start(), BOMB_STARTED);
+    CHECK_EQ_INT(g_Bomb->timer.current, 0);
+    CHECK_EQ_INT(g_Bomb->timer.previous, -1);
+    CHECK(g_Bomb->timer.elapsed == 0.0f);
+    M_Run(1);
+    CHECK_EQ_INT(g_Bomb->timer.current, 1);
+    CHECK_EQ_INT(g_Bomb->timer.previous, 0);
+    M_End();
+}
+
 TEST(busy_start_preserves_every_live_resource_and_common_effect)
 {
     M_Begin(2);
