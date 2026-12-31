@@ -14,9 +14,11 @@
 #include "core/archive.h"
 #include "core/audio.h"
 #include "core/audio/backend.h"
+#include "core/audio/resampler.h"
 #include "core/base/hook.h"
 #include "core/base/memory.h"
 #include "core/base/string.h"
+#include "core/base/utils.h"
 #include "core/host.h"
 #include "core/io/file.h"
 #include "core/io/reader.h"
@@ -1047,6 +1049,276 @@ TEST(retail_player_accepts_all_referenced_slots)
     Sound_Shutdown();
     Audio_Shutdown();
     Th11Data_Unmount();
+}
+
+// Opens the track list and thbgm.dat of the mounted retail data.
+static void M_OpenRetailMusic(SOUND_BGM_LIST *const list, READER *const music)
+{
+    READER reader;
+    CHECK(Result_Log(
+        Vfs_Open(Host_GetFiles(), "bgm/thbgm.fmt", VFS_IN_MEMORY, &reader),
+        LOG_LEVEL_ERROR));
+    CHECK(Result_Log(
+        Sound_LoadBgmList(&reader, &g_HeapAllocator, list), LOG_LEVEL_ERROR));
+    Reader_Close(&reader);
+    CHECK(Result_Log(
+        Vfs_Open(Host_GetFiles(), "thbgm.dat", VFS_STREAM, music),
+        LOG_LEVEL_ERROR));
+}
+
+TEST(retail_tracks_tile_thbgm_dat_and_loop_inside_their_pcm)
+{
+    CHECK(Result_Log(Th11Data_MountRetail(), LOG_LEVEL_ERROR));
+    SOUND_BGM_LIST list;
+    READER music;
+    M_OpenRetailMusic(&list, &music);
+    CHECK(list.count > 0);
+    for (int32_t i = 0; i < list.count; i++) {
+        const SOUND_BGM_TRACK *const track = &list.tracks[i];
+        const int32_t block = track->block_align;
+        const uint64_t end =
+            (uint64_t)track->offset + (uint32_t)track->loop_end;
+        uint64_t next = Reader_Size(&music);
+        if (i + 1 < list.count) {
+            next = list.tracks[i + 1].offset;
+        }
+        CHECK(block == track->channels * 2);
+        CHECK(end == next);
+        CHECK(track->loop_start > 0);
+        CHECK(track->loop_start < track->loop_end);
+        CHECK((uint32_t)track->loop_end <= track->size);
+        CHECK(track->loop_start % block == 0);
+        CHECK(track->loop_end % block == 0);
+    }
+    Reader_Close(&music);
+    Sound_FreeBgmList(&list);
+    Th11Data_Unmount();
+}
+
+// Frames that the retail music checks read or mix at a time.
+#define RETAIL_CHUNK 1024
+// Largest difference allowed between a mixed and an expected sample.
+#define RETAIL_TOLERANCE 1e-5f
+// Seconds of music that a retail check mixes past the first loop.
+#define RETAIL_TAIL_SECONDS 2
+// Wall time that a retail check allows for mixing a whole track.
+#define RETAIL_WAIT_MILLISECONDS (20 * WAIT_MILLISECONDS)
+// The last track in thbgm.dat: the retail data names it so.
+#define RETAIL_LAST_TRACK "bgm/th10_17.wav"
+
+// Gives the frames a retail track should mix to: from its start to its
+// loop end, then from its loop start on, through the mixer's resampler.
+typedef struct {
+    // thbgm.dat, narrowed to the track's PCM.
+    READER music;
+    // Converts the PCM to the mixer's rate.
+    AUDIO_RESAMPLER *resampler;
+    // Bytes per sample frame.
+    int32_t block;
+    // First frame that the track repeats from.
+    uint64_t begin;
+    // Frame after the track's last: position goes back to begin there.
+    uint64_t end;
+    // Next frame of the PCM to resample.
+    uint64_t position;
+    // Frames resampled from the last chunk of PCM.
+    const float *output;
+    // Number of frames in output.
+    uint32_t count;
+    // Next frame of output to take.
+    uint32_t offset;
+    // Expected frame for the next mixed one.
+    const float *frame;
+} EXPECTED_MUSIC;
+
+// Moves to the next expected frame, resampling more PCM as needed.
+static void M_AdvanceExpected(EXPECTED_MUSIC *const expected)
+{
+    static float input[RETAIL_CHUNK * 2];
+    while (expected->offset == expected->count) {
+        if (expected->position == expected->end) {
+            expected->position = expected->begin;
+            Reader_Seek(
+                &expected->music,
+                (size_t)expected->position * (size_t)expected->block);
+        }
+        const uint64_t left = expected->end - expected->position;
+        const uint32_t frames = (uint32_t)MIN((uint64_t)RETAIL_CHUNK, left);
+        for (uint32_t i = 0; i < frames * 2; i++) {
+            input[i] = (float)Reader_ReadI16(&expected->music) / 32768.0f;
+        }
+        const uint64_t *positions = nullptr;
+        CHECK(Result_Log(
+            AudioResampler_Convert(
+                expected->resampler, input, frames, expected->position,
+                &expected->output, &positions, &expected->count),
+            LOG_LEVEL_ERROR));
+        expected->offset = 0;
+        expected->position += frames;
+    }
+    expected->frame = &expected->output[expected->offset++ * 2];
+}
+
+static void M_OpenExpected(
+    EXPECTED_MUSIC *const expected, const SOUND_BGM_TRACK *const track)
+{
+    CHECK_EQ_INT(track->channels, 2);
+    *expected = (EXPECTED_MUSIC) {
+        .block = track->block_align,
+        .begin = (uint64_t)(track->loop_start / track->block_align),
+        .end = (uint64_t)(track->loop_end / track->block_align),
+    };
+    CHECK(Result_Log(
+        Vfs_Open(Host_GetFiles(), "thbgm.dat", VFS_STREAM, &expected->music),
+        LOG_LEVEL_ERROR));
+    CHECK(Result_Log(
+        Reader_Narrow(&expected->music, track->offset, (size_t)track->loop_end),
+        LOG_LEVEL_ERROR));
+    CHECK(Result_Log(
+        AudioResampler_Create(track->sample_rate, &expected->resampler),
+        LOG_LEVEL_ERROR));
+    M_AdvanceExpected(expected);
+}
+
+static void M_CloseExpected(EXPECTED_MUSIC *const expected)
+{
+    AudioResampler_Destroy(expected->resampler);
+    Reader_Close(&expected->music);
+}
+
+static bool M_IsSilent(const float *const frame)
+{
+    return frame[0] == 0.0f && frame[1] == 0.0f;
+}
+
+// Returns the first frame of chunk with sound, or RETAIL_CHUNK.
+static uint32_t M_FirstSound(const float *const chunk)
+{
+    uint32_t i = 0;
+    while (i < RETAIL_CHUNK && M_IsSilent(&chunk[i * 2])) {
+        i++;
+    }
+    return i;
+}
+
+// Returns the frame after the last one of chunk with sound, or 0.
+static uint32_t M_SoundEnd(const float *const chunk)
+{
+    uint32_t end = RETAIL_CHUNK;
+    while (end > 0 && M_IsSilent(&chunk[(end - 1) * 2])) {
+        end--;
+    }
+    return end;
+}
+
+// Compares frames from to to of chunk with the expected music, counts
+// the ones that differ, and returns how many frames it took. A stream
+// that runs dry leaves the rest of the chunk silent: a silent tail only
+// takes frames while the track is silent too.
+static uint32_t M_CompareChunk(
+    const float *const chunk, const uint32_t from, const uint32_t to,
+    EXPECTED_MUSIC *const expected, int64_t *const mismatches)
+{
+    const uint32_t sound_end = M_SoundEnd(chunk);
+    uint32_t i = from;
+    for (; i < to; i++) {
+        const float *const got = &chunk[i * 2];
+        const float *const want = expected->frame;
+        if (i >= sound_end) {
+            if (!M_IsSilent(want)) {
+                break;
+            }
+        } else if (
+            fabsf(got[0] - want[0]) > RETAIL_TOLERANCE
+            || fabsf(got[1] - want[1]) > RETAIL_TOLERANCE) {
+            (*mismatches)++;
+        }
+        M_AdvanceExpected(expected);
+    }
+    return i - from;
+}
+
+// Starts the retail data's sound with the music played from a file, or
+// read whole first with preload.
+static void M_StartRetail(const bool preload)
+{
+    CHECK(Result_Log(Th11Data_MountRetail(), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Audio_Init(), LOG_LEVEL_ERROR));
+    Sound_Reset();
+    SETTINGS settings = *g_Settings;
+    settings.music = SETTINGS_MUSIC_WAVE;
+    settings.preload_music = preload;
+    settings.sound = true;
+    Settings_Set(&settings);
+    M_SetVolumes(100, 100);
+    GameTime_Resume();
+    CHECK(Result_Log(Sound_Init(), LOG_LEVEL_ERROR));
+}
+
+// Plays the retail track named as path, prepared in slot 0, and checks
+// that the mixer plays its frames up to two seconds past its first loop.
+static void M_CheckRetailLoop(const char *const path, const bool preload)
+{
+    M_StartRetail(preload);
+    SOUND_BGM_LIST list;
+    READER music;
+    M_OpenRetailMusic(&list, &music);
+    Reader_Close(&music);
+    const SOUND_BGM_TRACK *const track =
+        &list.tracks[Sound_FindBgmTrack(&list, path)];
+    EXPECTED_MUSIC expected;
+    M_OpenExpected(&expected, track);
+    const uint64_t loop = expected.end * AUDIO_OUTPUT_RATE / track->sample_rate;
+    const uint64_t frames = loop + RETAIL_TAIL_SECONDS * AUDIO_OUTPUT_RATE;
+    // The comparison starts at the first sound, after any leading silence.
+    while (M_IsSilent(expected.frame)) {
+        M_AdvanceExpected(&expected);
+    }
+    Sound_PrepareMusic(0, path);
+    Sound_PlayPreparedMusic(0);
+    static float chunk[RETAIL_CHUNK * 2];
+    uint64_t done = 0;
+    int64_t mismatches = 0;
+    bool started = false;
+    const Uint64 deadline = SDL_GetTicks() + RETAIL_WAIT_MILLISECONDS;
+    while (done < frames && SDL_GetTicks() < deadline) {
+        SDL_Delay(1);
+        Sound_Update();
+        if (!AudioBackend_Mix(chunk, RETAIL_CHUNK)) {
+            continue;
+        }
+        uint32_t from = 0;
+        if (!started) {
+            from = M_FirstSound(chunk);
+            started = from < RETAIL_CHUNK;
+        }
+        const uint64_t left = frames - done;
+        const uint32_t to = (uint32_t)MIN((uint64_t)RETAIL_CHUNK, from + left);
+        done += M_CompareChunk(chunk, from, to, &expected, &mismatches);
+    }
+    CHECK_EQ_INT(done, frames);
+    CHECK_EQ_INT(mismatches, 0);
+    M_CloseExpected(&expected);
+    Sound_FreeBgmList(&list);
+    Sound_Shutdown();
+    Audio_Shutdown();
+    Th11Data_Unmount();
+    Sound_Reset();
+}
+
+TEST(retail_title_music_loops_at_its_loop_start)
+{
+    M_CheckRetailLoop("bgm/th11_00.wav", false);
+}
+
+TEST(retail_stage_music_loops_at_its_loop_start)
+{
+    M_CheckRetailLoop("bgm/th11_01.wav", false);
+}
+
+TEST(retail_last_track_in_thbgm_dat_preloads_and_loops)
+{
+    M_CheckRetailLoop(RETAIL_LAST_TRACK, true);
 }
 
 static bool m_ResetSeen;
