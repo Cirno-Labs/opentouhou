@@ -245,6 +245,7 @@ static void M_SetupDeath(const int32_t lives)
     m_ItemPlayer.attract_max = &g_Player->attract_max;
     m_ItemPlayer.focused_min = &g_Player->focused_min;
     m_ItemPlayer.focused_max = &g_Player->focused_max;
+    m_ItemPlayer.mode = &g_Player->mode;
     CHECK(Result_Log(
         ItemPool_Register(Player_GetMovement(), &m_ItemPlayer),
         LOG_LEVEL_ERROR));

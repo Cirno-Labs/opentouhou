@@ -53,6 +53,8 @@ static BOMB_INPUT m_Input;
 static BULLET_INPUT m_BulletInput;
 static LASER_INPUT m_LaserInput;
 static ITEM_PLAYER m_ItemInput;
+// Keeps the items from being collected.
+static const int32_t m_ItemMode = PLAYER_MODE_DYING;
 static uint32_t m_PlayerFlags;
 static bool m_SpellActive;
 static int32_t m_PlayerMode;
@@ -321,6 +323,7 @@ static void M_Register(void)
     m_ItemInput.attract_max = &m_Max;
     m_ItemInput.focused_min = &m_Min;
     m_ItemInput.focused_max = &m_Max;
+    m_ItemInput.mode = &m_ItemMode;
     m_ItemInput.attraction_speed = 8;
     CHECK(Result_Log(
         ItemPool_Register(&m_Movement, &m_ItemInput), LOG_LEVEL_ERROR));
