@@ -120,6 +120,9 @@ static_assert(offsetof(RETAIL_TITLE, update_task) == 0x0c);
 // pale blue.
 #define RETAIL_FPS_LOW 30.0f
 #define RETAIL_FPS_FAIR 40.0f
+// The double that DrawRuntimeFrameRate adds to its rate before printing
+// it.
+#define RETAIL_FPS_BIAS 0.05
 
 // A StageTimerView: current is the whole part of elapsed.
 typedef struct {

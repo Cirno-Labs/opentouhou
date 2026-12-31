@@ -417,13 +417,18 @@ static void M_MarkGameReady(void)
     "th11_show_fps");
 static void M_ShowFps(const char **const format, double *const rate)
 {
-    const FPS measured = { .available = true, .rate = (float)*rate };
+    // The argument is the rate plus the bias, so the driver takes it off and
+    // the port adds it back when printing.
+    const FPS measured = {
+        .available = true,
+        .rate = (float)(*rate - RETAIL_FPS_BIAS),
+    };
     const FPS shown = Retail_Fps(measured);
     if (!shown.available) {
         *format = "";
         return;
     }
-    *rate = shown.rate;
+    *rate = shown.rate + RETAIL_FPS_BIAS;
     uint32_t color = 0xffffffff;
     if (shown.rate < RETAIL_FPS_LOW) {
         color = 0xff5050ff;
