@@ -33,21 +33,29 @@ static void M_Start(BOMB *const bomb, const BOMB_INPUT *const input)
     input->count_bomb();
 }
 
+// Returns whether a clear drops items: only while no spell card runs.
+static bool M_Items(const BOMB_INPUT *const input)
+{
+    return !*input->spell_active;
+}
+
 static void M_ApplyEffects(BOMB *const bomb, const BOMB_INPUT *const input)
 {
     Bomb_ClearCircle(input, bomb->pos, 48.0f);
-    const bool items = !*input->spell_active;
+    const bool items = M_Items(input);
     const bool restricted = !items
         && *input->spell_id >= BULLET_RESTRICTED_SPELL_FIRST
         && *input->spell_id <= BULLET_RESTRICTED_SPELL_LAST;
     const float half_width = restricted ? (float)(32.0 / 3.0) : 32.0f;
     BulletPool_ClearBand(bomb->pos, 32.0f, items);
     input->clear_enemies_in_band(bomb->pos, half_width, items);
-    LaserPool_ClearCircle(
-        bomb->pos, 48.0f, items ? LASER_CLEAR_ITEMS : 0, true);
+    // The enemy clear may end the spell card, so the lasers read it again.
+    const uint32_t laser_flags = M_Items(input) ? LASER_CLEAR_ITEMS : 0;
+    LaserPool_ClearCircle(bomb->pos, 48.0f, laser_flags, true);
     VEC3 center = bomb->pos;
     center.y = (float)(center.y - 224.0);
-    LaserPool_ClearRect(center, (VEC3) { 32.0f, 448.0f, 0.0f }, items, true);
+    const VEC3 size = { 32.0f, 448.0f, 0.0f };
+    LaserPool_ClearRect(center, size, M_Items(input), true);
 }
 
 static bool M_Update(BOMB *const bomb, const BOMB_INPUT *const input)
