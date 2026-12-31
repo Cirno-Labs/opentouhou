@@ -3,6 +3,7 @@
 #include "th11/anm.h"
 #include "th11/ascii.h"
 #include "th11/buttons.h"
+#include "th11/loading.h"
 #include "th11/menu.h"
 #include "th11/progress.h"
 #include "th11/scenes/title.h"
@@ -31,7 +32,6 @@
 #define M_CLEAR_CHILD 136
 #define M_PARTNER_CHILD 124
 #define M_ASCII_FRAME_SCRIPT 18
-#define M_LOADING_SCRIPT 16
 
 #define M_ENTRY_OPENED 0x11
 #define M_ENTRY_SHOWN 7
@@ -420,8 +420,7 @@ static void M_UpdatePartner(void)
     case M_PHASE_CONFIRM:
         if (g_Menu->timer.current == M_LOADING_CALC) {
             if (!g_MenuChoices->practice) {
-                Ascii_StartLoadingSprite(
-                    M_LOADING_SCRIPT, (VEC3) { 480.0f, 392.0f, 0.0f });
+                Loading_StartSprite();
                 ScreenEffect_FadeOut(61, 32, 0);
             } else {
                 M_SetPartner(g_Menu->cursors[MENU_CURSOR_PRIMARY].selection);
@@ -496,8 +495,7 @@ static void M_UpdatePracticeStage(void)
     }
     case M_PHASE_CONFIRM:
         if (g_Menu->timer.current == M_LOADING_CALC) {
-            Ascii_StartLoadingSprite(
-                M_LOADING_SCRIPT, (VEC3) { 480.0f, 392.0f, 0.0f });
+            Loading_StartSprite();
             ScreenEffect_FadeOut(57, 32, 0);
         }
         if (g_Menu->timer.current >= M_LAUNCH_CALCS) {

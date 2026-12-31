@@ -25,3 +25,7 @@ RESULT Loading_Register(void);
 
 // Removes the elements and frees the animations they loaded.
 void Loading_Remove(void);
+
+// Starts the loading text of ascii.anm where the loading screen shows it,
+// unless it runs already.
+void Loading_StartSprite(void);

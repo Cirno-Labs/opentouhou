@@ -13,6 +13,7 @@
 #include "th11/hint.h"
 #include "th11/item_pool.h"
 #include "th11/laser_pool.h"
+#include "th11/loading.h"
 #include "th11/player/character.h"
 #include "th11/popup_pool.h"
 #include "th11/progress.h"
@@ -42,8 +43,6 @@
 // Names the audio state of a stage that plays, which the pause menu saves
 // and puts back.
 #define M_AUDIO_STATE_PLAYING 2
-// Names the script of ascii.anm that shows the loading sprite.
-#define M_LOADING_SCRIPT 16
 // Names the stage script's sub that runs the whole stage.
 #define M_MAIN_SUB "main"
 // Names the stage script's ANM file that holds the portraits and the boss
@@ -63,8 +62,6 @@
 #define M_DEMO_END_FRAME 3600
 // Names the calc from which the gauge follows the player's height.
 #define M_GAUGE_FRAME 90
-
-static const VEC3 m_LoadingPos = { 480.0f, 392.0f, 0.0f };
 
 static GAMEPLAY m_Gameplay;
 const GAMEPLAY *const g_Gameplay = &m_Gameplay;
@@ -483,7 +480,7 @@ static void M_End(const SCENE to)
     // The scene's end shows the loading sprite for the stage that comes
     // next, and for the title.
     if (cleared || event == SCENE_EVENT_RETRY || to == SCENE_TITLE) {
-        Ascii_StartLoadingSprite(M_LOADING_SCRIPT, m_LoadingPos);
+        Loading_StartSprite();
     }
     if (!g_Session->run.in_demo) {
         Sound_StopMusic();

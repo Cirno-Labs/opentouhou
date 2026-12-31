@@ -46,7 +46,7 @@ static CHAIN_STATUS M_Draw(void *const arg)
     if (!m_Loading.started_sprites) {
         m_Loading.sig =
             Anm_Spawn(ANM_SPAWN_PRIMARY_BACK, M_SIG_SLOT, 0, M_LAYER);
-        Ascii_StartLoadingSprite(M_ASCII_SCRIPT, m_AsciiPos);
+        Loading_StartSprite();
         m_Loading.started_sprites = true;
     }
     m_Loading.state.frames = (int32_t)((uint32_t)m_Loading.state.frames + 1u);
@@ -98,4 +98,9 @@ void Loading_Remove(void)
     Anm_Free(M_SIG_SLOT);
     Ascii_Remove();
     memset(&m_Loading, 0, sizeof(m_Loading));
+}
+
+void Loading_StartSprite(void)
+{
+    Ascii_StartLoadingSprite(M_ASCII_SCRIPT, m_AsciiPos);
 }
