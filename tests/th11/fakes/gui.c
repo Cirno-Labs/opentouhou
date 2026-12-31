@@ -3,6 +3,7 @@
 #include "th11/gui/state.h"
 
 bool fake_GuiMsgRunning;
+bool fake_GuiStageClearHeld;
 
 RESULT Gui_Register(const VEC3 *const player_pos)
 {
@@ -53,4 +54,14 @@ void Gui_EndCaption(void)
 bool Gui_IsMsgRunning(void)
 {
     return fake_GuiMsgRunning;
+}
+
+void Gui_EndStageClear(void)
+{
+    fake_GuiStageClearHeld = false;
+}
+
+bool Gui_IsStageClearHeld(void)
+{
+    return fake_GuiStageClearHeld;
 }

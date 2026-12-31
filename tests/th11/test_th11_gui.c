@@ -805,6 +805,19 @@ static void M_ClearScript(void)
     M_Tick(1);
 }
 
+TEST(the_stage_clear_holds_the_next_stage_for_120_frames)
+{
+    M_Begin();
+    CHECK(!Gui_IsStageClearHeld());
+    M_ClearScript();
+    CHECK(Gui_IsStageClearHeld());
+    M_Tick(119);
+    CHECK(Gui_IsStageClearHeld());
+    M_Tick(1);
+    CHECK(!Gui_IsStageClearHeld());
+    M_End();
+}
+
 TEST(normal_stage_clear_adds_bonus_and_notifies_before_advancing)
 {
     M_Begin();

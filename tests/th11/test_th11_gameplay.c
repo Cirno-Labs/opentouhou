@@ -360,6 +360,26 @@ TEST(a_next_stage_begins_on_its_30th_calc_as_the_stage_before_fades)
     M_Teardown();
 }
 
+TEST(a_next_stage_waits_while_the_stage_clear_shows)
+{
+    M_Setup();
+    M_LoadAscii("gameplay_clear_hold");
+    M_Start(&m_Stage1);
+    M_Run(100);
+    fake_GuiStageClearHeld = true;
+    Scene_Notify(SCENE_EVENT_NEXT_STAGE);
+    CHECK_EQ_INT(Scene_Apply(), SCENE_APPLY_SWITCHED);
+    Fake_Clear();
+    M_Run(5);
+    CHECK_EQ_STR(g_FakeLog.text, "");
+    CHECK_EQ_INT(*m_Frames, 0);
+    fake_GuiStageClearHeld = false;
+    M_Run(1);
+    CHECK_EQ_STR(g_FakeLog.text, "stage.fade ");
+    CHECK_EQ_INT(*m_Frames, 1);
+    M_Teardown();
+}
+
 TEST(a_missing_replay_removes_what_the_start_registered)
 {
     M_Setup();
