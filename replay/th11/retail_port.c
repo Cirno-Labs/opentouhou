@@ -496,8 +496,9 @@ static const char m_Config[] =
     // Version 0x110003.
     "\x03\x00\x11\x00"
     // The pad buttons of shoot, bomb, focus, menu, up, down, left, right
-    // and skip.
-    "\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+    // and skip, 16 bits each and 0xffff for none. They are the game's
+    // default buttons.
+    "\x00\x00\x01\x00\x02\x00\x03\x00\xff\xff\xff\xff\xff\xff\xff\xff\x04\x00"
     // Pad thresholds x and y, 600 each.
     "\x58\x02\x58\x02"
     // Color, music, sound, windowed and frame skip.
