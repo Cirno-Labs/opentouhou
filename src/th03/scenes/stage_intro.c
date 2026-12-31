@@ -135,24 +135,35 @@ static void M_Start(
     Palette_Import(background->palette);
     Palette_Show();
     Video_CopyPage(0);
+    // Titles on two rows push the portraits and the stage number up.
+    const bool two_rows = assets->two_rows;
+    const int16_t portrait_top = two_rows ? 80 : 96;
     for (uint8_t player = 0; player < 2; player++) {
         const uint8_t character = m_Intro.characters[player];
         const uint8_t palette = (session->paletted[player] - 1) & 1;
         const SPRITE_BANK *const portrait = &portraits->portraits[character];
         if (player == 0) {
-            Draw_Sprite(portrait, palette, 96, 96);
+            Draw_Sprite(portrait, palette, 96, portrait_top);
         } else {
-            Draw_FlippedSprite(portrait, palette, 352, 96);
+            Draw_FlippedSprite(portrait, palette, 352, portrait_top);
         }
     }
     if (background_index == 1) {
         ASSERT(session->stage <= STAGE_9);
-        Draw_Sprite(&assets->numbers, session->stage + 1, 384, 46);
+        const int16_t number_top = two_rows ? 23 : 46;
+        Draw_Sprite(&assets->numbers, session->stage + 1, 384, number_top);
     }
     for (uint8_t player = 0; player < 2; player++) {
         const uint8_t character = m_Intro.characters[player];
-        M_Text(&assets->titles[character], player == 0 ? 80 : 336, 292);
-        M_Text(&assets->names[character], player == 0 ? 128 : 384, 308);
+        const int16_t left = player == 0 ? 80 : 336;
+        if (two_rows) {
+            M_Text(&assets->titles[character], left, 276);
+            M_Text(&assets->second_titles[character], left, 292);
+            M_Text(&assets->names[character], left, 308);
+        } else {
+            M_Text(&assets->titles[character], left, 292);
+            M_Text(&assets->names[character], left + 48, 308);
+        }
     }
     M_Fade(STAGE_INTRO_BLACK_IN, PALETTE_FADE_FROM_BLACK);
 }

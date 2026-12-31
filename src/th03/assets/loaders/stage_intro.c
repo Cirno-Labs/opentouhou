@@ -14,6 +14,14 @@ static const STRING m_Titles[9] = {
     STRING_STAGE_INTRO_TITLE_YUMEMI,
 };
 
+static const STRING m_SecondTitles[9] = {
+    STRING_STAGE_INTRO_TITLE2_REIMU,    STRING_STAGE_INTRO_TITLE2_MIMA,
+    STRING_STAGE_INTRO_TITLE2_MARISA,   STRING_STAGE_INTRO_TITLE2_ELLEN,
+    STRING_STAGE_INTRO_TITLE2_KOTOHIME, STRING_STAGE_INTRO_TITLE2_KANA,
+    STRING_STAGE_INTRO_TITLE2_RIKAKO,   STRING_STAGE_INTRO_TITLE2_CHIYURI,
+    STRING_STAGE_INTRO_TITLE2_YUMEMI,
+};
+
 static const STRING m_Names[9] = {
     STRING_STAGE_INTRO_NAME_REIMU,    STRING_STAGE_INTRO_NAME_MIMA,
     STRING_STAGE_INTRO_NAME_MARISA,   STRING_STAGE_INTRO_NAME_ELLEN,
@@ -62,8 +70,12 @@ RESULT StageIntroAssets_Load(
         "Invalid stage-number sprites");
     for (size_t i = 0; i < 9; i++) {
         const char *const title = g_Strings[m_Titles[i]];
+        const char *const second = g_Strings[m_SecondTitles[i]];
         const char *const name = g_Strings[m_Names[i]];
         MUST(FontAssets_LoadText(font, title, allocator, &out->titles[i]));
+        MUST(FontAssets_LoadText(
+            font, second, allocator, &out->second_titles[i]));
+        out->two_rows |= second[0] != '\0';
         MUST(FontAssets_LoadText(font, name, allocator, &out->names[i]));
     }
     return OK;

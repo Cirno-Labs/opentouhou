@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Added a second row to the stage intro titles: a translation that
+  sets `intro_title2_<character>` in `[stage]` gets the layout of
+  xJeePx's English patch, with the portraits and stage number moved up.
 - Added English through othpatch and on the web page.
 - Changed a picture to take the images of every patch, from the
   lowest patch up, instead of only the highest patch's.
