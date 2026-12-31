@@ -10,6 +10,7 @@
 #include "th11/render.h"
 #include "th11/replay.h"
 #include "th11/scene.h"
+#include "th11/scenes/gameplay.h"
 #include "th11/scenes/title.h"
 #include "th11/screen_effect.h"
 #include "th11/session.h"
@@ -37,6 +38,7 @@ RESULT Game_Init(void)
 {
     FrameTiming_Reset();
     Session_Reset();
+    Gameplay_Reset();
     Sound_Reset();
     Chain_Init();
     ScreenEffect_Freeze(false);

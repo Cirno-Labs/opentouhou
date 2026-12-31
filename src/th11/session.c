@@ -164,6 +164,11 @@ void Session_SetDemo(const bool in_demo)
     m_Session.run.in_demo = in_demo;
 }
 
+void Session_SetStageCleared(const bool cleared)
+{
+    m_Session.run.stage_cleared = cleared;
+}
+
 void Session_SetPracticeLives(const int32_t lives)
 {
     m_Session.run.practice_lives = lives;
@@ -288,6 +293,12 @@ void Session_AdvanceClock(void)
 {
     m_Session.timeline.stage_frames = M_Add(m_Session.timeline.stage_frames, 1);
     m_Session.timeline.base_frames = M_Add(m_Session.timeline.base_frames, 1);
+}
+
+void Session_StartClock(void)
+{
+    m_Session.timeline.stage_frames = 0;
+    m_Session.timeline.base_frames = 0;
 }
 
 void Session_SetHintBase(const int32_t base)

@@ -17,6 +17,26 @@ th11_enemy_test = {
   'libs': [test_fonts_lib],
 }
 th11_tests = {
+  'th11/gameplay': {
+    'sources': th11_data_sources + [
+      'th11_anm_builder.c',
+      'th11_loading.c',
+      '../gfx_recorder.c',
+      'fakes/bullet_pool.c',
+      'fakes/enemy_pool.c',
+      'fakes/gui.c',
+      'fakes/hint.c',
+      'fakes/item_pool.c',
+      'fakes/laser_pool.c',
+      'fakes/log.c',
+      'fakes/pause.c',
+      'fakes/player.c',
+      'fakes/popup_pool.c',
+      'fakes/spell_card.c',
+      'fakes/stage.c',
+    ],
+    'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+  },
   'th11/anm_patches': {
     'sources': th11_data_sources + [
       'th11_anm_builder.c',

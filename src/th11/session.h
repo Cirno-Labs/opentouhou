@@ -117,6 +117,7 @@ typedef struct {
         bool practice; // a stage practice
         bool in_replay;
         bool in_demo;
+        bool stage_cleared; // play reaches the stage by clearing the one before
         // The next Session_StartGame continues this game.
         bool continuing;
     } run;
@@ -138,6 +139,7 @@ void Session_SetPractice(bool practice);
 void Session_SetStage(int32_t stage);
 void Session_SetReplay(bool in_replay);
 void Session_SetDemo(bool in_demo);
+void Session_SetStageCleared(bool cleared);
 void Session_SetPracticeLives(int32_t lives);
 
 // Sets the shot's most power and the power of one level. A negative
@@ -181,6 +183,9 @@ void Session_AdvanceStage(void);
 
 // Counts a frame of the stage and of its base.
 void Session_AdvanceClock(void);
+
+// Starts the frame counts of the stage and of its base again from 0.
+void Session_StartClock(void);
 
 // Sets the base whose frames the timeline counts. A new base counts from
 // 0.

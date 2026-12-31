@@ -73,6 +73,7 @@ th11_lib = static_library(
   'scenes/scores.c',
   'scenes/pause.c',
   'scenes/replays.c',
+  'scenes/gameplay.c',
   implicit_include_directories: false,
   dependencies: [core_dep],
   link_with: [

@@ -1,0 +1,376 @@
+#include "tests/gfx_recorder.h"
+#include "tests/test.h"
+#include "tests/test_dir.h"
+#include "tests/th11/fakes/fake.h"
+#include "tests/th11/th11_data.h"
+#include "tests/th11/th11_loading.h"
+#include "th11/anm.h"
+#include "th11/ascii.h"
+#include "th11/buttons.h"
+#include "th11/chain.h"
+#include "th11/player/shot_type.h"
+#include "th11/replay.h"
+#include "th11/scene.h"
+#include "th11/scene_strategy.h"
+#include "th11/scenes/gameplay.h"
+#include "th11/scenes/pause.h"
+#include "th11/session.h"
+#include "th11/sound.h"
+
+#include "core/base/memory.h"
+#include "core/io/writer.h"
+#include "stg/replay_files.h"
+
+#include <string.h>
+
+#define M_REGISTER_LOG                                                         \
+    "player stage.load stage gui bullets items lasers popups enemies "         \
+    "spell pause hint "
+#define M_FIRST_CALC_LOG "player.start enemies.main gui.start "
+#define M_REMOVE_LOG                                                           \
+    "~hint ~pause ~spell ~enemies ~popups ~lasers ~items ~bullets ~gui "       \
+    "~stage ~player "
+
+// Names the calc on which a demo ends by itself.
+#define M_DEMO_END_CALC 3600
+
+static const TH11_DATA_FILE m_Version = { "th11_0100a.ver", "0100a" };
+static bool m_InGameplay;
+static char *m_Directory;
+// Points to the scene's calc count, which the pause menu reads.
+static const int32_t *m_Frames;
+// Lend the fake player's movement what a recording needs of it.
+static SHOT_TYPE m_Shot;
+static ANM_VM m_Primary;
+
+static RESULT M_BeginScene(const SCENE scene, const SCENE from)
+{
+    if (scene != SCENE_GAMEPLAY) {
+        return OK;
+    }
+    const RESULT result = SceneStrategy_Begin(&g_SceneGameplay, from);
+    m_InGameplay = IS_OK(result);
+    return result;
+}
+
+static void M_EndScene(const SCENE next)
+{
+    if (m_InGameplay) {
+        SceneStrategy_End(next);
+        m_InGameplay = false;
+    }
+}
+
+static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
+    [SCENE_TITLE] = SCENE_EDGES_OF(
+        { .on = SCENE_EVENT_START, .switch_to = SCENE_GAMEPLAY }),
+    [SCENE_GAMEPLAY] = SCENE_EDGES_OF(
+        { .on = SCENE_EVENT_RETRY, .switch_to = SCENE_GAMEPLAY },
+        { .on = SCENE_EVENT_NEXT_STAGE, .switch_to = SCENE_GAMEPLAY },
+        { .on = SCENE_EVENT_DONE, .switch_to = SCENE_TITLE }),
+};
+
+static const SCENE_FLOW m_Flow = {
+    .edges = m_Edges,
+    .scene_count = SCENE_COUNT,
+    .first = SCENE_TITLE,
+    .begin_scene = M_BeginScene,
+    .end_scene = M_EndScene,
+};
+
+static void M_Shutdown(void)
+{
+    Replay_Discard();
+    ReplayFiles_Clear();
+    fake_PlayerState.movement.shot_type = nullptr;
+    fake_PlayerState.movement.primary = nullptr;
+    Chain_Shutdown();
+    Anm_Shutdown();
+    if (m_Directory != nullptr) {
+        Th11Data_Unmount();
+        GfxRecorder_Stop();
+        Mem_Free(m_Directory);
+        m_Directory = nullptr;
+    }
+}
+
+static void M_Setup(void)
+{
+    Chain_Init();
+    Anm_Init(&g_HeapAllocator);
+    Sound_Reset();
+    Session_Reset();
+    Gameplay_Reset();
+    Fake_Clear();
+    m_InGameplay = false;
+    Scene_Init(&m_Flow, &g_HeapAllocator);
+    CHECK_EQ_INT(Scene_Apply(), SCENE_APPLY_SWITCHED);
+}
+
+// Loads ascii.anm, so that the scene can show the loading sprite.
+static void M_LoadAscii(const char *const name)
+{
+    m_Directory = TestDir_Prepare(name);
+    Th11Data_WriteArchive(m_Directory, &m_Version, 1);
+    Th11Loading_WriteFiles(m_Directory);
+    GfxRecorder_Start();
+    CHECK(Result_Ignore(Th11Data_Mount(m_Directory)));
+    CHECK(Result_Ignore(Ascii_Register()));
+}
+
+static void M_Start(const SCENE_EVENT_START_ARGS *const args)
+{
+    Scene_NotifyWith(SCENE_EVENT_START, args, sizeof(*args));
+    CHECK_EQ_INT(Scene_Apply(), SCENE_APPLY_SWITCHED);
+    CHECK(m_InGameplay);
+    m_Frames = g_FakeLog.pause_game->frames;
+}
+
+static void M_Run(const int32_t calcs)
+{
+    for (int32_t i = 0; i < calcs; i++) {
+        g_SceneGameplay.update();
+    }
+}
+
+static void M_Teardown(void)
+{
+    Scene_Notify(SCENE_EVENT_DONE);
+    Scene_Apply();
+    M_Shutdown();
+}
+
+static const SCENE_EVENT_START_ARGS m_Stage1 = {
+    .kind = SCENE_EVENT_START_GAME,
+    .stage = STAGE_1,
+    .character = CHARACTER_MARISA,
+    .partner = 1,
+    .difficulty = 2,
+};
+
+TEST(start_registers_the_owners_in_order)
+{
+    M_Setup();
+    M_Start(&m_Stage1);
+    CHECK_EQ_STR(g_FakeLog.text, M_REGISTER_LOG);
+    CHECK_EQ_INT(g_FakeLog.stage, STAGE_1);
+    CHECK_EQ_INT(g_Session->run.character, CHARACTER_MARISA);
+    CHECK_EQ_INT(g_Session->run.partner, 1);
+    CHECK_EQ_INT(g_Session->run.difficulty, 2);
+    CHECK(!g_Session->run.in_replay);
+    Fake_Clear();
+    M_Run(2);
+    CHECK_EQ_STR(g_FakeLog.text, M_FIRST_CALC_LOG);
+    CHECK_EQ_INT(*m_Frames, 2);
+    CHECK_EQ_INT(g_Session->timeline.stage_frames, 2);
+    M_Teardown();
+}
+
+TEST(quit_removes_the_owners_in_reverse_order)
+{
+    M_Setup();
+    M_Start(&m_Stage1);
+    M_Run(40);
+    Fake_Clear();
+    Scene_Notify(SCENE_EVENT_DONE);
+    CHECK_EQ_INT(Scene_Apply(), SCENE_APPLY_SWITCHED);
+    CHECK(!m_InGameplay);
+    CHECK_EQ_STR(g_FakeLog.text, M_REMOVE_LOG);
+    M_Shutdown();
+}
+
+TEST(title_from_pause_leaves_the_stage)
+{
+    M_Setup();
+    M_Start(&m_Stage1);
+    M_Run(40);
+    const PAUSE_GAME *const pause = g_FakeLog.pause_game;
+    CHECK(pause != nullptr);
+    CHECK((*pause->state_flags & PAUSE_STATE_ALLOWED) != 0);
+    CHECK_EQ_INT(*pause->frames, 40);
+    pause->exit(PAUSE_RESULT_TITLE);
+    CHECK_EQ_INT(Scene_Apply(), SCENE_APPLY_SWITCHED);
+    CHECK(!m_InGameplay);
+    CHECK(!Scene_IsOpen(SCENE_GAMEPLAY));
+    M_Shutdown();
+}
+
+TEST(pausing_stops_the_stage_timer)
+{
+    M_Setup();
+    M_Start(&m_Stage1);
+    M_Run(31);
+    const PAUSE_GAME *const pause = g_FakeLog.pause_game;
+    pause->set_paused(true);
+    M_Run(5);
+    CHECK_EQ_INT(*m_Frames, 31);
+    CHECK_EQ_INT(g_Session->timeline.stage_frames, 31);
+    pause->set_paused(false);
+    M_Run(1);
+    CHECK_EQ_INT(*m_Frames, 32);
+    M_Teardown();
+}
+
+TEST(retry_starts_again_from_the_saved_start)
+{
+    M_Setup();
+    SCENE_EVENT_START_ARGS practice = m_Stage1;
+    practice.stage = STAGE_3;
+    practice.practice = true;
+    M_Start(&practice);
+    M_Run(100);
+    Session_SetStage(STAGE_4);
+    const PAUSE_GAME *const pause = g_FakeLog.pause_game;
+    Fake_Clear();
+    pause->exit(PAUSE_RESULT_RETRY);
+    CHECK_EQ_INT(Scene_Apply(), SCENE_APPLY_SWITCHED);
+    CHECK(m_InGameplay);
+    CHECK_EQ_STR(g_FakeLog.text, M_REMOVE_LOG M_REGISTER_LOG);
+    CHECK_EQ_INT(g_FakeLog.stage, STAGE_3);
+    CHECK(g_Session->run.practice);
+    CHECK_EQ_INT(*m_Frames, 0);
+    const uint32_t stage_flags = *g_FakeLog.pause_game->stage_flags;
+    CHECK((stage_flags & PAUSE_STAGE_PRACTICE) != 0);
+    M_Teardown();
+}
+
+TEST(next_stage_keeps_the_player_and_the_pools)
+{
+    M_Setup();
+    M_Start(&m_Stage1);
+    M_Run(100);
+    Fake_Clear();
+    Scene_Notify(SCENE_EVENT_NEXT_STAGE);
+    CHECK_EQ_INT(Scene_Apply(), SCENE_APPLY_SWITCHED);
+    CHECK(m_InGameplay);
+    CHECK_EQ_STR(
+        g_FakeLog.text,
+        "gui.end ~spell ~enemies stage.load stage gui.load enemies spell ");
+    CHECK_EQ_INT(g_FakeLog.stage, STAGE_2);
+    CHECK(g_Session->run.stage_cleared);
+    M_Teardown();
+}
+
+TEST(the_first_calc_of_the_stage_ends_the_loading_sprite)
+{
+    M_Setup();
+    M_LoadAscii("gameplay_loading");
+    Ascii_StartLoadingSprite(16, (VEC3) { 480.0f, 392.0f, 0.0f });
+    CHECK(g_AsciiText->loading_sprite != 0);
+    M_Start(&m_Stage1);
+    CHECK(g_AsciiText->loading_sprite != 0);
+    M_Run(1);
+    CHECK_EQ_INT(g_AsciiText->loading_sprite, 0);
+    M_Teardown();
+}
+
+TEST(the_stage_spawns_its_main_sub_on_its_first_calc)
+{
+    M_Setup();
+    M_Start(&m_Stage1);
+    CHECK(g_FakeLog.sub_name == nullptr);
+    M_Run(1);
+    CHECK_EQ_STR(g_FakeLog.sub_name, "main");
+    CHECK_EQ_INT(g_FakeLog.spawned_sub, FAKE_SUB);
+    M_Teardown();
+}
+
+TEST(a_next_stage_begins_on_its_30th_calc_as_the_stage_before_fades)
+{
+    M_Setup();
+    M_LoadAscii("gameplay_next_stage");
+    M_Start(&m_Stage1);
+    M_Run(100);
+    Scene_Notify(SCENE_EVENT_NEXT_STAGE);
+    CHECK_EQ_INT(Scene_Apply(), SCENE_APPLY_SWITCHED);
+    CHECK(g_AsciiText->loading_sprite != 0);
+    Fake_Clear();
+    M_Run(1);
+    CHECK_EQ_STR(g_FakeLog.text, "stage.fade ");
+    Fake_Clear();
+    M_Run(29);
+    CHECK_EQ_STR(g_FakeLog.text, "");
+    CHECK(g_AsciiText->loading_sprite != 0);
+    M_Run(1);
+    CHECK_EQ_STR(g_FakeLog.text, M_FIRST_CALC_LOG);
+    CHECK_EQ_INT(g_AsciiText->loading_sprite, 0);
+    CHECK_EQ_INT(*m_Frames, 1);
+    CHECK_EQ_INT(g_Session->timeline.stage_frames, 1);
+    M_Teardown();
+}
+
+TEST(a_missing_replay_removes_what_the_start_registered)
+{
+    M_Setup();
+    SCENE_EVENT_START_ARGS replay = m_Stage1;
+    replay.kind = SCENE_EVENT_START_REPLAY;
+    strcpy(replay.replay_path, "replay/th11_01.rpy");
+    Scene_NotifyWith(SCENE_EVENT_START, &replay, sizeof(replay));
+    Scene_Apply();
+    CHECK(!m_InGameplay);
+    CHECK(g_Session->run.in_replay);
+    CHECK_EQ_STR(g_FakeLog.text, "player " M_REMOVE_LOG);
+    M_Shutdown();
+}
+
+// Records a few calcs of stage 1 as demo.rpy, back on the title.
+static void M_KeepDemo(void)
+{
+    fake_PlayerState.movement.shot_type = &m_Shot;
+    fake_PlayerState.movement.primary = &m_Primary;
+    M_Start(&m_Stage1);
+    M_Run(10);
+    Replay_PrepareSave(1700000000, 0);
+    WRITER writer;
+    Writer_OpenBuffer(&writer, &g_HeapAllocator, nullptr);
+    const REPLAY_SAVE_INFO info = { .name = "demo" };
+    CHECK(Result_Ignore(Replay_Save(&writer, &info)));
+    size_t size;
+    uint8_t *const bytes = Writer_TakeBuffer(&writer, &size);
+    CHECK(Result_Ignore(Writer_Close(&writer)));
+    ReplayFiles_Add("demo.rpy", bytes, size);
+    Scene_Notify(SCENE_EVENT_DONE);
+    CHECK_EQ_INT(Scene_Apply(), SCENE_APPLY_SWITCHED);
+}
+
+static void M_StartDemo(void)
+{
+    M_KeepDemo();
+    SCENE_EVENT_START_ARGS demo = m_Stage1;
+    demo.kind = SCENE_EVENT_START_DEMO;
+    strcpy(demo.replay_path, "demo.rpy");
+    M_Start(&demo);
+    CHECK(g_Session->run.in_demo);
+}
+
+static void M_Press(const BUTTONS_SAMPLE sample)
+{
+    Buttons_Latch(&sample);
+    Buttons_Update();
+}
+
+TEST(a_button_ends_the_demo)
+{
+    M_Setup();
+    M_StartDemo();
+    M_Run(10);
+    CHECK_EQ_INT(Scene_Apply(), SCENE_APPLY_NOTHING);
+    M_Press((BUTTONS_SAMPLE) { .shoot = true });
+    M_Run(1);
+    M_Press((BUTTONS_SAMPLE) {});
+    CHECK_EQ_INT(Scene_Apply(), SCENE_APPLY_SWITCHED);
+    CHECK(!m_InGameplay);
+    M_Shutdown();
+}
+
+TEST(the_demo_ends_after_its_last_calc)
+{
+    M_Setup();
+    M_StartDemo();
+    M_Run(M_DEMO_END_CALC);
+    CHECK_EQ_INT(Scene_Apply(), SCENE_APPLY_NOTHING);
+    M_Run(1);
+    CHECK_EQ_INT(Scene_Apply(), SCENE_APPLY_SWITCHED);
+    CHECK(!m_InGameplay);
+    M_Shutdown();
+}
