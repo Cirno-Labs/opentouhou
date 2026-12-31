@@ -1,9 +1,11 @@
 #include "th11/bullet_pool.h"
 
+#include "th11/angle.h"
 #include "th11/anm.h"
 #include "th11/chain.h"
 #include "th11/game_time.h"
 #include "th11/item_pool.h"
+#include "th11/player/shots.h"
 #include "th11/playfield.h"
 #include "th11/random.h"
 #include "th11/render.h"
@@ -902,8 +904,8 @@ static int32_t M_FireCell(
 
 static bool M_IsCancelRestricted(void)
 {
-    return m_Input->spell_active && m_Input->spell_id >= 158
-        && m_Input->spell_id <= 161;
+    return (*m_Input->spell_flags & 1u) != 0 && *m_Input->spell_id >= 158
+        && *m_Input->spell_id <= 161;
 }
 
 static void M_ClearCircle(
@@ -955,8 +957,9 @@ RESULT BulletPool_Register(const BULLET_INPUT *const input)
     FAIL_IF(
         input == nullptr || input->player_pos == nullptr
             || input->check_rectangle == nullptr
-            || input->check_circle == nullptr,
-        "bullet player collision owners are missing");
+            || input->check_circle == nullptr || input->spell_flags == nullptr
+            || input->spell_id == nullptr,
+        "bullet player collision and spell owners are missing");
     MUST(Anm_LoadCached(BULLET_ANM_SLOT, "bullet.anm"));
     const ANM_FILE *const file = Anm_GetFile(BULLET_ANM_SLOT);
     for (int32_t type = 0; type < BULLET_TYPE_COUNT; type++) {
@@ -1130,4 +1133,54 @@ int32_t BulletPool_CountNearby(const VEC3 pos, float radius)
         }
     }
     return count;
+}
+
+void BulletPool_ClearCircleWithRetaliation(
+    const VEC3 pos, float radius, const bool items, PLAYER_SHOTS *const shots)
+{
+    if (M_IsCancelRestricted()) {
+        radius = (float)(radius / 3.0);
+    }
+    for (int32_t i = 0; i < BULLET_COUNT; i++) {
+        BULLET *const bullet = &m_Pool.bullets[i];
+        if (!M_IsCancellable(bullet) || bullet->countdown != 0) {
+            continue;
+        }
+        const float dx = bullet->pos.x - pos.x;
+        const float dy = bullet->pos.y - pos.y;
+        const float reach = (float)(bullet->hitbox_size.x * 0.5 + radius);
+        if (dx * dx + dy * dy > reach * reach) {
+            continue;
+        }
+        Bullet_Clear(bullet);
+        if (!M_IsOutsideMargin(bullet->pos, 2.0f)) {
+            const float angle =
+                Angle_Normalize((float)(bullet->angle + (double)MATH_PI));
+            Player_FireRetaliationShot(shots, bullet->pos, angle);
+            if (items) {
+                M_DropItem(bullet->pos);
+            }
+        }
+    }
+}
+
+void BulletPool_ClearBand(const VEC3 pos, float half_width, const bool items)
+{
+    if (M_IsCancelRestricted()) {
+        half_width = (float)(half_width / 3.0);
+    }
+    for (int32_t i = 0; i < BULLET_COUNT; i++) {
+        BULLET *const bullet = &m_Pool.bullets[i];
+        if (!M_IsCancellable(bullet) || bullet->countdown != 0) {
+            continue;
+        }
+        if (bullet->pos.x < pos.x - half_width
+            || bullet->pos.x > pos.x + half_width || bullet->pos.y > pos.y) {
+            continue;
+        }
+        Bullet_Clear(bullet);
+        if (items && !M_IsOutsideMargin(bullet->pos, 2.0f)) {
+            M_DropItem(bullet->pos);
+        }
+    }
 }

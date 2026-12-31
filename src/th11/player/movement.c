@@ -636,3 +636,8 @@ void Player_ResetOptions(PLAYER_MOVEMENT *const movement)
     }
     movement->collapse_frames = 0;
 }
+
+void Player_ResetPreviousStep(PLAYER_MOVEMENT *const movement)
+{
+    memset(&movement->previous_step, 0, sizeof(movement->previous_step));
+}
