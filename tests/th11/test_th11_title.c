@@ -414,6 +414,27 @@ TEST(normal_and_extra_launch_their_first_stage)
     }
 }
 
+TEST(return_from_a_game_runs_the_loading_sprite_one_frame)
+{
+    M_Setup();
+    M_AllowGameplay();
+    M_Ready();
+    MENU_CHOICES choices = *g_MenuChoices;
+    M_OpenPage(MENU_SCREEN_PARTNER, &choices, 0);
+    M_ActivePage();
+    CHECK(M_Tick(BUTTONS_MASK_ok));
+    M_Frames(42);
+    CHECK_EQ_INT(m_Launches, 1);
+    // Stands in for the end of the game, which shows the loading sprite.
+    Ascii_StartLoadingSprite(16, (VEC3) { 480.0f, 392.0f, 0.0f });
+    Scene_Notify(SCENE_EVENT_DONE);
+    M_Frames(1);
+    CHECK(g_AsciiText->loading_sprite != 0);
+    M_Frames(1);
+    CHECK_EQ_INT(g_AsciiText->loading_sprite, 0);
+    M_Teardown();
+}
+
 static void M_KeepDemo(void)
 {
     uint8_t body[0x100] = {};
@@ -457,7 +478,8 @@ TEST(idle_uses_low_word_and_demo_metadata_then_restores_only_difficulty)
     CHECK_EQ_INT(m_Launch.difficulty, 3);
     CHECK(strcmp(m_Launch.replay_path, "demo/demo3.rpy") == 0);
     Scene_Notify(SCENE_EVENT_DONE);
-    M_Frames(1);
+    // The menu waits one frame after the demo before it runs.
+    M_Frames(2);
     CHECK_EQ_INT(g_MenuChoices->difficulty, 1);
     CHECK_EQ_INT(g_MenuChoices->character, 1);
     CHECK_EQ_INT(g_MenuChoices->partner, 2);

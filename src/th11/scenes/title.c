@@ -46,6 +46,8 @@ typedef enum {
 typedef struct {
     bool begun;
     bool started;
+    // Holds the menu back for one frame after another scene.
+    bool held_back;
     bool opening;
     bool music;
     int32_t music_delay;
@@ -364,6 +366,7 @@ static RESULT M_Begin(const SCENE from)
     }
     m_Title.begun = true;
     m_Title.started = from != SCENE_NONE;
+    m_Title.held_back = m_Title.started;
     if (g_SceneStack->event == SCENE_EVENT_ENTER_NAME) {
         m_Persistent.entry = M_ENTRY_NAME;
     }
@@ -372,6 +375,10 @@ static RESULT M_Begin(const SCENE from)
 
 static CHAIN_STATUS M_Update(void)
 {
+    if (m_Title.held_back) {
+        m_Title.held_back = false;
+        return CHAIN_CONTINUE;
+    }
     Title_UpdateTimers();
     if (!m_Title.started || g_Menu->ran) {
         return CHAIN_CONTINUE;
