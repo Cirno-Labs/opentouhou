@@ -31,6 +31,7 @@ th11_lib = static_library(
   'enemy/ecl/anm.c',
   'enemy/ecl/self.c',
   'enemy/ecl/shots.c',
+  'enemy/ecl/lasers.c',
   'enemy/ecl/file.c',
   'enemy/ecl/vm.c',
   'frame_timer.c',

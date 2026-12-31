@@ -141,32 +141,33 @@ static ECL_STEP M_Execute(
     case ECL_OP_CLEAR_RADIUS_TO_ITEMS_BUT_COUNTDOWN:
     case ECL_OP_CLEAR_RADIUS_BUT_COUNTDOWN:
         return EnemyEcl_ExecuteShot(enemy, instr);
+    case ECL_OP_LASER_LINE:
+    case ECL_OP_LASER_BEAM:
+    case ECL_OP_SET_LASER_POS:
+    case ECL_OP_SET_LASER_SOURCE:
+    case ECL_OP_SET_LASER_SPEED:
+    case ECL_OP_SET_LASER_WIDTH:
+    case ECL_OP_SET_LASER_ANGLE:
+    case ECL_OP_SET_LASER_TURN_SPEED:
+    case ECL_OP_LASER_LINE_OPAQUE:
+    case ECL_OP_LASER_BEAM_OPAQUE:
+    case ECL_OP_LASER_LINE_EX:
+    case ECL_OP_LASER_BEAM_EX:
+    case ECL_OP_LASER_LINE_EX_OPAQUE:
+    case ECL_OP_LASER_BEAM_EX_OPAQUE:
+    case ECL_OP_CANCEL_LASERS:
+        return EnemyEcl_ExecuteLaser(enemy, instr);
     case 0x151:
     case 0x152:
     case 0x153:
     case 0x158:
     case 0x16d:
     case 0x19a:
-    case 0x19c:
-    case 0x19d:
-    case 0x19e:
-    case 0x19f:
-    case 0x1a0:
-    case 0x1a1:
-    case 0x1a2:
-    case 0x1a3:
-    case 0x1ac:
-    case 0x1ad:
-    case 0x1af:
-    case 0x1b0:
-    case 0x1b1:
-    case 0x1b2:
     case 0x1b8:
     case 0x1b9:
     case 0x1bb:
     case 0x1bc:
     case 0x1bd:
-    case 0x1c0:
     case 0x1c1:
         LOG_FATAL(
             "TH11 enemy ECL opcode 0x%04x is not implemented yet",
