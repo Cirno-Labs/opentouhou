@@ -18,6 +18,9 @@ void EnemySetup_BeginWith(const TH11_ECL_INSTR *initial, int32_t count);
 // Begins with a main that only waits.
 void EnemySetup_Begin(void);
 
+// Begins on the original stage 1 and Reimu A's shot type.
+void EnemySetup_BeginRetail(void);
+
 // Removes what a begin registered.
 void EnemySetup_End(void);
 
@@ -29,3 +32,11 @@ void EnemySetup_SpawnBoss(void);
 
 // Enables the pool and runs frames updates.
 void EnemySetup_Run(int32_t frames);
+
+// Runs one instruction of opcode on enemy, with count args, through its
+// host; the jump instructions target the sub "other".
+ECL_STEP EnemySetup_Exec(
+    ENEMY *enemy, int16_t opcode, ECL_ARG *args, int32_t count, uint16_t mask);
+
+// Runs opcode on enemy with one integer argument.
+void EnemySetup_Int(ENEMY *enemy, int16_t opcode, int32_t value);
