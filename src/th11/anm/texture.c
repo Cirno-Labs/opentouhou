@@ -11,6 +11,10 @@
 #include <string.h>
 
 #define M_SCREEN_COPY_COUNT 4
+// The game's logical screen, which @R render targets cover whatever the
+// window size.
+#define M_SCREEN_WIDTH 640
+#define M_SCREEN_HEIGHT 480
 
 typedef struct {
     GFX_TEXTURE *texture;
@@ -394,8 +398,7 @@ RESULT Anm_ReadTexture(READER *const reader, const int32_t slot)
             name, slot, format, width, height, offset_x, offset_y);
     }
     if (name[1] == 'R') {
-        Gfx_GetScreenSize(&width, &height);
-        return M_CreateTarget(slot, width, height);
+        return M_CreateTarget(slot, M_SCREEN_WIDTH, M_SCREEN_HEIGHT);
     }
     FAIL_IF(width <= 0 || height <= 0, "invalid ANM render-target dimensions");
     IMAGE image = Image_Create(width, height, &g_HeapAllocator);

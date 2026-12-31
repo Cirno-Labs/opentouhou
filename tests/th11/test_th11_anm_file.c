@@ -63,24 +63,37 @@ static void M_Begin(void)
     AnmBuilder_End(m_Anm, AnmBuilder_BeginScript(m_Anm, 37));
 }
 
-static RESULT M_LoadBytes(
+static RESULT M_LoadHeadlessBytes(
     const char *const name, const uint8_t *const data, const size_t size)
 {
     m_Directory = TestDir_Prepare(name);
     Th11Data_WriteArchive(m_Directory, &m_Version, 1);
     Th11Data_WriteFile(m_Directory, "test.anm", data, size);
-    GfxRecorder_Start();
     CHECK(Result_Log(Th11Data_Mount(m_Directory), LOG_LEVEL_ERROR));
     return Anm_Load(M_SLOT, "test.anm");
 }
 
-static RESULT M_Load(const char *const name)
+static RESULT M_LoadBytes(
+    const char *const name, const uint8_t *const data, const size_t size)
+{
+    GfxRecorder_Start();
+    return M_LoadHeadlessBytes(name, data, size);
+}
+
+static RESULT M_LoadBuilt(const char *const name, const bool headless)
 {
     size_t size;
     uint8_t *const data = AnmBuilder_Build(&m_Builder, &size);
-    const RESULT result = M_LoadBytes(name, data, size);
+    const RESULT result = headless //
+        ? M_LoadHeadlessBytes(name, data, size)
+        : M_LoadBytes(name, data, size);
     Allocator_Free(&g_HeapAllocator, data, size);
     return result;
+}
+
+static RESULT M_Load(const char *const name)
+{
+    return M_LoadBuilt(name, false);
 }
 
 static void M_End(void)
@@ -388,11 +401,11 @@ TEST(sixteen_bit_mode_maps_default_rgba_and_rgb_formats)
     }
 }
 
-TEST(render_targets_take_the_logical_screen_dimensions)
+TEST(render_targets_take_the_logical_screen_size_without_a_renderer)
 {
     M_Begin();
     m_Anm->name = "@R0";
-    CHECK(Result_Log(M_Load("render_target"), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(M_LoadBuilt("render_target", true), LOG_LEVEL_ERROR));
     const ANM_SPRITE *const sprite = &Anm_GetFile(M_SLOT)->sprites[0];
     CHECK(sprite->texture_width == 640.0f && sprite->texture_height == 480.0f);
     CHECK(sprite->scale_x == 160.0f && sprite->scale_y == 120.0f);
