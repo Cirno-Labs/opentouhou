@@ -41,8 +41,6 @@
 #define M_AUDIO_STATE_PLAYING 2
 // Names the script of ascii.anm that shows the loading sprite.
 #define M_LOADING_SCRIPT 16
-// Names how fast the items fly to the player once they are attracted.
-#define M_ATTRACTION_SPEED 8.0f
 // Names the stage script's sub that runs the whole stage.
 #define M_MAIN_SUB "main"
 // Names the buttons that end a demo.
@@ -189,7 +187,7 @@ static RESULT M_RegisterPools(void)
     m_ItemPlayer.attract_max = &player->attract_max;
     m_ItemPlayer.focused_min = &player->focused_min;
     m_ItemPlayer.focused_max = &player->focused_max;
-    m_ItemPlayer.attraction_speed = M_ATTRACTION_SPEED;
+    m_ItemPlayer.attraction_speed = player->sizes.item_speed;
     m_ItemPlayer.mode = &player->mode;
     MUST(ItemPool_Register(Player_GetMovement(), &m_ItemPlayer), "items");
     memset(&m_LaserInput, 0, sizeof(m_LaserInput));
