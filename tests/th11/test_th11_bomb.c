@@ -689,6 +689,39 @@ TEST(suika_frame_200_interrupts_once_and_only_its_display_radius_grows)
     M_End();
 }
 
+TEST(suika_lasers_drop_items_when_the_enemy_clear_ends_the_spell)
+{
+    M_Begin(1);
+    m_SpellActive = true;
+    m_SpellId = 162;
+    CHECK_EQ_INT(Bomb_Start(), BOMB_STARTED);
+    LASER *const laser = M_FireLaser((VEC3) { 20, 300, 0 });
+    m_MutateSpell = true;
+    M_Tick();
+    CHECK_EQ_INT(m_ClearKinds[0], 1);
+    CHECK(m_ClearRadii[0] == 96);
+    CHECK(!m_ClearItems[0]);
+    CHECK_EQ_INT(laser->cancelled, 1);
+    CHECK(g_ItemPool->next_cancel > 0);
+    M_End();
+}
+
+TEST(suika_keeps_the_player_invulnerable_on_the_frame_its_vm_ends)
+{
+    M_Begin(1);
+    CHECK_EQ_INT(Bomb_Start(), BOMB_STARTED);
+    M_Run(2);
+    const int32_t clears = m_ClearCalls;
+    m_Guard = 0;
+    m_GuardCalls = 0;
+    M_StopVm();
+    CHECK(!g_Bomb->running);
+    CHECK_EQ_INT(m_Guard, 40);
+    CHECK_EQ_INT(m_GuardCalls, 1);
+    CHECK_EQ_INT(m_ClearCalls, clears);
+    M_End();
+}
+
 TEST(mesh_rows_publish_their_own_grid_and_release_callbacks)
 {
     M_Begin(0);

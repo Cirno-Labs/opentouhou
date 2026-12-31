@@ -12,9 +12,15 @@ static void M_Start(BOMB *const bomb, const BOMB_INPUT *const input)
     input->count_bomb();
 }
 
+// Returns whether a clear drops items: only while no spell card runs.
+static bool M_Items(const BOMB_INPUT *const input)
+{
+    return !*input->spell_active;
+}
+
 static void M_ApplyEffects(BOMB *const bomb, const BOMB_INPUT *const input)
 {
-    const bool items = !*input->spell_active;
+    const bool items = M_Items(input);
     const bool restricted = !items
         && *input->spell_id >= BULLET_RESTRICTED_SPELL_FIRST
         && *input->spell_id <= BULLET_RESTRICTED_SPELL_LAST;
@@ -22,9 +28,10 @@ static void M_ApplyEffects(BOMB *const bomb, const BOMB_INPUT *const input)
     BulletPool_ClearCircleWithRetaliation(
         bomb->pos, 96.0f, items, input->shots);
     input->clear_enemies_with_retaliation(bomb->pos, radius, items);
-    LaserPool_ClearCircle(
-        bomb->pos, 96.0f,
-        (items ? LASER_CLEAR_ITEMS : 0) | LASER_CLEAR_RETALIATION, true);
+    // The enemy clear may end the spell card, so the lasers read it again.
+    const uint32_t laser_flags =
+        (M_Items(input) ? LASER_CLEAR_ITEMS : 0) | LASER_CLEAR_RETALIATION;
+    LaserPool_ClearCircle(bomb->pos, 96.0f, laser_flags, true);
 }
 
 static bool M_Update(BOMB *const bomb, const BOMB_INPUT *const input)
