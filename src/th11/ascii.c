@@ -219,7 +219,7 @@ static CHAIN_STATUS M_OverlayDraw(void *const arg)
 
 static CHAIN_STATUS M_DrawFps(void *const arg)
 {
-    if (m_Text.hides_frame_rate) {
+    if (!m_Text.shows_frame_rate || m_Text.hides_frame_rate) {
         return CHAIN_CONTINUE;
     }
     const float rate = m_Text.frame_rate;
@@ -360,6 +360,7 @@ void Ascii_SetLifetime(const int32_t frames)
 void Ascii_SetFrameRate(const float rate)
 {
     m_Text.frame_rate = rate;
+    m_Text.shows_frame_rate = true;
 }
 
 void Ascii_HideFrameRate(const bool hidden)

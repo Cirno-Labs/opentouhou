@@ -484,7 +484,7 @@ TEST(rankings_preserve_dates_names_digits_statistics_and_shades)
         "%2d  %s  %9ld%d  %.4d/%.2d/%.2d %.2d:%.2d  %s  %2.1f%%", 1,
         "123456789", 123456L, 3, calendar->tm_year + 1900, calendar->tm_mon + 1,
         calendar->tm_mday, calendar->tm_hour, calendar->tm_min, "ExClear", 1.5);
-    CHECK_EQ_INT(g_AsciiText->string_count, 14);
+    CHECK_EQ_INT(g_AsciiText->string_count, 13);
     CHECK_EQ_STR(g_AsciiText->strings[0].text, expected);
     CHECK_EQ_INT(g_AsciiText->strings[0].color, 0xffffffff);
     CHECK_EQ_INT(g_AsciiText->strings[9].color, 0xff6f6fff);
@@ -512,7 +512,7 @@ TEST(rankings_preserve_dates_names_digits_statistics_and_shades)
     CHECK(M_Tick(0));
     CHECK(strstr(g_AsciiText->strings[0].text, "----/--/--") != nullptr);
     M_Press(BUTTONS_MASK_ok);
-    CHECK_EQ_INT(g_AsciiText->string_count, 4);
+    CHECK_EQ_INT(g_AsciiText->string_count, 3);
     M_Teardown();
 }
 

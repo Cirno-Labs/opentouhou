@@ -134,13 +134,12 @@ TEST(register_binds_without_running_a_script_and_waits_for_activation)
     CHECK_EQ_INT(Chain_RunCalc(), CHAIN_RUN_CONTINUE);
     M_Draw();
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 0);
-    CHECK_EQ_INT(g_AsciiText->string_count, 2);
-    CHECK_EQ_STR(g_AsciiText->strings[1].text, "0.1fps");
+    CHECK_EQ_INT(g_AsciiText->string_count, 1);
     CHECK_EQ_INT(g_AsciiText->update_count, 0);
     Ascii_Activate();
     Ascii_HideFrameRate(true);
     M_Draw();
-    CHECK_EQ_INT(GfxRecorder_QuadCount(), 7);
+    CHECK_EQ_INT(GfxRecorder_QuadCount(), 1);
     CHECK_EQ_INT(Chain_RunCalc(), CHAIN_RUN_CONTINUE);
     CHECK_EQ_INT(g_AsciiText->string_count, 0);
     CHECK_EQ_INT(g_AsciiText->update_count, 1);
@@ -482,48 +481,40 @@ TEST(presentation_ids_survive_compaction_and_never_blend_replacement_text)
     M_Teardown();
 }
 
-TEST(game_tick_presents_the_preceding_fps_sample_and_ignores_host_fps)
+TEST(game_tick_shows_the_host_rate_in_the_same_draw)
 {
     M_OpenFiles("game-rate");
     CHECK(Result_Log(Game_Init(), LOG_LEVEL_ERROR));
     CHECK(Result_Log(Ascii_Register(), LOG_LEVEL_ERROR));
     Ascii_Activate();
     FakeHost_Reset();
-    g_FakeHost.tick_rate_measured = true;
-    g_FakeHost.tick_rate = 12.5f;
+    const BUTTONS_SAMPLE sample = {
+        .frame_microseconds = 2000000,
+        .origin_microseconds = 1000000,
+    };
     FrameTiming_Update(40);
     Gfx_BeginTick((GFX_COLOR) {});
-    CHECK(Game_Tick(&(BUTTONS_SAMPLE) {
-        .frame_microseconds = 2000000,
-        .origin_microseconds = 1000000,
-    }));
+    CHECK(Game_Tick(&sample));
     Gfx_EndTick();
-    CHECK(g_FakeHost.tick_rate_measured);
     CHECK(g_FrameTiming->fps == 40);
-    CHECK(g_AsciiText->frame_rate == 40);
-    CHECK_EQ_STR(g_AsciiText->strings[0].text, "0.1fps");
-    CHECK_EQ_INT(M_Sprite(0), '0' + 0x42);
+    CHECK_EQ_INT(GfxRecorder_QuadCount(), 0);
+    g_FakeHost.tick_rate_measured = true;
+    g_FakeHost.tick_rate = 50.25f;
     Gfx_BeginTick((GFX_COLOR) {});
-    CHECK(Game_Tick(&(BUTTONS_SAMPLE) {
-        .frame_microseconds = 2000000,
-        .origin_microseconds = 1000000,
-    }));
+    CHECK(Game_Tick(&sample));
     Gfx_EndTick();
-    CHECK_EQ_STR(g_AsciiText->strings[0].text, "40.0fps");
+    CHECK(g_AsciiText->frame_rate == 50.25f);
+    CHECK_EQ_STR(g_AsciiText->strings[0].text, "50.3fps");
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 7);
-    CHECK_EQ_INT(M_Sprite(0), '4' + 0x42);
+    CHECK_EQ_INT(M_Sprite(0), '5' + 0x42);
     CHECK_EQ_INT(M_Sprite(1), '0' + 0x42);
     CHECK_EQ_INT(M_Color(0), COLOR_WHITE);
     CHECK(M_X(0) == 587.5f && M_Y(0) == 469.5f);
     Ascii_HideFrameRate(true);
     Gfx_BeginTick((GFX_COLOR) {});
-    CHECK(Game_Tick(&(BUTTONS_SAMPLE) {
-        .frame_microseconds = 2000000,
-        .origin_microseconds = 1000000,
-    }));
+    CHECK(Game_Tick(&sample));
     Gfx_EndTick();
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 0);
-    CHECK(g_AsciiText->frame_rate == 40);
     Game_Shutdown();
     M_CloseFiles();
 }
