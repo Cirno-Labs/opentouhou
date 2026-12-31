@@ -2,8 +2,9 @@
 
 #include "th11/anm.h"
 
-// Owns the three runtime cameras and the offscreen composition pipeline.
-// Registers animation updates and the original draw-layer priorities.
+// Holds the three render stages, each a camera with a viewport, and adds
+// the elements that draw each frame: the ANM layers and the passes that
+// compose text.anm's render targets onto the screen.
 
 typedef enum : int32_t {
     RENDER_STAGE_PLAY_AREA,
@@ -12,69 +13,82 @@ typedef enum : int32_t {
     RENDER_STAGE_COUNT,
 } RENDER_STAGE;
 
+// The camera of a render stage, as the stage background moves it.
 typedef struct {
     VEC3 position;
-    VEC3 direction;
+    VEC3 direction; // where it looks, from position
     VEC3 up;
-    VEC3 eye_offset;
-
-    // Keeps the right vector last computed by perspective selection.
+    VEC3 eye_offset; // moves the eye, not the point it looks at
+    // Holds the right vector that Render_SelectPerspective computed last.
     VEC3 right;
-    float fov;
+    float fov; // radians, vertical
     VIEWPORT viewport;
+    // Moves every sprite drawn without the camera's matrices, in pixels.
     VEC2 origin;
+    // Holds the view depths over which sprites fade to fog_color.
     float fog_near;
     float fog_far;
-    uint32_t fog_color;
-
-    // Keeps fractional channels in BGRA order before packing.
+    uint32_t fog_color; // 0xAARRGGBB
+    // Holds the fog color's channels as floats, blue first.
     float fog_channels[4];
 } RENDER_CAMERA;
 
-// Sets the startup cameras and resets drawing state.
+// Sets the cameras to their start-up values and resets the drawing state.
 void Render_Reset(void);
 
-// Sets the full-screen camera defaults used by runtime scene changes.
+// Sets every camera to the full screen, looking down from z 1000, and the
+// screen's camera to the origin.
 void Render_ResetCameras(void);
 
-// Returns the stored camera of stage.
 const RENDER_CAMERA *Render_GetCamera(RENDER_STAGE stage);
-
-// Replaces the stored camera of stage.
 void Render_SetCamera(RENDER_STAGE stage, const RENDER_CAMERA *camera);
 
-// Applies stage's viewport-centered flat projection.
+// Makes stage the one that ANM draws through, with a flat projection
+// centered on its viewport.
 void Render_Select(RENDER_STAGE stage);
 
-// Applies stage's stored pose and perspective projection.
+// Makes stage the one that ANM draws through, with its camera's position
+// and perspective.
 void Render_SelectPerspective(RENDER_STAGE stage);
 
-// Replaces the active viewport, preserving camera templates and matrices.
+// Replaces the viewport of the selected stage until the next selection.
+// Leaves the cameras unchanged.
 void Render_SetViewport(VIEWPORT viewport);
 
-// Enables distance fog for the active camera's world geometry.
+// Switches the device's distance fog for world geometry.
 void Render_SetFog(bool enabled);
 
-// Sets the physical device fog independently of camera selection.
+// Sets the device's fog depths and color (0xAARRGGBB). The cameras keep
+// their own.
 void Render_SetFogParameters(float near, float far, uint32_t color);
 
+// Returns the view of the selected stage that quads drawn in 3D go
+// through: its camera's matrices and its viewport.
 const GFX_VIEW *Render_GetWorldView(void);
+
+// Returns the draw of the selected stage, for sprites in screen pixels.
 const ANM_DRAW *Render_GetDraw(void);
 
-// Moves screen geometry by shake until the frame resets the camera offsets.
+// Sets the offset of the screen shake, which the start of each frame's
+// drawing and the layer at draw priority 40 set back to zero.
 void Render_SetShake(VEC2 shake);
 VEC2 Render_GetShake(void);
 
+// Sets the color (0xAARRGGBB) that each frame starts from.
 void Render_SetClearColor(uint32_t color);
 
-// Registers animation updates and the complete ordered drawing pipeline.
+// Adds the elements: the start of each frame's drawing (draw priority 1),
+// the ANM updates (calc 8 for the secondary list, 26 for the primary one),
+// a draw element for each ANM layer and each composite pass, and the end
+// of the frame (draw 68).
 RESULT Render_Register(void);
 
-// Binds text.anm's targets and starts their composite scripts once loaded.
+// Binds text.anm's render targets and starts their composite scripts,
+// once text.anm is loaded.
 void Render_PrepareTargets(void);
 
-// Releases embedded composite VMs and the file-lifetime subscription.
+// Frees the render targets and their composite sprites.
 void Render_Shutdown(void);
 
-// Sets the tint consumed by the next overlay composite draw.
+// Sets the tint of the next overlay composite pass (0xAARRGGBB).
 void Render_SetOverlayColor(uint32_t color);

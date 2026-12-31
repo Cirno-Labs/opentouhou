@@ -4,8 +4,8 @@
 
 #include <stdint.h>
 
-// Owns live score records and player progress.
-// Exposes a const view for menus and queues snapshots through th11/saves.
+// Holds the records of scoreth11.dat (th11/saves) while the game runs. The
+// title's menus read them through g_Progress to lock what is not reached.
 
 typedef struct {
     SCORE_RECORD records[SCORE_SHOT_SLOT_COUNT];
@@ -24,7 +24,7 @@ typedef struct {
 
 extern const PROGRESS *const g_Progress;
 
-// Clears live records and disables saving until Progress_Load.
+// Clears every record. Progress_Save does nothing until Progress_Load.
 void Progress_Reset(void);
 
 // Sets the records and settings to a new file's defaults, then reads
@@ -44,16 +44,18 @@ void Progress_CountPlay(int32_t character, int32_t partner);
 // Counts a calc played with character and partner in its record.
 void Progress_CountPlayFrame(int32_t character, int32_t partner);
 
-// Counts an attempt in the shot and total records, up to 99999.
-// Copies the card's CP932 name into both histories.
+// Counts an attempt at spell card card in the record of character and
+// partner and in the total, up to 99999, and stores the card's CP932
+// name in both.
 void Progress_CountSpellAttempt(
     int32_t character, int32_t partner, int32_t card, const char *name);
 
-// Counts a capture of spell card card the same way.
+// Counts a capture of spell card card in the same two records.
 void Progress_CountSpellCapture(
     int32_t character, int32_t partner, int32_t card);
 
-// Marks stage 1..6 cleared and opens its practice. Ignores Extra.
+// Marks stage, from 1 to 6, cleared on difficulty for character and
+// partner, and opens its practice. Ignores Extra.
 void Progress_MarkStageCleared(
     int32_t character, int32_t partner, int32_t difficulty, int32_t stage);
 
@@ -62,16 +64,18 @@ void Progress_MarkStageCleared(
 void Progress_CountClear(
     int32_t character, int32_t partner, int32_t difficulty);
 
-// Returns whether a good ending on Normal or above opened Extra.
+// Returns whether any shot cleared the game on Normal or above, which
+// opens Extra.
 bool Progress_HasAnyClear(void);
 
-// Opens every practice stage of every shot and difficulty, and marks every
-// shot as having cleared the game, with the flags beside the clears, as
-// the spell record's key sequence does.
+// Opens every practice stage of every shot and difficulty, and marks
+// every ending of every shot as seen on Normal or above. The key sequence
+// of the spell card records calls it.
 void Progress_OpenAllPractice(void);
 
-// Marks the ending seen and assigns its difficulty flag.
-// Returns whether that ending was seen before.
+// Marks the good or bad ending of character and partner as seen, and as
+// seen on Normal or above when difficulty is. Returns whether that ending
+// was seen before.
 bool Progress_MarkEnding(
     int32_t character, int32_t partner, int32_t difficulty, bool good);
 
@@ -85,13 +89,15 @@ void Progress_SaveHighScoreLists(
     const HIGH_SCORE_LIST lists[SCORE_DIFFICULTY_COUNT][SCORE_SHOT_SLOT_COUNT],
     const LAST_NAME *last_name);
 
-// Inserts before an equal score in the selected ten-row list. Preserves
-// the target row's reserved byte and returns its index, or -1.
+// Inserts entry into the high score list of character, partner and
+// difficulty, above any equal score, and returns its row. Returns -1 when
+// the score is too low for the list. The row keeps its reserved byte.
 int32_t Progress_InsertHighScore(
     int32_t character, int32_t partner, int32_t difficulty,
     const HIGH_SCORE *entry);
 
-// Copies all nine name bytes into one row of the selected list.
+// Sets the name of row entry in the high score list of character, partner
+// and difficulty.
 void Progress_SetHighScoreName(
     int32_t character, int32_t partner, int32_t difficulty, int32_t entry,
     const LAST_NAME *name);
@@ -100,7 +106,8 @@ void Progress_SetHighScoreName(
 // writes.
 void Progress_SetLastName(const LAST_NAME *last_name);
 
-// Keeps a higher score for practice stage 1..6. Ignores Extra.
+// Keeps score as the practice score of stage, from 1 to 6, when it is
+// higher. Ignores Extra.
 void Progress_KeepPracticeScore(
     int32_t character, int32_t partner, int32_t difficulty, int32_t stage,
     int32_t score);

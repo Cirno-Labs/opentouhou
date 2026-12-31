@@ -9,10 +9,11 @@
 
 #include <stdint.h>
 
-// Owns stage backgrounds, their STD scripts and animation resources.
-// Moves the camera and fog, draws objects and runs distortion meshes.
+// Runs a stage's background from its data file and the ANM file it names:
+// a script eases the camera and the fog, and objects draw in 12 layers. A
+// cleared stage fades into the next one.
 
-#define STAGE_COUNT 8
+#define STAGE_COUNT 8 // 0, the debug stage, to 6, then the Extra
 #define STAGE_ARG_COUNT 11
 #define STAGE_LAYER_COUNT 12
 #define STAGE_BACKDROP_COUNT 8
@@ -35,16 +36,18 @@ typedef enum {
     STAGE_OP_SWAY = 12, // args: a STAGE_SWAY, in its low byte
     STAGE_OP_CLEAR_COLOR = 13, // the color each frame starts from
     STAGE_OP_BACKDROP = 14, // args: a backdrop, a script; negative hides
-    STAGE_OP_MARKER = 16,
-    STAGE_OP_MESH = 17,
+    STAGE_OP_MARKER = 16, // args: a marker that Stage_SeekScript finds
+    STAGE_OP_MESH = 17, // args: a mode for the play area's distortion mesh
 } STAGE_OP;
 
 typedef enum {
-    STAGE_SWAY_NONE = 0,
-    STAGE_SWAY_SINE = 1,
+    STAGE_SWAY_NONE = 0, // sets the eye offset and the up vector back
+    STAGE_SWAY_SINE = 1, // the eye sways 50 to each side every 512 frames
+    // The eye sways 70 to each side and 200 back and forth every 2048
+    // frames.
     STAGE_SWAY_FIGURE_EIGHT = 5,
-    STAGE_SWAY_SLOW = 6,
-    STAGE_SWAY_SMALL = 7,
+    STAGE_SWAY_SLOW = 6, // as STAGE_SWAY_SINE, every 1024 frames
+    STAGE_SWAY_SMALL = 7, // the eye sways 15 to each side every 512 frames
 } STAGE_SWAY;
 
 // Selects where a background is in the switch from one stage to the next.
@@ -92,8 +95,8 @@ typedef struct {
     VEC3 pos;
 } STAGE_INSTANCE;
 
-// Holds the fog as the script blends it: the channels as floats, and the
-// color packed from them, each truncated to its low byte.
+// Holds the fog as the script blends it. color packs the four channels,
+// each cut to an integer and kept to its low 8 bits.
 typedef struct {
     float near;
     float far;
@@ -105,7 +108,7 @@ typedef struct {
 } STAGE_FOG;
 
 // Runs a vector from start to goal over frames frames along mode, an
-// ANM_EASE, as the original's interpolators; frames is 0 while it does not
+// ANM_EASE, as the ANM interpolators do; frames is 0 while it does not
 // run. For ANM_EASE_HERMITE, control and velocity are the tangents.
 typedef struct {
     VEC3 start;
@@ -142,11 +145,15 @@ typedef struct {
     bool cut;
 } STAGE_CAMERA;
 
+// Holds the play area's distortion mesh that STAGE_OP_MESH starts.
 typedef struct {
     MESH grid;
+    // 1 waves the whole play area; 2 waves a square that shrinks.
     int32_t mode;
+    // Holds the half side that mode 2's square shrinks to.
     float minimum_radius;
     float radius;
+    // Advance the waves on each axis.
     float phase_x;
     float phase_y;
 } STAGE_MESH;
@@ -188,7 +195,10 @@ typedef struct {
     ANM_VM backdrops[STAGE_BACKDROP_COUNT];
 
     STAGE_MESH mesh;
+    // Modulates the sprites' color while its alpha is not 0; each update
+    // sets it back to 0.
     uint32_t tint;
+    // Counts the objects and sprites of the last draw.
     struct {
         int32_t accepted_objects;
         int32_t rejected_objects;
@@ -215,8 +225,9 @@ extern const STAGE *g_Stage;
 
 // Loads stageNN.std for stage and the ANM file that it names, and sets the
 // camera up, keeping the background camera's field of view and fog. Keeps
-// the previous stage to fade out when its slot differs. A failed parse
-// preserves loaded stages; animation failure retires a conflicting slot.
+// the previous stage to fade out when its slot differs. A stage file that
+// fails to read changes nothing. An ANM file that fails to load also frees
+// the stage that held the slot.
 RESULT Stage_Load(int32_t stage);
 
 // Starts a sprite at the script of each quad and the stage script, and
@@ -233,8 +244,8 @@ void Stage_BeginFade(void);
 // Releases the faded stage once its fade has ended.
 void Stage_FreeFaded(void);
 
-// Runs the loaded stage for one calc out of the calc chain, as the
-// original's calc that ends a stage runs it before the next stage loads.
+// Runs the loaded stage for one calc outside the calc chain, as the calc
+// that ends a stage does before the next stage loads.
 void Stage_Step(void);
 
 // Removes the elements and releases the files of the loaded stage and the
