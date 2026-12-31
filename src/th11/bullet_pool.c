@@ -1176,12 +1176,17 @@ void BulletPool_ClearRectToItems(void)
     M_ClearRect(true);
 }
 
+static bool M_FliesOfScript(const BULLET *const bullet, const int32_t script)
+{
+    return bullet->harmful && bullet->state == BULLET_FLYING
+        && g_BulletTypes[bullet->type].script == script;
+}
+
 void BulletPool_Reverse(const VEC3 pos, const float speed, const float diameter)
 {
     for (int32_t i = 0; i < BULLET_COUNT; i++) {
         BULLET *const bullet = &m_Pool.bullets[i];
-        if (!bullet->harmful || bullet->state != BULLET_FLYING
-            || g_BulletTypes[bullet->type].script != M_REVERSED_SCRIPT) {
+        if (!M_FliesOfScript(bullet, M_REVERSED_SCRIPT)) {
             continue;
         }
         bullet->speed = -speed;
@@ -1193,6 +1198,20 @@ void BulletPool_Reverse(const VEC3 pos, const float speed, const float diameter)
             Bullet_Clear(bullet);
         }
     }
+}
+
+const BULLET *BulletPool_NextOfScript(
+    const BULLET *const previous, const int32_t script)
+{
+    const int32_t start =
+        previous == nullptr ? 0 : (int32_t)(previous - m_Pool.bullets) + 1;
+    for (int32_t i = start; i < BULLET_COUNT; i++) {
+        const BULLET *const bullet = &m_Pool.bullets[i];
+        if (M_FliesOfScript(bullet, script)) {
+            return bullet;
+        }
+    }
+    return nullptr;
 }
 
 void BulletPool_ClearCircle(const VEC3 pos, const float radius)

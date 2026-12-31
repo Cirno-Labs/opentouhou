@@ -4,6 +4,7 @@
 #include "th11/anm.h"
 #include "th11/bullet_pool.h"
 #include "th11/d3dx.h"
+#include "th11/enemy/ecl/file.h"
 #include "th11/laser_pool.h"
 #include "th11/player/character.h"
 #include "th11/player/movement.h"
@@ -14,6 +15,8 @@
 #include "core/math/vec.h"
 #include "core/math/x87.h"
 
+#include <string.h>
+
 // Deals enough damage to kill any marked enemy.
 #define M_MARKED_DAMAGE 99999
 
@@ -23,13 +26,29 @@
 
 // Names the I variable that makes the reversal field pull the player in
 // when it is 1.
-#define M_FIELD_PULL_VAR 0
+#define M_REVERSE_PULL_VAR 0
 
 // Names the F variable that holds the reversal field's diameter.
-#define M_FIELD_DIAMETER_VAR 0
+#define M_REVERSE_DIAMETER_VAR 0
 
 // Names the F variable that holds the reversal field's speed.
-#define M_FIELD_SPEED_VAR 3
+#define M_REVERSE_SPEED_VAR 3
+
+// Names the bullet.anm script of the bullets that hatch enemies.
+#define M_HATCH_SCRIPT 64
+
+// Names the subroutine of the enemies that hatch from bullets.
+#define M_HATCH_SUB "MBossCard2_at2"
+
+// Holds the life of the enemies that hatch from bullets.
+#define M_HATCH_LIFE 10
+
+// Holds the score of the enemies that hatch from bullets.
+#define M_HATCH_SCORE 10
+
+// Holds the main drop of the enemies that hatch from bullets, which names
+// no ITEM_TYPE.
+#define M_HATCH_ITEM -2
 
 // Splits the arc into this many steps; a sample sits in the middle of
 // each.
@@ -117,8 +136,8 @@ static bool M_ReleaseMarked([[maybe_unused]] ENEMY *const enemy)
 // the field's bullets back and cancels those inside it.
 static bool M_ReverseBullets(ENEMY *const enemy)
 {
-    const float speed = enemy->float_vars[M_FIELD_SPEED_VAR];
-    if (enemy->int_vars[M_FIELD_PULL_VAR] == 1) {
+    const float speed = enemy->float_vars[M_REVERSE_SPEED_VAR];
+    if (enemy->int_vars[M_REVERSE_PULL_VAR] == 1) {
         PLAYER_MOVEMENT *const movement = Player_GetMovement();
         const VEC3 player = movement->pos;
         VEC3 direction = Vec3_Sub(enemy->final.pos, player);
@@ -127,7 +146,32 @@ static bool M_ReverseBullets(ENEMY *const enemy)
         Player_PlaceMovement(movement, Vec3_Add(direction, player));
     }
     BulletPool_Reverse(
-        enemy->final.pos, speed, enemy->float_vars[M_FIELD_DIAMETER_VAR]);
+        enemy->final.pos, speed, enemy->float_vars[M_REVERSE_DIAMETER_VAR]);
+    return false;
+}
+
+// Spawns an enemy running M_HATCH_SUB on each flying harmful bullet that
+// M_HATCH_SCRIPT draws, handing it enemy's variables. Without that
+// subroutine nothing hatches, as a call to a missing one runs nothing.
+static bool M_SpawnFromBullets(ENEMY *const enemy)
+{
+    const int32_t sub = EnemyEcl_FindSub(M_HATCH_SUB);
+    if (sub < 0) {
+        return false;
+    }
+    ENEMY_SPAWN spawn = {
+        .life = M_HATCH_LIFE,
+        .score = M_HATCH_SCORE,
+        .item = M_HATCH_ITEM,
+    };
+    memcpy(spawn.int_vars, enemy->int_vars, sizeof(spawn.int_vars));
+    memcpy(spawn.float_vars, enemy->float_vars, sizeof(spawn.float_vars));
+    const BULLET *bullet = BulletPool_NextOfScript(nullptr, M_HATCH_SCRIPT);
+    while (bullet != nullptr) {
+        spawn.pos = bullet->pos;
+        EnemyPool_Spawn(&spawn, sub);
+        bullet = BulletPool_NextOfScript(bullet, M_HATCH_SCRIPT);
+    }
     return false;
 }
 
@@ -139,6 +183,7 @@ static const ENEMY_UPDATE_HOOK m_UpdateHooks[] = {
     [ENEMY_UPDATE_ACTIVATE_MARKED] = M_ActivateMarked,
     [ENEMY_UPDATE_RELEASE_MARKED] = M_ReleaseMarked,
     [ENEMY_UPDATE_REVERSE_BULLETS] = M_ReverseBullets,
+    [ENEMY_UPDATE_SPAWN_FROM_BULLETS] = M_SpawnFromBullets,
 };
 
 // Returns the angle of the first sample, half of one step past the start

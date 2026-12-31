@@ -229,6 +229,36 @@ TEST(reverse_hook_compares_against_the_float_squared_radius)
     EnemySetup_End();
 }
 
+TEST(spawn_hook_hatches_an_enemy_on_each_seed_bullet)
+{
+    EnemySetup_Begin();
+    ENEMY *const actor = EnemySetup_Spawn();
+    actor->int_vars[2] = 7;
+    actor->float_vars[5] = 1.5f;
+    int16_t seed_type = 0;
+    while (g_BulletTypes[seed_type].script != 64) {
+        seed_type++;
+    }
+    const BULLET *const seed =
+        M_Fire(seed_type, (VEC3) { 10.0f, 150.0f, 0.0f });
+    const BULLET *const other = M_Fire(0, (VEC3) { 20.0f, 160.0f, 0.0f });
+    CHECK(seed != nullptr && other != nullptr);
+    const int32_t before = g_EnemyPool->count;
+    EnemySetup_Int(
+        actor, ECL_OP_CALL_UPDATE_HOOK, ENEMY_UPDATE_SPAWN_FROM_BULLETS);
+    CHECK_EQ_INT(g_EnemyPool->count, before + 1);
+    const ENEMY *const hatched = g_EnemyPool->last;
+    CHECK(hatched != nullptr);
+    EnemySetup_CheckFloat(hatched->abs.pos.x, 10.0f);
+    EnemySetup_CheckFloat(hatched->abs.pos.y, 150.0f);
+    CHECK_EQ_INT(hatched->life, 10);
+    CHECK_EQ_INT(hatched->score, 10);
+    CHECK_EQ_INT(hatched->drops.main, -2);
+    CHECK_EQ_INT(hatched->int_vars[2], 7);
+    EnemySetup_CheckFloat(hatched->float_vars[5], 1.5f);
+    EnemySetup_End();
+}
+
 TEST(arc_damage_widens_with_life_and_caps_the_sum)
 {
     EnemySetup_Begin();
