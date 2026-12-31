@@ -27,6 +27,10 @@ ECL_STEP EnemyEcl_ExecuteSelf(ENEMY *enemy, const ECL_INSTR *instr);
 // shooters, or clears the bullets and lasers around it.
 ECL_STEP EnemyEcl_ExecuteShot(ENEMY *enemy, const ECL_INSTR *instr);
 
+// Runs a laser instruction of enemy: spawns a laser from shooter 0, or
+// changes or cancels the lasers of an id.
+ECL_STEP EnemyEcl_ExecuteLaser(ENEMY *enemy, const ECL_INSTR *instr);
+
 // Returns where enemy's shooter index fires from: its final.pos plus the
 // shooter's offset, or its origin plus the offset while it has one.
 VEC3 EnemyEcl_ShotPos(const ENEMY *enemy, int32_t index);
