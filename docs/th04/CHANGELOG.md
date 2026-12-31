@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added English through othpatch and on the web page.
 - Changed a picture to take the images of every patch, from the
   lowest patch up, instead of only the highest patch's.
 
