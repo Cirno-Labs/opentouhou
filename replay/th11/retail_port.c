@@ -24,11 +24,28 @@ static const uintptr_t m_CalcCalls[] = {
 
 static const char *const m_Private[] = { "scoreth11.dat", "replay", "hint" };
 
+// Takes the title's loading thread's last step, which activates the
+// title's update task: the thread reads g_TitleMenu through
+// m_HeldTitlePtr and activates m_HeldTask, and the next calc hands that on
+// to the title.
 static RETAIL_TASK m_HeldTask;
 static RETAIL_TITLE m_HeldTitle = { .update_task = &m_HeldTask };
-
 static RETAIL_TITLE *m_HeldTitlePtr = &m_HeldTitle;
+
+// Tells whether the title came up, from the calc that activates it.
 static bool m_Loaded;
+
+// The title whose update task the hook activated, until the game leaves
+// the title's mode: a title that comes up again loads in its thread once
+// more.
+static const volatile RETAIL_TITLE *m_ActiveTitle;
+
+// Set by the game's loading thread as its last step, in place of enabling
+// the game's tasks, which the next calc does.
+static volatile LONG m_GameReady;
+
+// Holds the script word of this frame, whose digit keys the menus read
+// from the keyboard.
 static uint32_t m_CaseWord;
 
 static const uint8_t m_ScanCodes[] = {
@@ -110,34 +127,168 @@ static uint32_t M_ReadInput(void)
     return word;
 }
 
-// Retail's chain runner takes its manager in EBX, as all three frame
-// callers pass it. The wrapper keeps the C callee-saved registers around
-// the call.
+// Activates the title's update task when its loading thread asked for it,
+// at the start of a calc: how many calcs the thread takes depends on the
+// machine. Forgets the title activated last once the game left the
+// title's mode. Returns whether it activated one.
+static bool M_ActivateTitle(void)
+{
+    if (*RETAIL_MODE_AT != RETAIL_MODE_TITLE) {
+        m_ActiveTitle = nullptr;
+    }
+    if ((InterlockedExchange((volatile LONG *)&m_HeldTask.flags, 0)
+         & RETAIL_TASK_ACTIVE)
+        == 0) {
+        return false;
+    }
+    RETAIL_TITLE_PTR->update_task->flags |= RETAIL_TASK_ACTIVE;
+    m_ActiveTitle = RETAIL_TITLE_PTR;
+    return true;
+}
+
+// Tells whether the game loads, which the native port does at once: from
+// the calc that starts its loading thread to the one before the calc that
+// enables its tasks.
+static bool M_IsLoadingGame(void)
+{
+    return *RETAIL_MODE_AT == RETAIL_MODE_GAME && RETAIL_GAME_PTR != nullptr
+        && (*RETAIL_WORKER_PENDING_AT != 0
+            || InterlockedCompareExchange(&m_GameReady, 0, 0) != 0);
+}
+
+// Enables the game's update and draw tasks when its loading thread
+// finished, at the start of a calc, as the thread's last step does.
+static void M_ActivateGame(void)
+{
+    if (InterlockedExchange(&m_GameReady, 0) == 0) {
+        return;
+    }
+    RETAIL_GAME *const game = RETAIL_GAME_PTR;
+    if (game->update_task != nullptr) {
+        game->update_task->flags |= RETAIL_TASK_ACTIVE;
+    }
+    if (game->draw_task != nullptr) {
+        game->draw_task->flags |= RETAIL_TASK_ACTIVE;
+    }
+}
+
+// Drops the sound manager's queued commands. The loading thread polls the
+// queue for its command to be taken, so the writes must reach memory
+// rather than stay in a register.
+static void M_DropSoundCommands(RETAIL_SOUND_MANAGER *const sound)
+{
+    for (int32_t i = 0; i < RETAIL_SOUND_COMMANDS; i++) {
+        ((volatile RETAIL_SOUND_COMMAND *)&sound->commands[i])->kind = 0;
+    }
+}
+
+// Runs a loading thread's calcs in place until loading says it finished:
+// the thread needs the calcs for the textures of each ANM file it loads
+// and for its sound commands, which this takes instead. The native port
+// loads at once.
+static void M_WaitForLoad(bool (*const loading)(void))
+{
+    RETAIL_SOUND_MANAGER *const sound = RETAIL_SOUND_AT;
+    while (loading()) {
+        if (sound->enabled == 0) {
+            M_DropSoundCommands(sound);
+        }
+        ((int (*)(void))RETAIL_ANM_LOAD_PENDING)();
+        Sleep(0);
+    }
+}
+
+// Tells whether the game's loading thread runs and has yet to set
+// m_GameReady. A thread that fails clears the pending flag without it.
+static bool M_IsGameUnready(void)
+{
+    return *RETAIL_WORKER_PENDING_AT != 0
+        && InterlockedCompareExchange(&m_GameReady, 0, 0) == 0;
+}
+
+// Lets the game's loading thread finish before a calc once it runs, so
+// that its load holds no calcs past the one that started it.
+static void M_FinishGameLoad(void)
+{
+    if (M_IsLoadingGame()) {
+        M_WaitForLoad(M_IsGameUnready);
+    }
+}
+
+// Tells whether the ending's opcode 7 loads an ANM file in its thread.
+static bool M_IsLoadingEnding(void)
+{
+    if (*RETAIL_MODE_AT != RETAIL_MODE_ENDING) {
+        return false;
+    }
+    const volatile RETAIL_ENDING *const ending = RETAIL_ENDING_PTR;
+    if (ending == nullptr || ending->script == nullptr) {
+        return false;
+    }
+    const volatile RETAIL_ENDING_SCRIPT *const script = ending->script;
+    return (script->flags & RETAIL_ENDING_LOADING) != 0;
+}
+
+// Tells whether a title that came up after the first one loads in its
+// thread: the hook has not activated it yet.
+static bool M_IsLoadingTitle(void)
+{
+    if (*RETAIL_MODE_AT != RETAIL_MODE_TITLE) {
+        return false;
+    }
+    const volatile RETAIL_TITLE *const title = RETAIL_TITLE_PTR;
+    return m_Loaded && title != nullptr && title != m_ActiveTitle;
+}
+
+// Tells whether the title's loading thread has yet to ask for its update
+// task.
+static bool M_IsTitleHeld(void)
+{
+    const volatile uint32_t *const flags = &m_HeldTask.flags;
+    return (*flags & RETAIL_TASK_ACTIVE) == 0;
+}
+
+// Brackets each calc from the one that activates the title, which also
+// seeds the RNGs, and skips the one that starts the game's loading.
+//
+// Retail's loading threads finish before a calc: the title's when it comes
+// up again, the game's and those of the ending's ANM files.
 [[gnu::used]] static int M_RunCalc(void *const chain) __asm__("th11_run_calc");
 static int M_RunCalc(void *const chain)
 {
-    if (InterlockedExchange((volatile LONG *)&m_HeldTask.flags, 0)
-        & RETAIL_TASK_ACTIVE) {
-        RETAIL_TITLE_PTR->update_task->flags |= RETAIL_TASK_ACTIVE;
-        if (!m_Loaded) {
-            M_Seed(nullptr);
-            m_Loaded = true;
-        }
+    if (M_IsLoadingTitle()) {
+        M_WaitForLoad(M_IsTitleHeld);
+    }
+    if (M_ActivateTitle() && !m_Loaded) {
+        M_Seed(nullptr);
+        m_Loaded = true;
     }
     if (m_Loaded) {
+        M_FinishGameLoad();
+        M_WaitForLoad(M_IsLoadingEnding);
+        M_ActivateGame();
         Retail_StartCalc();
     }
+    // Retail's chain runner takes its manager in EBX, as all three frame
+    // callers pass it, and changes no C callee-saved register.
     int result;
     __asm__ volatile("call *%2"
                      : "=a"(result)
                      : "b"(chain), "r"((uintptr_t)RETAIL_RUN_CALC_CHAIN)
                      : "ecx", "edx", "memory", "cc");
-    if (m_Loaded) {
+    if (!m_Loaded) {
+        return result;
+    }
+    if (M_IsLoadingGame()) {
+        Retail_SkipCalc();
+    } else {
         Retail_EndCalc();
     }
     return result;
 }
 
+// Takes the frame callers' call of the chain runner and passes M_RunCalc
+// the chain that they leave in EBX.
 [[gnu::naked]] static void M_RunCalcChain(void)
 {
     __asm__(
@@ -210,16 +361,6 @@ static int M_ReadKeyboard(uint8_t *const destination)
         "ret\n");
 }
 
-// Drops the sound manager's queued commands. The loading thread polls the
-// queue for its command to be taken, so the writes must reach memory
-// rather than stay in a register.
-static void M_DropSoundCommands(RETAIL_SOUND_MANAGER *const sound)
-{
-    for (int32_t i = 0; i < RETAIL_SOUND_COMMANDS; i++) {
-        ((volatile RETAIL_SOUND_COMMAND *)&sound->commands[i])->kind = 0;
-    }
-}
-
 // Drops the sound manager's queued commands while it is disabled, as runs
 // play no sound and it takes none then, so that the game's loading thread
 // does not wait for them forever.
@@ -233,8 +374,18 @@ static int M_UpdateSound(void)
     return 0;
 }
 
+// Takes the place of the game's loading thread's last step for
+// M_ActivateGame. The thread passes the game in EAX, which is not needed.
+static void M_MarkGameReady(void)
+{
+    InterlockedExchange(&m_GameReady, 1);
+}
+
 static RESULT M_Hook(void *const context)
 {
+    MUST(Patch_Call(
+        RETAIL_GAME_READY_CALL, RETAIL_ENABLE_GAME_TASKS,
+        (uintptr_t)M_MarkGameReady));
     MUST(Patch_Call(
         RETAIL_SOUND_UPDATE_CALL, RETAIL_SOUND_UPDATE,
         (uintptr_t)M_UpdateSound));

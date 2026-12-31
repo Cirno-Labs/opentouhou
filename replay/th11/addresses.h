@@ -23,10 +23,17 @@
 // TitleMenuThread's last pointer read, before enabling updateChain.
 #define RETAIL_TITLE_READY_SITE 0x0043957d
 #define RETAIL_TITLE_PTR_ADDRESS 0x004a8ecc
+// InitializeRuntimeGameScene's last call, PauseSecondaryGameplayObject,
+// which enables the game's update and draw tasks; the game arrives in EAX.
+#define RETAIL_GAME_READY_CALL 0x0041fded
+#define RETAIL_ENABLE_GAME_TASKS 0x0040cfa0
 // UpdateRuntimeFrame's call of ProcessSoundQueue, a cdecl that takes the
 // queued sound commands only while the sound manager is enabled.
 #define RETAIL_SOUND_UPDATE_CALL 0x00429058
 #define RETAIL_SOUND_UPDATE 0x0044a340
+// UpdateAnimationDocumentSlots, a cdecl that advances the first ANM file
+// that a loading thread waits on; it returns nonzero when that fails.
+#define RETAIL_ANM_LOAD_PENDING 0x004548d0
 // GetFrameClockSeconds covers both QPC and timeGetTime pacing reads.
 #define RETAIL_GET_TIME 0x00446920
 #define RETAIL_GET_TIME_SIZE 260
@@ -79,7 +86,55 @@ static_assert(offsetof(RETAIL_TITLE, update_task) == 0x0c);
 #define RETAIL_TITLE_PTR (*(RETAIL_TITLE *const *)RETAIL_TITLE_PTR_ADDRESS)
 #define RETAIL_MODE_AT ((const int32_t *)0x004c37d4)
 #define RETAIL_MODE_TITLE 4
+#define RETAIL_MODE_GAME 7
+#define RETAIL_MODE_ENDING 15
 #define RETAIL_TASK_ACTIVE 2u
+
+// The runtime's loading thread's pending flag, which StartRuntimeGameThread
+// sets before it starts the game's thread and the thread clears at its end.
+#define RETAIL_WORKER_PENDING_AT ((const volatile int32_t *)0x004c3a80)
+
+// A StageTimerView: current is the whole part of elapsed.
+typedef struct {
+    int32_t previous;
+    int32_t current;
+    float elapsed;
+    const float *speed;
+    uint32_t flags;
+} RETAIL_FRAME_TIMER;
+#ifdef _WIN32
+static_assert(sizeof(RETAIL_FRAME_TIMER) == 0x14);
+#endif
+
+// The game, at *0x4a8e88: its update and draw tasks and the stage's timer.
+typedef struct {
+    uint8_t reserved_0000[0x08];
+    RETAIL_TASK *update_task;
+    RETAIL_TASK *draw_task;
+    RETAIL_FRAME_TIMER timer;
+} RETAIL_GAME;
+#ifdef _WIN32
+static_assert(offsetof(RETAIL_GAME, timer) == 0x10);
+#endif
+#define RETAIL_GAME_PTR (*(RETAIL_GAME *const volatile *)0x004a8e88)
+
+// The ending's text player, at *0x4a8d78 + 0x18: its flags, of which
+// RETAIL_ENDING_LOADING is set while the thread of its opcode 7 loads an
+// ANM file.
+typedef struct {
+    uint8_t reserved_0000[0x74];
+    uint32_t flags;
+} RETAIL_ENDING_SCRIPT;
+static_assert(offsetof(RETAIL_ENDING_SCRIPT, flags) == 0x74);
+typedef struct {
+    uint8_t reserved_0000[0x18];
+    RETAIL_ENDING_SCRIPT *script;
+} RETAIL_ENDING;
+#ifdef _WIN32
+static_assert(offsetof(RETAIL_ENDING, script) == 0x18);
+#endif
+#define RETAIL_ENDING_LOADING 0x4
+#define RETAIL_ENDING_PTR (*(RETAIL_ENDING *const volatile *)0x004a8d78)
 
 // The sound manager, at 0x4c3e80: its enabled cell and its queue of music
 // commands, a slot of which is free while its kind is 0. The game's
