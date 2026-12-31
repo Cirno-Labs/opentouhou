@@ -318,7 +318,7 @@ static void M_Items(void)
         ItemPool_Register(&m_Movement, &m_ItemPlayer), LOG_LEVEL_ERROR));
 }
 
-TEST(shooter_reset_keeps_native_flags_without_synthesizing_commands)
+TEST(shooter_reset_keeps_its_flags_without_synthesizing_commands)
 {
     BULLET_SHOOTER shooter;
     memset(&shooter, 0xaa, sizeof(shooter));
@@ -334,7 +334,7 @@ TEST(shooter_reset_keeps_native_flags_without_synthesizing_commands)
     }
 }
 
-TEST(registration_rejects_missing_actual_collision_owners_and_scripts)
+TEST(registration_rejects_missing_collision_owners_and_scripts)
 {
     M_Begin();
     BulletPool_Remove();
@@ -462,7 +462,7 @@ TEST(firing_adds_positive_zero_to_the_stored_angle_but_preserves_velocity_sign)
     M_End();
 }
 
-TEST(rings_and_offsets_use_native_double_turn_then_float_store)
+TEST(rings_and_offsets_turn_in_double_then_store_float)
 {
     M_Begin();
     for (int32_t aim = 2; aim <= 5; aim++) {
@@ -482,7 +482,7 @@ TEST(rings_and_offsets_use_native_double_turn_then_float_store)
     M_End();
 }
 
-TEST(random_modes_advance_gameplay_rng_in_native_angle_speed_order)
+TEST(random_modes_advance_gameplay_rng_for_angle_then_speed)
 {
     M_Begin();
     for (int32_t aim = 6; aim <= 8; aim++) {
@@ -556,7 +556,7 @@ TEST(full_pool_stops_emission_but_still_posts_sound_and_wraps_cursor)
     M_End();
 }
 
-TEST(spawn_command_zero_selects_half_speed_then_native_active_fallthrough)
+TEST(spawn_command_zero_selects_half_speed_then_falls_through_to_active)
 {
     M_Begin();
     BULLET_SHOOTER shooter = M_Shooter();
@@ -594,7 +594,7 @@ TEST(boost_wait_and_nonconcurrent_commands_follow_frame_boundaries)
     M_End();
 }
 
-TEST(acceleration_curve_and_concurrent_wait_keep_native_order)
+TEST(accelerate_curve_and_wait_apply_together_then_stop_after_the_wait)
 {
     M_Begin();
     BULLET_SHOOTER shooter = M_Shooter();
@@ -760,7 +760,7 @@ TEST(tween_moves_by_velocity_then_restores_speed_after_target_snap)
     M_End();
 }
 
-TEST(relative_tween_and_all_easing_modes_use_actual_interpolator)
+TEST(relative_tween_and_all_easing_modes_use_the_interpolator)
 {
     M_Begin();
     for (int32_t mode = 0; mode <= 17; mode++) {
@@ -783,7 +783,7 @@ TEST(relative_tween_and_all_easing_modes_use_actual_interpolator)
     M_End();
 }
 
-TEST(drift_resets_its_timer_and_expiry_clears_the_native_other_bits)
+TEST(drift_resets_its_timer_and_expiry_clears_the_other_bits)
 {
     M_Begin();
     BULLET_SHOOTER shooter = M_Shooter();
@@ -881,7 +881,7 @@ TEST(detached_refire_skips_one_following_command_and_cancels_parent)
     M_End();
 }
 
-TEST(rectangle_and_circle_collisions_use_actual_callbacks_and_graze_once)
+TEST(rectangle_and_circle_collisions_use_the_callbacks_and_graze_once)
 {
     M_Begin();
     BULLET_SHOOTER shooter = M_Shooter();
@@ -1034,7 +1034,7 @@ TEST(outside_grace_is_integer_frames_and_extended_top_is_minus_sixty_four)
     M_End();
 }
 
-TEST(blocked_hidden_and_frozen_states_preserve_different_native_work)
+TEST(blocked_hidden_and_frozen_states_skip_different_work)
 {
     M_Begin();
     BULLET_SHOOTER shooter = M_Shooter();
@@ -1062,7 +1062,7 @@ TEST(blocked_hidden_and_frozen_states_preserve_different_native_work)
     M_End();
 }
 
-TEST(drawing_uses_layer_then_pool_order_and_orients_native_sprite)
+TEST(drawing_uses_layer_then_pool_order_and_orients_the_sprite)
 {
     M_Begin();
     BULLET_SHOOTER shooter = M_Shooter();
@@ -1259,7 +1259,7 @@ TEST(proximity_weights_use_sprite_width_bins_and_unordered_radius_acceptance)
     M_End();
 }
 
-TEST(proximity_ignores_live_bullets_without_an_actual_sprite)
+TEST(proximity_ignores_live_bullets_without_a_sprite)
 {
     M_Begin();
     BulletPool_Remove();

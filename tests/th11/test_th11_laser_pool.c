@@ -305,7 +305,7 @@ static void M_Items(void)
         ItemPool_Register(&m_Movement, &m_ItemPlayer), LOG_LEVEL_ERROR));
 }
 
-TEST(registration_requires_initialized_actual_player_and_live_guard_storage)
+TEST(registration_requires_an_initialized_player_and_live_guard_storage)
 {
     M_Begin();
     LASER_INPUT invalid = m_Input;
@@ -357,7 +357,7 @@ TEST(registers_disabled_replaces_ownership_and_retains_shared_animations)
     M_End();
 }
 
-TEST(pool_ids_unknown_kinds_capacity_and_duplicate_lookup_keep_native_order)
+TEST(unknown_kinds_use_an_id_full_pools_return_zero_and_find_takes_the_first)
 {
     M_Begin();
     LASER_SPAWN spawn = M_Line();
@@ -484,7 +484,7 @@ TEST(all_compiled_types_and_valid_colors_use_shared_sprite_remapping)
     M_End();
 }
 
-TEST(ended_embedded_scripts_do_not_remove_the_native_laser_owner)
+TEST(ended_embedded_scripts_do_not_remove_the_laser_owner)
 {
     M_Begin();
     LaserPool_Remove();
@@ -575,7 +575,7 @@ TEST(blocked_hidden_and_disabled_callbacks_keep_their_distinct_work)
     M_End();
 }
 
-TEST(time_scale_affects_movement_and_grace_with_native_thresholds)
+TEST(time_scale_affects_movement_and_grace_at_fixed_thresholds)
 {
     M_Begin();
     for (int32_t i = 0; i < 6; i++) {
@@ -744,7 +744,7 @@ TEST(appearance_uses_base_script_plus_color_and_removes_sprite_transform)
     M_End();
 }
 
-TEST(store_jump_nop_unknown_and_cancel_commands_keep_native_stream_behavior)
+TEST(jump_skips_a_store_unknown_flags_pass_and_cancel_leaves_the_laser_waiting)
 {
     M_Begin();
     LASER_SPAWN spawn = M_Line();
@@ -811,7 +811,7 @@ TEST(beam_state_transitions_reset_timers_and_fall_through_active_and_fade)
     M_End();
 }
 
-TEST(zero_beam_durations_keep_native_growing_then_same_frame_removal)
+TEST(zero_beam_durations_grow_then_remove_on_the_same_frame)
 {
     M_Begin();
     LASER_SPAWN spawn = M_Beam();
@@ -828,7 +828,7 @@ TEST(zero_beam_durations_keep_native_growing_then_same_frame_removal)
     M_End();
 }
 
-TEST(beams_follow_actual_boss_then_apply_source_velocity_and_angular_speed)
+TEST(beams_follow_the_boss_then_apply_source_velocity_and_angular_speed)
 {
     M_Begin();
     LASER_SPAWN spawn = M_Beam();
@@ -898,7 +898,7 @@ TEST(hit_callback_mutations_are_observed_by_later_lasers_in_the_same_calc)
     M_End();
 }
 
-TEST(player_mode_flag_invulnerability_and_optional_hud_guard_actual_hits)
+TEST(player_mode_flag_invulnerability_and_optional_hud_guard_hits)
 {
     M_Begin();
     M_SetVector(&m_PlayerPos, 20, 100, 0);
@@ -1067,7 +1067,7 @@ TEST(full_cancel_and_partial_cut_use_different_terminal_sample_boundaries)
     M_End();
 }
 
-TEST(line_cut_keeps_initial_and_trailing_runs_in_original_source_order)
+TEST(line_cut_keeps_initial_and_trailing_runs_in_source_order)
 {
     M_Begin();
     LASER_SPAWN spawn = M_Line();
@@ -1178,7 +1178,7 @@ TEST(protection_filters_spare_countdown_lines_and_flagged_beams)
     M_End();
 }
 
-TEST(cancel_items_and_radius_retaliation_use_actual_neighbor_owners)
+TEST(cancel_items_and_radius_retaliation_use_the_neighbor_owners)
 {
     M_Begin();
     M_Items();
@@ -1317,7 +1317,7 @@ TEST(probe_circle_uses_rotated_radius_boxes_and_ordered_rejection)
     M_End();
 }
 
-TEST(waiting_aim_steers_or_warns_with_actual_player_overlap)
+TEST(waiting_aim_steers_or_warns_with_player_overlap)
 {
     M_Begin();
     LASER_SPAWN spawn = M_Beam();

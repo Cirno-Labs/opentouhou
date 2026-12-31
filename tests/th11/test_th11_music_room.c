@@ -187,7 +187,7 @@ static void M_ExpectText(
     Mem_Free(pixels);
 }
 
-TEST(actual_title_opens_room_and_cancel_returns_with_two_pops)
+TEST(title_opens_room_and_cancel_returns_with_two_pops)
 {
     M_Setup();
     Menu_Select(MENU_CURSOR_PRIMARY, 3);
@@ -450,7 +450,7 @@ static void M_CheckDrawn(const int32_t file, const int32_t script)
     CHECK(submitted);
 }
 
-TEST(original_metadata_and_animations_render_through_the_actual_room)
+TEST(retail_metadata_and_animations_render_through_the_room)
 {
     READER archive;
     CHECK(Result_Ignore(Th11Data_OpenRetailArchive(&archive)));

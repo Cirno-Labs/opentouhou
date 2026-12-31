@@ -59,7 +59,7 @@ static void M_End(void)
     Mem_Free(m_Directory);
 }
 
-TEST(init_preserves_native_four_cursor_defaults_and_independence)
+TEST(init_sets_four_independent_cursors_to_their_defaults)
 {
     M_Begin();
     for (int32_t i = 0; i < MENU_CURSOR_COUNT; i++) {

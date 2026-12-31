@@ -39,7 +39,7 @@ TEST(screen_copies_queue_four_and_use_point_sampling_this_frame)
     GfxRecorder_Stop();
 }
 
-TEST(default_texture_copy_uses_the_native_wrapped_triangle_upscale)
+TEST(default_texture_copy_uses_the_wrapped_triangle_upscale)
 {
     GfxRecorder_Start();
     Settings_Reset();

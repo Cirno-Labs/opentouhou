@@ -363,7 +363,7 @@ TEST(score_velocity_high_score_and_stock_no_extend_threshold)
     M_End();
 }
 
-TEST(gauge_dimming_thresholds_width_crop_and_speed_match_source)
+TEST(gauge_dims_from_y_400_and_crops_and_steps_with_its_value)
 {
     M_Begin();
     m_PlayerPos.x = -65;
@@ -488,7 +488,7 @@ TEST(spell_bonus_digits_hide_leading_zeros_and_preserve_zero_rules)
     M_End();
 }
 
-TEST(draw_queues_actual_values_time_and_solid_boss_sections)
+TEST(draw_queues_values_time_and_solid_boss_sections)
 {
     M_Begin();
     Gui_ShowBoss();
@@ -524,7 +524,7 @@ TEST(draw_queues_actual_values_time_and_solid_boss_sections)
     M_End();
 }
 
-TEST(dialogue_creation_has_native_text_properties_and_synchronous_start)
+TEST(dialogue_creation_sets_text_properties_and_starts_synchronously)
 {
     M_Begin();
     M_Subscribe();
@@ -735,7 +735,7 @@ static void M_CheckPortrait(
     Gui_ClearStageResources(false);
 }
 
-TEST(stage_one_to_four_portraits_bind_their_native_expression_rows)
+TEST(stage_one_to_four_portraits_bind_their_expression_rows)
 {
     M_Begin();
     for (int32_t character = 0; character < CHARACTER_COUNT; character++) {
@@ -769,7 +769,7 @@ TEST(extra_portraits_cover_midboss_and_both_expression_ranges)
     M_End();
 }
 
-TEST(boss_music_and_fades_publish_original_music_commands_and_progress)
+TEST(boss_music_and_fades_publish_music_commands_and_progress)
 {
     M_Begin();
     M_MsgBegin();
@@ -828,7 +828,7 @@ TEST(normal_stage_clear_adds_bonus_and_notifies_before_advancing)
     M_End();
 }
 
-TEST(practice_and_recorded_clear_header_take_the_original_menu_gates)
+TEST(practice_and_recorded_clear_header_take_the_menu_gates)
 {
     M_Begin();
     Session_SetPractice(true);
@@ -848,7 +848,7 @@ TEST(practice_and_recorded_clear_header_take_the_original_menu_gates)
     M_End();
 }
 
-TEST(stage_six_rewards_and_outro_keep_native_delays)
+TEST(stage_six_clear_scores_then_fades_at_180_and_ends_after_379)
 {
     M_Begin();
     Session_SetStage(STAGE_6);
@@ -1273,7 +1273,7 @@ TEST(boss_names_select_every_stage_and_progress_branch)
     M_End();
 }
 
-TEST(valid_encoded_spell_best_time_uses_native_checksum_and_fraction)
+TEST(valid_encoded_spell_best_time_uses_its_checksum_and_fraction)
 {
     M_Begin();
     Gui_ShowSpellCardBonus(1);

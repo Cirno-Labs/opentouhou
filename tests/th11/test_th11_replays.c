@@ -331,7 +331,7 @@ TEST(user_cap_counts_corrupt_attempts)
     M_CacheTeardown();
 }
 
-TEST(actual_title_browser_three_groups_cancel_priority_and_return)
+TEST(title_browser_three_groups_cancel_priority_and_return)
 {
     M_Setup();
     M_WriteReplay("replay/th11_01.rpy", 2, 0, "Name");
@@ -486,7 +486,7 @@ TEST(fake_scene_inspects_launch_packet_and_remembered_return)
     M_CheckLaunch(false);
 }
 
-TEST(cold_reset_clears_remembered_slot_before_actual_return)
+TEST(cold_reset_clears_remembered_slot_before_return)
 {
     M_CheckLaunch(true);
 }

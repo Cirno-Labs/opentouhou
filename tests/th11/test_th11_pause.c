@@ -467,7 +467,7 @@ TEST(binding_validation_keeps_owner_and_cleanup_never_calls_game)
     M_Teardown();
 }
 
-TEST(idle_gates_use_actual_state_pointer_stage_flags_and_game_frames)
+TEST(idle_gates_use_state_pointer_stage_flags_and_game_frames)
 {
     M_Setup();
     m_Frames = 29;
@@ -598,7 +598,7 @@ TEST(replay_normal_starts_resume_and_skips_save)
     M_Teardown();
 }
 
-TEST(simultaneous_ok_retry_quit_escape_keeps_native_statement_order)
+TEST(simultaneous_ok_retry_quit_escape_keeps_statement_order)
 {
     M_Setup();
     M_Open(PAUSE_ENTRY_NORMAL);
@@ -792,7 +792,7 @@ TEST(practice_clear_records_best_and_uses_three_row_game_over_menu)
     M_Teardown();
 }
 
-TEST(unqualified_game_over_retains_native_continue_menu_and_cancel_target)
+TEST(unqualified_game_over_retains_continue_menu_and_cancel_target)
 {
     M_Setup();
     SESSION session = *g_Session;
@@ -1112,8 +1112,7 @@ TEST(pause_capture_uses_sprite_texture_xywh_and_draw_sets_next_frame_tint)
     M_Teardown();
 }
 
-TEST(
-    draw_restores_ascii_font_shadow_and_native_grid_positions_during_input_wait)
+TEST(draw_restores_ascii_font_shadow_and_grid_positions_during_input_wait)
 {
     M_Setup();
     M_Record();
@@ -1169,7 +1168,7 @@ TEST(shared_name_primitives_wrap_overwrite_erase_and_preserve_font_shadow)
     CHECK_EQ_INT(keyboard.selection, 0);
 }
 
-TEST(original_text_front_ascii_assets_capture_tint_and_draw_native_ranking)
+TEST(retail_text_front_ascii_assets_capture_tint_and_draw_ranking)
 {
     CHECK(Result_Ignore(Th11Data_MountRetail()));
     GfxRecorder_Start();
@@ -1312,7 +1311,7 @@ TEST(editor_empty_back_is_silent_and_returns_before_simultaneous_cancel)
     M_Teardown();
 }
 
-TEST(replay_scan_is_requested_on_actual_open_and_not_on_register)
+TEST(replay_scan_is_requested_on_open_and_not_on_register)
 {
     M_Setup();
     Saves_RequestReplayScan();

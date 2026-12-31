@@ -199,7 +199,7 @@ TEST(opening_preserves_animation_creation_and_random_order)
     M_Teardown();
 }
 
-TEST(actual_route_filters_pages_and_single_pop_return)
+TEST(route_filters_pages_and_single_pop_return)
 {
     M_Setup();
     M_Open();

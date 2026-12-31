@@ -370,7 +370,7 @@ TEST(counts_saturate_at_source_limits_and_pending_errors_are_dropped)
     Mem_Free(directory);
 }
 
-TEST(every_disk_field_round_trips_without_native_struct_padding)
+TEST(every_disk_field_round_trips_without_struct_padding)
 {
     Saves_ResetScoreFile(&m_File);
     m_File.flags = 0x321;

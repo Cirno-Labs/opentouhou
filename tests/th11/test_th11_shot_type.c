@@ -321,7 +321,7 @@ TEST(loads_through_files_and_clears_a_missing_file_output)
     Mem_Free(directory);
 }
 
-TEST(loads_every_retail_shot_type_from_the_actual_archive_inventory)
+TEST(loads_every_retail_shot_type_from_the_archive_inventory)
 {
     READER reader;
     CHECK(Result_Log(Th11Data_OpenRetailArchive(&reader), LOG_LEVEL_ERROR));

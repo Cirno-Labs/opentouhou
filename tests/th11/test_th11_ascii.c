@@ -386,7 +386,7 @@ static CHAIN_STATUS M_AfterNormal(void *const arg)
     return CHAIN_CONTINUE;
 }
 
-TEST(overlay_precedes_normal_and_both_restore_the_actual_screen_camera)
+TEST(overlay_precedes_normal_and_both_restore_the_screen_camera)
 {
     M_Setup("overlay-camera", true);
     RENDER_CAMERA screen = *Render_GetCamera(RENDER_STAGE_SCREEN);
@@ -482,7 +482,7 @@ TEST(presentation_ids_survive_compaction_and_never_blend_replacement_text)
     M_Teardown();
 }
 
-TEST(game_tick_presents_the_preceding_native_sample_and_ignores_host_fps)
+TEST(game_tick_presents_the_preceding_fps_sample_and_ignores_host_fps)
 {
     M_OpenFiles("game-rate");
     CHECK(Result_Log(Game_Init(), LOG_LEVEL_ERROR));
