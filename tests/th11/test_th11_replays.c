@@ -461,6 +461,11 @@ static void M_CheckLaunch(const bool cold_reset)
     M_Press(BUTTONS_MASK_ok);
     M_Frames(34);
     CHECK_EQ_INT(m_Launches, 1);
+    // The launch shows the loading sprite that a stage launch from the
+    // select screen shows.
+    const ANM_VM *const loading = Anm_Find(g_AsciiText->loading_sprite);
+    CHECK(loading != nullptr);
+    CHECK_EQ_INT(loading->script_index, 16);
     CHECK_EQ_INT(m_Launch.kind, SCENE_EVENT_START_REPLAY);
     CHECK_EQ_INT(m_Launch.stage, 7);
     CHECK_EQ_INT(m_Launch.character, 1);
