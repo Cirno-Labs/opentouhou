@@ -9,6 +9,7 @@ th11_lib = static_library(
   'anm/texture.c',
   'ascii.c',
   'buttons.c',
+  'bullet_pool.c',
   'chain.c',
   'data.c',
   'd3dx.c',
