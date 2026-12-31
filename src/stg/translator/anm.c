@@ -4,10 +4,12 @@
 #include "core/base/log.h"
 #include "core/base/memory.h"
 #include "core/base/string.h"
+#include "core/io/reader.h"
 #include "core/text/translation.h"
 #include "core/toml.h"
 #include "stg/anm_image.h"
 
+#include <limits.h>
 #include <math.h>
 #include <string.h>
 
@@ -23,6 +25,13 @@
 #define M_IMAGE_OFFSET 48
 #define M_HAS_IMAGE 52
 #define M_NEXT_OFFSET 56
+#define M_V7_WIDTH 10
+#define M_V7_HEIGHT 12
+#define M_V7_FORMAT 14
+#define M_V7_NAME_OFFSET 16
+#define M_V7_IMAGE_OFFSET 28
+#define M_V7_HAS_IMAGE 32
+#define M_V7_NEXT_OFFSET 36
 #define M_THTX_HEADER_SIZE 16
 #define M_THTX_BGRA8 1
 #define M_V0_END 0
@@ -99,6 +108,7 @@ typedef struct {
     uint32_t script_count;
     int32_t first_sprite;
     int32_t first_script;
+    bool version7;
 } M_ENTRY;
 
 typedef ARRAY(M_ENTRY) M_ENTRIES;
@@ -529,9 +539,32 @@ void TranslatorAnm_Read(
 
 static uint32_t M_GetU32(const uint8_t *const at)
 {
-    uint32_t value;
-    memcpy(&value, at, sizeof(value));
-    return value;
+    READER reader;
+    Reader_OpenBuffer(&reader, at, sizeof(uint32_t), nullptr);
+    return Reader_ReadU32(&reader);
+}
+
+static uint16_t M_GetU16(const uint8_t *const at)
+{
+    READER reader;
+    Reader_OpenBuffer(&reader, at, sizeof(uint16_t), nullptr);
+    return Reader_ReadU16(&reader);
+}
+
+static bool M_IsVersion7(const uint8_t *const entry)
+{
+    // Legacy headers keep the word at 8 zero, even with seven sprites.
+    return M_GetU32(entry) == 7 && M_GetU16(entry + M_V7_WIDTH) != 0;
+}
+
+static uint32_t M_GetImageOffset(
+    const uint8_t *const entry, const M_ENTRY *const info)
+{
+    if (info->version7 && entry[M_V7_HAS_IMAGE] == 0) {
+        return 0;
+    }
+    return M_GetU32(
+        entry + (info->version7 ? M_V7_IMAGE_OFFSET : M_IMAGE_OFFSET));
 }
 
 static void M_PutU32(uint8_t *const at, const uint32_t value)
@@ -553,19 +586,30 @@ static RESULT M_ReadEntries(
     while (true) {
         FAIL_IF(size - base < M_HEADER_SIZE, "ANM entry is outside the file");
         const uint8_t *const at = anm + base;
-        const uint32_t next = M_GetU32(at + M_NEXT_OFFSET);
-        FAIL_IF(next > size - base, "ANM entry is outside the file");
+        const bool version7 = M_IsVersion7(at);
+        const uint32_t next =
+            M_GetU32(at + (version7 ? M_V7_NEXT_OFFSET : M_NEXT_OFFSET));
+        FAIL_IF(
+            next != 0 && (next < M_HEADER_SIZE || next > size - base),
+            "ANM entry is outside the file");
         M_ENTRY entry = {
             .base = base,
             .size = next != 0 ? next : size - base,
-            .sprite_count = M_GetU32(at + M_SPRITE_COUNT),
-            .script_count = M_GetU32(at + M_SCRIPT_COUNT),
+            .sprite_count =
+                version7 ? M_GetU16(at + 4) : M_GetU32(at + M_SPRITE_COUNT),
+            .script_count =
+                version7 ? M_GetU16(at + 6) : M_GetU32(at + M_SCRIPT_COUNT),
             .first_sprite = sprites,
             .first_script = scripts,
+            .version7 = version7,
         };
         const uint64_t tables = M_HEADER_SIZE + (uint64_t)entry.sprite_count * 4
             + (uint64_t)entry.script_count * 8;
         FAIL_IF(tables > entry.size, "ANM tables run past their entry");
+        FAIL_IF(
+            entry.sprite_count > (uint32_t)(INT32_MAX - sprites)
+                || entry.script_count > (uint32_t)(INT32_MAX - scripts),
+            "too many ANM sprites or scripts");
         sprites += (int32_t)entry.sprite_count;
         scripts += (int32_t)entry.script_count;
         Array_Append(entries, entry);
@@ -583,7 +627,9 @@ static RESULT M_SplitScript(
     M_SPANS *const spans)
 {
     while (true) {
-        FAIL_IF(offset + (v0 ? 4 : 8) > size, "ANM script runs past its entry");
+        FAIL_IF(
+            offset > size || size - offset < (v0 ? 4u : 8u),
+            "ANM script runs past its entry");
         const uint8_t *const at = entry + offset;
         const uint32_t opcode = v0 ? at[2] : (uint32_t)(at[0] | at[1] << 8);
         const size_t header = v0 ? 4 : 8;
@@ -592,7 +638,7 @@ static RESULT M_SplitScript(
             length = header;
         }
         FAIL_IF(
-            length < header || offset + length > size,
+            length < header || length > size - offset,
             "ANM instruction runs past its entry");
         Array_Append(spans, ((M_SPAN) { offset, length }));
         offset += length;
@@ -602,6 +648,69 @@ static RESULT M_SplitScript(
             return OK;
         }
     }
+}
+
+static RESULT M_CheckVersion7Entry(
+    const uint8_t *const entry, const M_ENTRY *const info)
+{
+    const size_t table_end = M_HEADER_SIZE + (size_t)info->sprite_count * 4
+        + (size_t)info->script_count * 8;
+    FAIL_IF(
+        M_GetU16(entry + M_V7_WIDTH) == 0 || M_GetU16(entry + M_V7_HEIGHT) == 0
+            || M_GetU16(entry + M_V7_FORMAT) > 5,
+        "invalid ANM dimensions or format");
+    for (uint32_t i = 0; i < info->sprite_count; i++) {
+        const uint32_t offset = M_GetU32(entry + M_HEADER_SIZE + (size_t)i * 4);
+        FAIL_IF(
+            offset < table_end || (uint64_t)offset + 20 > info->size,
+            "ANM sprite runs past its entry");
+    }
+    M_SPANS spans;
+    Array_Create(&spans, &g_HeapAllocator);
+    RESULT result = OK;
+    const size_t scripts = M_HEADER_SIZE + (size_t)info->sprite_count * 4;
+    for (uint32_t i = 0; i < info->script_count && IS_OK(result); i++) {
+        const uint32_t offset = M_GetU32(entry + scripts + (size_t)i * 8 + 4);
+        if (offset < table_end) {
+            result = FAIL("ANM script starts inside its tables");
+        } else {
+            spans.count = 0;
+            result = M_SplitScript(entry, info->size, offset, false, &spans);
+        }
+    }
+    Array_Free(&spans);
+    MUST(result);
+    const uint32_t offset = M_GetImageOffset(entry, info);
+    if (entry[M_V7_HAS_IMAGE] == 0) {
+        const uint32_t name = M_GetU32(entry + M_V7_NAME_OFFSET);
+        FAIL_IF(
+            name < table_end || name >= info->size
+                || memchr(entry + name, '\0', info->size - name) == nullptr,
+            "ANM image name runs past its entry");
+        return OK;
+    }
+    FAIL_IF(
+        offset < table_end
+            || (uint64_t)offset + M_THTX_HEADER_SIZE > info->size,
+        "ANM image runs past its entry");
+    FAIL_IF(
+        memcmp(entry + offset, "THTX", 4) != 0,
+        "ANM image is not a THTX image");
+    const uint16_t format = M_GetU16(entry + offset + 6);
+    const uint16_t width = M_GetU16(entry + offset + 8);
+    const uint16_t height = M_GetU16(entry + offset + 10);
+    const uint32_t length = M_GetU32(entry + offset + 12);
+    const uint32_t pixel_size = format == 1 ? 4 : format == 4 ? 3 : 2;
+    FAIL_IF(
+        format < 1 || format > 5 || width == 0 || height == 0
+            || width > M_GetU16(entry + M_V7_WIDTH)
+            || height > M_GetU16(entry + M_V7_HEIGHT),
+        "invalid ANM image dimensions or format");
+    FAIL_IF(
+        (uint64_t)width * height * pixel_size > length
+            || (uint64_t)offset + M_THTX_HEADER_SIZE + length > info->size,
+        "ANM image pixels run past their entry");
+    return OK;
 }
 
 static void M_Encode(
@@ -736,7 +845,7 @@ static RESULT M_EditScripts(
     const TRANSLATOR_ANM *const edit, const uint8_t *const entry,
     const M_ENTRY *const info, const size_t start, M_BYTES *const out)
 {
-    const bool v0 = M_GetU32(entry + M_VERSION) == 0;
+    const bool v0 = !info->version7 && M_GetU32(entry + M_VERSION) == 0;
     const size_t table = M_HEADER_SIZE + (size_t)info->sprite_count * 4;
     M_SPANS spans;
     M_BYTES script;
@@ -796,8 +905,8 @@ static void M_EditPicture(
     const TRANSLATOR_ANM_OPEN_PICTURE open_picture, void *const user,
     M_BYTES *const out)
 {
-    const uint32_t offset = M_GetU32(entry + M_IMAGE_OFFSET);
-    if (offset == 0 || offset + M_THTX_HEADER_SIZE > info->size) {
+    const uint32_t offset = M_GetImageOffset(entry, info);
+    if (offset == 0 || (uint64_t)offset + M_THTX_HEADER_SIZE > info->size) {
         M_Warn(image->where, "the entry embeds no image");
         return;
     }
@@ -812,8 +921,17 @@ static void M_EditPicture(
     if (!M_Open(image->path, image->where, open_picture, user, &picture)) {
         return;
     }
-    const uint32_t pixels_size = (uint32_t)picture.width
-        * (uint32_t)picture.height * (uint32_t)pixel_size;
+    const uint64_t required =
+        (uint64_t)picture.width * picture.height * pixel_size;
+    if (picture.width <= 0 || picture.height <= 0 || picture.width > UINT16_MAX
+        || picture.height > UINT16_MAX
+        || required + (uint64_t)out->count + M_THTX_HEADER_SIZE + 3
+            > INT32_MAX) {
+        M_Warn(image->where, "the picture is too large for the ANM image");
+        Image_Free(&picture);
+        return;
+    }
+    const uint32_t pixels_size = (uint32_t)required;
     uint8_t header[M_THTX_HEADER_SIZE] = { 'T', 'H', 'T', 'X' };
     M_PutU16(header + 6, format);
     M_PutU16(header + 8, (uint16_t)picture.width);
@@ -821,7 +939,10 @@ static void M_EditPicture(
     M_PutU32(header + 12, pixels_size);
     M_Align(out);
     const size_t at = (size_t)out->count;
-    M_PutU32(out->items + start + M_IMAGE_OFFSET, (uint32_t)(at - start));
+    M_PutU32(
+        out->items + start
+            + (info->version7 ? M_V7_IMAGE_OFFSET : M_IMAGE_OFFSET),
+        (uint32_t)(at - start));
     Array_AppendSlice(out, header, sizeof(header));
     Array_EnsureCapacity(out, out->count + (int32_t)pixels_size);
     memset(out->items + out->count, 0, pixels_size);
@@ -847,22 +968,59 @@ static const char *M_GetName(
     return (const char *)entry + offset;
 }
 
-// Reads the image that the entry's files give as the games load them: the
-// colours, clear where they match the colour key, and the alpha from the
-// second file unless the first has its own.
+static RESULT M_CropFiles(const uint8_t *const entry, IMAGE *const image)
+{
+    const int32_t width = M_GetU16(entry + M_V7_WIDTH);
+    const int32_t height = M_GetU16(entry + M_V7_HEIGHT);
+    if (image->width == width && image->height == height) {
+        return OK;
+    }
+    const int32_t x = (int16_t)M_GetU16(entry + 20);
+    const int32_t y = (int16_t)M_GetU16(entry + 22);
+    if (x < 0 || y < 0 || x >= image->width || y >= image->height
+        || (uint64_t)width * height * 4 > INT32_MAX - M_THTX_HEADER_SIZE) {
+        Image_Free(image);
+        return FAIL("the ANM image rectangle is outside its picture");
+    }
+    const int32_t crop_width = MIN(width, image->width - x);
+    const int32_t crop_height = MIN(height, image->height - y);
+    IMAGE cropped;
+    const RESULT crop = Image_Crop(
+        image, x, y, crop_width, crop_height, &g_HeapAllocator, &cropped);
+    Image_Free(image);
+    MUST(crop);
+    *image = Image_Create(width, height, &g_HeapAllocator);
+    const RESULT pasted = Image_Paste(image, 0, 0, &cropped);
+    Image_Free(&cropped);
+    if (!IS_OK(pasted)) {
+        Image_Free(image);
+    }
+    return pasted;
+}
+
+// Reads the entry's external picture, with its crop, color key and alpha
+// file.
 static bool M_ReadFiles(
     const uint8_t *const entry, const M_ENTRY *const info, const M_WHERE where,
     const TRANSLATOR_ANM_OPEN_PICTURE open_picture, void *const user,
     IMAGE *const out)
 {
-    const char *const name =
-        M_GetName(entry, info->size, M_GetU32(entry + M_NAME_OFFSET));
+    const char *const name = M_GetName(
+        entry, info->size,
+        M_GetU32(entry + (info->version7 ? M_V7_NAME_OFFSET : M_NAME_OFFSET)));
     if (name == nullptr || name[0] == '@') {
         M_Warn(where, "the entry has no image to lay pieces over");
         return false;
     }
     if (!M_Open(name, where, open_picture, user, out)) {
         return false;
+    }
+    if (info->version7) {
+        return Result_Log(
+            Result_Prefix(
+                M_CropFiles(entry, out), "%s, line %d: picture skipped",
+                where.source, where.line),
+            LOG_LEVEL_WARNING);
     }
     if (Image_IsOpaque(out)) {
         const uint32_t key = M_GetU32(entry + M_COLOR_KEY);
@@ -890,7 +1048,18 @@ static bool M_EmbedFiles(
     void *const user, M_BYTES *const out)
 {
     IMAGE files;
-    if (!M_ReadFiles(entry, info, where, open_picture, user, &files)) {
+    if (!M_ReadFiles(
+            info->version7 ? out->items + start : entry, info, where,
+            open_picture, user, &files)) {
+        return false;
+    }
+    const uint64_t required = (uint64_t)files.width * files.height * 4;
+    if (files.width <= 0 || files.height <= 0 || files.width > UINT16_MAX
+        || files.height > UINT16_MAX
+        || required + (uint64_t)out->count + M_THTX_HEADER_SIZE + 3
+            > INT32_MAX) {
+        M_Warn(where, "the picture is too large for the ANM image");
+        Image_Free(&files);
         return false;
     }
     const uint32_t count = (uint32_t)files.width * (uint32_t)files.height;
@@ -901,8 +1070,11 @@ static bool M_EmbedFiles(
     M_PutU32(header + 12, count * 4);
     M_Align(out);
     const size_t at = (size_t)out->count;
-    M_PutU32(out->items + start + M_IMAGE_OFFSET, (uint32_t)(at - start));
-    out->items[start + M_HAS_IMAGE] = 1;
+    M_PutU32(
+        out->items + start
+            + (info->version7 ? M_V7_IMAGE_OFFSET : M_IMAGE_OFFSET),
+        (uint32_t)(at - start));
+    out->items[start + (info->version7 ? M_V7_HAS_IMAGE : M_HAS_IMAGE)] = 1;
     Array_AppendSlice(out, header, sizeof(header));
     for (uint32_t i = 0; i < count; i++) {
         const uint8_t *const rgba = &files.pixels[(size_t)i * 4];
@@ -931,12 +1103,12 @@ static void M_EditPieces(
     if (first == nullptr) {
         return;
     }
-    if (M_GetU32(out->items + start + M_IMAGE_OFFSET) == 0
+    if (M_GetImageOffset(out->items + start, info) == 0
         && !M_EmbedFiles(
             entry, info, start, first->where, open_picture, user, out)) {
         return;
     }
-    const size_t offset = start + M_GetU32(out->items + start + M_IMAGE_OFFSET);
+    const size_t offset = start + M_GetImageOffset(out->items + start, info);
     if (offset + M_THTX_HEADER_SIZE > (size_t)out->count) {
         M_Warn(first->where, "the entry's image runs past the file");
         return;
@@ -979,6 +1151,9 @@ static RESULT M_EditEntry(
     M_BYTES *const out)
 {
     const uint8_t *const entry = anm + info->base;
+    if (info->version7) {
+        MUST(M_CheckVersion7Entry(entry, info));
+    }
     M_Align(out);
     const size_t start = (size_t)out->count;
     Array_AppendSlice(out, entry, info->size);
@@ -998,14 +1173,47 @@ static RESULT M_EditEntry(
     }
     MUST(M_EditScripts(edit, entry, info, start, out));
     const M_IMAGE_EDIT *const image = M_FindImage(edit, index);
+    const int32_t before_image = out->count;
     if (image != nullptr && image->width > 0) {
-        M_PutU32(out->items + start + M_WIDTH, (uint32_t)image->width);
+        if (info->version7 && image->width > UINT16_MAX) {
+            M_Warn(image->where, "the width is too large for the ANM header");
+        } else if (info->version7) {
+            M_PutU16(out->items + start + M_V7_WIDTH, (uint16_t)image->width);
+        } else {
+            M_PutU32(out->items + start + M_WIDTH, (uint32_t)image->width);
+        }
     }
     if (image != nullptr && image->height > 0) {
-        M_PutU32(out->items + start + M_HEIGHT, (uint32_t)image->height);
+        if (info->version7 && image->height > UINT16_MAX) {
+            M_Warn(image->where, "the height is too large for the ANM header");
+        } else if (info->version7) {
+            M_PutU16(out->items + start + M_V7_HEIGHT, (uint16_t)image->height);
+        } else {
+            M_PutU32(out->items + start + M_HEIGHT, (uint32_t)image->height);
+        }
     }
     if (image != nullptr && image->path != nullptr) {
         M_EditPicture(image, entry, info, start, open_picture, user, out);
+    }
+    if (info->version7 && image != nullptr
+        && out->items[start + M_V7_HAS_IMAGE] != 0) {
+        const uint32_t image_offset =
+            M_GetImageOffset(out->items + start, info);
+        const uint8_t *const embedded = out->items + start + image_offset;
+        if (M_GetU16(embedded + 8) > M_GetU16(out->items + start + M_V7_WIDTH)
+            || M_GetU16(embedded + 10)
+                > M_GetU16(out->items + start + M_V7_HEIGHT)) {
+            M_Warn(image->where, "the image does not fit the ANM texture");
+            M_PutU16(
+                out->items + start + M_V7_WIDTH, M_GetU16(entry + M_V7_WIDTH));
+            M_PutU16(
+                out->items + start + M_V7_HEIGHT,
+                M_GetU16(entry + M_V7_HEIGHT));
+            M_PutU32(
+                out->items + start + M_V7_IMAGE_OFFSET,
+                M_GetU32(entry + M_V7_IMAGE_OFFSET));
+            out->count = before_image;
+        }
     }
     M_EditPieces(edit, index, entry, info, start, open_picture, user, out);
     return OK;
@@ -1050,6 +1258,21 @@ RESULT TranslatorAnm_Apply(
     M_BYTES edited;
     Array_Create(&edited, &g_HeapAllocator);
     RESULT result = M_ReadEntries(anm, size, &entries);
+    if (IS_OK(result) && TranslatorAnm_IsEmpty(edit)) {
+        for (int32_t i = 0; i < entries.count && IS_OK(result); i++) {
+            if (entries.items[i].version7) {
+                result = M_CheckVersion7Entry(
+                    anm + entries.items[i].base, &entries.items[i]);
+            }
+        }
+        if (IS_OK(result)) {
+            *out = Mem_Dup(anm, size);
+            *out_size = size;
+        }
+        Array_Free(&entries);
+        Array_Free(&edited);
+        return result;
+    }
     if (IS_OK(result)) {
         M_WarnUnknown(edit, &entries);
     }
@@ -1058,8 +1281,11 @@ RESULT TranslatorAnm_Apply(
         const size_t start =
             (size_t)edited.count + (4 - (size_t)edited.count % 4) % 4;
         if (i > 0) {
+            const size_t next_offset = entries.items[i - 1].version7
+                ? M_V7_NEXT_OFFSET
+                : M_NEXT_OFFSET;
             M_PutU32(
-                edited.items + previous + M_NEXT_OFFSET,
+                edited.items + previous + next_offset,
                 (uint32_t)(start - previous));
         }
         result = M_EditEntry(

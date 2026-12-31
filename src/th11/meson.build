@@ -65,6 +65,8 @@ th11_lib = static_library(
   dependencies: [core_dep],
   link_with: [
     stg_tha1_lib,
+    stg_anm_image_lib,
+    stg_translator_lib,
     stg_crypt_lib,
     stg_lzss_lib,
     stg_angle_lib,

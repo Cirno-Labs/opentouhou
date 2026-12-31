@@ -90,7 +90,7 @@ A translation is made of these files, each optional:
   `msg/_DM00.toml` edits `main/_DM00.TXT`, and `end/_ED000.toml` edits
   `op/_ED000.TXT`. Case does not matter. The folder only sorts the
   files: dialogue in `msg`, endings in `end` and the rest in `text`.
-- `anm/<name>.toml`, in th06 to th10: the edits of the ANM file
+- `anm/<name>.toml`, in th06 to th11: the edits of the ANM file
   `<name>.anm`, wherever it lies (see ANM files below).
 - any other `*.toml` at the root: a table file (see below).
 
@@ -199,7 +199,7 @@ In th01, the comment of `Translator_Apply` in
 th02 to th05 every picture with text takes them.
 
 In th06 a picture of the patch replaces the whole file of its name. In
-th07 to th10 a PNG named like an image that an ANM file embeds, such
+th07 to th11 a PNG named like an image that an ANM file embeds, such
 as `data/ascii/ascii.png`, lies over that image sprite by sprite. Each
 patch's PNG lies over the ones below it, and a fully clear sprite keeps
 their pixels.

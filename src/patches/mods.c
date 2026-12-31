@@ -26,6 +26,7 @@ static const OVERLAY_GAME m_Games[] = {
     { .id = "th09", .by_last_component = true, .embeds_images = true },
     { .id = "th095", .by_last_component = true, .embeds_images = true },
     { .id = "th10", .by_last_component = true, .embeds_images = true },
+    { .id = "th11", .by_last_component = true, .embeds_images = true },
 };
 
 static const OVERLAY_GAME *M_FindGame(const char *const id)

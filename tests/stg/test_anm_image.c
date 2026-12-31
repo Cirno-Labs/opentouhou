@@ -25,6 +25,75 @@ typedef struct {
     int32_t count;
 } M_IMAGES;
 
+static const uint8_t m_PackedPixels[16] = {};
+
+static const uint8_t m_PackedLayer[] = {
+    1, 2, 3, 0, 4, 5, 6, 0, 7, 8, 9, 0, 40, 50, 60, 255,
+};
+
+static const uint8_t m_PackedExpected[] = {
+    0, 0, 0, 0, 0, 0, 0, 0, 9, 8, 7, 0, 60, 50, 40, 255,
+};
+
+static const uint8_t m_ChainPixel[] = { 1, 2, 3, 4 };
+
+static const ANM_BUILDER_ENTRY m_PackedChain[] = {
+    {
+        nullptr,
+        0,
+        "first.png",
+        M_BGRA8,
+        1,
+        1,
+        m_ChainPixel,
+        sizeof(m_ChainPixel),
+    },
+    {
+        nullptr,
+        0,
+        "last.png",
+        M_BGRA8,
+        1,
+        1,
+        m_ChainPixel,
+        sizeof(m_ChainPixel),
+    },
+};
+
+static const ANM_BUILDER_SPRITE m_SevenSprites[] = {
+    { 0, 0, 1, 1 }, { 1, 0, 1, 1 }, { 2, 0, 1, 1 }, { 3, 0, 1, 1 },
+    { 4, 0, 1, 1 }, { 5, 0, 1, 1 }, { 6, 0, 1, 1 },
+};
+
+static const uint8_t m_SevenSpritePixels[28] = {};
+
+static const uint8_t m_EmptyPixel[4] = {};
+
+static const uint8_t m_EmptyImage[16] = {};
+
+static const ANM_BUILDER_ENTRY m_SpriteChain[] = {
+    {
+        m_Halves,
+        2,
+        "first.png",
+        M_BGRA8,
+        4,
+        1,
+        m_EmptyImage,
+        sizeof(m_EmptyImage),
+    },
+    {
+        m_Halves,
+        2,
+        "last.png",
+        M_BGRA8,
+        4,
+        1,
+        m_EmptyImage,
+        sizeof(m_EmptyImage),
+    },
+};
+
 static RESULT M_Collect(void *const user, const ANM_IMAGE *const image)
 {
     M_IMAGES *const images = user;
@@ -244,6 +313,146 @@ TEST(a_sprite_outside_the_file_fails)
     IMAGE layer = Image_Create(2, 1, &g_HeapAllocator);
     memset(layer.pixels, 0, 2 * 4);
     CHECK(!Result_Ignore(AnmImage_Lay(&images.images[0], &layer)));
+    Image_Free(&layer);
+    Mem_Free(anm);
+}
+
+TEST(version_7_counts_its_sprites_from_the_packed_header)
+{
+    const ANM_BUILDER_ENTRY entry = {
+        m_Halves, 2, "packed.png",   M_BGRA8,
+        4,        1, m_PackedPixels, sizeof(m_PackedPixels),
+    };
+    size_t size = 0;
+    uint8_t *const anm = AnmBuilder_BuildVersion(&entry, 1, 7, &size);
+    M_IMAGES images = {};
+    CHECK(Result_Log(
+        AnmImage_Visit(anm, size, M_Collect, &images), LOG_LEVEL_ERROR));
+    CHECK_EQ_INT(images.count, 1);
+    CHECK_EQ_STR(images.images[0].name, "packed.png");
+    IMAGE layer = Image_Create(4, 1, &g_HeapAllocator);
+    memcpy(layer.pixels, m_PackedLayer, sizeof(m_PackedLayer));
+    CHECK(Result_Log(AnmImage_Lay(&images.images[0], &layer), LOG_LEVEL_ERROR));
+    CHECK(
+        memcmp(
+            images.images[0].pixels, m_PackedExpected, sizeof(m_PackedExpected))
+        == 0);
+    Image_Free(&layer);
+    Mem_Free(anm);
+}
+
+TEST(version_7_images_are_bounded_by_their_own_entry)
+{
+    size_t size = 0;
+    uint8_t *const anm = AnmBuilder_BuildVersion(m_PackedChain, 2, 7, &size);
+    M_IMAGES images = {};
+    CHECK(Result_Log(
+        AnmImage_Visit(anm, size, M_Collect, &images), LOG_LEVEL_ERROR));
+    CHECK_EQ_INT(images.count, 2);
+    CHECK_EQ_STR(images.images[1].name, "last.png");
+    const size_t second = (size_t)(images.images[1].entry - anm);
+    CHECK_EQ_INT(images.images[0].entry_size, second);
+    CHECK_EQ_INT(images.images[1].entry_size, size - second);
+    const uint32_t outside = (uint32_t)(size - 16);
+    memcpy(anm + 28, &outside, sizeof(outside));
+    images.count = 0;
+    CHECK(!Result_Log(
+        AnmImage_Visit(anm, size, M_Collect, &images), LOG_LEVEL_DEBUG));
+    Mem_Free(anm);
+}
+
+TEST(version_7_ignores_an_image_offset_without_the_has_image_flag)
+{
+    const ANM_BUILDER_ENTRY entry = {
+        nullptr, 0, "@R", M_BGRA8, 4, 4, nullptr, 0,
+    };
+    size_t size = 0;
+    uint8_t *const anm = AnmBuilder_BuildVersion(&entry, 1, 7, &size);
+    const uint32_t stale = UINT32_MAX;
+    memcpy(anm + 28, &stale, sizeof(stale));
+    M_IMAGES images = {};
+    CHECK(Result_Log(
+        AnmImage_Visit(anm, size, M_Collect, &images), LOG_LEVEL_ERROR));
+    CHECK_EQ_INT(images.count, 0);
+    Mem_Free(anm);
+}
+
+TEST(a_legacy_header_with_seven_sprites_is_not_version_7)
+{
+    const ANM_BUILDER_ENTRY entry = {
+        m_SevenSprites,
+        7,
+        "legacy.png",
+        M_BGRA8,
+        7,
+        1,
+        m_SevenSpritePixels,
+        sizeof(m_SevenSpritePixels),
+    };
+    size_t size = 0;
+    uint8_t *const anm = AnmBuilder_Build(&entry, 1, &size);
+    M_IMAGES images = {};
+    CHECK(Result_Log(
+        AnmImage_Visit(anm, size, M_Collect, &images), LOG_LEVEL_ERROR));
+    CHECK_EQ_INT(images.count, 1);
+    CHECK_EQ_STR(images.images[0].name, "legacy.png");
+    IMAGE layer = Image_Create(7, 1, &g_HeapAllocator);
+    memset(layer.pixels, 255, 28);
+    CHECK(Result_Log(AnmImage_Lay(&images.images[0], &layer), LOG_LEVEL_ERROR));
+    for (int32_t i = 0; i < 28; i++) {
+        CHECK_EQ_INT(images.images[0].pixels[i], 255);
+    }
+    Image_Free(&layer);
+    Mem_Free(anm);
+}
+
+TEST(version_7_rejects_truncated_headers_images_and_backward_links)
+{
+    const ANM_BUILDER_ENTRY entry = {
+        nullptr, 0, "packed.png", M_BGRA8,
+        1,       1, m_EmptyPixel, sizeof(m_EmptyPixel),
+    };
+    for (int32_t mutation = 0; mutation < 5; mutation++) {
+        size_t size = 0;
+        uint8_t *const anm = AnmBuilder_BuildVersion(&entry, 1, 7, &size);
+        if (mutation == 1) {
+            const uint32_t next = 1;
+            memcpy(anm + 36, &next, sizeof(next));
+        }
+        if (mutation == 2) {
+            const uint32_t offset = UINT32_MAX;
+            memcpy(anm + 28, &offset, sizeof(offset));
+        }
+        if (mutation == 3) {
+            const uint32_t offset = 0;
+            memcpy(anm + 28, &offset, sizeof(offset));
+        }
+        M_IMAGES images = {};
+        size_t length = size;
+        if (mutation == 0) {
+            length = 63;
+        }
+        if (mutation == 4) {
+            length--;
+        }
+        CHECK(!Result_Log(
+            AnmImage_Visit(anm, length, M_Collect, &images), LOG_LEVEL_DEBUG));
+        Mem_Free(anm);
+    }
+}
+
+TEST(version_7_sprite_rectangles_cannot_read_the_following_entry)
+{
+    size_t size = 0;
+    uint8_t *const anm = AnmBuilder_BuildVersion(m_SpriteChain, 2, 7, &size);
+    M_IMAGES images = {};
+    CHECK(Result_Log(
+        AnmImage_Visit(anm, size, M_Collect, &images), LOG_LEVEL_ERROR));
+    const uint32_t outside = (uint32_t)images.images[0].entry_size;
+    memcpy(anm + 64, &outside, sizeof(outside));
+    IMAGE layer = Image_Create(4, 1, &g_HeapAllocator);
+    CHECK(
+        !Result_Log(AnmImage_Lay(&images.images[0], &layer), LOG_LEVEL_DEBUG));
     Image_Free(&layer);
     Mem_Free(anm);
 }

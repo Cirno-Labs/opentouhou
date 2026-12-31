@@ -9,6 +9,10 @@
 #define M_NAME_OFFSET 28 // in the header: where the image's name is
 #define M_IMAGE_OFFSET 48 // in the header: where the image is, or 0
 #define M_NEXT_OFFSET 56 // in the header: where the next entry is, or 0
+#define M_V7_NAME_OFFSET 16
+#define M_V7_IMAGE_OFFSET 28
+#define M_V7_HAS_IMAGE 32
+#define M_V7_NEXT_OFFSET 36
 #define M_IMAGE_FORMAT 6 // in an image's header, after "THTX" and a zero
 #define M_FORMAT_BGRA8 1
 #define M_FORMAT_R5G6B5 3
@@ -23,6 +27,17 @@ typedef struct {
     int32_t width;
     int32_t height;
 } M_RECT;
+
+// Distinguishes the packed header from a legacy header of seven sprites.
+// The legacy word at 8 is zero; the packed header holds its width there.
+static bool M_IsVersion7(const uint8_t *const entry)
+{
+    READER reader;
+    Reader_OpenBuffer(&reader, entry, M_ENTRY_SIZE, nullptr);
+    const uint32_t first = Reader_ReadU32(&reader);
+    Reader_Seek(&reader, 10);
+    return first == 7 && Reader_ReadU16(&reader) != 0;
+}
 
 // Returns the bytes of a pixel of format, or 0 for a format that stays
 // as it is.
@@ -231,17 +246,28 @@ RESULT AnmImage_Visit(
         FAIL_IF(size - base < M_ENTRY_SIZE, "ANM entry is outside the file");
         READER reader;
         Reader_OpenBuffer(&reader, anm + base, size - base, nullptr);
-        Reader_Seek(&reader, M_NAME_OFFSET);
+        const bool version7 = M_IsVersion7(anm + base);
+        Reader_Seek(&reader, version7 ? M_V7_NAME_OFFSET : M_NAME_OFFSET);
         const uint32_t name_offset = Reader_ReadU32(&reader);
-        Reader_Seek(&reader, M_IMAGE_OFFSET);
+        Reader_Seek(&reader, version7 ? M_V7_IMAGE_OFFSET : M_IMAGE_OFFSET);
         const uint32_t image_offset = Reader_ReadU32(&reader);
-        Reader_Seek(&reader, M_NEXT_OFFSET);
+        const bool has_image = !version7 || anm[base + M_V7_HAS_IMAGE] != 0;
+        Reader_Seek(&reader, version7 ? M_V7_NEXT_OFFSET : M_NEXT_OFFSET);
         const uint32_t next = Reader_ReadU32(&reader);
         MUST(Reader_Result(&reader));
-        if (image_offset != 0) {
+        FAIL_IF(
+            next != 0 && (next < M_ENTRY_SIZE || next > size - base),
+            "ANM entry is outside the file");
+        const size_t entry_size = next != 0 ? next : size - base;
+        FAIL_IF(
+            version7 && has_image
+                && (image_offset < M_ENTRY_SIZE
+                    || (uint64_t)image_offset + 16 > entry_size),
+            "ANM image is outside the entry");
+        if (has_image && image_offset != 0) {
             ANM_IMAGE image;
             MUST(M_ReadImage(
-                anm + base, size - base, name_offset, image_offset, &image));
+                anm + base, entry_size, name_offset, image_offset, &image));
             MUST(visit(user, &image));
         }
         if (next == 0) {
@@ -260,7 +286,14 @@ RESULT AnmImage_Lay(const ANM_IMAGE *const image, const IMAGE *const layer)
     }
     READER reader;
     Reader_OpenBuffer(&reader, image->entry, image->entry_size, nullptr);
-    const uint32_t count = Reader_ReadU32(&reader);
+    FAIL_IF(image->entry_size < M_ENTRY_SIZE, "ANM entry is outside the file");
+    const bool version7 = M_IsVersion7(image->entry);
+    Reader_Seek(&reader, version7 ? 4 : 0);
+    const uint32_t count =
+        version7 ? Reader_ReadU16(&reader) : Reader_ReadU32(&reader);
+    FAIL_IF(
+        (uint64_t)M_ENTRY_SIZE + (uint64_t)count * 4 > image->entry_size,
+        "ANM sprite table is outside the file");
     if (count <= 1) {
         M_LayRect(image, layer, (M_RECT) { 0, 0, image->width, image->height });
         return OK;
@@ -268,6 +301,9 @@ RESULT AnmImage_Lay(const ANM_IMAGE *const image, const IMAGE *const layer)
     for (uint32_t i = 0; i < count; i++) {
         Reader_Seek(&reader, M_ENTRY_SIZE + (size_t)i * 4);
         const uint32_t offset = Reader_ReadU32(&reader);
+        FAIL_IF(
+            (uint64_t)offset + 20 > image->entry_size,
+            "ANM sprite is outside the file");
         Reader_Seek(&reader, (size_t)offset + 4);
         const float x = Reader_ReadF32(&reader);
         const float y = Reader_ReadF32(&reader);
@@ -297,8 +333,10 @@ void AnmImage_Paste(
     const int32_t y)
 {
     const int32_t size = M_GetPixelSize(image->format);
-    const int32_t right = MIN(x + picture->width, image->width);
-    const int32_t bottom = MIN(y + picture->height, image->height);
+    const int32_t right =
+        (int32_t)MIN((int64_t)x + picture->width, image->width);
+    const int32_t bottom =
+        (int32_t)MIN((int64_t)y + picture->height, image->height);
     for (int32_t to_y = MAX(y, 0); to_y < bottom && size != 0; to_y++) {
         for (int32_t to_x = MAX(x, 0); to_x < right; to_x++) {
             const size_t from = (size_t)(to_y - y) * (size_t)picture->width

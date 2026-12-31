@@ -6,15 +6,14 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Lays pictures over the images that the ANM files of th07 to th10 embed,
-// as the fan translations' tools do: in the ANM file, in the embedded
-// image's own pixel format, sprite by sprite.
+// Lays pictures over embedded ANM images in their own pixel format,
+// sprite by sprite, as the fan translations' tools do.
 
 // Names one image that an ANM file embeds.
 typedef struct {
     const char *name; // the name of the image's file, in the ANM file
     const uint8_t *entry; // the entry of the ANM file that embeds the image
-    size_t entry_size; // the bytes from entry to the end of the ANM file
+    size_t entry_size; // the bytes of this entry
     uint8_t *pixels; // width x height pixels of format, in the ANM file
     int32_t width;
     int32_t height;
