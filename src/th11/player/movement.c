@@ -633,6 +633,7 @@ void Player_RestoreMovement(
     if (mode != 0) {
         movement->option_count = 0;
         Player_RefreshOptions(movement);
+        // Respawns the glows once more so the ANM ids keep their order.
         Player_RefreshOptions(movement);
     }
 }
