@@ -1,6 +1,7 @@
 #include "th11/scenes/gameplay.h"
 
 #include "th11/ascii.h"
+#include "th11/bomb.h"
 #include "th11/bullet_pool.h"
 #include "th11/buttons.h"
 #include "th11/enemy/ecl/file.h"
@@ -94,6 +95,8 @@ static BULLET_INPUT m_BulletInput;
 static ITEM_PLAYER m_ItemPlayer;
 // Lends the laser pool the player's state and the interface's.
 static LASER_INPUT m_LaserInput;
+// Lends the special the player, the spell card and the enemy clears.
+static BOMB_INPUT m_BombInput;
 
 // Answers the dialogue's start by clearing the field, as the original's
 // dialogue setup does. ECL instruction 0x152 clears it too.
@@ -236,6 +239,29 @@ static RESULT M_RegisterPools(void)
     return OK;
 }
 
+static RESULT M_RegisterBomb(void)
+{
+    memset(&m_BombInput, 0, sizeof(m_BombInput));
+    m_BombInput.movement = Player_GetMovement();
+    m_BombInput.shots = Player_GetShots();
+    m_BombInput.player_flags = &g_Player->flags;
+    m_BombInput.spell_active = &g_SpellCard->active;
+    m_BombInput.player_mode = &g_Player->mode;
+    m_BombInput.spell_age = &g_SpellCard->timer.current;
+    m_BombInput.spell_id = &g_SpellCard->card;
+    m_BombInput.set_player_flags = Player_SetFlags;
+    m_BombInput.set_player_mode = Player_SetMode;
+    m_BombInput.set_invulnerable_frames = Player_SetInvulnerableFrames;
+    m_BombInput.lose_capture = SpellCard_LoseCapture;
+    m_BombInput.count_bomb = EnemyPool_CountBomb;
+    m_BombInput.clear_enemies_in_radius = EnemyPool_ClearCircle;
+    m_BombInput.clear_enemies_with_retaliation =
+        EnemyPool_ClearCircleWithRetaliation;
+    m_BombInput.clear_enemies_in_band = EnemyPool_ClearBand;
+    MUST(Bomb_Register(&m_BombInput), "special");
+    return OK;
+}
+
 static RESULT M_StartStage(void)
 {
     GameTime_Resume();
@@ -264,6 +290,7 @@ static RESULT M_StartStage(void)
     }
     MUST(EnemyPool_Register(g_Session->run.stage), "enemies");
     Gui_SetEnemyAnmSlot(EnemyEcl_GetAnmSlot(M_PORTRAIT_ANM_FILE));
+    MUST(M_RegisterBomb());
     MUST(SpellCard_Register(&g_Player->movement.pos), "spell card");
     if (!cleared) {
         MUST(Pause_Register(&m_PauseGame), "pause menu");
@@ -400,6 +427,7 @@ static void M_EndStage(void)
         Pause_Remove();
     }
     SpellCard_Remove();
+    Bomb_Remove();
     EnemyPool_Remove();
     if (cleared) {
         BulletPool_Reset();

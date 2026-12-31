@@ -40,3 +40,21 @@ void EnemyPool_KillAll(void)
 {
     Fake_Log("enemies.kill");
 }
+
+void EnemyPool_ClearCircle(const VEC3 pos, const float radius, const bool items)
+{
+}
+
+void EnemyPool_ClearCircleWithRetaliation(
+    const VEC3 pos, const float radius, const bool items)
+{
+}
+
+void EnemyPool_ClearBand(
+    const VEC3 pos, const float half_width, const bool items)
+{
+}
+
+void EnemyPool_CountBomb(void)
+{
+}

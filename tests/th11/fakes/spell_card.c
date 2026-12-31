@@ -22,3 +22,7 @@ void SpellCard_Remove(void)
 void SpellCard_SetEnabled(const bool enabled)
 {
 }
+
+void SpellCard_LoseCapture(void)
+{
+}

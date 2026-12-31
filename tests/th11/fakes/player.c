@@ -46,6 +46,18 @@ PLAYER_SHOTS *Player_GetShots(void)
     return &fake_PlayerState.shots;
 }
 
+void Player_SetFlags(const uint32_t clear, const uint32_t set)
+{
+}
+
+void Player_SetMode(const PLAYER_MODE mode)
+{
+}
+
+void Player_SetInvulnerableFrames(const int32_t frames)
+{
+}
+
 void Player_BeginCollision(void)
 {
 }

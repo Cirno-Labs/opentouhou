@@ -6,9 +6,12 @@
 #include "tests/th11/th11_loading.h"
 #include "th11/anm.h"
 #include "th11/ascii.h"
+#include "th11/bomb.h"
 #include "th11/buttons.h"
 #include "th11/chain.h"
+#include "th11/enemy/pool.h"
 #include "th11/gui/state.h"
+#include "th11/player/character.h"
 #include "th11/player/shot_type.h"
 #include "th11/replay.h"
 #include "th11/scene.h"
@@ -17,6 +20,7 @@
 #include "th11/scenes/pause.h"
 #include "th11/session.h"
 #include "th11/sound.h"
+#include "th11/spell_card.h"
 
 #include "core/base/hook.h"
 #include "core/base/memory.h"
@@ -26,11 +30,11 @@
 #include <string.h>
 
 #define M_REGISTER_LOG                                                         \
-    "player stage.load stage gui bullets items lasers popups enemies "         \
+    "player stage.load stage gui bullets items lasers popups enemies bomb "    \
     "spell pause hint "
 #define M_FIRST_CALC_LOG "player.start enemies.main gui.start "
 #define M_REMOVE_LOG                                                           \
-    "~hint ~pause ~spell ~enemies ~popups ~lasers ~items ~bullets ~gui "       \
+    "~hint ~pause ~spell ~bomb ~enemies ~popups ~lasers ~items ~bullets ~gui " \
     "~stage ~player "
 
 // Names the calc on which a demo ends by itself.
@@ -181,6 +185,24 @@ TEST(quit_removes_the_owners_in_reverse_order)
     M_Shutdown();
 }
 
+TEST(the_stage_lends_the_special_its_input_until_it_ends)
+{
+    M_Setup();
+    M_Start(&m_Stage1);
+    const BOMB_INPUT *const input = g_Bomb->input;
+    CHECK(input != nullptr);
+    CHECK(input->movement == Player_GetMovement());
+    CHECK(input->shots == Player_GetShots());
+    CHECK(input->spell_age == &g_SpellCard->timer.current);
+    CHECK(input->set_player_mode == Player_SetMode);
+    CHECK(input->lose_capture == SpellCard_LoseCapture);
+    CHECK(input->clear_enemies_in_band == EnemyPool_ClearBand);
+    Scene_Notify(SCENE_EVENT_DONE);
+    CHECK_EQ_INT(Scene_Apply(), SCENE_APPLY_SWITCHED);
+    CHECK(g_Bomb->input == nullptr);
+    M_Shutdown();
+}
+
 TEST(title_from_pause_leaves_the_stage)
 {
     M_Setup();
@@ -248,7 +270,8 @@ TEST(next_stage_keeps_the_player_and_the_pools)
     CHECK(m_InGameplay);
     CHECK_EQ_STR(
         g_FakeLog.text,
-        "gui.end ~spell ~enemies stage.load stage gui.load enemies spell ");
+        "gui.end ~spell ~bomb ~enemies stage.load stage gui.load enemies "
+        "bomb spell ");
     CHECK_EQ_INT(g_FakeLog.stage, STAGE_2);
     CHECK(g_Session->run.stage_cleared);
     M_Teardown();

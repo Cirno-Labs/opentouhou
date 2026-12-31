@@ -1,4 +1,5 @@
-// Fakes th11/bomb.h, answering from fake_Bomb.
+// Fakes th11/bomb.h, answering from fake_Bomb. Register keeps the input
+// in fake_BombState, and Remove takes it away.
 #include "th11/bomb.h"
 
 #include "tests/th11/fakes/fake.h"
@@ -15,11 +16,15 @@ const BOMB_STRATEGY g_BombNitori;
 
 RESULT Bomb_Register(const BOMB_INPUT *const input)
 {
+    Fake_Log("bomb");
+    fake_BombState.input = input;
     return OK;
 }
 
 void Bomb_Remove(void)
 {
+    Fake_Log("~bomb");
+    fake_BombState.input = nullptr;
 }
 
 BOMB_START Bomb_Start(void)
