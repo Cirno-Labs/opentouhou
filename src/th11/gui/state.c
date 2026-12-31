@@ -22,7 +22,6 @@
 #define M_STAGE_CLEAR_HOLD_FRAMES 120
 
 static GUI m_Gui;
-static GUI_MSG_FILE m_CachedMsg;
 static CHAIN_ELEM m_CalcElem;
 static CHAIN_ELEM m_FrontElem;
 static CHAIN_ELEM m_DrawElem;
@@ -371,9 +370,6 @@ void Gui_Remove(const bool keep_stage_resources)
         GuiMsg_Free(&m_Gui.msg.file);
         Anm_Free(GUI_LOGO_SLOT);
     }
-    if (!keep_stage_resources) {
-        GuiMsg_Free(&m_CachedMsg);
-    }
 }
 
 void Gui_EndStage(const bool keep_stage_resources)
@@ -384,16 +380,7 @@ void Gui_EndStage(const bool keep_stage_resources)
         Anm_Free(GUI_LOGO_SLOT);
     }
     Gui_EndMsg(&m_Gui);
-    if (keep_stage_resources) {
-        if (m_Gui.msg.file.scripts != nullptr) {
-            GuiMsg_Free(&m_CachedMsg);
-            m_CachedMsg = m_Gui.msg.file;
-            memset(&m_Gui.msg.file, 0, sizeof(m_Gui.msg.file));
-        }
-    } else {
-        GuiMsg_Free(&m_Gui.msg.file);
-        GuiMsg_Free(&m_CachedMsg);
-    }
+    GuiMsg_Free(&m_Gui.msg.file);
     m_CalcElem.disabled = false;
     Anm_Remove(&m_Gui.caption);
     Anm_Remove(&m_Gui.status);
@@ -412,7 +399,6 @@ void Gui_ClearStageResources(const bool keep_stage_resources)
     if (!keep_stage_resources) {
         Anm_Free(GUI_LOGO_SLOT);
         GuiMsg_Free(&m_Gui.msg.file);
-        GuiMsg_Free(&m_CachedMsg);
     }
 }
 
@@ -427,14 +413,9 @@ RESULT Gui_LoadStage(void)
         "HUD stage route is missing");
     MUST(Anm_LoadCached(GUI_LOGO_SLOT, route->logo_anm_path));
     GuiMsg_Free(&m_Gui.msg.file);
-    if (m_CachedMsg.scripts != nullptr) {
-        m_Gui.msg.file = m_CachedMsg;
-        memset(&m_CachedMsg, 0, sizeof(m_CachedMsg));
-    } else {
-        MUST(GuiMsg_Load(
-            g_Session->run.stage, g_Session->run.character,
-            g_Session->run.partner, &m_Gui.msg.file));
-    }
+    MUST(GuiMsg_Load(
+        g_Session->run.stage, g_Session->run.character, g_Session->run.partner,
+        &m_Gui.msg.file));
     FrameTimer_Reset(&m_Gui.timer);
     m_Gui.displayed_score = g_Session->score.value;
     m_Gui.boss.seconds = -1;
