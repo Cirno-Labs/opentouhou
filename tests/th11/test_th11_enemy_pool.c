@@ -1,6 +1,7 @@
 #include "tests/test.h"
 #include "tests/th11/fakes/fake.h"
 #include "tests/th11/th11_enemy_setup.h"
+#include "th11/angle.h"
 #include "th11/anm.h"
 #include "th11/chain.h"
 #include "th11/enemy/ecl/host.h"
@@ -619,5 +620,116 @@ TEST(absolute_paths_ease_linearly_or_add_and_end_on_their_timer)
     EnemySetup_CheckFloat(actor->abs.pos.x, start.x + goal.x);
     EnemySetup_Run(1);
     EnemySetup_CheckFloat(actor->abs.pos.x, start.x + goal.x);
+    EnemySetup_End();
+}
+
+static int32_t M_CountCancelItems(void)
+{
+    int32_t count = 0;
+    for (int32_t i = 0; i < ITEM_CANCEL_COUNT; i++) {
+        const ITEM *const item = &g_ItemPool->cancel_items[i];
+        count += item->state != ITEM_FREE && item->type == ITEM_CANCEL;
+    }
+    return count;
+}
+
+TEST(bomb_clears_take_life_only_from_cancellable_enemies_in_reach)
+{
+    EnemySetup_Begin();
+    ENEMY *const inside = EnemySetup_Spawn();
+    ENEMY *const plain = EnemySetup_Spawn();
+    ENEMY *const far = EnemySetup_Spawn();
+    inside->flags |= ENEMY_FLAG_CANCELLABLE;
+    far->flags |= ENEMY_FLAG_CANCELLABLE;
+    inside->life = 100000;
+    plain->life = 100000;
+    far->life = 100000;
+    inside->final.pos = (VEC3) { 36, 100, 0 };
+    plain->final.pos = (VEC3) { 0, 100, 0 };
+    far->final.pos = (VEC3) { 36.5f, 100, 0 };
+    const int32_t items = M_CountCancelItems();
+    EnemyPool_ClearCircle((VEC3) { 0, 100, 0 }, 20, true);
+    CHECK_EQ_INT(inside->life, 1);
+    CHECK_EQ_INT(plain->life, 100000);
+    CHECK_EQ_INT(far->life, 100000);
+    CHECK_EQ_INT(M_CountCancelItems(), items + 1);
+    EnemySetup_End();
+}
+
+TEST(bomb_clears_drop_nothing_outside_the_play_area_or_without_items)
+{
+    EnemySetup_Begin();
+    ENEMY *const outside = EnemySetup_Spawn();
+    outside->flags |= ENEMY_FLAG_CANCELLABLE;
+    outside->life = 10;
+    outside->final.pos = (VEC3) { 191, 450, 0 };
+    const int32_t items = M_CountCancelItems();
+    EnemyPool_ClearCircle(outside->final.pos, 4, true);
+    CHECK_EQ_INT(outside->life, 10 - 99999);
+    ENEMY *const inside = EnemySetup_Spawn();
+    inside->flags |= ENEMY_FLAG_CANCELLABLE;
+    inside->final.pos = (VEC3) { 0, 300, 0 };
+    EnemyPool_ClearCircle(inside->final.pos, 4, false);
+    CHECK_EQ_INT(M_CountCancelItems(), items);
+    EnemySetup_End();
+}
+
+TEST(scaled_life_takes_the_clear_above_the_baseline)
+{
+    EnemySetup_Begin();
+    ENEMY *const actor = EnemySetup_Spawn();
+    actor->flags |= ENEMY_FLAG_CANCELLABLE;
+    actor->scaled_damage = true;
+    actor->life_baseline = 900;
+    actor->scaled_life = 7000000;
+    EnemyPool_ClearCircle(actor->final.pos, 0, false);
+    CHECK_EQ_INT(actor->scaled_life, 7000000 - 99999);
+    CHECK_EQ_INT(actor->life, (7000000 - 99999 - 6300) / 7 + 900);
+    EnemySetup_End();
+}
+
+TEST(retaliation_clear_fires_back_along_the_heading)
+{
+    EnemySetup_Begin();
+    ENEMY *const actor = EnemySetup_Spawn();
+    actor->flags |= ENEMY_FLAG_CANCELLABLE;
+    actor->life = 100000;
+    actor->final.angle = 0.5f;
+    m_Shots->retaliation_shot.angle = 0;
+    EnemyPool_ClearCircleWithRetaliation(actor->final.pos, 0, false);
+    CHECK_EQ_INT(actor->life, 1);
+    const float expected = Angle_Normalize((float)(0.5f + (double)MATH_PI));
+    EnemySetup_CheckFloat(m_Shots->retaliation_shot.angle, expected);
+    EnemySetup_End();
+}
+
+TEST(band_clear_takes_enemies_above_within_the_half_width)
+{
+    EnemySetup_Begin();
+    ENEMY *const edge = EnemySetup_Spawn();
+    ENEMY *const level = EnemySetup_Spawn();
+    ENEMY *const wide = EnemySetup_Spawn();
+    edge->final.pos = (VEC3) { 10, 50, 0 };
+    level->final.pos = (VEC3) { 0, 100, 0 };
+    wide->final.pos = (VEC3) { -10.5f, 50, 0 };
+    ENEMY *const enemies[] = { edge, level, wide };
+    for (int32_t i = 0; i < 3; i++) {
+        enemies[i]->flags |= ENEMY_FLAG_CANCELLABLE;
+        enemies[i]->life = 100000;
+    }
+    EnemyPool_ClearBand((VEC3) { 0, 100, 0 }, 10, false);
+    CHECK_EQ_INT(edge->life, 1);
+    CHECK_EQ_INT(level->life, 100000);
+    CHECK_EQ_INT(wide->life, 100000);
+    EnemySetup_End();
+}
+
+TEST(each_bomb_counts_in_g1)
+{
+    EnemySetup_Begin();
+    const int32_t before = g_EnemyPool->int_vars[1];
+    EnemyPool_CountBomb();
+    EnemyPool_CountBomb();
+    CHECK_EQ_INT(g_EnemyPool->int_vars[1], before + 2);
     EnemySetup_End();
 }

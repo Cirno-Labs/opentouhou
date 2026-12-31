@@ -48,6 +48,22 @@
 // Gives the boss its hitbox back once the guard ends.
 #define M_BOSS_HIT_SIZE 48.0f
 
+// Names the life that a bomb's clear takes from an enemy.
+#define M_CLEAR_DAMAGE 99999
+// Names how far past a cleared enemy's position the clear circle reaches.
+#define M_CLEAR_REACH 16.0
+// Names the margin that an enemy may be past the play area's edge and
+// still count as inside it for a clear.
+#define M_CLEAR_AREA_MARGIN 2.0
+// Names the speed of the item that a cleared enemy drops.
+#define M_CLEAR_ITEM_SPEED 0.6f
+// Names the color of the item that a cleared enemy drops.
+#define M_CLEAR_ITEM_COLOR COLOR_WHITE
+// Names the heading of the item that a cleared enemy drops: up.
+#define M_CLEAR_ITEM_ANGLE (-MATH_HALF_PI)
+// Names the pool variable that counts the bombs (ECL_VAR_G1).
+#define M_BOMB_COUNT_VAR 1
+
 // Keeps an enemy from EnemyPool_KillAll unless it is ENEMY_FLAG_SWEPT.
 #define M_KILL_PROTECTED                                                       \
     (ENEMY_FLAG_INTANGIBLE | ENEMY_FLAG_NO_DEATH | ENEMY_FLAG_MARKED           \
@@ -839,6 +855,109 @@ void EnemyPool_KillAll(void)
 void EnemyPool_KillGroup(const int32_t group)
 {
     M_Kill(group, true);
+}
+
+// Returns whether enemy is in the play area, where a clear fires back and
+// drops an item.
+static bool M_InClearArea(const ENEMY *const enemy)
+{
+    const PLAY_RECT *const area = &g_Playfield->area;
+    const double left = area->x;
+    const double right = (double)area->x + area->width;
+    const double top = area->y;
+    const double bottom = (double)area->y + area->height;
+    const double x = enemy->final.pos.x;
+    const double y = enemy->final.pos.y;
+    // Written as a negation so that a NaN position counts as inside.
+    return !(
+        x + M_CLEAR_AREA_MARGIN <= left || x - M_CLEAR_AREA_MARGIN >= right
+        || y + M_CLEAR_AREA_MARGIN <= top || y - M_CLEAR_AREA_MARGIN >= bottom);
+}
+
+// Takes the clear's life from enemy and returns whether it is in the play
+// area afterwards.
+static bool M_TakeClearLife(ENEMY *const enemy)
+{
+    Enemy_Damage(enemy, M_CLEAR_DAMAGE);
+    return M_InClearArea(enemy);
+}
+
+// Returns whether enemy is within the clear's radius of pos, reach
+// included. A NaN distance counts as outside.
+static bool M_InCircle(
+    const ENEMY *const enemy, const VEC3 pos, const float radius)
+{
+    const float dx = enemy->final.pos.x - pos.x;
+    const float dy = enemy->final.pos.y - pos.y;
+    const float reach = (float)(radius + M_CLEAR_REACH);
+    return dx * dx + dy * dy <= reach * reach;
+}
+
+// Returns whether enemy is above pos and within half_width of it across.
+static bool M_InBand(
+    const ENEMY *const enemy, const VEC3 pos, const float half_width)
+{
+    const VEC3 at = enemy->final.pos;
+    return at.x >= pos.x - half_width && at.x <= pos.x + half_width
+        && at.y < pos.y;
+}
+
+static void M_DropClearItem(const ENEMY *const enemy)
+{
+    ItemPool_Spawn(
+        enemy->final.pos, ITEM_CANCEL, M_CLEAR_ITEM_COLOR, M_CLEAR_ITEM_ANGLE,
+        M_CLEAR_ITEM_SPEED);
+}
+
+void EnemyPool_ClearCircle(const VEC3 pos, const float radius, const bool items)
+{
+    for (ENEMY *enemy = m_Pool.first; enemy != nullptr; enemy = enemy->next) {
+        if ((enemy->flags & ENEMY_FLAG_CANCELLABLE) == 0
+            || !M_InCircle(enemy, pos, radius)) {
+            continue;
+        }
+        if (M_TakeClearLife(enemy) && items) {
+            M_DropClearItem(enemy);
+        }
+    }
+}
+
+void EnemyPool_ClearCircleWithRetaliation(
+    const VEC3 pos, const float radius, const bool items)
+{
+    PLAYER_SHOTS *const shots = Player_GetShots();
+    for (ENEMY *enemy = m_Pool.first; enemy != nullptr; enemy = enemy->next) {
+        if ((enemy->flags & ENEMY_FLAG_CANCELLABLE) == 0
+            || !M_InCircle(enemy, pos, radius) || !M_TakeClearLife(enemy)) {
+            continue;
+        }
+        const float angle =
+            Angle_Normalize((float)(enemy->final.angle + (double)MATH_PI));
+        Player_FireRetaliationShot(shots, enemy->final.pos, angle);
+        if (items) {
+            M_DropClearItem(enemy);
+        }
+    }
+}
+
+void EnemyPool_ClearBand(
+    const VEC3 pos, const float half_width, const bool items)
+{
+    for (ENEMY *enemy = m_Pool.first; enemy != nullptr; enemy = enemy->next) {
+        if ((enemy->flags & ENEMY_FLAG_CANCELLABLE) == 0
+            || !M_InBand(enemy, pos, half_width)) {
+            continue;
+        }
+        if (M_TakeClearLife(enemy) && items) {
+            M_DropClearItem(enemy);
+        }
+    }
+}
+
+void EnemyPool_CountBomb(void)
+{
+    int32_t *const count = &m_Pool.int_vars[M_BOMB_COUNT_VAR];
+    *count = (int32_t)((uint32_t)*count + 1u);
 }
 
 void Enemy_ShowSprite(ENEMY *const enemy, const int32_t slot, const bool shown)
