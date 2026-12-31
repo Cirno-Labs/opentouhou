@@ -1,6 +1,6 @@
 #include "replay/retail/retail.h"
 
-// Runs the pinned TH11 1.00a original through the canonical retail backend.
+// Runs retail th11 1.00a on the retail backend.
 int main(int argc, char **argv)
 {
     const RETAIL_PROGRAM program = {
