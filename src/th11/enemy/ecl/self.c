@@ -1,4 +1,5 @@
 #include "th11/enemy/ecl/host.h"
+#include "th11/enemy/ripple.h"
 #include "th11/game_time.h"
 #include "th11/gui.h"
 #include "th11/player/character.h"
@@ -362,6 +363,11 @@ ECL_STEP EnemyEcl_ExecuteSelf(ENEMY *const enemy, const ECL_INSTR *const instr)
         memcpy(destination, &angle, sizeof(angle));
         break;
     }
+    case ECL_OP_SET_RIPPLE:
+        EnemyRipple_Start(
+            &enemy->ripple, M_Real(enemy, instr, 0),
+            (uint32_t)M_Integer(enemy, instr, 1));
+        break;
     case ECL_OP_SET_PLAYER_ENABLED: {
         const uint32_t value = (uint32_t)M_Integer(enemy, instr, 0);
         enemy->pool->player_enabled = (value & 1u) != 0;

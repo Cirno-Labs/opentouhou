@@ -11,6 +11,8 @@
 #include "th11/session.h"
 #include "th11/spell_card.h"
 
+#include "core/math/common.h"
+
 #include <limits.h>
 
 static PLAYER *const m_Player = &fake_PlayerState;
@@ -297,5 +299,52 @@ TEST(drop_commands_remap_boss_categories_and_clear_the_full_counter_array)
     ItemPool_SetEnabled(true);
     Chain_RunCalc();
     CHECK_EQ_INT(g_ItemPool->active_count, 1);
+    EnemySetup_End();
+}
+
+TEST(ripple_grows_tints_its_middle_and_ends_at_limit_zero)
+{
+    EnemySetup_Begin();
+    ENEMY *const actor = EnemySetup_Spawn();
+    actor->final.pos = (VEC3) { 0.0f, 100.0f, 0.0f };
+    ECL_ARG ripple[] = { { .f = 20.0f }, { .i = (int32_t)0xff0000ffu } };
+    EnemySetup_Exec(actor, ECL_OP_SET_RIPPLE, ripple, 2, 0);
+    CHECK_EQ_INT(actor->ripple.mesh.rows, 17);
+    CHECK_EQ_INT(actor->ripple.mesh.columns, 17);
+    EnemySetup_CheckFloat(actor->ripple.radius, 16.0f);
+    // A new enemy skips its first frame.
+    EnemySetup_Run(2);
+    EnemySetup_CheckFloat(actor->ripple.radius, 18.0f);
+    EnemySetup_CheckFloat(actor->ripple.phase.x, MATH_PI_RATIO(1, 16));
+    EnemySetup_CheckFloat(actor->ripple.phase.y, MATH_PI_RATIO(1, 32));
+    const ANM_VERTEX *const vertices = actor->ripple.mesh.vertices;
+    CHECK_EQ_INT(vertices[8 * 17 + 8].color, 0xff0000ff);
+    CHECK_EQ_INT(vertices[0].color, 0x00ffffff);
+    ECL_ARG none[] = { { .f = 0.0f }, { .i = 0 } };
+    EnemySetup_Exec(actor, ECL_OP_SET_RIPPLE, none, 2, 0);
+    CHECK_EQ_INT(actor->ripple.mesh.rows, 0);
+    EnemySetup_Run(1);
+    EnemySetup_End();
+}
+
+TEST(faint_ripple_fades_in_its_middle_as_it_grows)
+{
+    EnemySetup_Begin();
+    ENEMY *const actor = EnemySetup_Spawn();
+    actor->final.pos = (VEC3) { 0.0f, 100.0f, 0.0f };
+    SpellCard_Start(0xad, "Faint", 120, &actor->final.pos);
+    ECL_ARG ripple[] = { { .f = 100.0f }, { .i = (int32_t)0xff0000ffu } };
+    EnemySetup_Exec(actor, ECL_OP_SET_RIPPLE, ripple, 2, 0);
+    const ANM_VERTEX *const middle = &actor->ripple.mesh.vertices[8 * 17 + 8];
+    // A new enemy skips its first frame.
+    EnemySetup_Run(2);
+    EnemySetup_CheckFloat(actor->ripple.radius, 18.0f);
+    CHECK_EQ_INT(middle->color, 0x000000ff);
+    EnemySetup_Run(15);
+    EnemySetup_CheckFloat(actor->ripple.radius, 48.0f);
+    CHECK_EQ_INT(middle->color, 0x7f0000ff);
+    EnemySetup_Run(8);
+    EnemySetup_CheckFloat(actor->ripple.radius, 64.0f);
+    CHECK_EQ_INT(middle->color, 0xff0000ff);
     EnemySetup_End();
 }

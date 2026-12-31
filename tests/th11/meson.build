@@ -435,7 +435,6 @@ th11_enemy_host_invalid = executable(
   dependencies: [sdl3, avcodec, avutil, avformat, swresample, cc_libm],
 )
 foreach opcode : [
-  '1b8',
   '1bb',
   '1bc',
   '1bd',

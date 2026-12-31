@@ -111,6 +111,7 @@ static ECL_STEP M_Execute(
     case ECL_OP_KILL_ENEMY_GROUP:
     case ECL_OP_SET_ANM_LAYER_BASE:
     case ECL_OP_ANGLE_TO_PLAYER_FROM:
+    case ECL_OP_SET_RIPPLE:
     case ECL_OP_SET_PLAYER_ENABLED:
     case ECL_OP_ADD_SCORE_POPUP:
         return EnemyEcl_ExecuteSelf(enemy, instr);
@@ -165,7 +166,6 @@ static ECL_STEP M_Execute(
     case ECL_OP_BULLETS_TO_ITEMS:
     case ECL_OP_SEEK_STAGE_SCRIPT:
         return EnemyEcl_ExecuteWorld(enemy, instr);
-    case 0x1b8:
     case 0x1bb:
     case 0x1bc:
     case 0x1bd:

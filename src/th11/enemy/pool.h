@@ -3,6 +3,7 @@
 #include "th11/anm.h"
 #include "th11/bullet_pool.h"
 #include "th11/enemy/ecl/vm.h"
+#include "th11/enemy/ripple.h"
 #include "th11/player/shots.h"
 
 // Runs the enemies: spawns them from the subroutines of the stage's ECL
@@ -266,6 +267,8 @@ typedef struct ENEMY {
     ENEMY_INTERRUPT interrupts[ENEMY_INTERRUPT_COUNT];
     // Holds where the player's homing shots aim at it.
     PLAYER_TARGET target;
+    // Holds the ripple that its script starts (ecl/self.c).
+    ENEMY_RIPPLE ripple;
 } ENEMY;
 
 // Holds what a spawn gives the new enemy.
