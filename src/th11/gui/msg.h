@@ -4,9 +4,9 @@
 
 #include <stdint.h>
 
-// Owns parsed dialogue scripts and their UTF-8 text.
-// Reads the stage's original offset table and byte-sized instructions.
+// Loads the dialogue scripts of a stage, with their text in UTF-8.
 
+// Names the dialogue opcodes.
 typedef enum : uint8_t {
     GUI_MSG_OP_END = 0,
     GUI_MSG_OP_SHOW_PLAYER,
@@ -38,6 +38,8 @@ typedef enum : uint8_t {
     GUI_MSG_OP_COUNT,
 } GUI_MSG_OP;
 
+// Holds one dialogue instruction. text is nullptr for an instruction
+// without text.
 typedef struct {
     int32_t time;
     GUI_MSG_OP opcode;
@@ -45,20 +47,22 @@ typedef struct {
     char *text;
 } GUI_MSG_INSTR;
 
+// Holds the instructions of one dialogue script.
 typedef struct {
     GUI_MSG_INSTR *instrs;
     int32_t count;
     uint32_t flags;
 } GUI_MSG_SCRIPT;
 
+// Holds the dialogue scripts of one stage.
 typedef struct {
     GUI_MSG_SCRIPT *scripts;
     int32_t count;
 } GUI_MSG_FILE;
 
-// Loads the selected stage route through the host's data VFS into empty out.
-// A malformed table, instruction, argument or CP932 string fails and leaves
-// out empty. Keeps unknown opcodes and skips their payloads during playback.
+// Loads the dialogue of stage for character and partner into out, which
+// must be empty. Reports failure for a malformed file and leaves out
+// empty. Keeps unknown opcodes, which the dialogue skips as it runs.
 RESULT GuiMsg_Load(
     int32_t stage, int32_t character, int32_t partner, GUI_MSG_FILE *out);
 

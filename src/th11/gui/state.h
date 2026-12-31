@@ -5,8 +5,8 @@
 
 #include "core/base/result.h"
 
-// Owns the gameplay panel, boss presentation and stage dialogue.
-// Borrows the player's position and loaded common animation files.
+// Runs the gameplay interface: the panel with its boss bar and captions,
+// and the stage dialogue.
 
 #define GUI_SLOT 5
 #define GUI_LOGO_SLOT 27
@@ -15,7 +15,8 @@
 #define GUI_BOSS_SECTION_COUNT 4
 #define GUI_BONUS_DIGITS 8
 
-// Raises synchronous events with nullptr data for gameplay and scene changes.
+// Raised by the dialogue and the stage clear for gameplay and the scenes to
+// act on; data is nullptr.
 #define GUI_EVENT_MSG_START "gui/msg_start"
 #define GUI_EVENT_STAGE_CLEAR_PLAYER "gui/stage_clear_player"
 #define GUI_EVENT_NEXT_STAGE "gui/next_stage"
@@ -23,6 +24,7 @@
 #define GUI_EVENT_CONTINUE "gui/continue"
 #define GUI_EVENT_CLEAR_FINISHED "gui/clear_finished"
 
+// Names the bits of GUI's flags.
 typedef enum : uint32_t {
     GUI_FLAG_GAUGE_DIMMED = 1,
     GUI_FLAG_MARKER_PHASE_1 = 2,
@@ -36,11 +38,13 @@ typedef enum : uint32_t {
     GUI_FLAG_STAGE_CLEAR = 0x200,
 } GUI_FLAG;
 
+// Holds a mark on the boss bar.
 typedef struct {
     float ratio;
     int32_t color;
 } GUI_BOSS_SECTION;
 
+// Names who speaks a dialogue line.
 typedef enum {
     GUI_MSG_SIDE_PLAYER,
     GUI_MSG_SIDE_BOSS,
@@ -48,6 +52,7 @@ typedef enum {
     GUI_MSG_SIDE_COUNT,
 } GUI_MSG_SIDE;
 
+// Holds the state of the running dialogue.
 typedef struct {
     GUI_MSG_FILE file;
     const GUI_MSG_SCRIPT *script;
@@ -71,6 +76,7 @@ typedef struct {
     uint32_t colors[GUI_MSG_SIDE_COUNT];
 } GUI_MSG;
 
+// Holds the state of the gameplay interface.
 typedef struct {
     const VEC3 *player_pos;
     ANM_VM lives[GUI_LIVES_MAX];
@@ -128,89 +134,134 @@ typedef struct {
 
 extern const GUI *const g_Gui;
 
-// Loads cached front/logo and route MSG, borrows player_pos and common
-// ASCII/text files, then registers calc24 and draw57/42. Fails cleanly.
+// Loads front.anm and the stage of Gui_LoadStage, and adds the update
+// element (priority 24) and two draw elements (priorities 57 and 42).
+// Needs the ASCII file and the text file loaded. player_pos must outlive
+// the interface. On failure, frees what it loaded.
 RESULT Gui_Register(const VEC3 *player_pos);
 
-// Performs the full prepass and removal. A keep request transfers the stage
-// MSG into the reuse cache and retains its logo. Nonkeep also frees the cache.
+// Ends the stage as Gui_EndStage does, removes the elements and the
+// sprites of front.anm, and clears the interface.
 void Gui_Remove(bool keep_stage_resources);
 
-// Releases stage presentation, retains the callbacks,
-// enables calculation and marks the gauge for reset.
+// Removes the stage's captions and dialogue sprites, and marks the gauge
+// for a reset. The elements stay, and the update runs again. With
+// keep_stage_resources, keeps the logo file and the dialogue file for the
+// next Gui_LoadStage; without, frees them.
 void Gui_EndStage(bool keep_stage_resources);
 
-// Releases just dialogue, logo and MSG resources; keeps callback state.
+// Removes the dialogue's sprites. Without keep_stage_resources, also frees
+// the logo file and the dialogue file.
 void Gui_ClearStageResources(bool keep_stage_resources);
 
-// Loads or takes the preserved stage resources and resets the HUD clock and
-// displayed score. Requires Session's selected route and fails while a
-// dialogue runs; end the prior stage before replacing its resources.
+// Loads the logo and the dialogue of g_Session's stage, or takes the ones
+// that Gui_EndStage kept. Restarts the stage clock and shows the score
+// without its climb. Reports failure while a dialogue runs.
 RESULT Gui_LoadStage(void);
 
-// Initializes the panel and pauses its calculation and drawing callbacks.
-// Selects the logo, replay caption and stage bonus from the arguments.
+// Spawns the panel and the captions of a stage, and disables the elements.
+// Shows the stage logo unless skip_logo is set or a demo runs. A zero
+// stage_bonus on stage 1 outside a replay shows the opening caption.
 void Gui_StartStage(
     bool skip_logo, bool show_replay_caption, int32_t stage_bonus);
+
+// Enables or disables the update element and both draw elements.
 void Gui_SetEnabled(bool enabled);
 
-// Steps the full HUD. The registered calc callback calls it.
+// Steps the interface for one frame, as its update element does.
 void Gui_Update(void);
 
-// Separately advances score display and high score, as gameplay's calc does.
+// Lets the score shown climb to the score a frame, which raises the high
+// score and gives the extends.
 void Gui_UpdateScore(void);
 
-// Updates boss presence, health, remaining lives and countdown display.
+// Shows the boss bar.
 void Gui_ShowBoss(void);
+
+// Hides the boss bar.
 void Gui_HideBoss(void);
+
+// Hides the boss timer while blocked is set.
 void Gui_SetBossBlocked(bool blocked);
+
+// Shows life out of maximum on the boss bar. maximum must not be 0.
 void Gui_ShowBossHealth(int32_t life, int32_t maximum);
+
+// Shows the boss's remaining lives as stars, at most GUI_BOSS_LIVES_MAX.
 void Gui_ShowBossLives(int32_t lives);
+
+// Shows the boss timer, capped at 99.99 seconds.
 void Gui_ShowBossSeconds(int32_t seconds, int32_t hundredths);
+
+// Removes every mark from the boss bar.
 void Gui_ClearBossSections(void);
+
+// Sets mark index of the boss bar at ratio of its length, in color.
 void Gui_ShowBossSection(int32_t index, float ratio, int32_t color);
 
-// Shows the boss marker at x and selects its phase from life_to_interrupt
-// and spell_card, independently of the boss name's visibility.
+// Shows the boss marker at x, in the phase that life_to_interrupt and
+// spell_card pick. The marker shows whether or not the boss name does.
 void Gui_ShowBossMarker(float x, int32_t life_to_interrupt, bool spell_card);
+
+// Hides the boss marker.
 void Gui_HideBossMarker(void);
 
-// Updates the spell timer and encoded best time. Removes the caption when
-// drawing after present becomes false.
+// Sets the spell timer and the encoded best time. The next draw after
+// present becomes false removes the spell time caption.
 void Gui_SetSpellTime(bool present, int32_t frames, int32_t encoded_best);
 
 // Sets whether replay playback has cleared the game.
 void Gui_SetReplayClear(bool cleared);
 
-// Selects the ECL animation slot for dialogue portraits.
+// Sets the ANM slot of the enemy file that the dialogue portraits use.
 void Gui_SetEnemyAnmSlot(int32_t slot);
 
+// Shows g_Session's lives and life fragments on the panel.
 void Gui_RefreshLives(void);
+
+// Shows the full power banner.
 void Gui_ShowFullPowerBanner(void);
+
+// Shows the high score banner.
 void Gui_ShowHighScoreBanner(void);
+
+// Shows the extend banner.
 void Gui_ShowExtendBanner(void);
+
+// Shows the stage clear caption.
 void Gui_ShowStageClearCaption(void);
 
-// Signals the retained reward message to leave.
+// Sends the caption interrupt 1, which ends it.
 void Gui_EndCaption(void);
+
+// Shows the spell card bonus caption with bonus, and the spell time.
 void Gui_ShowSpellCardBonus(int32_t bonus);
+
+// Shows the spell card failed caption.
 void Gui_ShowSpellFailedPopup(void);
 
-// Starts the result animation, adds the stage/life score bonus and holds the
-// gameplay transition while its separate timer runs.
+// Shows the stage clear result, adds the stage bonus to the score and
+// restarts the transition timer.
 void Gui_BeginStageClear(void);
 
-// Signals both result animations to leave, retains their IDs and resets
-// the transition timer.
+// Sends both stage clear captions interrupt 1, which ends them, and
+// restarts the transition timer.
 void Gui_EndStageClear(void);
 
+// Starts dialogue script index, as Gui_BeginMsg does.
 RESULT Gui_StartMsg(int32_t index);
+
+// Returns whether a dialogue script runs.
 bool Gui_IsMsgRunning(void);
+
+// Returns 1 in the frame after the dialogue releases the stage's timeline,
+// and 0 otherwise.
 int32_t Gui_GetMsgDelay(void);
 
-// Changes the hint base and resets its clock only when the base changes.
+// Makes progress the hints' base. The hint clock restarts only when the
+// base changes.
 void Gui_SetProgress(int32_t progress);
 
-// Commits the current score immediately, preserving the score animation and
-// tag.
+// Shows g_Session's score at once, without its climb, and keeps it as the
+// high score when it is higher.
 void Gui_CommitScore(void);
