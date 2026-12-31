@@ -506,3 +506,8 @@ void Render_Shutdown(void)
     }
     M_FreeTargets();
 }
+
+void Render_SetOverlayColor(const uint32_t color)
+{
+    m_State.composites[2].color = color;
+}

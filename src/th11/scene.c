@@ -4,6 +4,7 @@
 #include "th11/menu.h"
 #include "th11/scenes/ending.h"
 #include "th11/scenes/music_room.h"
+#include "th11/scenes/pause.h"
 #include "th11/scenes/replays.h"
 #include "th11/scenes/scores.h"
 #include "th11/scenes/select.h"
@@ -21,6 +22,8 @@ static const SCENE_STRATEGY *const m_Scenes[SCENE_COUNT] = {
     [SCENE_REPLAYS] = &g_SceneReplays,
     [SCENE_MUSIC_ROOM] = &g_SceneMusicRoom,
     [SCENE_ENDING] = &g_SceneEnding,
+    [SCENE_PAUSE] = &g_ScenePause,
+    [SCENE_GAME_OVER] = &g_SceneGameOver,
 };
 
 static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
@@ -45,7 +48,13 @@ static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
         SCENE_EDGES_OF({ .on = SCENE_EVENT_DONE, .pop = true }),
     [SCENE_REPLAYS] = SCENE_EDGES_OF({ .on = SCENE_EVENT_DONE, .pop = true }),
     [SCENE_SCORES] = SCENE_EDGES_OF({ .on = SCENE_EVENT_DONE, .pop = true }),
+    [SCENE_PAUSE] =
+        SCENE_EDGES_OF({ .on = SCENE_EVENT_RESUME_GAME, .pop = true }),
+    [SCENE_GAME_OVER] =
+        SCENE_EDGES_OF({ .on = SCENE_EVENT_RESUME_GAME, .pop = true }),
     [SCENE_GAMEPLAY] = SCENE_EDGES_OF(
+        { .on = SCENE_EVENT_OPEN_PAUSE, .push = SCENE_PAUSE },
+        { .on = SCENE_EVENT_OPEN_GAME_OVER, .push = SCENE_GAME_OVER },
         { .on = SCENE_EVENT_DONE, .switch_to = SCENE_TITLE },
         { .on = SCENE_EVENT_ENTER_NAME, .switch_to = SCENE_TITLE },
         { .on = SCENE_EVENT_OPEN_ENDING, .switch_to = SCENE_ENDING }),

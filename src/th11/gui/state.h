@@ -210,3 +210,7 @@ int32_t Gui_GetMsgDelay(void);
 
 // Changes the hint base and resets its clock only when the base changes.
 void Gui_SetProgress(int32_t progress);
+
+// Commits the current score immediately, preserving the score animation and
+// tag.
+void Gui_CommitScore(void);

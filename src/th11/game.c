@@ -27,7 +27,9 @@ static CHAIN_ELEM m_ButtonsElem;
 static CHAIN_STATUS M_Buttons(void *const arg)
 {
     Buttons_Update();
-    return Buttons_IsPressed(BUTTONS_MASK_quit) ? CHAIN_QUIT : CHAIN_CONTINUE;
+    return Buttons_IsPressed(BUTTONS_MASK_quit) && !Scene_IsOpen(SCENE_GAMEPLAY)
+        ? CHAIN_QUIT
+        : CHAIN_CONTINUE;
 }
 
 RESULT Game_Init(void)

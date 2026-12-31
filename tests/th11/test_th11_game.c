@@ -5,6 +5,7 @@
 #include "th11/game.h"
 #include "th11/game_time.h"
 #include "th11/replay.h"
+#include "th11/scene.h"
 #include "th11/session.h"
 
 #include "core/base/hook.h"
@@ -30,6 +31,28 @@ static CHAIN_STATUS M_Reset(void *const arg)
 {
     return CHAIN_RESET;
 }
+
+static RESULT M_GameplayBegin(const SCENE scene, const SCENE from)
+{
+    return OK;
+}
+
+static void M_GameplayEnd(const SCENE next)
+{
+}
+
+static const SCENE_EDGES m_GameplayEdges[SCENE_COUNT] = {
+    [SCENE_GAMEPLAY] =
+        SCENE_EDGES_OF({ .on = SCENE_EVENT_OPEN_PAUSE, .push = SCENE_PAUSE }),
+};
+
+static const SCENE_FLOW m_GameplayFlow = {
+    .edges = m_GameplayEdges,
+    .scene_count = SCENE_COUNT,
+    .first = SCENE_GAMEPLAY,
+    .begin_scene = M_GameplayBegin,
+    .end_scene = M_GameplayEnd,
+};
 
 TEST(the_shell_keeps_running_with_no_scene_registered)
 {
@@ -358,4 +381,23 @@ TEST(shutdown_discards_registered_replay_and_detaches_its_borrowed_game)
     CHECK_EQ_INT(Writer_Tell(&writer), 0);
     CHECK(Result_Ignore(Writer_Close(&writer)));
     Replay_Discard();
+}
+
+TEST(gameplay_and_its_pause_overlay_receive_quit_instead_of_quitting_the_shell)
+{
+    CHECK(Result_Ignore(Game_Init()));
+    Scene_Init(&m_GameplayFlow, &g_HeapAllocator);
+    CHECK_EQ_INT(Scene_Apply(), SCENE_APPLY_SWITCHED);
+    CHAIN_ELEM observer;
+    Chain_InitElem(&observer, M_See, nullptr);
+    CHECK(Result_Ignore(Chain_AddCalc(&observer, 9)));
+    m_SeenWord = 0;
+    CHECK(Game_Tick(&(BUTTONS_SAMPLE) { .quit = true }));
+    CHECK_EQ_INT(m_SeenWord, BUTTONS_MASK_quit);
+    CHECK(Game_Tick(&(BUTTONS_SAMPLE) {}));
+    Scene_Notify(SCENE_EVENT_OPEN_PAUSE);
+    CHECK(Scene_IsOpen(SCENE_PAUSE));
+    CHECK(Game_Tick(&(BUTTONS_SAMPLE) { .quit = true }));
+    CHECK_EQ_INT(m_SeenWord, BUTTONS_MASK_quit);
+    Game_Shutdown();
 }
