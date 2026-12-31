@@ -38,11 +38,11 @@ static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
     [SCENE_SCORES] = SCENE_EDGES_OF({ .on = SCENE_EVENT_DONE, .pop = true }),
     [SCENE_GAMEPLAY] = SCENE_EDGES_OF(
         { .on = SCENE_EVENT_DONE, .switch_to = SCENE_TITLE },
-        { .on = SCENE_EVENT_ENTER_NAME, .switch_to = SCENE_SCORE_ENTRY },
+        { .on = SCENE_EVENT_ENTER_NAME, .switch_to = SCENE_TITLE },
         { .on = SCENE_EVENT_OPEN_ENDING, .switch_to = SCENE_ENDING }),
     [SCENE_ENDING] = SCENE_EDGES_OF(
         { .on = SCENE_EVENT_DONE, .switch_to = SCENE_TITLE },
-        { .on = SCENE_EVENT_ENTER_NAME, .switch_to = SCENE_SCORE_ENTRY }),
+        { .on = SCENE_EVENT_ENTER_NAME, .switch_to = SCENE_TITLE }),
 };
 
 static bool m_Started;

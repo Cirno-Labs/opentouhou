@@ -11,11 +11,13 @@
 #include "th11/buttons.h"
 #include "th11/chain.h"
 #include "th11/game_time.h"
+#include "th11/menu.h"
 #include "th11/progress.h"
 #include "th11/random.h"
 #include "th11/render.h"
 #include "th11/scene.h"
 #include "th11/scenes/ending.h"
+#include "th11/scenes/title.h"
 #include "th11/screen_effect.h"
 #include "th11/session.h"
 #include "th11/settings.h"
@@ -67,6 +69,7 @@ static M_MSG m_Msg;
 static char *m_Directory;
 static SCENE_FLOW m_Flow;
 static bool m_Active;
+static bool m_RunTitle;
 static bool m_FontsInitialized;
 static int32_t m_Terminals;
 static SCENE m_Target;
@@ -196,6 +199,10 @@ static RESULT M_BeginScene(const SCENE scene, const SCENE from)
         m_Active = true;
         return SceneStrategy_Begin(&g_SceneEnding, from);
     }
+    if (m_RunTitle && scene == SCENE_TITLE) {
+        m_Active = true;
+        return SceneStrategy_Begin(&g_SceneTitle, from);
+    }
     m_Terminals++;
     m_Target = scene;
     m_Event = g_SceneStack->event;
@@ -258,6 +265,7 @@ static void M_InitOwners(void)
     Buttons_Update();
     CHECK(Result_Ignore(SceneStrategy_InitAll(nullptr, 0)));
     m_Active = false;
+    m_RunTitle = false;
     m_Terminals = 0;
     m_Passes = 0;
     m_Target = SCENE_NONE;
@@ -402,7 +410,7 @@ TEST(scene_begin_decodes_utf8_text_and_paths_and_preserves_noop_payloads)
     CHECK_EQ_STR(g_SoundEvents->commands[0].path, "bgm/試験.wav");
     M_Tick(0, true);
     CHECK(M_Find(31, 2) != nullptr);
-    M_ExpectTerminal(SCENE_SCORE_ENTRY, SCENE_EVENT_ENTER_NAME);
+    M_ExpectTerminal(SCENE_TITLE, SCENE_EVENT_ENTER_NAME);
     M_Teardown();
 }
 
@@ -450,7 +458,7 @@ TEST(scene_begin_rejects_truncated_headers_tables_and_offsets)
     M_Write("e06.msg");
     CHECK_EQ_INT(Scene_Apply(), SCENE_APPLY_SWITCHED);
     M_Tick(0, true);
-    M_ExpectTerminal(SCENE_SCORE_ENTRY, SCENE_EVENT_ENTER_NAME);
+    M_ExpectTerminal(SCENE_TITLE, SCENE_EVENT_ENTER_NAME);
     M_Teardown();
 }
 
@@ -564,7 +572,7 @@ static void M_CheckRoute(const int32_t number, const int32_t difficulty)
         g_Progress->settings.cleared[character][partner],
         number >= 6 ? flag : 0);
     CHECK_EQ_INT(g_Progress->settings.any_cleared, number >= 6 ? 1 : 0);
-    M_ExpectTerminal(SCENE_SCORE_ENTRY, SCENE_EVENT_ENTER_NAME);
+    M_ExpectTerminal(SCENE_TITLE, SCENE_EVENT_ENTER_NAME);
     M_Teardown();
 }
 
@@ -598,7 +606,7 @@ TEST(prior_seen_is_sampled_before_assigning_this_runs_difficulty)
     CHECK_EQ_INT(g_Progress->settings.cleared[0][0], 1);
     M_Tick(BUTTONS_MASK_skip, false);
     CHECK_EQ_STR(g_SoundEvents->commands[0].path, "bgm/skipped.wav");
-    M_ExpectTerminal(SCENE_SCORE_ENTRY, SCENE_EVENT_ENTER_NAME);
+    M_ExpectTerminal(SCENE_TITLE, SCENE_EVENT_ENTER_NAME);
     M_Teardown();
 }
 
@@ -613,7 +621,7 @@ TEST(first_view_cannot_skip_future_instructions)
     CHECK_EQ_INT(g_SoundEvents->command_count, 0);
     M_Tick(BUTTONS_MASK_skip, false);
     CHECK_EQ_INT(g_SoundEvents->command_count, 1);
-    M_ExpectTerminal(SCENE_SCORE_ENTRY, SCENE_EVENT_ENTER_NAME);
+    M_ExpectTerminal(SCENE_TITLE, SCENE_EVENT_ENTER_NAME);
     M_Teardown();
 }
 
@@ -635,7 +643,7 @@ TEST(wait_returns_hold_script_clock_and_fractional_countdowns)
     CHECK_EQ_INT(g_SoundEvents->command_count, 0);
     M_Tick(0, false);
     CHECK_EQ_INT(g_SoundEvents->command_count, 1);
-    M_ExpectTerminal(SCENE_SCORE_ENTRY, SCENE_EVENT_ENTER_NAME);
+    M_ExpectTerminal(SCENE_TITLE, SCENE_EVENT_ENTER_NAME);
     M_Teardown();
 }
 
@@ -659,7 +667,7 @@ static void M_CheckWaitSkip(const bool seen)
         M_Tick(BUTTONS_MASK_skip, false);
         CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_EFFECT_PLAYER_SHOT);
     }
-    M_ExpectTerminal(SCENE_SCORE_ENTRY, SCENE_EVENT_ENTER_NAME);
+    M_ExpectTerminal(SCENE_TITLE, SCENE_EVENT_ENTER_NAME);
     M_Teardown();
 }
 
@@ -688,7 +696,7 @@ TEST(wait_uses_fresh_confirmation_and_ignores_hold_repeat_and_cancel)
     CHECK(!Scene_IsSwitching());
     M_Tick(BUTTONS_MASK_confirm, false);
     CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_EFFECT_PLAYER_SHOT);
-    M_ExpectTerminal(SCENE_SCORE_ENTRY, SCENE_EVENT_ENTER_NAME);
+    M_ExpectTerminal(SCENE_TITLE, SCENE_EVENT_ENTER_NAME);
     M_Teardown();
 }
 
@@ -704,7 +712,7 @@ TEST(negative_wait_is_endless_but_negative_page_wait_finishes)
     CHECK(!Scene_IsSwitching());
     M_Tick(BUTTONS_MASK_shoot, false);
     CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_EFFECT_PLAYER_SHOT);
-    M_ExpectTerminal(SCENE_SCORE_ENTRY, SCENE_EVENT_ENTER_NAME);
+    M_ExpectTerminal(SCENE_TITLE, SCENE_EVENT_ENTER_NAME);
     M_Teardown();
 }
 
@@ -757,7 +765,7 @@ TEST(text_wraps_five_lines_clears_the_page_and_propagates_interrupts)
     M_Tick(0, false);
     M_ExpectText(0, "ページ待ちの後", 0x1122dd);
     M_Tick(0, false);
-    M_ExpectTerminal(SCENE_SCORE_ENTRY, SCENE_EVENT_ENTER_NAME);
+    M_ExpectTerminal(SCENE_TITLE, SCENE_EVENT_ENTER_NAME);
     M_Tick(0, false);
     CHECK(Anm_Find(child) == nullptr);
     M_Teardown();
@@ -791,7 +799,7 @@ TEST(load_yields_without_advancing_script_time_and_replaces_owned_slot)
     CHECK(M_Find(31, 0) == nullptr);
     M_Tick(0, true);
     CHECK(M_Find(31, 1) != nullptr);
-    M_ExpectTerminal(SCENE_SCORE_ENTRY, SCENE_EVENT_ENTER_NAME);
+    M_ExpectTerminal(SCENE_TITLE, SCENE_EVENT_ENTER_NAME);
     CHECK(Anm_GetFile(31) == nullptr);
     M_Tick(0, false);
     CHECK(M_Find(31, 1) == nullptr);
@@ -820,7 +828,7 @@ static void M_CheckConditionalSprites(const int32_t difficulty)
     }
     CHECK(M_Find(28, 3) != nullptr);
     M_Frames(1, 0);
-    M_ExpectTerminal(SCENE_SCORE_ENTRY, SCENE_EVENT_ENTER_NAME);
+    M_ExpectTerminal(SCENE_TITLE, SCENE_EVENT_ENTER_NAME);
     M_Teardown();
 }
 
@@ -867,7 +875,7 @@ TEST(music_marks_exact_path_and_fade_disables_only_timed_skip)
     M_Tick(BUTTONS_MASK_skip, false);
     CHECK(g_Progress->settings.bgm_heard[16]);
     CHECK_EQ_STR(g_SoundEvents->commands[0].path, "bgm/TH11_18.wav");
-    M_ExpectTerminal(SCENE_SCORE_ENTRY, SCENE_EVENT_ENTER_NAME);
+    M_ExpectTerminal(SCENE_TITLE, SCENE_EVENT_ENTER_NAME);
     M_Teardown();
 }
 
@@ -899,7 +907,7 @@ TEST(
     CHECK(M_Find(28, 0) != nullptr);
     CHECK(M_Find(28, 1) != nullptr);
     M_Tick(0, false);
-    M_ExpectTerminal(SCENE_SCORE_ENTRY, SCENE_EVENT_ENTER_NAME);
+    M_ExpectTerminal(SCENE_TITLE, SCENE_EVENT_ENTER_NAME);
     CHECK(Anm_GetFile(28) == nullptr);
     M_Tick(0, false);
     CHECK(M_Find(28, 0) == nullptr && M_Find(28, 1) == nullptr);
@@ -930,7 +938,7 @@ TEST(replacement_resets_fractional_script_and_wait_clocks_to_zero)
     CHECK_EQ_INT(g_SoundEvents->command_count, 0);
     M_Tick(0, false);
     CHECK_EQ_STR(g_SoundEvents->commands[0].path, "bgm/staff_next.wav");
-    M_ExpectTerminal(SCENE_SCORE_ENTRY, SCENE_EVENT_ENTER_NAME);
+    M_ExpectTerminal(SCENE_TITLE, SCENE_EVENT_ENTER_NAME);
     M_Teardown();
 }
 
@@ -958,7 +966,7 @@ static void M_CheckStaffAcceleration(const bool prior_clear)
         CHECK(!Scene_IsSwitching());
         M_Tick(BUTTONS_MASK_skip, false);
     }
-    M_ExpectTerminal(SCENE_SCORE_ENTRY, SCENE_EVENT_ENTER_NAME);
+    M_ExpectTerminal(SCENE_TITLE, SCENE_EVENT_ENTER_NAME);
     M_Teardown();
 }
 
@@ -993,7 +1001,65 @@ TEST(staff_loading_yield_stops_acceleration_for_that_invocation)
     CHECK(M_Find(29, 0) != nullptr);
     CHECK(!Scene_IsSwitching());
     M_Tick(BUTTONS_MASK_skip, false);
-    M_ExpectTerminal(SCENE_SCORE_ENTRY, SCENE_EVENT_ENTER_NAME);
+    M_ExpectTerminal(SCENE_TITLE, SCENE_EVENT_ENTER_NAME);
+    M_Teardown();
+}
+
+TEST(normal_end_opens_title_before_requesting_name_entry)
+{
+    M_Setup();
+    Title_Reset();
+    m_RunTitle = true;
+    M_Op(0, M_OP_END);
+    M_Start();
+    M_Tick(0, true);
+    CHECK(Scene_IsSwitching());
+    CHECK(Scene_IsOpen(SCENE_ENDING));
+    CHECK(!Scene_IsOpen(SCENE_TITLE));
+    CHECK_EQ_INT(m_Terminals, 0);
+    CHECK(Anm_GetFile(MENU_ANM_SLOT) == nullptr);
+    CHECK(Anm_GetFile(MENU_V_ANM_SLOT) == nullptr);
+
+    CHECK_EQ_INT(Scene_Apply(), SCENE_APPLY_SWITCHED);
+    CHECK(!Scene_IsSwitching());
+    CHECK(!Scene_IsOpen(SCENE_ENDING));
+    CHECK(Scene_IsOpen(SCENE_TITLE));
+    CHECK(!Scene_IsOpen(SCENE_SCORE_ENTRY));
+    CHECK_EQ_INT(g_SceneStack->depth, 1);
+    CHECK_EQ_INT(g_SceneStack->event, SCENE_EVENT_ENTER_NAME);
+    CHECK_EQ_INT(m_Terminals, 0);
+    CHECK(Anm_GetFile(MENU_ANM_SLOT) != nullptr);
+    CHECK(Anm_GetFile(MENU_V_ANM_SLOT) != nullptr);
+    CHECK_EQ_INT(g_Menu->screen, MENU_SCREEN_ENTER);
+    CHECK_EQ_INT(g_Menu->cursors[MENU_CURSOR_PRIMARY].depth, 0);
+    CHECK(!g_AsciiText->hides_frame_rate);
+
+    Menu_BeginCalc();
+    M_Tick(0, true);
+    CHECK(!Scene_IsSwitching());
+    CHECK(Scene_IsOpen(SCENE_TITLE));
+    CHECK(Scene_IsOpen(SCENE_SCORE_ENTRY));
+    CHECK_EQ_INT(g_SceneStack->depth, 2);
+    CHECK_EQ_INT(m_Terminals, 1);
+    CHECK_EQ_INT(m_Target, SCENE_SCORE_ENTRY);
+    CHECK_EQ_INT(m_Event, SCENE_EVENT_ENTER_NAME);
+    CHECK(Anm_GetFile(MENU_ANM_SLOT) != nullptr);
+    CHECK(Anm_GetFile(MENU_V_ANM_SLOT) != nullptr);
+    CHECK_EQ_INT(g_Menu->screen, MENU_SCREEN_NAME_ENTRY);
+    const MENU_CURSOR *const cursor = &g_Menu->cursors[MENU_CURSOR_PRIMARY];
+    CHECK_EQ_INT(cursor->count, 10);
+    CHECK_EQ_INT(cursor->selection, 0);
+    CHECK_EQ_INT(cursor->depth, 1);
+    CHECK_EQ_INT(cursor->way_back_count[0], 10);
+    CHECK_EQ_INT(cursor->way_back_selection[0], 0);
+    CHECK_EQ_INT(cursor->disabled_count, 0);
+
+    Menu_BeginCalc();
+    M_Tick(0, true);
+    CHECK_EQ_INT(m_Terminals, 1);
+    M_EndScene(SCENE_NONE);
+    CHECK(Anm_GetFile(MENU_ANM_SLOT) == nullptr);
+    CHECK(Anm_GetFile(MENU_V_ANM_SLOT) == nullptr);
     M_Teardown();
 }
 
@@ -1062,7 +1128,7 @@ TEST(fades_cover_the_whole_screen_in_black_and_page_wait_unfreezes)
         CHECK_EQ_INT(quad->vertices[0].color.alpha, 63);
     }
     M_Frames(3, 0);
-    M_ExpectTerminal(SCENE_SCORE_ENTRY, SCENE_EVENT_ENTER_NAME);
+    M_ExpectTerminal(SCENE_TITLE, SCENE_EVENT_ENTER_NAME);
     M_Teardown();
 }
 
@@ -1091,7 +1157,7 @@ TEST(missing_animation_finishes_without_stale_slot_instances)
     M_Start();
     M_Frames(3, 0);
     CHECK(Anm_GetFile(30) == nullptr);
-    M_ExpectTerminal(SCENE_SCORE_ENTRY, SCENE_EVENT_ENTER_NAME);
+    M_ExpectTerminal(SCENE_TITLE, SCENE_EVENT_ENTER_NAME);
     M_Tick(0, false);
     CHECK(M_Find(30, 0) == nullptr);
     M_Teardown();
@@ -1104,7 +1170,7 @@ TEST(missing_replacement_finishes_and_releases_text_and_files)
     M_Op(0, M_OP_END);
     M_Start();
     M_Tick(0, false);
-    M_ExpectTerminal(SCENE_SCORE_ENTRY, SCENE_EVENT_ENTER_NAME);
+    M_ExpectTerminal(SCENE_TITLE, SCENE_EVENT_ENTER_NAME);
     M_Tick(0, false);
     CHECK(M_Find(0, M_TEXT_FIRST) == nullptr);
     M_Teardown();
@@ -1130,7 +1196,7 @@ TEST(teardown_frees_all_four_slots_and_can_begin_again)
     Scene_Init(&m_Flow, &g_HeapAllocator);
     CHECK_EQ_INT(Scene_Apply(), SCENE_APPLY_SWITCHED);
     M_Frames(8, 0);
-    M_ExpectTerminal(SCENE_SCORE_ENTRY, SCENE_EVENT_ENTER_NAME);
+    M_ExpectTerminal(SCENE_TITLE, SCENE_EVENT_ENTER_NAME);
     M_Teardown();
 }
 
@@ -1206,7 +1272,7 @@ static void M_RunRetail(const int32_t route, const bool staff_only)
         CHECK(m_Passes > ticks);
     }
     M_ExpectTerminal(
-        state.run.in_replay ? SCENE_TITLE : SCENE_SCORE_ENTRY,
+        SCENE_TITLE,
         state.run.in_replay ? SCENE_EVENT_DONE : SCENE_EVENT_ENTER_NAME);
     for (int32_t slot = 28; slot < 32; slot++) {
         CHECK(Anm_GetFile(slot) == nullptr);
@@ -1259,6 +1325,6 @@ TEST(sprite_replacement_removes_its_owned_tree_and_missing_lines_are_safe)
     CHECK(M_Find(28, 0) == nullptr);
     CHECK(M_Find(28, 1) != nullptr);
     M_Tick(0, false);
-    M_ExpectTerminal(SCENE_SCORE_ENTRY, SCENE_EVENT_ENTER_NAME);
+    M_ExpectTerminal(SCENE_TITLE, SCENE_EVENT_ENTER_NAME);
     M_Teardown();
 }
