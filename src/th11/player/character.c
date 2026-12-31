@@ -313,6 +313,7 @@ void Player_Update(void)
         (uint16_t)g_PlayButtons->word);
     const PLAYER_SHOT_INPUT shot_input = {
         .targets = EnemyPool_GetTargets(),
+        .special_gravity = g_Bomb->running,
         .blocked = dialogue,
         .host_present = true,
     };
