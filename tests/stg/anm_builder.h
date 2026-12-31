@@ -1,7 +1,6 @@
 #pragma once
 
-// Builds ANM files that embed an image, as th07 to th09 have them, for the
-// tests of the laying of pictures.
+// Builds ANM entries with embedded pictures for image-overlay tests.
 
 #include "core/base/memory.h"
 #include "core/io/writer.h"
@@ -47,9 +46,9 @@ typedef struct {
 
 // Returns an ANM file of count entries, *size bytes that Mem_Free
 // releases.
-[[maybe_unused]] static uint8_t *AnmBuilder_Build(
+[[maybe_unused]] static uint8_t *AnmBuilder_BuildVersion(
     const ANM_BUILDER_ENTRY *const entries, const int32_t count,
-    size_t *const size)
+    const int32_t version, size_t *const size)
 {
     WRITER writer;
     Writer_OpenBuffer(&writer, &g_HeapAllocator, nullptr);
@@ -64,22 +63,41 @@ typedef struct {
         const size_t entry_size = embeds
             ? image_at + ANM_BUILDER_IMAGE_HEADER_SIZE + entry->pixels_size
             : image_at;
-        Writer_WriteU32(&writer, (uint32_t)entry->sprite_count);
-        Writer_WriteU32(&writer, 0); // scripts
-        Writer_WriteU32(&writer, 0);
-        Writer_WriteU32(&writer, entry->width);
-        Writer_WriteU32(&writer, entry->height);
-        Writer_WriteU32(&writer, entry->format);
-        Writer_WriteU32(&writer, 0); // color key
-        Writer_WriteU32(&writer, (uint32_t)name_at);
-        Writer_WriteU32(&writer, 0);
-        Writer_WriteU32(&writer, 0);
-        Writer_WriteU32(&writer, 2); // version
-        Writer_WriteU32(&writer, 0);
-        Writer_WriteU32(&writer, embeds ? (uint32_t)image_at : 0);
-        Writer_WriteU32(&writer, embeds ? 1 : 0);
-        Writer_WriteU32(&writer, i + 1 < count ? (uint32_t)entry_size : 0);
-        Writer_WriteU32(&writer, 0);
+        if (version == 7) {
+            Writer_WriteU32(&writer, 7);
+            Writer_WriteU16(&writer, (uint16_t)entry->sprite_count);
+            Writer_WriteU16(&writer, 0);
+            Writer_WriteU16(&writer, 0);
+            Writer_WriteU16(&writer, entry->width);
+            Writer_WriteU16(&writer, entry->height);
+            Writer_WriteU16(&writer, entry->format);
+            Writer_WriteU32(&writer, (uint32_t)name_at);
+            Writer_WriteU32(&writer, 0);
+            Writer_WriteU32(&writer, 0);
+            Writer_WriteU32(&writer, embeds ? (uint32_t)image_at : 0);
+            Writer_WriteU32(&writer, embeds ? 1 : 0);
+            Writer_WriteU32(&writer, i + 1 < count ? (uint32_t)entry_size : 0);
+            for (int32_t word = 0; word < 6; word++) {
+                Writer_WriteU32(&writer, 0);
+            }
+        } else {
+            Writer_WriteU32(&writer, (uint32_t)entry->sprite_count);
+            Writer_WriteU32(&writer, 0); // scripts
+            Writer_WriteU32(&writer, 0);
+            Writer_WriteU32(&writer, entry->width);
+            Writer_WriteU32(&writer, entry->height);
+            Writer_WriteU32(&writer, entry->format);
+            Writer_WriteU32(&writer, 0); // color key
+            Writer_WriteU32(&writer, (uint32_t)name_at);
+            Writer_WriteU32(&writer, 0);
+            Writer_WriteU32(&writer, 0);
+            Writer_WriteU32(&writer, 2); // version
+            Writer_WriteU32(&writer, 0);
+            Writer_WriteU32(&writer, embeds ? (uint32_t)image_at : 0);
+            Writer_WriteU32(&writer, embeds ? 1 : 0);
+            Writer_WriteU32(&writer, i + 1 < count ? (uint32_t)entry_size : 0);
+            Writer_WriteU32(&writer, 0);
+        }
         for (int32_t j = 0; j < entry->sprite_count; j++) {
             Writer_WriteU32(
                 &writer,
@@ -106,4 +124,12 @@ typedef struct {
     uint8_t *const bytes = Writer_TakeBuffer(&writer, size);
     Result_Ignore(Writer_Close(&writer));
     return bytes;
+}
+
+// Returns a version-2 ANM file of count entries.
+[[maybe_unused]] static uint8_t *AnmBuilder_Build(
+    const ANM_BUILDER_ENTRY *const entries, const int32_t count,
+    size_t *const size)
+{
+    return AnmBuilder_BuildVersion(entries, count, 2, size);
 }

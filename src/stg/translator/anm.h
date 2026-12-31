@@ -6,9 +6,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Edits the ANM files of th06 to th10 as the anm/<name>.toml files of
-// translations say (docs/TRANSLATIONS.md): sprites, script instructions,
-// and the size, picture and pieces of each entry's image.
+// Edits ANM sprites, script instructions and embedded images with
+// anm/<name>.toml files of translations (docs/TRANSLATIONS.md).
 
 typedef struct TRANSLATOR_ANM TRANSLATOR_ANM;
 
