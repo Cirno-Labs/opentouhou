@@ -6,6 +6,7 @@
 #include "th04/bomb.h"
 #include "th04/boss.h"
 #include "th04/hud.h"
+#include "th04/point_number_pool.h"
 #include "th04/stage_bonus.h"
 #include "th04/transition.h"
 
@@ -31,6 +32,7 @@ typedef struct {
     BFNT_PATTERN_BANK small_patterns;
     BOMB_ASSETS bombs[2];
     HUD_ASSETS hud;
+    POINT_NUMBER_ASSETS point_numbers;
     TRANSITION_ASSETS transition;
     STAGE_BONUS_ASSETS bonus;
     GAMEPLAY_STAGE_ASSETS stages[7];

@@ -81,8 +81,24 @@ static size_t M_Cdg(const char *const name)
     return 16 + (size_t)plane * 4;
 }
 
+// Writes an empty one-bit BMP of the 96 by 8 point-number sheet.
+static size_t M_PointNumbers(void)
+{
+    static const uint8_t header[62] = {
+        'B', 'M', 158, 0, 0, 0, 0, 0, 0, 0, 62,  0,   0,   0, 40, 0,
+        0,   0,   96,  0, 0, 0, 8, 0, 0, 0, 1,   0,   1,   0, 0,  0,
+        0,   0,   96,  0, 0, 0, 0, 0, 0, 0, 0,   0,   0,   0, 0,  0,
+        0,   0,   0,   0, 0, 0, 0, 0, 0, 0, 255, 255, 255, 0,
+    };
+    memcpy(m_Bytes, header, sizeof(header));
+    return 158;
+}
+
 static bool M_Contains(const VFS_SOURCE *source, const char *const path)
 {
+    if (Str_EqualIgnoreCase(path, "pointnum.bmp")) {
+        return m_Missing == nullptr || !Str_EqualIgnoreCase(path, m_Missing);
+    }
     return Str_StartsWith(path, "main/")
         && (m_Missing == nullptr || !Str_EqualIgnoreCase(path + 5, m_Missing));
 }
@@ -91,6 +107,10 @@ static RESULT M_Open(
     VFS_SOURCE *source, const char *const path, VFS_MODE mode,
     READER *const out)
 {
+    if (Str_EqualIgnoreCase(path, "pointnum.bmp")) {
+        Reader_OpenBuffer(out, m_Bytes, M_PointNumbers(), path);
+        return OK;
+    }
     const char *const name = path + 5;
     CHECK(!Str_EqualIgnoreCase(name, "ST04.BMT"));
     CHECK(!Str_EqualIgnoreCase(name, "ST06.BMT"));
@@ -170,32 +190,14 @@ TEST(immutable_assets_load_all_banks_and_report_deep_failures)
     Random_Fill(RANDOM_FILL_BACKWARD);
     Random_Rewind();
     const RANDOM_STATE random = *g_Random;
-    for (size_t variant = 0; variant < 14; variant++) {
-        m_Missing = variant == 1 //
-            ? "DEMO4.REC"
-            : variant == 2 //
-                ? "ST02.BB"
-                : variant == 4 //
-                    ? "ST03BK2.CDG"
-                    : variant == 5 //
-                        ? "ST03.STD"
-                        : variant == 6 //
-                            ? "ST04.CDG"
-                            : variant == 7 //
-                                ? "ST04BK.CDG"
-                                : variant == 8 //
-                                    ? "ST06B.BB"
-                                    : variant == 9 //
-                                        ? "ST06BK2.CDG"
-                                        : variant == 10 //
-                                            ? "ST06.STD"
-                                            : variant == 11 //
-                                                ? "ST06.MPN"
-                                                : variant == 12 //
-                                                    ? "ST06.MAP"
-                                                    : variant == 13 //
-                                                        ? "ST06.BFT"
-                                                        : nullptr;
+    // Variant 3 has every file but a bad EYE4.CDG.
+    const char *const missing[] = {
+        nullptr,    "DEMO4.REC", "ST02.BB",    nullptr,    "ST03BK2.CDG",
+        "ST03.STD", "ST04.CDG",  "ST04BK.CDG", "ST06B.BB", "ST06BK2.CDG",
+        "ST06.STD", "ST06.MPN",  "ST06.MAP",   "ST06.BFT", "pointnum.bmp",
+    };
+    for (size_t variant = 0; variant < ARRAY_SIZE(missing); variant++) {
+        m_Missing = missing[variant];
         m_BadEye = variant == 3;
         GAMEPLAY_ASSETS assets;
         const RESULT result = GameplayAssets_Load(

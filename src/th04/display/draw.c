@@ -1324,12 +1324,10 @@ void Draw_GaijiString(
 }
 
 void Draw_PointDigit(
-    const int16_t left, const int16_t top, const uint8_t glyph,
+    const int16_t left, const int16_t top, const uint8_t rows[8],
     const uint8_t color)
 {
-    if (glyph < 12) {
-        M_MaskGlyph(Patterns_GetPointDigit(glyph), 8, left, top, color);
-    }
+    M_MaskGlyph(rows, 8, left, top, color);
 }
 
 void Draw_Spark(

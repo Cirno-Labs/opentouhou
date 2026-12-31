@@ -325,8 +325,10 @@ TEST(bold_fix_draws_the_dots_of_an_aligned_ank_glyph_left_of_it)
 TEST(compiled_digits_and_pellet_bottom_roll)
 {
     Video_Init(&g_HeapAllocator);
-    const uint8_t *const rows = Patterns_GetPointDigit(0);
-    Draw_PointDigit(10, 399, 0, 6);
+    static const uint8_t rows[8] = {
+        0x00, 0x38, 0x44, 0x82, 0x82, 0x82, 0x44, 0x38,
+    };
+    Draw_PointDigit(10, 399, rows, 6);
     for (size_t y = 0; y < 8; y++) {
         for (size_t x = 0; x < 8; x++) {
             CHECK_EQ_INT(

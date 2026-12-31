@@ -113,6 +113,7 @@ th04_lib = static_library(
     pc98_translator_lib,
     pc98_zun_pi_lib,
     pc98_zun_random_lib,
+    pc98_zun_sprite_sheet_lib,
     core_scene_lib,
   ],
 )
@@ -133,6 +134,10 @@ th04_main_lib = static_library(
   dependencies: [core_dep],
   link_with: [pc98_scene_strategy_lib, core_scene_lib],
 )
+
+th04_sprites = [
+  'pointnum.bmp',
+]
 
 th04_sources = [files('entry.c')]
 if host_machine.system() == 'windows'
@@ -157,6 +162,8 @@ games += {
       'fonts/shnm8x16r.bdf',
       'fonts/etl16-latin.bdf',
     ],
+    'builtin_dir': meson.current_source_dir() / 'sprites',
+    'builtins': th04_sprites,
     'link_with': [th04_main_lib, th04_lib],
   },
 }

@@ -198,6 +198,14 @@ In th01, the comment of `Translator_Apply` in
 `assets/translator/apply.h` lists the pictures that take images; in
 th02 to th05 every picture with text takes them.
 
+In th01, th02 and th04, the sprite sheets that the original
+compiles into its programs are built into the port, as
+`src/<game>/sprites/*.bmp`. Each takes `images/<name>.bmp.png` like a
+data file, such as `images/pointnum.bmp.png`, as one sheet at the BMP's
+size. A pixel with alpha below 128 keeps the sheet's pixel. Any other
+pixel draws if its red, green and blue are all 128 or above; a darker
+one, `#FF00FF` included, stays empty.
+
 In th06 a picture of the patch replaces the whole file of its name. In
 th07 to th11 a PNG named like an image that an ANM file embeds, such
 as `data/ascii/ascii.png`, lies over that image sprite by sprite. Each
