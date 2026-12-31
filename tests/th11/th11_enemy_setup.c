@@ -65,6 +65,8 @@ static uint8_t m_Ecl[32768];
 static uint8_t m_Recording[REPLAY_STAGE_RECORD_SIZE];
 static ANM_VM m_Primary;
 static SHOT_TYPE m_ShotType;
+// Marks a shot type loaded from the original, which the end frees.
+static bool m_RetailShotType;
 static PLAYER *const m_Player = &fake_PlayerState;
 static PLAYER_MOVEMENT *const m_Movement = &fake_PlayerState.movement;
 static PLAYER_SHOTS *const m_Shots = &fake_PlayerState.shots;
@@ -228,6 +230,10 @@ void EnemySetup_End(void)
     GfxRecorder_Stop();
     Mem_Free(m_Directory);
     m_Directory = nullptr;
+    if (m_RetailShotType) {
+        Player_FreeShotType(&m_ShotType);
+        m_RetailShotType = false;
+    }
 }
 
 ENEMY *EnemySetup_Spawn(void)
@@ -251,4 +257,42 @@ void EnemySetup_Run(const int32_t frames)
     for (int32_t i = 0; i < frames; i++) {
         Chain_RunCalc();
     }
+}
+
+ECL_STEP EnemySetup_Exec(
+    ENEMY *const enemy, const int16_t opcode, ECL_ARG *const args,
+    const int32_t count, const uint16_t mask)
+{
+    const ECL_INSTR instr = {
+        .opcode = opcode,
+        .args = args,
+        .word_count = count,
+        .arg_count = (uint8_t)count,
+        .param_mask = mask,
+        .target = EnemyEcl_FindSub("other"),
+    };
+    return enemy->host.execute(enemy, &enemy->script, &instr);
+}
+
+void EnemySetup_Int(
+    ENEMY *const enemy, const int16_t opcode, const int32_t value)
+{
+    ECL_ARG args[] = { { .i = value } };
+    EnemySetup_Exec(enemy, opcode, args, 1, 0);
+}
+
+void EnemySetup_BeginRetail(void)
+{
+    GfxRecorder_Start();
+    CHECK(Result_Log(Th11Data_MountRetail(), LOG_LEVEL_ERROR));
+    M_ResetOwners();
+    CHECK(Result_Log(Anm_Load(PLAYER_ANM_SLOT, "pl00.anm"), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(
+        Anm_Load(ECL_ANM_SLOT_BULLET, "bullet.anm"), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Anm_Load(ASCII_SLOT, "ascii.anm"), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Anm_Load(0, "text.anm"), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(
+        Player_LoadShotType("pl00a.sht", &m_ShotType), LOG_LEVEL_ERROR));
+    m_RetailShotType = true;
+    M_CreateOwners();
 }
