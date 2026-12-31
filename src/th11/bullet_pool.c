@@ -41,6 +41,8 @@
 #define M_PLAY_WIDTH 384.0f
 #define M_PLAY_HEIGHT 448.0f
 #define M_LEAVE_TOP -64.0f
+#define M_MOVE_RELATIVE 0x100
+#define M_MOVE_EASE_MASK 0xff
 
 static const int32_t m_CancelByColor[8] = {
     2, 6, 10, 14, 18, 22, 26, 32,
@@ -182,17 +184,32 @@ static void M_ChangeAppearance(
     }
 }
 
+// A BULLET_FLAG_FIRE command takes two records. The first holds speed1
+// and speed2 in args and the columns in count. Its frames packs the rest:
+// bit 31 detaches, which cancels the bullet after firing and skips one more
+// command. Bits 24 to 30 hold the aim and bits 16 to 23 the type. Bits 8
+// to 15 hold the signed color and bits 0 to 7 the first command. The second
+// record holds angle1 and angle2 in args, the rows in frames and the
+// shooter flags in count.
+#define M_FIRE_DETACH 0x80000000u
+#define M_FIRE_AIM_SHIFT 24
+#define M_FIRE_AIM_MASK 0x7fu
+#define M_FIRE_TYPE_SHIFT 16
+#define M_FIRE_TYPE_MASK 0xffu
+#define M_FIRE_COLOR_SHIFT 8
+#define M_FIRE_FIRST_COMMAND_MASK 0xffu
+
 static void M_FireChild(BULLET *const bullet, const BULLET_COMMAND *command)
 {
     BULLET_SHOOTER shooter = {};
     const uint32_t packed = (uint32_t)command->frames;
     shooter.pos = bullet->pos;
-    shooter.aim = (BULLET_AIM)((packed >> 24) & 0x7f);
-    shooter.type = (int16_t)((packed >> 16) & 0xff);
-    shooter.color = (int8_t)(packed >> 8);
+    shooter.aim = (BULLET_AIM)((packed >> M_FIRE_AIM_SHIFT) & M_FIRE_AIM_MASK);
+    shooter.type = (int16_t)((packed >> M_FIRE_TYPE_SHIFT) & M_FIRE_TYPE_MASK);
+    shooter.color = (int8_t)(packed >> M_FIRE_COLOR_SHIFT);
     shooter.speed1 = command->args[0];
     shooter.speed2 = command->args[1];
-    shooter.first_command = packed & 0xff;
+    shooter.first_command = packed & M_FIRE_FIRST_COMMAND_MASK;
     shooter.columns = (int16_t)command->count;
     const BULLET_COMMAND *const next = command + 1;
     shooter.rows = (int16_t)next->frames;
@@ -305,10 +322,9 @@ static void M_RunCommands(BULLET *const bullet)
         case BULLET_FLAG_FIRE: {
             M_FireChild(bullet, command);
             bullet->next_command = index + 2;
-            if (((uint32_t)command->frames & 0x80000000u) == 0) {
+            if (((uint32_t)command->frames & M_FIRE_DETACH) == 0) {
                 continue;
             }
-            // Detaching also advances past the command following the pair.
             Bullet_Clear(bullet);
             break;
         }
@@ -333,7 +349,9 @@ static void M_RunCommands(BULLET *const bullet)
                 command->args[1],
                 0.0f,
             };
-            if ((command->count & 0x100) != 0) {
+            // The low byte of count holds the ANM_EASE, and M_MOVE_RELATIVE
+            // makes the goal relative to the bullet.
+            if ((command->count & M_MOVE_RELATIVE) != 0) {
                 goal = Vec3_Add(goal, bullet->pos);
             }
             goal.z = 0.0f;
@@ -343,10 +361,13 @@ static void M_RunCommands(BULLET *const bullet)
             FrameTimer_Set(&bullet->move.timer, 0);
             Anm_StartInterp(
                 &bullet->move.interp, command->frames,
-                (ANM_EASE)(command->count & 0xff), &bullet->pos.x, &goal.x, 3);
+                (ANM_EASE)(command->count & M_MOVE_EASE_MASK), &bullet->pos.x,
+                &goal.x, 3);
             break;
         }
         case BULLET_FLAG_SET_VELOCITY:
+            // An angle of 990 or more aims at the player, turned by the angle
+            // less 999. An angle or a speed below -990 keeps the bullet's.
             if (command->args[0] >= 990.0) {
                 bullet->angle = Angle_AddNormalizeWide(
                     M_AngleTo(bullet->pos, *m_Input->player_pos),
@@ -457,23 +478,23 @@ static void M_StepBounce(BULLET *const bullet)
     }
     bool bounced = false;
     const uint32_t sides = bullet->bounce.sides;
-    if ((sides & 1) != 0 && pos->y < 0.0f) {
+    if ((sides & BULLET_SIDE_TOP) != 0 && pos->y < 0.0f) {
         bullet->angle = -bullet->angle;
         pos->y = -pos->y;
         bounced = true;
     }
-    if ((sides & 2) != 0 && pos->y >= 448.0f) {
+    if ((sides & BULLET_SIDE_BOTTOM) != 0 && pos->y >= 448.0f) {
         bullet->angle = -bullet->angle;
         pos->y = (float)((448.0 - pos->y) + 448.0);
         bounced = true;
     }
-    if ((sides & 8) != 0 && pos->x >= 192.0f) {
+    if ((sides & BULLET_SIDE_RIGHT) != 0 && pos->x >= 192.0f) {
         bullet->angle = Angle_AddNormalizeWide(
             (float)(-bullet->angle - (double)MATH_PI), 0.0f);
         pos->x = (float)(384.0 - pos->x);
         bounced = true;
     }
-    if ((sides & 4) != 0 && pos->x < -192.0f) {
+    if ((sides & BULLET_SIDE_LEFT) != 0 && pos->x < -192.0f) {
         bullet->angle = Angle_AddNormalizeWide(
             (float)(-bullet->angle - (double)MATH_PI), 0.0f);
         pos->x = (float)(-384.0 - pos->x);
@@ -556,8 +577,8 @@ static void M_StepMove(BULLET *const bullet, const float speed)
 static void M_StepDrift(BULLET *const bullet, const float speed)
 {
     if (bullet->drift.timer.current >= bullet->drift.frames) {
-        // Expiry clears CURVE and SPAWN, while DRIFT keeps running.
-        bullet->running &= ~0xau;
+        // Expiry ends SPAWN and CURVE, but DRIFT keeps running.
+        bullet->running &= ~(uint32_t)(BULLET_FLAG_SPAWN | BULLET_FLAG_CURVE);
     } else {
         bullet->pos =
             Vec3_Add(bullet->pos, Vec3_Scale(bullet->drift.velocity, speed));
@@ -904,8 +925,9 @@ static int32_t M_FireCell(
 
 static bool M_IsCancelRestricted(void)
 {
-    return (*m_Input->spell_flags & 1u) != 0 && *m_Input->spell_id >= 158
-        && *m_Input->spell_id <= 161;
+    return (*m_Input->spell_flags & BULLET_SPELL_RUNNING) != 0
+        && *m_Input->spell_id >= BULLET_RESTRICTED_SPELL_FIRST
+        && *m_Input->spell_id <= BULLET_RESTRICTED_SPELL_LAST;
 }
 
 static void M_ClearCircle(
