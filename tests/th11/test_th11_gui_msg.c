@@ -1,13 +1,17 @@
 #include "tests/test.h"
 #include "tests/test_dir.h"
+#include "tests/test_strings.h"
 #include "tests/th11/th11_data.h"
+#include "tests/th11/th11_msg_builder.h"
+#include "th11/assets/translator/apply.h"
 #include "th11/data.h"
 #include "th11/gui/msg.h"
 #include "th11/session.h"
 
 #include "core/archive.h"
-#include "core/base/cp932.h"
+#include "core/base/allocator.h"
 #include "core/base/memory.h"
+#include "core/text/translation.h"
 
 #include <string.h>
 
@@ -32,44 +36,16 @@ static void M_U32(const size_t at, const uint32_t value)
     }
 }
 
-static void M_Begin(void)
+// Takes the file that b holds into m_Bytes, for a test to patch, and
+// closes b.
+static void M_Finish(TH11_MSG_BUILDER *const b)
 {
-    memset(m_Bytes, 0, sizeof(m_Bytes));
-    M_U32(0, 1);
-    M_U32(4, 12);
-    M_U32(8, 0x12345678);
-    m_Size = 12;
-}
-
-static void M_Instr(
-    const uint16_t time, const uint8_t opcode, const uint8_t *const payload,
-    const uint8_t size)
-{
-    m_Bytes[m_Size++] = (uint8_t)time;
-    m_Bytes[m_Size++] = (uint8_t)(time >> 8);
-    m_Bytes[m_Size++] = opcode;
-    m_Bytes[m_Size++] = size;
-    if (size != 0) {
-        memcpy(m_Bytes + m_Size, payload, size);
-    }
-    m_Size += size;
-}
-
-static void M_Text(const char *const text)
-{
-    char *bytes = nullptr;
-    CHECK(Result_Ignore(Cp932_Encode(text, strlen(text), &bytes)));
-    const size_t size = strlen(bytes) + 1;
-    uint8_t payload[255];
-    uint8_t key = 0x77;
-    uint8_t step = 7;
-    for (size_t i = 0; i < size; i++) {
-        payload[i] = (uint8_t)bytes[i] ^ key;
-        key = (uint8_t)(key + step);
-        step = (uint8_t)(step + 0x10);
-    }
-    Mem_Free(bytes);
-    M_Instr(42, GUI_MSG_OP_TEXT, payload, (uint8_t)size);
+    size_t size = 0;
+    uint8_t *const bytes = MsgBuilder_Build(b, &size);
+    CHECK(size <= sizeof(m_Bytes));
+    memcpy(m_Bytes, bytes, size);
+    m_Size = size;
+    Allocator_Free(&g_HeapAllocator, bytes, size);
 }
 
 static RESULT M_Load(const size_t size, GUI_MSG_FILE *const file)
@@ -97,35 +73,85 @@ static void M_Reject(const size_t size)
 
 TEST(header_flags_text_and_unknown_opcodes_survive_parsing)
 {
-    M_Begin();
+    TH11_MSG_BUILDER b;
+    MsgBuilder_Init(&b, 1);
     const uint8_t unknown[] = { 1, 2, 3 };
-    M_Instr(1, 200, unknown, sizeof(unknown));
-    M_Text("地霊殿");
-    M_Instr(100, GUI_MSG_OP_END, nullptr, 0);
+    MsgBuilder_Instr(&b, 1, 200, unknown, sizeof(unknown));
+    MsgBuilder_Text(&b, GUI_MSG_OP_TEXT, "地霊殿");
+    MsgBuilder_Instr(&b, 100, GUI_MSG_OP_END, nullptr, 0);
+    M_Finish(&b);
+    M_U32(8, 0x12345678);
     GUI_MSG_FILE file;
     CHECK(Result_Log(M_Load(m_Size, &file), LOG_LEVEL_ERROR));
     CHECK_EQ_INT(file.count, 1);
     CHECK_EQ_INT(file.scripts[0].flags, 0x12345678);
     CHECK_EQ_INT(file.scripts[0].count, 3);
     CHECK_EQ_INT(file.scripts[0].instrs[0].opcode, 200);
-    CHECK_EQ_INT(file.scripts[0].instrs[1].time, 42);
+    CHECK_EQ_INT(file.scripts[0].instrs[2].time, 100);
     CHECK(strcmp(file.scripts[0].instrs[1].text, "地霊殿") == 0);
     GuiMsg_Free(&file);
     CHECK(file.scripts == nullptr && file.count == 0);
     GuiMsg_Free(&file);
 }
 
+TEST(lines_lose_their_translator_note_marks)
+{
+    TH11_MSG_BUILDER b;
+    MsgBuilder_Init(&b, 1);
+    MsgBuilder_Text(&b, GUI_MSG_OP_TEXT, "\x15It's hard to see");
+    MsgBuilder_Text(&b, GUI_MSG_OP_TEXT, "Autumn\x14Note");
+    MsgBuilder_Instr(&b, 100, GUI_MSG_OP_END, nullptr, 0);
+    M_Finish(&b);
+    GUI_MSG_FILE file;
+    CHECK(Result_Log(M_Load(m_Size, &file), LOG_LEVEL_ERROR));
+    CHECK_EQ_STR(file.scripts[0].instrs[0].text, "It's hard to see");
+    CHECK_EQ_STR(file.scripts[0].instrs[1].text, "Autumn");
+    GuiMsg_Free(&file);
+}
+
+TEST(cutting_the_note_marks_keeps_the_markup_between_them)
+{
+    char text[] = "\x15<t$Reimu >Morning\x14Note";
+    GuiMsg_CutNoteMarks(text);
+    CHECK_EQ_STR(text, "<t$Reimu >Morning");
+}
+
+TEST(a_translation_replaces_the_lines_of_its_box)
+{
+    TRANSLATION *const translation = TestStrings_ReadFile(
+        "msg/st01_00a.toml",
+        "[lines]\n"
+        "\"0.0.0.0\" = \"Why did I come down here?\"\n"
+        "\"0.0.0.1\" = \"It's soaking wet.\"\n");
+    Translator_Init(translation);
+    TH11_MSG_BUILDER b;
+    MsgBuilder_Init(&b, 1);
+    MsgBuilder_Text(&b, GUI_MSG_OP_TEXT, "地霊殿");
+    MsgBuilder_Instr(&b, 100, GUI_MSG_OP_END, nullptr, 0);
+    M_Finish(&b);
+    GUI_MSG_FILE file;
+    CHECK(Result_Log(M_Load(m_Size, &file), LOG_LEVEL_ERROR));
+    CHECK_EQ_INT(file.scripts[0].count, 3);
+    CHECK_EQ_STR(file.scripts[0].instrs[0].text, "Why did I come down here?");
+    CHECK_EQ_STR(file.scripts[0].instrs[1].text, "It's soaking wet.");
+    GuiMsg_Free(&file);
+    Translator_Free();
+    Translation_Free(translation);
+}
+
 TEST(all_known_argument_types_keep_signed_values)
 {
-    M_Begin();
-    const uint8_t negative[] = { 0x85, 0xff, 0xff, 0xff };
+    TH11_MSG_BUILDER b;
+    MsgBuilder_Init(&b, 1);
     const uint8_t signed_byte[] = { 0xff };
-    M_Instr(0, GUI_MSG_OP_SKIPPABLE, signed_byte, sizeof(signed_byte));
-    M_Instr(0, GUI_MSG_OP_WAIT, negative, sizeof(negative));
-    M_Instr(0, GUI_MSG_OP_PLAYER_FACE, negative, sizeof(negative));
-    M_Instr(0, GUI_MSG_OP_BOSS_FACE, negative, sizeof(negative));
-    M_Instr(0, GUI_MSG_OP_TEXT_OFFSET, negative, sizeof(negative));
-    M_Instr(0, GUI_MSG_OP_END, nullptr, 0);
+    const uint8_t size = sizeof(signed_byte);
+    MsgBuilder_Instr(&b, 0, GUI_MSG_OP_SKIPPABLE, signed_byte, size);
+    MsgBuilder_Value(&b, 0, GUI_MSG_OP_WAIT, -123);
+    MsgBuilder_Value(&b, 0, GUI_MSG_OP_PLAYER_FACE, -123);
+    MsgBuilder_Value(&b, 0, GUI_MSG_OP_BOSS_FACE, -123);
+    MsgBuilder_Value(&b, 0, GUI_MSG_OP_TEXT_OFFSET, -123);
+    MsgBuilder_Instr(&b, 0, GUI_MSG_OP_END, nullptr, 0);
+    M_Finish(&b);
     GUI_MSG_FILE file;
     CHECK(Result_Ignore(M_Load(m_Size, &file)));
     CHECK_EQ_INT(file.scripts[0].instrs[0].value, -1);
@@ -137,14 +163,14 @@ TEST(all_known_argument_types_keep_signed_values)
 
 TEST(shared_offsets_are_separate_owned_scripts)
 {
-    M_Begin();
-    M_U32(0, 2);
-    M_U32(4, 20);
+    TH11_MSG_BUILDER b;
+    MsgBuilder_Init(&b, 2);
+    MsgBuilder_Text(&b, GUI_MSG_OP_TEXT, "shared");
+    MsgBuilder_Instr(&b, 100, GUI_MSG_OP_END, nullptr, 0);
+    M_Finish(&b);
+    // Points the second script at the first, with flags of its own.
     M_U32(12, 20);
     M_U32(16, 9);
-    m_Size = 20;
-    M_Text("shared");
-    M_Instr(100, GUI_MSG_OP_END, nullptr, 0);
     GUI_MSG_FILE file;
     CHECK(Result_Ignore(M_Load(m_Size, &file)));
     CHECK_EQ_INT(file.count, 2);
@@ -156,8 +182,10 @@ TEST(shared_offsets_are_separate_owned_scripts)
 
 TEST(truncated_headers_tables_and_instruction_headers_fail_empty)
 {
-    M_Begin();
-    M_Instr(0, GUI_MSG_OP_END, nullptr, 0);
+    TH11_MSG_BUILDER b;
+    MsgBuilder_Init(&b, 1);
+    MsgBuilder_Instr(&b, 0, GUI_MSG_OP_END, nullptr, 0);
+    M_Finish(&b);
     for (size_t size = 0; size < m_Size; size++) {
         M_Reject(size);
     }
@@ -169,8 +197,10 @@ TEST(truncated_headers_tables_and_instruction_headers_fail_empty)
 
 TEST(script_offsets_must_point_into_the_instruction_area)
 {
-    M_Begin();
-    M_Instr(0, GUI_MSG_OP_END, nullptr, 0);
+    TH11_MSG_BUILDER b;
+    MsgBuilder_Init(&b, 1);
+    MsgBuilder_Instr(&b, 0, GUI_MSG_OP_END, nullptr, 0);
+    M_Finish(&b);
     const uint32_t offsets[] = { 0, 4, 8, 11, 16, 0xffffffffu };
     for (size_t i = 0; i < sizeof(offsets) / sizeof(offsets[0]); i++) {
         M_U32(4, offsets[i]);
@@ -180,8 +210,10 @@ TEST(script_offsets_must_point_into_the_instruction_area)
 
 TEST(missing_end_and_short_known_arguments_fail_empty)
 {
-    M_Begin();
-    M_Instr(0, 200, nullptr, 0);
+    TH11_MSG_BUILDER b;
+    MsgBuilder_Init(&b, 1);
+    MsgBuilder_Instr(&b, 0, 200, nullptr, 0);
+    M_Finish(&b);
     M_Reject(m_Size);
     const uint8_t short_arg[3] = { 1, 2, 3 };
     const uint8_t opcodes[] = {
@@ -191,40 +223,44 @@ TEST(missing_end_and_short_known_arguments_fail_empty)
         GUI_MSG_OP_TEXT_OFFSET,
     };
     for (size_t i = 0; i < sizeof(opcodes); i++) {
-        M_Begin();
-        M_Instr(0, opcodes[i], short_arg, sizeof(short_arg));
-        M_Instr(0, GUI_MSG_OP_END, nullptr, 0);
+        MsgBuilder_Init(&b, 1);
+        MsgBuilder_Instr(&b, 0, opcodes[i], short_arg, sizeof(short_arg));
+        MsgBuilder_Instr(&b, 0, GUI_MSG_OP_END, nullptr, 0);
+        M_Finish(&b);
         M_Reject(m_Size);
     }
-    M_Begin();
-    M_Instr(0, GUI_MSG_OP_SKIPPABLE, nullptr, 0);
-    M_Instr(0, GUI_MSG_OP_END, nullptr, 0);
+    MsgBuilder_Init(&b, 1);
+    MsgBuilder_Instr(&b, 0, GUI_MSG_OP_SKIPPABLE, nullptr, 0);
+    MsgBuilder_Instr(&b, 0, GUI_MSG_OP_END, nullptr, 0);
+    M_Finish(&b);
     M_Reject(m_Size);
 }
 
 TEST(text_requires_a_terminator_and_valid_cp932)
 {
-    M_Begin();
+    TH11_MSG_BUILDER b;
+    MsgBuilder_Init(&b, 1);
     const uint8_t no_end[] = { 'A' ^ 0x77 };
-    M_Instr(0, GUI_MSG_OP_TEXT, no_end, sizeof(no_end));
-    M_Instr(0, GUI_MSG_OP_END, nullptr, 0);
+    MsgBuilder_Instr(&b, 0, GUI_MSG_OP_TEXT, no_end, sizeof(no_end));
+    MsgBuilder_Instr(&b, 0, GUI_MSG_OP_END, nullptr, 0);
+    M_Finish(&b);
     M_Reject(m_Size);
-    M_Begin();
+    MsgBuilder_Init(&b, 1);
     const uint8_t invalid[] = { 0x81 ^ 0x77, 0 ^ 0x7e };
-    M_Instr(0, GUI_MSG_OP_FIRST_LINE, invalid, sizeof(invalid));
-    M_Instr(0, GUI_MSG_OP_END, nullptr, 0);
+    MsgBuilder_Instr(&b, 0, GUI_MSG_OP_FIRST_LINE, invalid, sizeof(invalid));
+    MsgBuilder_Instr(&b, 0, GUI_MSG_OP_END, nullptr, 0);
+    M_Finish(&b);
     M_Reject(m_Size);
 }
 
 TEST(partial_second_script_failure_releases_previously_decoded_text)
 {
-    M_Begin();
-    M_U32(0, 2);
-    M_U32(4, 20);
+    TH11_MSG_BUILDER b;
+    MsgBuilder_Init(&b, 2);
+    MsgBuilder_Text(&b, GUI_MSG_OP_TEXT, "first script");
+    MsgBuilder_Instr(&b, 0, GUI_MSG_OP_END, nullptr, 0);
+    M_Finish(&b);
     M_U32(12, 0xffffffffu);
-    m_Size = 20;
-    M_Text("first script");
-    M_Instr(0, GUI_MSG_OP_END, nullptr, 0);
     M_Reject(m_Size);
 }
 

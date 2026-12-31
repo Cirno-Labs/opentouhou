@@ -1,6 +1,7 @@
 #include "th11/main.h"
 
 #include "th11/anm.h"
+#include "th11/assets/translator/apply.h"
 #include "th11/buttons.h"
 #include "th11/data.h"
 #include "th11/engine_config.h"
@@ -64,6 +65,7 @@ static RESULT M_Init(void)
         Host_GetFiles(), TRANSLATION_PATH, &g_HeapAllocator, &m_Translation));
     EngineConfig_ApplyTranslation(m_Translation);
     Strings_Load(m_Translation);
+    Translator_Init(m_Translation);
     Translation_WarnUnused(m_Translation);
     MUST(Data_Mount());
     MUST(Anm_InitText(g_EngineConfig->text.font));
@@ -130,6 +132,7 @@ static void M_Shutdown(void)
     Hint_Free();
     Anm_ShutdownText();
     Strings_Free();
+    Translator_Free();
     Translation_Free(m_Translation);
     m_Translation = nullptr;
     EngineConfig_Free();

@@ -2,9 +2,11 @@
 
 #include "th11/anm.h"
 #include "th11/ascii.h"
+#include "th11/assets/translator/apply.h"
 #include "th11/buttons.h"
 #include "th11/frame_timer.h"
 #include "th11/game_time.h"
+#include "th11/gui/msg.h"
 #include "th11/loading.h"
 #include "th11/progress.h"
 #include "th11/scene.h"
@@ -42,7 +44,7 @@
 #define M_SHOW_INTERRUPT 2
 #define M_HIDE_INTERRUPT 3
 #define M_FADE_PRIORITY 67
-#define M_ENDLESS_WAIT 999
+#define M_ENDLESS_WAIT 999 // set every frame: a negative wait never runs out
 #define M_WAIT_SKIP_FRAMES 6 // a held skip button passes a wait this often
 #define M_FAST_RUNS 12 // the staff roll's runs a frame with skip held
 #define M_MUSIC_FADE_SECONDS 3.0f
@@ -51,45 +53,9 @@
 #define M_STAFF_BGM 16
 #define M_DEFAULT_COLOR 0xffffff
 
-typedef enum : uint8_t {
-    M_OP_END = 0,
-    M_OP_NOP_1 = 1,
-    M_OP_NOP_2 = 2,
-    // Writes text to the next of the five lines.
-    M_OP_TEXT = 3,
-    M_OP_CLEAR_TEXT = 4,
-    // Waits for a button or args[0] frames, or 999 frames when args[0] is
-    // negative.
-    M_OP_WAIT = 5,
-    // Waits as M_OP_WAIT does, without the 999 frames for a negative time,
-    // then starts a new page.
-    M_OP_WAIT_PAGE = 6,
-    // Loads the ANM file of text into slot args[0] of the ending's four.
-    M_OP_LOAD_ANM = 7,
-    // Starts script args[2] of slot args[1] on sprite args[0].
-    M_OP_SPRITE = 8,
-    // Sets the text color, a COLORREF with red in the low byte.
-    M_OP_TEXT_COLOR = 9,
-    // Plays the music file of text.
-    M_OP_MUSIC = 10,
-    // Fades out the music. After it, holding the skip button no longer
-    // jumps ahead to the next instruction.
-    M_OP_FADE_OUT_MUSIC = 11,
-    // Goes on with the script file of text, the staff roll.
-    M_OP_NEXT_SCRIPT = 12,
-    // Fades in over args[0] frames.
-    M_OP_FADE_IN = 13,
-    M_OP_FADE_OUT = 14,
-    // Starts a sprite as M_OP_SPRITE does, on Normal only.
-    M_OP_SPRITE_NORMAL = 15,
-    M_OP_SPRITE_HARD = 16,
-    M_OP_SPRITE_LUNATIC = 17,
-    M_OP_COUNT = 18,
-} M_OP;
-
 typedef struct {
     int32_t time;
-    M_OP opcode;
+    ENDING_OP opcode;
     int32_t args[M_ARG_COUNT];
     char *text;
 } M_INSTR;
@@ -123,7 +89,7 @@ typedef struct {
     bool any_cleared;
     bool ended;
     bool loading;
-    // Holds the line that M_OP_TEXT writes next.
+    // Holds the line that ENDING_OP_TEXT writes next.
     int32_t line;
     uint32_t color;
     // Counts the calcs run before the script ended.
@@ -139,25 +105,25 @@ static const char *const m_EndingPaths[M_ENDING_COUNT] = {
 
 static M_ENDING m_Ending;
 
-static size_t M_GetArgsSize(const M_OP opcode)
+static size_t M_GetArgsSize(const ENDING_OP opcode)
 {
     switch (opcode) {
-    case M_OP_WAIT:
-    case M_OP_WAIT_PAGE:
-    case M_OP_TEXT_COLOR:
-    case M_OP_FADE_IN:
-    case M_OP_FADE_OUT:
+    case ENDING_OP_WAIT:
+    case ENDING_OP_WAIT_PAGE:
+    case ENDING_OP_TEXT_COLOR:
+    case ENDING_OP_FADE_IN:
+    case ENDING_OP_FADE_OUT:
         return 4;
-    case M_OP_LOAD_ANM:
+    case ENDING_OP_LOAD_ANM:
         return 5;
-    case M_OP_SPRITE:
-    case M_OP_SPRITE_NORMAL:
-    case M_OP_SPRITE_HARD:
-    case M_OP_SPRITE_LUNATIC:
+    case ENDING_OP_SPRITE:
+    case ENDING_OP_SPRITE_NORMAL:
+    case ENDING_OP_SPRITE_HARD:
+    case ENDING_OP_SPRITE_LUNATIC:
         return 12;
-    case M_OP_TEXT:
-    case M_OP_MUSIC:
-    case M_OP_NEXT_SCRIPT:
+    case ENDING_OP_TEXT:
+    case ENDING_OP_MUSIC:
+    case ENDING_OP_NEXT_SCRIPT:
         return 1;
     default:
         return 0;
@@ -185,6 +151,9 @@ static RESULT M_ReadText(
         const size_t length = (size_t)text.count - 1;
         result = Cp932_DecodeText((const char *)text.items, length, out);
     }
+    if (IS_OK(result) && ended && line) {
+        GuiMsg_CutNoteMarks(*out);
+    }
     Array_Free(&text);
     FAIL_IF(!ended, "the text runs past its instruction");
     return result;
@@ -200,13 +169,13 @@ static RESULT M_CheckArgs(const M_INSTR *const instr)
     const int32_t first = instr->args[0];
     const int32_t second = instr->args[1];
     switch (instr->opcode) {
-    case M_OP_LOAD_ANM:
+    case ENDING_OP_LOAD_ANM:
         FAIL_IF(!M_InRange(first, M_SLOT_COUNT), "slot %d", first);
         return OK;
-    case M_OP_SPRITE:
-    case M_OP_SPRITE_NORMAL:
-    case M_OP_SPRITE_HARD:
-    case M_OP_SPRITE_LUNATIC:
+    case ENDING_OP_SPRITE:
+    case ENDING_OP_SPRITE_NORMAL:
+    case ENDING_OP_SPRITE_HARD:
+    case ENDING_OP_SPRITE_LUNATIC:
         FAIL_IF(!M_InRange(first, M_SPRITE_COUNT), "sprite %d", first);
         FAIL_IF(!M_InRange(second, M_SLOT_COUNT), "slot %d", second);
         return OK;
@@ -224,7 +193,7 @@ static RESULT M_ReadInstr(READER *const reader, M_INSTR *const instr)
     FAIL_IF(
         Reader_Failed(reader) || size > Reader_Remaining(reader),
         "the instruction at 0x%zx runs past the file", start);
-    instr->opcode = (M_OP)opcode;
+    instr->opcode = (ENDING_OP)opcode;
     FAIL_IF(
         size < M_GetArgsSize(instr->opcode),
         "the instruction at 0x%zx has %zu bytes of arguments", start, size);
@@ -238,17 +207,17 @@ static RESULT M_ReadInstr(READER *const reader, M_INSTR *const instr)
                       | (uint32_t)word[2] << 16 | (uint32_t)word[3] << 24);
     }
     switch (instr->opcode) {
-    case M_OP_TEXT:
+    case ENDING_OP_TEXT:
         MUST(M_ReadText(args, size, true, &instr->text), "0x%zx", start);
         break;
-    case M_OP_LOAD_ANM: {
+    case ENDING_OP_LOAD_ANM: {
         const uint8_t *const path = args + sizeof(int32_t);
         const size_t path_size = size - sizeof(int32_t);
         MUST(M_ReadText(path, path_size, false, &instr->text), "0x%zx", start);
         break;
     }
-    case M_OP_MUSIC:
-    case M_OP_NEXT_SCRIPT:
+    case ENDING_OP_MUSIC:
+    case ENDING_OP_NEXT_SCRIPT:
         MUST(M_ReadText(args, size, false, &instr->text), "0x%zx", start);
         break;
     default:
@@ -293,7 +262,7 @@ static RESULT M_Read(READER *const reader, M_SCRIPT *const out)
             break;
         }
         Array_Append(&instrs, instr);
-        ended = instr.opcode == M_OP_END;
+        ended = instr.opcode == ENDING_OP_END;
     }
     *out = (M_SCRIPT) { .instrs = instrs.items, .count = instrs.count };
     return result;
@@ -311,10 +280,18 @@ static void M_FreeScript(M_SCRIPT *const script)
 static RESULT M_LoadFile(const char *const path, M_SCRIPT *const out)
 {
     memset(out, 0, sizeof(*out));
+    READER file;
+    MUST(Vfs_Open(Host_GetFiles(), path, VFS_IN_MEMORY, &file), "%s", path);
+    const size_t size = Reader_Remaining(&file);
+    size_t edited_size = 0;
+    uint8_t *const edited = Translator_EditEnding(
+        path, Reader_Borrow(&file, size), size, &edited_size);
+    Reader_Close(&file);
     READER reader;
-    MUST(Vfs_Open(Host_GetFiles(), path, VFS_IN_MEMORY, &reader), "%s", path);
+    Reader_OpenBuffer(&reader, edited, edited_size, nullptr);
     const RESULT result = M_Read(&reader, out);
     Reader_Close(&reader);
+    Mem_Free(edited);
     if (!IS_OK(result)) {
         M_FreeScript(out);
     }
@@ -357,7 +334,7 @@ static bool M_Wait(const M_INSTR *const instr)
         FrameTimer_Set(&ending->wait, instr->args[0]);
     }
     FrameTimer_Advance(&ending->wait, -1.0f, GameTime_GetSpeed());
-    if (instr->opcode == M_OP_WAIT && instr->args[0] < 0) {
+    if (instr->opcode == ENDING_OP_WAIT && instr->args[0] < 0) {
         FrameTimer_Set(&ending->wait, M_ENDLESS_WAIT);
     }
     if (!Buttons_IsPressed(BUTTONS_MASK_ok) && ending->wait.current > 0) {
@@ -423,29 +400,29 @@ static M_STEP M_Run(void)
         const M_INSTR *const instr = &ending->script.instrs[ending->pc];
         const int32_t difficulty = g_Session->run.difficulty;
         switch (instr->opcode) {
-        case M_OP_END:
+        case ENDING_OP_END:
             return M_STEP_END;
-        case M_OP_TEXT:
+        case ENDING_OP_TEXT:
             M_AddLine(instr->text);
             break;
-        case M_OP_CLEAR_TEXT:
+        case ENDING_OP_CLEAR_TEXT:
             for (int32_t i = 0; i < M_LINE_COUNT; i++) {
                 Anm_Interrupt(ending->lines[i], M_HIDE_INTERRUPT);
             }
             break;
-        case M_OP_WAIT:
+        case ENDING_OP_WAIT:
             if (M_Wait(instr)) {
                 return M_STEP_WAIT;
             }
             break;
-        case M_OP_WAIT_PAGE:
+        case ENDING_OP_WAIT_PAGE:
             if (M_Wait(instr)) {
                 return M_STEP_WAIT;
             }
             ending->line = 0;
             ScreenEffect_Freeze(false);
             break;
-        case M_OP_LOAD_ANM: {
+        case ENDING_OP_LOAD_ANM: {
             const int32_t slot = M_FIRST_SLOT + instr->args[0];
             Loading_StartSprite();
             Anm_Free(slot);
@@ -458,38 +435,38 @@ static M_STEP M_Run(void)
             ending->loading = true;
             return M_STEP_WAIT;
         }
-        case M_OP_SPRITE:
+        case ENDING_OP_SPRITE:
             M_ShowSprite(instr);
             break;
-        case M_OP_SPRITE_NORMAL:
-        case M_OP_SPRITE_HARD:
-        case M_OP_SPRITE_LUNATIC: {
+        case ENDING_OP_SPRITE_NORMAL:
+        case ENDING_OP_SPRITE_HARD:
+        case ENDING_OP_SPRITE_LUNATIC: {
             const int32_t on =
-                DIFFICULTY_NORMAL + (instr->opcode - M_OP_SPRITE_NORMAL);
+                DIFFICULTY_NORMAL + (instr->opcode - ENDING_OP_SPRITE_NORMAL);
             if (difficulty == on) {
                 M_ShowSprite(instr);
             }
             break;
         }
-        case M_OP_TEXT_COLOR:
+        case ENDING_OP_TEXT_COLOR:
             ending->color = (uint32_t)instr->args[0];
             break;
-        case M_OP_MUSIC:
+        case ENDING_OP_MUSIC:
             M_PlayMusic(instr->text);
             break;
-        case M_OP_FADE_OUT_MUSIC:
+        case ENDING_OP_FADE_OUT_MUSIC:
             Sound_FadeOutMusic(M_MUSIC_FADE_SECONDS);
             ending->skippable = false;
             break;
-        case M_OP_NEXT_SCRIPT:
+        case ENDING_OP_NEXT_SCRIPT:
             if (!Result_Log(M_StartStaffRoll(instr->text), LOG_LEVEL_ERROR)) {
                 return M_STEP_END;
             }
             continue;
-        case M_OP_FADE_IN:
+        case ENDING_OP_FADE_IN:
             ScreenEffect_FadeIn(M_FADE_PRIORITY, instr->args[0], 0);
             break;
-        case M_OP_FADE_OUT:
+        case ENDING_OP_FADE_OUT:
             ScreenEffect_FadeOut(M_FADE_PRIORITY, instr->args[0], 0);
             break;
         default:
