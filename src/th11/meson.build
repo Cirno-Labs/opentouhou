@@ -21,6 +21,7 @@ th11_lib = static_library(
   'gui/draw.c',
   'gui/dialogue.c',
   'gui/msg.c',
+  'item_pool.c',
   'loading.c',
   'menu.c',
   'playfield.c',
