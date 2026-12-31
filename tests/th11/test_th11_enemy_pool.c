@@ -390,6 +390,27 @@ TEST(invincibility_and_invulnerability_still_sample_shots_but_no_hit_does_not)
     EnemySetup_End();
 }
 
+TEST(homing_shots_aim_at_the_enemies_in_spawn_order)
+{
+    EnemySetup_Begin();
+    CHECK(EnemyPool_GetTargets() == nullptr);
+    ENEMY *const first = EnemySetup_Spawn();
+    ENEMY *const second = EnemySetup_Spawn();
+    ENEMY *const third = EnemySetup_Spawn();
+    const PLAYER_TARGET *const targets = EnemyPool_GetTargets();
+    CHECK(targets == &first->target);
+    CHECK(targets->next == &second->target);
+    CHECK(targets->next->next == &third->target);
+    CHECK(targets->pos == &first->final.pos);
+    second->group = 7;
+    EnemyPool_KillGroup(7);
+    EnemySetup_Run(1);
+    CHECK(EnemyPool_GetTargets() == &first->target);
+    CHECK(first->target.next == &third->target);
+    CHECK(third->target.next == nullptr);
+    EnemySetup_End();
+}
+
 TEST(damage_regions_lower_life_and_clear_targets_before_death)
 {
     EnemySetup_Begin();

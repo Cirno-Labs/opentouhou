@@ -847,6 +847,11 @@ ENEMY *EnemyPool_Spawn(const ENEMY_SPAWN *const spawn, const int32_t sub)
     return enemy;
 }
 
+const PLAYER_TARGET *EnemyPool_GetTargets(void)
+{
+    return m_Pool.first != nullptr ? &m_Pool.first->target : nullptr;
+}
+
 void EnemyPool_KillAll(void)
 {
     M_Kill(0, false);
