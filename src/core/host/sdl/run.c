@@ -319,6 +319,7 @@ const HOST g_SdlHost = {
     .get_bindings = SdlHost_GetBindings,
     .get_key_press = SdlHost_GetKeyPress,
     .get_pad_press = SdlHost_GetPadPress,
+    .is_pad_button_held = SdlHost_IsPadButtonHeld,
     .is_fullscreen = SdlHost_IsFullscreen,
     .request_bind = SdlHost_RequestBind,
     .request_unbind = SdlHost_RequestUnbind,

@@ -9,7 +9,8 @@
 // SDL host to apply after the tick, and polls the presses outside the
 // bindings.
 
-#define HOST_REQUEST_COUNT 64
+// A key configuration that rebinds every row queues about 90 in a tick.
+#define HOST_REQUEST_COUNT 128
 
 typedef enum {
     HOST_REQUEST_BIND,

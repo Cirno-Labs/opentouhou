@@ -54,6 +54,11 @@ typedef struct {
     // tick before, and writes that one control into out.
     bool (*get_pad_press)(INPUT_BINDING *out);
 
+    // Returns whether a controller of player (0 for player 1) held button
+    // when the host sampled the input for the tick. Only a single gamepad
+    // or joystick button can read true. An invalid player reads false.
+    bool (*is_pad_button_held)(int32_t player, INPUT_BINDING button);
+
     // Returns whether the window is fullscreen.
     bool (*is_fullscreen)(void);
 
@@ -108,6 +113,8 @@ void Host_Use(const HOST *host);
       (player, action, out, capacity))                                         \
     X(bool, GetKeyPress, get_key_press, (INPUT_BINDING *out), (out))           \
     X(bool, GetPadPress, get_pad_press, (INPUT_BINDING *out), (out))           \
+    X(bool, IsPadButtonHeld, is_pad_button_held,                               \
+      (int32_t player, INPUT_BINDING button), (player, button))                \
     X(bool, IsFullscreen, is_fullscreen, (), ())
 // clang-format on
 

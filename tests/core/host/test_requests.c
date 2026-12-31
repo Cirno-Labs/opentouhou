@@ -294,6 +294,30 @@ TEST(the_pad_reset_keeps_the_keyboard)
     Input_Destroy(input);
 }
 
+TEST(a_tick_may_queue_more_than_sixty_four_requests)
+{
+    INPUT_STATE *const input = M_CreateInput();
+    HOST_REQUESTS requests = {};
+    HOST_REQUEST request = {
+        .action = 0,
+        .binding = M_Binding("west"),
+        .player = 0,
+    };
+    for (int32_t i = 0; i < 45; i++) {
+        request.type = HOST_REQUEST_BIND;
+        HostRequests_Queue(&requests, request);
+        request.type = HOST_REQUEST_UNBIND;
+        HostRequests_Queue(&requests, request);
+    }
+    request.type = HOST_REQUEST_BIND;
+    request.binding = M_Binding("north");
+    HostRequests_Queue(&requests, request);
+    CHECK_EQ_INT(requests.count, 91);
+    HostRequests_ApplyQueuedBindings(&requests, input, &m_Schema);
+    M_CheckBindings(input, 0, "z, south, joy_button_0, north");
+    Input_Destroy(input);
+}
+
 TEST(a_full_queue_drops_further_requests)
 {
     HOST_REQUESTS requests = {};

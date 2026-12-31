@@ -46,6 +46,24 @@ static bool M_GetPadPress(INPUT_BINDING *const out)
     return pending;
 }
 
+static bool M_IsPadButtonHeld(const int32_t player, const INPUT_BINDING button)
+{
+    if (player < 0 || player >= FAKE_HOST_PLAYER_COUNT || button.count != 1) {
+        return false;
+    }
+    const uint16_t code = button.codes[0];
+    switch (button.device) {
+    case INPUT_DEVICE_GAMEPAD:
+        return code <= GAMEPAD_DPAD_RIGHT
+            && (g_FakeHost.gamepad_held[player] >> code & 1u) != 0;
+    case INPUT_DEVICE_JOYSTICK:
+        return (code & JOY_TAG_MASK) == JOY_TAG_BUTTON && code < 32
+            && (g_FakeHost.joystick_held[player] >> code & 1u) != 0;
+    default:
+        return false;
+    }
+}
+
 static bool M_GetKeyPress(INPUT_BINDING *const out)
 {
     const bool pending = g_FakeHost.key_pending;
@@ -131,6 +149,7 @@ HOST *FakeHost_Edit(void)
         made = true;
         m_Host = g_NullHost;
         m_Host.get_pad_press = M_GetPadPress;
+        m_Host.is_pad_button_held = M_IsPadButtonHeld;
         m_Host.get_key_press = M_GetKeyPress;
         m_Host.get_device_input = M_GetDeviceInput;
         m_Host.get_bindings = M_GetBindings;

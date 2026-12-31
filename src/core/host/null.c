@@ -98,6 +98,11 @@ static bool M_GetPadPress(INPUT_BINDING *const out)
     return false;
 }
 
+static bool M_IsPadButtonHeld(const int32_t player, const INPUT_BINDING button)
+{
+    return false;
+}
+
 static bool M_GetKeyPress(INPUT_BINDING *const out)
 {
     return false;
@@ -183,6 +188,7 @@ const HOST g_NullHost = {
     .get_bindings = M_GetBindings,
     .get_key_press = M_GetKeyPress,
     .get_pad_press = M_GetPadPress,
+    .is_pad_button_held = M_IsPadButtonHeld,
     .is_fullscreen = M_IsFullscreen,
     .request_bind = M_RequestBind,
     .request_unbind = M_RequestUnbind,
