@@ -319,7 +319,7 @@ RESULT Player_Register(void)
     FrameTimer_Reset(&player->age_timer);
     const float half = player->sizes.hit_width * 0.5f;
     player->half_size = (VEC3) { half, half, 5.0f };
-    M_Glide(player);
+    Player_RefreshOptions(&player->movement);
     M_UpdateBounds(player);
     Chain_InitElem(&m_CalcElem, M_Calc, nullptr);
     MUST(Chain_AddCalc(&m_CalcElem, M_CALC_PRIORITY));
@@ -341,7 +341,16 @@ void Player_Remove(void)
 
 void Player_StartStage(void)
 {
-    Player_ResetOptions(&m_Player.movement);
+    // A stage starts with the player alive where it stands, without the
+    // glide in.
+    PLAYER *const player = &m_Player;
+    player->mode = PLAYER_MODE_ALIVE;
+    // At -1, the shots wait for the shoot button again.
+    FrameTimer_Set(&player->shots.fire_timer, -1);
+    FrameTimer_Reset(&player->state_timer);
+    FrameTimer_Reset(&player->age_timer);
+    player->flags &= ~(uint32_t)(PLAYER_FLAG_SPARED | PLAYER_FLAG_ARMED);
+    Player_ResetOptions(&player->movement);
 }
 
 PLAYER_MOVEMENT *Player_GetMovement(void)
