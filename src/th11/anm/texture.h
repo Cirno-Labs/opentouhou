@@ -5,12 +5,14 @@
 #include "core/gfx.h"
 #include "core/io/reader.h"
 
-// Owns the textures loaded by ANM chunk chains. Reads embedded pixels,
-// image files and empty or screen-sized render targets.
+// Loads the textures of ANM files from their pixels or from image files,
+// creates empty ones, and copies the screen into them.
 
-// Interleaves file slots so a chunk chain has no fixed texture count.
+// Returns the texture slot of the nth texture of the file in slot. The
+// files' slots interleave, so a file may hold any number of textures.
 #define ANM_SLOT_TEXTURE(slot, n) ((n) * ANM_FILE_COUNT + (slot))
 
+// Picks the pixel format of a texture.
 typedef enum {
     ANM_TEXTURE_DEFAULT,
     ANM_TEXTURE_RGBA8,
@@ -29,32 +31,36 @@ void Anm_FreeTexture(int32_t slot);
 // Returns the loaded texture in slot, or nullptr when it is empty.
 GFX_TEXTURE *Anm_GetTexture(int32_t slot);
 
-// Loads a file image and converts it to the selected texture format.
+// Loads the image at path into slot in format. Pixels of color_key become
+// transparent.
 RESULT Anm_LoadTexture(
     int32_t slot, const char *path, ANM_TEXTURE_FORMAT format,
     uint32_t color_key);
 
-// Creates an empty managed texture in the selected format.
+// Creates an empty texture in slot in format.
 RESULT Anm_CreateTexture(
     int32_t slot, int32_t width, int32_t height, ANM_TEXTURE_FORMAT format);
 
-// Returns the loaded texture's channel depth.
+// Returns the channel depth of the texture in slot.
 IMAGE_DEPTH Anm_GetTextureDepth(int32_t slot);
 
-// Replaces a rectangle after conversion to the texture's channel depth.
+// Replaces rectangle of the texture in slot with image, converted to the
+// texture's channel depth.
 RESULT Anm_UpdateTexture(int32_t slot, GFX_RECT rectangle, const IMAGE *image);
 
-// Copies a rectangle between textures with the default surface filter.
+// Copies source of the texture in source_slot to dest of the texture in
+// dest_slot, resized with a triangle filter when the sizes differ.
 RESULT Anm_CopyTextureRect(
     int32_t dest_slot, GFX_RECT dest, int32_t source_slot, GFX_RECT source);
 
-// Queues a backbuffer-to-texture copy. Returns false when all four slots
-// are occupied; accepted copies run after this frame's draw chain.
+// Queues a copy of source of the screen to destination of the texture in
+// slot, made after this frame's draw chain. Returns false when four copies
+// are queued already.
 bool Anm_RequestScreenCopy(int32_t slot, GFX_RECT source, GFX_RECT destination);
 
-// Returns whether any backbuffer copy is queued.
+// Returns whether a screen copy is queued.
 bool Anm_HasScreenCopy(void);
 
-// Runs every queued copy from this frame's backbuffer with point filtering.
-// Clears the queue after failures as well as successes.
+// Makes every queued screen copy from this frame, unfiltered, and clears
+// the queue, also when a copy fails.
 RESULT Anm_FlushScreenCopies(void);

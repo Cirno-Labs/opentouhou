@@ -94,7 +94,7 @@ static ANM_ID M_Spawn(
     ANM_VM *const vm = M_Allocate();
     vm->layer = layer;
     vm->game_random = game_random;
-    // The original places a spawned VM by its offset.
+    // Places a spawned VM by its pos_offset alone.
     vm->pos = (VEC3) {};
     vm->origin = (VEC3) {};
     vm->script_index = (int16_t)script;
