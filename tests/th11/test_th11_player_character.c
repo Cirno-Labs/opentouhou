@@ -14,11 +14,13 @@
 #include "th11/item_pool.h"
 #include "th11/player/character.h"
 #include "th11/random.h"
+#include "th11/render.h"
 #include "th11/session.h"
 #include "th11/sound.h"
 
 #include "core/base/memory.h"
 #include "core/base/utils.h"
+#include "core/gfx/draw.h"
 #include "core/math/common.h"
 
 #include <string.h>
@@ -492,6 +494,36 @@ TEST(a_death_redraws_the_lives_in_the_side_panel)
     CHECK(g_Gui->lives[1].shown);
     CHECK_EQ_INT(g_Gui->lives[1].pending_interrupt, 7);
     CHECK(!g_Gui->lives[2].shown);
+    M_Teardown();
+}
+
+// Draws one frame of the play area and returns how many quads it drew.
+static int32_t M_DrawQuads(void)
+{
+    Render_Reset();
+    Render_Select(RENDER_STAGE_PLAY_AREA);
+    Gfx_BeginTick((GFX_COLOR) {});
+    Chain_RunDraw();
+    Gfx_EndTick();
+    const int32_t quads = GfxRecorder_QuadCount();
+    Render_Shutdown();
+    return quads;
+}
+
+TEST(the_player_is_hidden_while_it_dies)
+{
+    M_SetupDeath(2);
+    Player_BeginCollision();
+    M_Run(1, 0);
+    CHECK_EQ_INT(M_DrawQuads(), 1);
+    M_Run(8, 0);
+    CHECK_EQ_INT(g_Player->mode, PLAYER_MODE_DYING);
+    CHECK_EQ_INT(M_DrawQuads(), 0);
+    M_Run(30, 0);
+    CHECK_EQ_INT(g_Player->mode, PLAYER_MODE_RESPAWNING);
+    // The glide starts below the playfield, out of sight.
+    M_Run(30, 0);
+    CHECK_EQ_INT(M_DrawQuads(), 1);
     M_Teardown();
 }
 

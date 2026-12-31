@@ -333,6 +333,9 @@ static CHAIN_STATUS M_Calc(void *const arg)
 static CHAIN_STATUS M_Draw(void *const arg)
 {
     PLAYER *const player = &m_Player;
+    if (player->mode == PLAYER_MODE_DYING) {
+        return CHAIN_CONTINUE;
+    }
     player->primary.pos = Playfield_ToScreen(player->movement.pos);
     Anm_DrawSprite(&player->primary, Render_GetDraw());
     return CHAIN_CONTINUE;
