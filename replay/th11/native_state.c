@@ -6,13 +6,13 @@
 #include "th11/game_time.h"
 #include "th11/random.h"
 #include "th11/scene.h"
+#include "th11/scenes/gameplay.h"
 #include "th11/session.h"
 
 #include <string.h>
 
 // Samples the game's columns, which fields.h lists in a run from stage to
-// graze, and which are 0 outside a game. frame stays 0: the port has no
-// stage timer yet.
+// graze, and which are 0 outside a game.
 static void M_SampleGame(uint32_t *const row)
 {
     const size_t count = TH11_COLUMN_graze - TH11_COLUMN_stage + 1;
@@ -21,6 +21,7 @@ static void M_SampleGame(uint32_t *const row)
         return;
     }
     row[TH11_COLUMN_stage] = (uint32_t)g_Session->run.stage;
+    row[TH11_COLUMN_frame] = (uint32_t)g_Gameplay->timer.current;
     row[TH11_COLUMN_score] = (uint32_t)g_Session->score.value;
     row[TH11_COLUMN_lives] = (uint32_t)g_Session->player.lives;
     row[TH11_COLUMN_power] = (uint32_t)g_Session->player.power;
