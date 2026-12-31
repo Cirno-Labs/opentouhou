@@ -4,14 +4,12 @@
 
 #include "core/gfx.h"
 
-// Submits animation geometry and owns camera-dependent draw state.
-// Applies sprite colors and tracks presentation identities between ticks.
+// Draws animation VMs, boxes and rectangles through the active camera.
 
-// Drops pixels whose alpha is below this many 255ths, as the original's
-// alpha test does.
+// Drops pixels whose alpha is below this many 255ths.
 #define ANM_ALPHA_REF 1
 
-// Identifies the default screen view across ticks.
+// Identifies a view, so that draws in it blend between ticks.
 typedef enum {
     ANM_VIEW_SCREEN = 1,
     ANM_VIEW_PLAY_AREA,
@@ -19,11 +17,13 @@ typedef enum {
     ANM_VIEW_WORLD = 8,
 } ANM_VIEW;
 
+// Holds how Anm_DrawSprite and Anm_DrawLayer draw.
 typedef struct {
     GFX_VIEW view;
     GFX_DEPTH_TEST depth_test;
     bool depth_write;
-    // Blends between ticks, matched by presentation generation and part.
+    // Blends the draw between ticks, matched by the VM's presentation
+    // generation and part.
     bool interpolate;
     // Distinguishes repeated draws of one VM within a tick.
     uint32_t part;
@@ -33,7 +33,7 @@ typedef struct {
 typedef struct {
     GFX_VIEW view;
 
-    // Sizes projected sprites through its projected length.
+    // Sizes projected sprites by its projected length.
     VEC3 right;
     // Moves every sprite drawn without the camera's matrices, in screen
     // pixels.
@@ -42,7 +42,7 @@ typedef struct {
     VEC3 fog_position;
     float fog_start;
 
-    // Keeps the primary camera's fractional RGB fog channels.
+    // Holds the fog color, each channel from 0 to 1.
     VEC3 fog_color;
 } ANM_CAMERA;
 
@@ -57,29 +57,32 @@ GFX_VIEW Anm_GetScreenView(VIEWPORT viewport, uint32_t id);
 // screen view.
 void Anm_DrawRect(GFX_RECT rect, uint32_t color);
 
-// Fills the box from min to max as Anm_DrawRect does, its edges where
-// they fall between pixels, as the original's gauges.
+// Fills the box from min to max as Anm_DrawRect does, with its edges where
+// they fall between pixels.
 void Anm_DrawBox(VEC2 min, VEC2 max, uint32_t color);
 
-// Fills a pretransformed box through draw's viewport and depth state.
-// Keeps the active source blend and sets inverse-alpha destination blending.
+// Fills the box from min to max, in screen pixels, through draw's viewport
+// and depth state. Keeps the source blend and blends the destination by
+// inverse alpha.
 void Anm_DrawSolidBox(VEC2 min, VEC2 max, uint32_t color, const ANM_DRAW *draw);
 
 // Makes camera the one that the projected draw modes go through, whose
 // origin moves the others. Keeps a copy.
 void Anm_SetCamera(const ANM_CAMERA *camera);
 
-// Replaces the physical viewport without changing CPU camera projection.
-// Anm_SetCamera restores the camera's physical viewport.
+// Replaces the viewport and keeps the camera's projection. Anm_SetCamera
+// restores the camera's viewport.
 void Anm_SetViewport(VIEWPORT viewport);
 
-// Sets the active camera's fog interval and packed clamp color.
+// Sets the distance range of the faded draw modes and the color they fade
+// to, as 0xAARRGGBB.
 void Anm_SetDistanceFade(float near, float far, uint32_t color);
 
 // Scales each channel of the colors sprites are drawn in by the channel
 // of color, 0x80 for 1, up to 0xff.
 void Anm_SetColorModulation(uint32_t color);
 
+// Draws sprites in their own colors again.
 void Anm_ResetColorModulation(void);
 
 // Draws vm with the draw that its draw_mode picks.
@@ -89,11 +92,11 @@ void Anm_DrawSprite(ANM_VM *vm, const ANM_DRAW *draw);
 // that is not being removed, in the order the last update listed them.
 void Anm_DrawLayer(int32_t layer, const ANM_DRAW *draw);
 
-// Resets the cached drawing state at the beginning of a frame.
+// Resets the drawing state at the start of a frame.
 void Anm_ResetDrawState(void);
 
-// Draws a ring's fan from its layer callback.
+// Draws the fan of vm's ring. Set it as vm's on_draw.
 void Anm_DrawRing(ANM_VM *vm);
 
-// Sets the persistent depth-write state, including after fan drawing.
+// Sets whether draws write depth, until the next call.
 void Anm_SetDepthWrite(bool enabled);

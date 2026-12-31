@@ -122,6 +122,8 @@ typedef enum {
     M_OP_RANDOM_SPRITE = 102,
 } M_OP;
 
+// Numbers the variables that scripts read and write. int_vars holds
+// 10000-10003, 10008 and 10009, and float_vars holds 10004-10007.
 typedef enum {
     M_VAR_INT0 = 10000,
     M_VAR_INT3 = 10003,
@@ -408,7 +410,7 @@ static float *M_FloatDest(ANM_VM *const vm, ANM_INSTR *const instr)
     return &instr->args[0].f;
 }
 
-// Wraps like the original's 32-bit integer arithmetic.
+// Adds with two's complement wrapping on overflow.
 static int32_t M_Add(const int32_t a, const int32_t b)
 {
     return (int32_t)((uint32_t)a + (uint32_t)b);
@@ -491,8 +493,10 @@ static float M_Power(const float x, const int32_t n)
     return power;
 }
 
-// Ease-outs keep the source's double subtraction and products. Ease-ins
-// multiply floats before their final double half-step in mixed curves.
+// Raises x to the power n in double. The ease-out curves call it so that
+// they subtract and multiply in double. The mixed curves multiply their
+// ease-in half in float first, and take only the last half step in double.
+// This rounding decides the exact values the curves return.
 static double M_DoublePower(const double x, const int32_t n)
 {
     double power = x;
@@ -541,8 +545,10 @@ float Anm_Ease(const int32_t mode, const float elapsed, const float end)
     }
 }
 
-// Stage vectors and animation pairs group their first product differently
-// from scalar and integer tweens; all narrow each coefficient to float.
+// Computes the four Hermite coefficients at t. With vector set, for stage
+// vectors and animation pairs, the first product is grouped in another
+// order than for scalar and integer tweens. The order changes the rounding.
+// Each coefficient is narrowed to float.
 static void M_Hermite(const float t, const bool vector, float h[4])
 {
     const double squared = (t - 1.0) * (t - 1.0);
@@ -769,10 +775,14 @@ static bool M_TakeInterrupt(ANM_VM *const vm)
 }
 
 typedef enum {
-    M_NEXT, // goes on with the next instruction
-    M_JUMPED, // goes on at the pc the instruction set
-    M_WAIT, // ends the frame's instructions
-    M_ENDED, // ends the script
+    // Goes on with the next instruction.
+    M_NEXT,
+    // Goes on at the pc the instruction set.
+    M_JUMPED,
+    // Ends the frame's instructions.
+    M_WAIT,
+    // Ends the script.
+    M_ENDED,
 } M_FLOW;
 
 static int32_t M_AdvanceRing(ANM_VM *const vm)

@@ -7,8 +7,8 @@
 
 #include <stdint.h>
 
-// Runs animation scripts and owns their variables, interpolators and geometry.
-// Keeps each VM's drawing state and its presentation identity.
+// Runs animation scripts on VMs: their variables, interpolators and
+// geometry. Each VM keeps its drawing state and a presentation identity.
 
 #define ANM_INT_VAR_COUNT 6
 #define ANM_FLOAT_VAR_COUNT 4
@@ -23,8 +23,10 @@ typedef enum {
     ANM_EASE_OUT2 = 4,
     ANM_EASE_OUT3 = 5,
     ANM_EASE_OUT4 = 6,
-    ANM_EASE_ADD = 7, // adds goal every frame
-    ANM_EASE_HERMITE = 8, // control and velocity are the tangents
+    // Adds goal every frame.
+    ANM_EASE_ADD = 7,
+    // Uses control and velocity as the tangents.
+    ANM_EASE_HERMITE = 8,
     ANM_EASE_IN_OUT2 = 9,
     ANM_EASE_IN_OUT3 = 10,
     ANM_EASE_IN_OUT4 = 11,
@@ -33,7 +35,8 @@ typedef enum {
     ANM_EASE_OUT_IN4 = 14,
     ANM_EASE_ZERO = 15,
     ANM_EASE_ONE = 16,
-    ANM_EASE_ACCELERATE = 17, // adds velocity, and goal to velocity
+    // Adds velocity every frame, and goal to velocity.
+    ANM_EASE_ACCELERATE = 17,
 } ANM_EASE;
 
 // Runs up to three float components from start to goal over end_time
@@ -45,10 +48,12 @@ typedef struct {
     float velocity[3];
     FRAME_TIMER timer;
     int32_t end_time;
-    int32_t mode; // ANM_EASE
+    // Holds an ANM_EASE.
+    int32_t mode;
 } ANM_INTERP_FLOAT;
 
-// The same for integer components, which the eased steps truncate.
+// Runs up to three integer components as ANM_INTERP_FLOAT does. The eased
+// steps truncate them.
 typedef struct {
     int32_t start[3];
     int32_t goal[3];
@@ -71,16 +76,23 @@ typedef enum {
 
 // Selects the geometry and projection of a VM.
 typedef enum {
-    ANM_DRAW_MODE_UNROTATED = 0, // with rounded edges
-    ANM_DRAW_MODE_ROTATED = 1, // rotates about z; rounds at angle 0
+    // Rounds the edges.
+    ANM_DRAW_MODE_UNROTATED = 0,
+    // Rotates about z; rounds at angle 0.
+    ANM_DRAW_MODE_ROTATED = 1,
     ANM_DRAW_MODE_UNROTATED_NO_ROUND = 2,
-    ANM_DRAW_MODE_ROTATED_ALT =
-        3, // rotates without rounding; screen UVs do not rotate
-    ANM_DRAW_MODE_PROJECTED = 4, // the projected position, sized and turned
-    ANM_DRAW_MODE_PROJECTED_3D = 5, // the quad projected in 3D
-    ANM_DRAW_MODE_PROJECTED_FADED = 6, // PROJECTED, faded by distance
-    ANM_DRAW_MODE_PROJECTED_3D_FADED = 7, // PROJECTED_3D, faded per corner
-    ANM_DRAW_MODE_WORLD = 8, // the quad drawn through the camera
+    // Rotates without rounding; screen UVs do not rotate.
+    ANM_DRAW_MODE_ROTATED_ALT = 3,
+    // Draws at the projected position, sized and turned.
+    ANM_DRAW_MODE_PROJECTED = 4,
+    // Projects the quad in 3D.
+    ANM_DRAW_MODE_PROJECTED_3D = 5,
+    // Draws as PROJECTED, faded by distance.
+    ANM_DRAW_MODE_PROJECTED_FADED = 6,
+    // Draws as PROJECTED_3D, faded per corner.
+    ANM_DRAW_MODE_PROJECTED_3D_FADED = 7,
+    // Draws the quad through the camera.
+    ANM_DRAW_MODE_WORLD = 8,
     ANM_DRAW_MODE_STRIP = 9,
     ANM_DRAW_MODE_RING = 10,
     ANM_DRAW_MODE_FAN = 11,
@@ -99,7 +111,7 @@ typedef enum {
 // Names a VM of the manager's lists; 0 names none.
 typedef uint32_t ANM_ID;
 
-// One vertex of a strip or ring that the script builds.
+// Holds one vertex of a strip or ring that the script builds.
 typedef struct {
     VEC3 pos;
     float w;
@@ -113,12 +125,14 @@ typedef struct {
 // Holds the particles of ANM_DRAW_MODE_RING: a fan around the VM's
 // position whose spokes drift in and out.
 typedef struct {
-    // The center, the spokes, and the first spoke again to close the fan;
-    // positions in screen pixels.
+    // Holds the center, the spokes, and the first spoke again to close the
+    // fan, in screen pixels.
     ANM_VERTEX vertices[ANM_RING_SPOKES + 2];
     float radii[ANM_RING_SPOKES];
-    float drifts[ANM_RING_SPOKES]; // added to the radii every frame
-    float uv_speed; // added to every u and v every frame
+    // Gives what each frame adds to the radii.
+    float drifts[ANM_RING_SPOKES];
+    // Gives what each frame adds to every u and v.
+    float uv_speed;
     float unused_speed;
 } ANM_RING;
 
@@ -127,7 +141,8 @@ typedef struct {
 // and the faded draws measure from its position.
 typedef struct {
     VEC3 position;
-    VEC3 direction; // normalized
+    // Holds a unit vector.
+    VEC3 direction;
     VEC3 scroll_step;
 } ANM_STAGE_VIEW;
 
@@ -139,7 +154,8 @@ typedef int32_t (*ANM_SPRITE_TRANSFORM)(ANM_VM *vm, int32_t sprite);
 
 // Holds the state of one sprite that a script animates.
 struct ANM_VM {
-    ANM_ID id; // nonzero while on a list of the manager
+    // Stays nonzero while the VM is on a list of the manager.
+    ANM_ID id;
     ANM_VM *next;
     ANM_VM *prev;
     ANM_VM *next_child;
@@ -152,11 +168,14 @@ struct ANM_VM {
     float scale_y;
     float scale_speed_x;
     float scale_speed_y;
-    // The size drawn before scaling; Anm_SetSprite sets it to the sprite's.
+    // Holds the size drawn before scaling. Anm_SetSprite sets it to the
+    // sprite's size.
     float sprite_width;
     float sprite_height;
+    // Holds the horizontal UV scroll, wrapped to [0, 1).
     float uv_scroll_x;
-    float uv_scroll_y; // wrapped to [0, 1)
+    // Holds the vertical UV scroll, wrapped to [0, 1).
+    float uv_scroll_y;
     float uv_scroll_speed_x;
     float uv_scroll_speed_y;
     FRAME_TIMER time;
@@ -170,68 +189,105 @@ struct ANM_VM {
     ANM_INTERP_FLOAT u_velocity_interp;
     ANM_INTERP_FLOAT v_velocity_interp;
     VEC2 uv[4];
-    MAT4 matrix; // scales the 256-unit quad to the sprite
-    MAT4 draw_matrix; // adds the VM scale and rotation
-    MAT4 size_matrix; // maps the quad to texture coordinates
-    uint32_t color; // 0xAARRGGBB
-    uint32_t color2; // drawn instead of color while use_color2 is set
-    int16_t pending_interrupt; // 0 for none
-    int32_t file; // the current sprite ANM slot; -1 for none
-    int32_t script_file; // ANM slot owning script storage
-    // Variables 10000-10003, 10008 and 10009, and 10004-10007.
+    // Scales the 256-unit quad to the sprite.
+    MAT4 matrix;
+    // Adds the VM's scale and rotation to matrix.
+    MAT4 draw_matrix;
+    // Maps the quad to texture coordinates.
+    MAT4 size_matrix;
+    // Holds 0xAARRGGBB.
+    uint32_t color;
+    // Replaces color in the draw while use_color2 is set.
+    uint32_t color2;
+    // Holds 0 for none.
+    int16_t pending_interrupt;
+    // Holds the file slot of the sprite, or -1 for none.
+    int32_t file;
+    // Holds the file slot of the script.
+    int32_t script_file;
+    // Holds the script's integer variables.
     int32_t int_vars[ANM_INT_VAR_COUNT];
+    // Holds the script's float variables.
     float float_vars[ANM_FLOAT_VAR_COUNT];
     VEC3 pos;
-    VEC3 pos_offset; // where spawns and moves from outside the script place
-                     // it; added to pos; opcode 83 moves it into pos
-    VEC3 origin; // a child's parent position, set on spawning
-    ANM_VERTEX *strip; // the vertices of a strip or arc, owned
-    int32_t strip_capacity; // vertex pairs allocated in strip
-    ANM_RING *ring; // the particles of ANM_DRAW_MODE_RING, owned
+    // Holds the position that spawns and moves from outside the script set.
+    // The draw adds it to pos, and opcode 83 moves it into pos.
+    VEC3 pos_offset;
+    // Holds a child's parent position, set as it spawns.
+    VEC3 origin;
+    // Holds the vertices of a strip or arc. vm owns them.
+    ANM_VERTEX *strip;
+    // Counts the vertex pairs allocated in strip.
+    int32_t strip_capacity;
+    // Holds the particles of ANM_DRAW_MODE_RING. vm owns them.
+    ANM_RING *ring;
     bool visible;
-    bool shown; // drawn only with visible set too
+    // Draws the VM only while visible is set too.
+    bool shown;
     bool rotation_changed;
     bool scale_changed;
 
     // Keeps the cached transform instead of rebuilding it.
     bool transform_locked;
-    uint8_t blend_mode; // ANM_BLEND
-    bool move_origin; // opcodes 48 and 56 move origin instead of pos
+    // Holds an ANM_BLEND.
+    uint8_t blend_mode;
+    // Makes opcodes 48 and 56 move origin instead of pos.
+    bool move_origin;
     bool flip_x;
     bool flip_y;
     // Disables depth writes while the stage draws this VM.
     bool disable_depth_write;
-    bool stopped; // waiting for an interrupt
-    bool follow_scroll; // adds the stage scroll to pos_offset every frame
+    // Stops the script until an interrupt arrives.
+    bool stopped;
+    // Adds the stage scroll to pos_offset every frame.
+    bool follow_scroll;
     bool use_color2;
-    bool paused; // Anm_Step does nothing while set
-    uint8_t anchor_x; // ANM_ANCHOR
+    // Makes Anm_Step do nothing while set.
+    bool paused;
+    // Holds an ANM_ANCHOR.
+    uint8_t anchor_x;
+    // Holds an ANM_ANCHOR.
     uint8_t anchor_y;
-    uint8_t draw_mode; // ANM_DRAW_MODE
-    bool removing; // removed by the manager at its next update
-    // Set by opcode 82: the player's bullets turn the sprite to their
-    // heading.
+    // Holds an ANM_DRAW_MODE.
+    uint8_t draw_mode;
+    // Makes the manager remove the VM at its next update.
+    bool removing;
+    // Makes the player's bullets turn the sprite to their heading. Opcode 82
+    // sets it.
     bool flag_27;
-    bool flag_28; // set by opcode 85; nothing reads it
-    bool full_speed; // runs at full speed while the game is slowed
+    // Holds the flag that opcode 85 sets.
+    bool flag_28;
+    // Runs at full speed while the game is slowed.
+    bool full_speed;
     // Draws from the game's generator instead of the effect generator.
     bool game_random;
-    bool point_filter; // samples the nearest texel instead of four
-    bool plain_text; // draws text without its shadow
-    bool dynamic_uv; // recalculates UVs from the quad every step
-    // Where the last interrupt was taken, for opcode 81 to return to.
+    // Samples the nearest texel instead of four.
+    bool point_filter;
+    // Draws text without its shadow.
+    bool plain_text;
+    // Recalculates UVs from the quad every step.
+    bool dynamic_uv;
+    // Holds the time where the last interrupt was taken, for opcode 81 to
+    // return to.
     FRAME_TIMER interrupt_return_time;
     int32_t interrupt_return_pc;
-    int32_t sprite_time; // time when the sprite was last set
-    int16_t sprite; // -1 for none
+    // Holds the time when the sprite was last set.
+    int32_t sprite_time;
+    // Holds -1 for none.
+    int16_t sprite;
     int16_t script_index;
     ANM_SCRIPT *script;
-    int32_t pc; // -1 once the script ended
+    // Holds -1 once the script ended.
+    int32_t pc;
     const ANM_SPRITE *sprite_data;
-    ANM_VM_CALLBACK on_tick; // runs before each step on a list
-    ANM_VM_CALLBACK on_draw; // runs before each draw from a layer
-    void *draw_arg; // borrowed by on_draw
-    ANM_VM_UPDATE on_update; // runs after state advances; nonzero ends the VM
+    // Runs before each step on a list.
+    ANM_VM_CALLBACK on_tick;
+    // Runs before each draw from a layer.
+    ANM_VM_CALLBACK on_draw;
+    // Passes data to on_draw. vm does not own it.
+    void *draw_arg;
+    // Runs after state advances; nonzero ends the VM.
+    ANM_VM_UPDATE on_update;
     ANM_SPRITE_TRANSFORM transform_sprite;
     uint8_t font_width;
     uint8_t font_height;
@@ -239,20 +295,24 @@ struct ANM_VM {
     uint32_t presentation_generation;
 };
 
+// Keeps a copy of view as the stage camera of ANM_STAGE_VIEW.
 void Anm_SetStageView(const ANM_STAGE_VIEW *view);
+
+// Returns the stage camera that Anm_SetStageView set last.
 const ANM_STAGE_VIEW *Anm_GetStageView(void);
 
-// Renews the presentation identity after copying a VM or teleporting it.
+// Renews vm's presentation identity, so that the draw does not blend it
+// with the frame before. Call it after copying a VM or teleporting it.
 void Anm_RenewPresentation(ANM_VM *vm);
 
-// Resets vm, retaining pos_offset and layer. Sets the primary color to
-// opaque white, secondary to zero, scale to one and the game RNG, with no
-// script.
+// Resets vm and keeps its pos_offset and layer. vm then has no script,
+// draws in opaque white at scale one with color2 zero, and draws from the
+// game's generator.
 void Anm_InitVm(ANM_VM *vm);
 
-// Switches scripts without clearing stored state. Resets script flags and
-// transform/color interpolators, then runs the first frame. Missing scripts
-// leave vm unchanged.
+// Starts script of the file in slot on vm and runs its first frame, without
+// clearing vm's other state. Resets the script flags and the interpolators.
+// Changes nothing when the script is not loaded.
 void Anm_ChangeScript(ANM_VM *vm, int32_t slot, int32_t script);
 
 // Resets vm with Anm_InitVm and starts script of the file in slot on it,

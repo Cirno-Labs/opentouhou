@@ -529,7 +529,8 @@ static void M_DrawWorld(ANM_VM *const vm, const ANM_DRAW *const draw)
     world.m[3][0] = at.x + M_WorldShift(vm->anchor_x, half_w);
     world.m[3][1] = at.y + M_WorldShift(vm->anchor_y, half_h);
     world.m[3][2] = at.z;
-    // A V-only scroll keeps the previously bound texture transform.
+    // Tests uv_scroll_x twice, so a scroll in v alone keeps the texture
+    // transform bound before.
     if (m_State.world_sprite != vm->sprite_data || vm->uv_scroll_x != 0.0f
         || vm->uv_scroll_x != 0.0f) {
         m_State.world_sprite = vm->sprite_data;

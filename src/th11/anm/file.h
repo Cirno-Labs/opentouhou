@@ -4,8 +4,8 @@
 
 #include <stdint.h>
 
-// Loads ANM chunk chains, sprites and scripts into file slots. Owns the
-// parsed file allocations and the textures that each chain loads.
+// Loads ANM files into numbered slots: chains of version 7 ANMs with
+// their sprites, scripts and textures.
 
 // Raised before a loaded slot is freed; data points to its int32_t slot.
 #define ANM_EVENT_FILE_FREE "anm/file_free"
@@ -13,23 +13,29 @@
 #define ANM_FILE_COUNT 32
 #define ANM_INSTR_ARG_COUNT 10
 
-// A rectangle of a loaded ANM file's texture.
+// Holds a sprite: a rectangle of a loaded file's texture. x0, y0, x1 and
+// y1 are in the texture's pixels.
 typedef struct {
-    int32_t texture; // ANM_SLOT_TEXTURE(file slot, n) of texture.h
+    // Holds the texture slot, ANM_SLOT_TEXTURE of texture.h.
+    int32_t texture;
     float x0;
     float y0;
     float x1;
-    float y1; // pixels, in the texture
+    float y1;
     float texture_width;
     float texture_height;
     float u0;
     float v0;
     float u1;
     float v1;
+    // Holds the width in the pixels of the ANM header.
     float width;
-    float height; // in the header's pixels
+    // Holds the height in the pixels of the ANM header.
+    float height;
+    // Holds the texture's width over the header's width.
     float scale_x;
-    float scale_y; // texture size over the header's size
+    // Holds the texture's height over the header's height.
+    float scale_y;
 } ANM_SPRITE;
 
 typedef union {
@@ -37,11 +43,12 @@ typedef union {
     float f;
 } ANM_ARG;
 
-// One parsed ANM script instruction.
+// Holds one parsed ANM script instruction.
 typedef struct {
     int16_t opcode;
     int16_t time;
-    uint16_t param_mask; // bit n: args[n] may name a variable
+    // Sets bit n when args[n] may name a variable.
+    uint16_t param_mask;
     ANM_ARG args[ANM_INSTR_ARG_COUNT];
 } ANM_INSTR;
 
@@ -67,7 +74,8 @@ typedef struct {
 // its own texture, ANM_SLOT_TEXTURE(slot, n) for the nth.
 RESULT Anm_Load(int32_t slot, const char *path);
 
-// Like Anm_Load, unless slot holds a file already: then keeps that file.
+// Loads the file at path into slot as Anm_Load does, unless slot holds a
+// file already: then keeps that file.
 RESULT Anm_LoadCached(int32_t slot, const char *path);
 
 // Releases the file in slot, its textures, sprites and scripts.
