@@ -402,7 +402,7 @@ TEST(death_loses_point_value_gauge_and_rank_without_subtracting_score)
     CHECK_EQ_INT(g_Session->point.value, 10000000);
     CHECK_EQ_INT(g_Session->player.lives, -1);
     CHECK_EQ_INT(g_Session->rank, -924);
-    CHECK_EQ_INT(g_Session->gauge.value, 0);
+    CHECK_EQ_INT(g_Session->gauge.value, 13000);
     CHECK_EQ_INT(g_Session->gauge.secondary, 500);
     Session_LoseLife();
     CHECK_EQ_INT(g_Session->point.value, 5000000);

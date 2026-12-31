@@ -367,7 +367,6 @@ void Session_LoseLife(void)
     if (m_Session.point.value < m_Session.point.initial) {
         m_Session.point.value = m_Session.point.initial;
     }
-    m_Session.gauge.value = 0;
     Session_AddRank(-M_RANK_LIMIT);
 }
 
@@ -399,6 +398,11 @@ void Session_AddPointValue(const int32_t amount)
     if (m_Session.point.value > m_Session.point.maximum) {
         m_Session.point.value = m_Session.point.maximum;
     }
+}
+
+void Session_EmptyGauge(void)
+{
+    m_Session.gauge.value = 0;
 }
 
 void Session_AddGauge(const int32_t amount)

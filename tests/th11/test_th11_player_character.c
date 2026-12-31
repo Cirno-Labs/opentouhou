@@ -432,6 +432,29 @@ TEST(a_hit_takes_a_life_after_8_frames_and_the_player_respawns)
     M_Teardown();
 }
 
+TEST(the_gauge_stays_empty_from_a_hit_until_the_player_is_alive)
+{
+    M_SetupDeath(2);
+    Session_AddGauge(5000);
+    Player_BeginCollision();
+    CHECK_EQ_INT(g_Session->gauge.value, 5000);
+    M_Run(1, 0);
+    CHECK_EQ_INT(g_Session->gauge.value, 0);
+    for (int32_t i = 0; i < 200; i++) {
+        Session_AddGauge(5000);
+        M_Run(1, 0);
+        if (g_Player->mode == PLAYER_MODE_ALIVE) {
+            break;
+        }
+        CHECK_EQ_INT(g_Session->gauge.value, 0);
+    }
+    CHECK_EQ_INT(g_Player->mode, PLAYER_MODE_ALIVE);
+    Session_AddGauge(5000);
+    M_Run(1, 0);
+    CHECK_EQ_INT(g_Session->gauge.value, 5000);
+    M_Teardown();
+}
+
 TEST(the_hit_sparks_draw_from_the_effect_generator)
 {
     M_SetupDeath(2);

@@ -201,8 +201,10 @@ static void M_UpdateDying(PLAYER *const player)
 
 static void M_UpdateMode(PLAYER *const player)
 {
+    // The gauge stays empty from a hit until the player is alive again.
     switch (player->mode) {
     case PLAYER_MODE_RESPAWNING:
+        Session_EmptyGauge();
         M_Respawn(player);
         if (player->state_timer.current < M_ENTRY_FRAMES) {
             break;
@@ -218,12 +220,14 @@ static void M_UpdateMode(PLAYER *const player)
         M_Move(player);
         break;
     case PLAYER_MODE_HIT:
+        Session_EmptyGauge();
         if (player->state_timer.current < M_HIT_FRAMES) {
             break;
         }
         M_Die(player);
         [[fallthrough]];
     case PLAYER_MODE_DYING:
+        Session_EmptyGauge();
         M_UpdateDying(player);
         break;
     case PLAYER_MODE_CLEARING:

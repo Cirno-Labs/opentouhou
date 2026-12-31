@@ -209,7 +209,7 @@ bool Session_AddLifeFragment(void);
 bool Session_Extend(void);
 
 // Takes a life, takes 100000 from the point items' value, down to its
-// start, empties the gauge and takes 1024 from the rank.
+// start, and takes 1024 from the rank.
 void Session_LoseLife(void);
 
 // Adds tens, in units of ten points, to the score, which stops at
@@ -235,6 +235,9 @@ void Session_AddGauge(int32_t amount);
 // and drains it otherwise. The secondary gauge drains once the hold,
 // counted at speed, ends.
 void Session_UpdateGauge(float player_y, float speed);
+
+// Empties the gauge but keeps the secondary gauge.
+void Session_EmptyGauge(void);
 
 // Counts a graze, up to SESSION_GRAZE_MAX.
 void Session_AddGraze(void);
