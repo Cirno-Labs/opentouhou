@@ -35,6 +35,12 @@ typedef struct {
     // Holds the control that the next Host_GetPadPress returns once.
     bool pad_pending;
     INPUT_BINDING pad_press;
+    // Holds the gamepad buttons that Host_IsPadButtonHeld reports as held
+    // for each player, a bit per button code.
+    uint32_t gamepad_held[FAKE_HOST_PLAYER_COUNT];
+    // Holds the joystick buttons that Host_IsPadButtonHeld reports as held
+    // for each player, a bit per button index.
+    uint32_t joystick_held[FAKE_HOST_PLAYER_COUNT];
     // Holds the chord that the next Host_GetKeyPress returns once.
     bool key_pending;
     INPUT_BINDING key_press;

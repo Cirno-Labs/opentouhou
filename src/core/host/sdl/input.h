@@ -42,6 +42,10 @@ void SdlHost_CloseInput(void);
 // before, and writes that one control into out.
 bool SdlHost_GetPadPress(INPUT_BINDING *out);
 
+// Returns whether a controller of player held button when the input was
+// sampled, as HOST.is_pad_button_held describes.
+bool SdlHost_IsPadButtonHeld(int32_t player, INPUT_BINDING button);
+
 // Writes into out the input of the game's schema that one kind of device
 // gave, as Input_GetDevice does.
 void SdlHost_GetDeviceInput(INPUT_DEVICE device, void *out);

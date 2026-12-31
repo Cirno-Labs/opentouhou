@@ -85,3 +85,11 @@ TEST(device_input_is_zero)
     CHECK(!input.shoot && !input.bomb);
     NullHost_SetInputSchema(nullptr);
 }
+
+TEST(no_pad_button_is_held)
+{
+    NullHost_SetInputSchema(&m_Schema);
+    CHECK(!g_NullHost.is_pad_button_held(0, M_Binding("south")));
+    CHECK(!g_NullHost.is_pad_button_held(0, M_Binding("joy_button_0")));
+    NullHost_SetInputSchema(nullptr);
+}
