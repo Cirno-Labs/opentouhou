@@ -47,6 +47,9 @@ extern bool fake_GuiMsgRunning;
 // Holds what Gui_IsStageClearHeld returns, until Gui_EndStageClear.
 extern bool fake_GuiStageClearHeld;
 
+// Counts the calls of Gui_TickStageClear.
+extern int32_t fake_GuiStageClearTicks;
+
 typedef struct {
     // Holds what Replay_GetRecordingStage returns.
     uint8_t *recording_stage;

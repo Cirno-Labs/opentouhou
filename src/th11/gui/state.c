@@ -495,10 +495,7 @@ void Gui_SetEnabled(const bool enabled)
 void Gui_Update(void)
 {
     ASSERT(m_Gui.player_pos != nullptr);
-    const float speed = GameTime_GetSpeed();
-    if ((m_Gui.flags & GUI_FLAG_STAGE_CLEAR) != 0) {
-        FrameTimer_Tick(&m_Gui.transition, speed);
-    }
+    Gui_TickStageClear();
     if ((m_Gui.flags & GUI_FLAG_ENDING) != 0) {
         m_Gui.clear_frames = M_Add(m_Gui.clear_frames, 1);
         if (m_Gui.clear_frames == 180) {
@@ -749,6 +746,13 @@ void Gui_EndStageClear(void)
     Anm_Interrupt(m_Gui.transition_caption, 1);
     m_Gui.flags &= ~GUI_FLAG_STAGE_CLEAR;
     FrameTimer_Reset(&m_Gui.transition);
+}
+
+void Gui_TickStageClear(void)
+{
+    if ((m_Gui.flags & GUI_FLAG_STAGE_CLEAR) != 0) {
+        FrameTimer_Tick(&m_Gui.transition, GameTime_GetSpeed());
+    }
 }
 
 bool Gui_IsStageClearHeld(void)
