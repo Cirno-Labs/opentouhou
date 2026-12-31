@@ -79,6 +79,17 @@ typedef struct {
     int32_t practice_shortcut;
 } MENU_CHOICES;
 
+#define MENU_NAME_LENGTH 8
+#define MENU_NAME_CELL_COUNT 91
+#define MENU_NAME_SPACE 88
+#define MENU_NAME_BACK 89
+#define MENU_NAME_END 90
+
+typedef struct {
+    uint8_t name[MENU_NAME_LENGTH + 1];
+    int32_t cursor;
+} MENU_NAME;
+
 extern const MENU_CHOICES *const g_MenuChoices;
 
 // Clears cold-start choices, with current and preferred difficulty Normal.
@@ -152,3 +163,27 @@ void Menu_Push(MENU_CURSOR_KIND cursor);
 // Takes the selection and count back from the way back, and allows every
 // entry.
 void Menu_Pop(MENU_CURSOR_KIND cursor);
+
+// Changes an independently owned cursor with the same rules as Menu_*.
+void MenuCursor_Select(MENU_CURSOR *cursor, int32_t entry);
+void MenuCursor_Disable(MENU_CURSOR *cursor, int32_t entry);
+void MenuCursor_MoveBy(MENU_CURSOR *cursor, int32_t delta);
+void MenuCursor_Push(MENU_CURSOR *cursor);
+void MenuCursor_Pop(MENU_CURSOR *cursor);
+
+// Copies eight padded CP932 bytes and sets the keyboard to END when nonempty.
+void MenuName_Set(MENU_NAME *name, MENU_CURSOR *keyboard, const uint8_t *value);
+
+// Reads physical directional repeats without playing sounds.
+bool MenuName_Move(MENU_CURSOR *keyboard);
+
+// Types the selected character, or a space, and selects END at eight bytes.
+void MenuName_Type(MENU_NAME *name, MENU_CURSOR *keyboard);
+
+// Requires a nonempty name and replaces its last byte with a space.
+void MenuName_Erase(MENU_NAME *name);
+
+// Draws byte glyphs and the keyboard, preserving the caller's font and shadow.
+void MenuName_Draw(
+    const MENU_NAME *name, const MENU_CURSOR *keyboard, VEC3 name_pos,
+    VEC3 grid_pos);

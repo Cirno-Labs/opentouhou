@@ -1,12 +1,20 @@
 #include "th11/menu.h"
 
+#include "th11/ascii.h"
+#include "th11/buttons.h"
 #include "th11/game_time.h"
 
+#include "core/base/assert.h"
+#include "core/base/color.h"
 #include "core/base/memory.h"
 
 #include <string.h>
 
 #define M_LAYER 22
+
+static const char m_NameKeys[] =
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+-=.,!?@:;[]"
+    "()_/{}|~^#$%&*   ";
 
 static MENU_CHOICES m_Choices;
 const MENU_CHOICES *const g_MenuChoices = &m_Choices;
@@ -153,7 +161,11 @@ void Menu_SetCount(const MENU_CURSOR_KIND kind, const int32_t count)
 
 void Menu_Select(const MENU_CURSOR_KIND kind, const int32_t entry)
 {
-    MENU_CURSOR *const cursor = M_GetCursor(kind);
+    MenuCursor_Select(M_GetCursor(kind), entry);
+}
+
+void MenuCursor_Select(MENU_CURSOR *const cursor, const int32_t entry)
+{
     if (cursor == nullptr) {
         return;
     }
@@ -168,7 +180,11 @@ void Menu_Select(const MENU_CURSOR_KIND kind, const int32_t entry)
 
 void Menu_Disable(const MENU_CURSOR_KIND kind, const int32_t entry)
 {
-    MENU_CURSOR *const cursor = M_GetCursor(kind);
+    MenuCursor_Disable(M_GetCursor(kind), entry);
+}
+
+void MenuCursor_Disable(MENU_CURSOR *const cursor, const int32_t entry)
+{
     if (cursor != nullptr && cursor->disabled_count < MENU_CURSOR_DEPTH) {
         cursor->disabled[cursor->disabled_count++] = entry;
     }
@@ -184,7 +200,11 @@ void Menu_SetClamp(const MENU_CURSOR_KIND kind, const bool clamp)
 
 void Menu_MoveCursorBy(const MENU_CURSOR_KIND kind, const int32_t delta)
 {
-    MENU_CURSOR *const cursor = M_GetCursor(kind);
+    MenuCursor_MoveBy(M_GetCursor(kind), delta);
+}
+
+void MenuCursor_MoveBy(MENU_CURSOR *const cursor, const int32_t delta)
+{
     if (cursor == nullptr || cursor->count <= 0) {
         return;
     }
@@ -213,7 +233,11 @@ void Menu_MoveCursorBy(const MENU_CURSOR_KIND kind, const int32_t delta)
 
 void Menu_Push(const MENU_CURSOR_KIND kind)
 {
-    MENU_CURSOR *const cursor = M_GetCursor(kind);
+    MenuCursor_Push(M_GetCursor(kind));
+}
+
+void MenuCursor_Push(MENU_CURSOR *const cursor)
+{
     if (cursor == nullptr) {
         return;
     }
@@ -228,7 +252,11 @@ void Menu_Push(const MENU_CURSOR_KIND kind)
 
 void Menu_Pop(const MENU_CURSOR_KIND kind)
 {
-    MENU_CURSOR *const cursor = M_GetCursor(kind);
+    MenuCursor_Pop(M_GetCursor(kind));
+}
+
+void MenuCursor_Pop(MENU_CURSOR *const cursor)
+{
     if (cursor == nullptr) {
         return;
     }
@@ -251,4 +279,92 @@ void Menu_ResetChoices(void)
 void Menu_SetChoices(const MENU_CHOICES *const choices)
 {
     m_Choices = *choices;
+}
+
+void MenuName_Set(
+    MENU_NAME *const name, MENU_CURSOR *const keyboard,
+    const uint8_t *const value)
+{
+    memcpy(name->name, value, MENU_NAME_LENGTH);
+    name->name[MENU_NAME_LENGTH] = 0;
+    name->cursor = MENU_NAME_LENGTH;
+    while (name->cursor > 0 && name->name[name->cursor - 1] == ' ') {
+        name->cursor--;
+    }
+    keyboard->count = MENU_NAME_CELL_COUNT;
+    keyboard->clamp = false;
+    keyboard->disabled_count = 0;
+    MenuCursor_Select(keyboard, name->cursor == 0 ? 0 : MENU_NAME_END);
+}
+
+bool MenuName_Move(MENU_CURSOR *const keyboard)
+{
+    const int32_t previous = keyboard->selection;
+    if (Buttons_IsRepeated(BUTTONS_MASK_up)) {
+        MenuCursor_MoveBy(keyboard, -13);
+    }
+    if (Buttons_IsRepeated(BUTTONS_MASK_down)) {
+        MenuCursor_MoveBy(keyboard, 13);
+    }
+    if (Buttons_IsRepeated(BUTTONS_MASK_left)) {
+        MenuCursor_MoveBy(keyboard, keyboard->selection % 13 != 0 ? -1 : 12);
+    }
+    if (Buttons_IsRepeated(BUTTONS_MASK_right)) {
+        MenuCursor_MoveBy(keyboard, keyboard->selection % 13 != 12 ? 1 : -12);
+    }
+    return previous != keyboard->selection;
+}
+
+void MenuName_Type(MENU_NAME *const name, MENU_CURSOR *const keyboard)
+{
+    ASSERT(keyboard->selection >= 0 && keyboard->selection <= MENU_NAME_SPACE);
+    const uint8_t value = (uint8_t)m_NameKeys[keyboard->selection];
+    if (name->cursor < MENU_NAME_LENGTH) {
+        name->name[name->cursor++] = value;
+        if (name->cursor == MENU_NAME_LENGTH) {
+            MenuCursor_Select(keyboard, MENU_NAME_END);
+        }
+    } else {
+        name->name[MENU_NAME_LENGTH - 1] = value;
+    }
+}
+
+void MenuName_Erase(MENU_NAME *const name)
+{
+    ASSERT(name->cursor > 0);
+    name->name[--name->cursor] = ' ';
+}
+
+void MenuName_Draw(
+    const MENU_NAME *const name, const MENU_CURSOR *const keyboard,
+    const VEC3 name_pos, const VEC3 grid_pos)
+{
+    Ascii_AddString(name_pos, (const char *)name->name);
+    VEC3 cursor = name_pos;
+    const int32_t column =
+        name->cursor == MENU_NAME_LENGTH ? MENU_NAME_LENGTH - 1 : name->cursor;
+    cursor.x += (float)(column * 9);
+    Ascii_SetColor(COLOR_ARGB(255, 255, 255, 0));
+    Ascii_AddString(cursor, "_");
+    for (int32_t key = 0; key < MENU_NAME_CELL_COUNT; key++) {
+        uint8_t glyph;
+        if (key < MENU_NAME_SPACE) {
+            glyph = (uint8_t)m_NameKeys[key];
+        } else {
+            glyph = 0x81;
+            if (key != MENU_NAME_SPACE) {
+                glyph = key == MENU_NAME_BACK ? 0x7f : 0x80;
+            }
+        }
+        const char text[] = { (char)glyph, 0 };
+        Ascii_SetColor(key == keyboard->selection ? 0xffffff00 : 0xff808080);
+        Ascii_AddString(
+            (VEC3) {
+                grid_pos.x + (float)(key % 13 * 18),
+                grid_pos.y + (float)(key / 13 * 16),
+                grid_pos.z,
+            },
+            text);
+    }
+    Ascii_SetColor(COLOR_WHITE);
 }

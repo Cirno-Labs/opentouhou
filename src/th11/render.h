@@ -75,3 +75,6 @@ void Render_PrepareTargets(void);
 
 // Releases embedded composite VMs and the file-lifetime subscription.
 void Render_Shutdown(void);
+
+// Sets the tint consumed by the next overlay composite draw.
+void Render_SetOverlayColor(uint32_t color);

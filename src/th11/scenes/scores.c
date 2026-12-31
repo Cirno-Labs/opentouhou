@@ -43,12 +43,6 @@
 #define M_ROWS 10
 
 #define M_EDITOR_DRAW_CALCS 10
-#define M_GRID_COLUMNS 13
-#define M_GRID_CELLS 91
-#define M_NAME_BYTES 8
-#define M_SPACE_CELL 88
-#define M_BACK_CELL 89
-#define M_END_CELL 90
 #define M_ENTRY_SCRIPT 102
 #define M_SAVE_SCRIPT 103
 
@@ -79,8 +73,7 @@ typedef struct {
 } M_BOARD;
 
 typedef struct {
-    LAST_NAME name;
-    int32_t cursor;
+    MENU_NAME name;
     int32_t row;
     int32_t character;
     int32_t partner;
@@ -93,10 +86,6 @@ static M_ENTRY m_Entry;
 static int64_t m_CurrentTimestamp;
 static M_DATE m_CurrentDate;
 static REPLAY_CALENDAR m_CurrentCalendar;
-
-static const char m_NameKeys[] =
-    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+-=.,!?@:;[]"
-    "()_/{}|~^#$%&*   ";
 
 static const char *const m_ReplayCharacters[] = {
     "ReimuA ", "ReimuB ", "ReimuC ", "MarisaA", "MarisaB", "MarisaC",
@@ -379,60 +368,41 @@ static void M_CloseFrame(void)
     m_Board.footer = 0;
 }
 
+static LAST_NAME M_GetLastName(void)
+{
+    LAST_NAME name;
+    memcpy(name.name, m_Entry.name.name, sizeof(name.name));
+    return name;
+}
+
 static void M_InitName(void)
 {
-    memcpy(m_Entry.name.name, g_Progress->settings.last_name, M_NAME_BYTES);
-    m_Entry.name.name[M_NAME_BYTES] = 0;
-    m_Entry.cursor = M_NAME_BYTES;
-    while (m_Entry.cursor > 0 && m_Entry.name.name[m_Entry.cursor - 1] == ' ') {
-        m_Entry.cursor--;
-    }
-    Menu_SetCount(MENU_CURSOR_REPLAY, M_GRID_CELLS);
-    Menu_SetClamp(MENU_CURSOR_REPLAY, false);
-    Menu_Select(MENU_CURSOR_REPLAY, m_Entry.cursor == 0 ? 0 : M_END_CELL);
+    MENU_CURSOR keyboard = {};
+    MenuName_Set(&m_Entry.name, &keyboard, g_Progress->settings.last_name);
+    Menu_SetCount(MENU_CURSOR_REPLAY, keyboard.count);
+    Menu_SetClamp(MENU_CURSOR_REPLAY, keyboard.clamp);
+    Menu_Select(MENU_CURSOR_REPLAY, keyboard.selection);
 }
 
 static void M_MoveName(void)
 {
-    const int32_t previous = M_Selected(MENU_CURSOR_REPLAY);
-    if (Buttons_IsRepeated(BUTTONS_MASK_up)) {
-        Menu_MoveCursorBy(MENU_CURSOR_REPLAY, -M_GRID_COLUMNS);
-    }
-    if (Buttons_IsRepeated(BUTTONS_MASK_down)) {
-        Menu_MoveCursorBy(MENU_CURSOR_REPLAY, M_GRID_COLUMNS);
-    }
-    if (Buttons_IsRepeated(BUTTONS_MASK_left)) {
-        const int32_t column = M_Selected(MENU_CURSOR_REPLAY) % M_GRID_COLUMNS;
-        Menu_MoveCursorBy(
-            MENU_CURSOR_REPLAY, column != 0 ? -1 : M_GRID_COLUMNS - 1);
-    }
-    if (Buttons_IsRepeated(BUTTONS_MASK_right)) {
-        const int32_t column = M_Selected(MENU_CURSOR_REPLAY) % M_GRID_COLUMNS;
-        Menu_MoveCursorBy(
-            MENU_CURSOR_REPLAY,
-            column != M_GRID_COLUMNS - 1 ? 1 : 1 - M_GRID_COLUMNS);
-    }
-    if (previous != M_Selected(MENU_CURSOR_REPLAY)) {
+    MENU_CURSOR keyboard = g_Menu->cursors[MENU_CURSOR_REPLAY];
+    if (MenuName_Move(&keyboard)) {
+        Menu_Select(MENU_CURSOR_REPLAY, keyboard.selection);
         Sound_PlayEffect(SOUND_EFFECT_SELECT);
     }
 }
 
 static void M_EraseName(void)
 {
-    m_Entry.cursor--;
-    m_Entry.name.name[m_Entry.cursor] = ' ';
+    MenuName_Erase(&m_Entry.name);
 }
 
-static void M_TypeName(const uint8_t value)
+static void M_TypeName(void)
 {
-    if (m_Entry.cursor < M_NAME_BYTES) {
-        m_Entry.name.name[m_Entry.cursor++] = value;
-        if (m_Entry.cursor == M_NAME_BYTES) {
-            Menu_Select(MENU_CURSOR_REPLAY, M_END_CELL);
-        }
-    } else {
-        m_Entry.name.name[M_NAME_BYTES - 1] = value;
-    }
+    MENU_CURSOR keyboard = g_Menu->cursors[MENU_CURSOR_REPLAY];
+    MenuName_Type(&m_Entry.name, &keyboard);
+    Menu_Select(MENU_CURSOR_REPLAY, keyboard.selection);
 }
 
 static bool M_ValidChoices(
@@ -506,18 +476,19 @@ static void M_EditEntry(void)
     if (Buttons_IsPressed(BUTTONS_MASK_ok)) {
         if (m_Entry.row >= 0) {
             const int32_t key = M_Selected(MENU_CURSOR_REPLAY);
-            if (key <= M_SPACE_CELL) {
-                M_TypeName((uint8_t)m_NameKeys[key]);
-            } else if (key == M_BACK_CELL) {
-                if (m_Entry.cursor == 0) {
+            if (key <= MENU_NAME_SPACE) {
+                M_TypeName();
+            } else if (key == MENU_NAME_BACK) {
+                if (m_Entry.name.cursor == 0) {
                     return;
                 }
                 M_EraseName();
             } else {
+                const LAST_NAME name = M_GetLastName();
                 Progress_SetHighScoreName(
                     m_Entry.character, m_Entry.partner, m_Entry.difficulty,
-                    m_Entry.row, &m_Entry.name);
-                Progress_SetLastName(&m_Entry.name);
+                    m_Entry.row, &name);
+                Progress_SetLastName(&name);
                 Progress_Save();
                 Menu_SetPhase(M_PHASE_LEAVE);
             }
@@ -530,7 +501,7 @@ static void M_EditEntry(void)
         if (m_Entry.row < 0) {
             Menu_SetPhase(M_PHASE_LEAVE);
             Sound_PlayEffect(SOUND_EFFECT_OK);
-        } else if (m_Entry.cursor > 0) {
+        } else if (m_Entry.name.cursor > 0) {
             Sound_PlayEffect(SOUND_EFFECT_CANCEL);
             M_EraseName();
         }
@@ -605,7 +576,8 @@ static void M_SaveReplay(void)
 {
     char *name = nullptr;
     if (Result_Log(
-            Cp932_Decode((const char *)m_Entry.name.name, M_NAME_BYTES, &name),
+            Cp932_Decode(
+                (const char *)m_Entry.name.name, MENU_NAME_LENGTH, &name),
             LOG_LEVEL_WARNING)) {
         const REPLAY_SAVE_INFO info = {
             .name = name,
@@ -627,7 +599,8 @@ static void M_SaveReplay(void)
         }
     }
     Mem_Free(name);
-    Progress_SetLastName(&m_Entry.name);
+    const LAST_NAME name_snapshot = M_GetLastName();
+    Progress_SetLastName(&name_snapshot);
     Progress_Save();
     Menu_SetPhase(M_SAVE_SLOTS);
 }
@@ -637,10 +610,10 @@ static void M_EditSave(void)
     M_MoveName();
     if (Buttons_IsPressed(BUTTONS_MASK_ok)) {
         const int32_t key = M_Selected(MENU_CURSOR_REPLAY);
-        if (key <= M_SPACE_CELL) {
-            M_TypeName((uint8_t)m_NameKeys[key]);
-        } else if (key == M_BACK_CELL) {
-            if (m_Entry.cursor == 0) {
+        if (key <= MENU_NAME_SPACE) {
+            M_TypeName();
+        } else if (key == MENU_NAME_BACK) {
+            if (m_Entry.name.cursor == 0) {
                 return;
             }
             M_EraseName();
@@ -651,7 +624,7 @@ static void M_EditSave(void)
         Sound_PlayEffect(SOUND_EFFECT_OK);
     }
     if (Buttons_IsPressed(BUTTONS_MASK_cancel)) {
-        if (m_Entry.cursor == 0) {
+        if (m_Entry.name.cursor == 0) {
             Menu_SetPhase(M_SAVE_SLOTS);
             return;
         }
@@ -729,32 +702,9 @@ static void M_EndSave(const SCENE next)
 static void M_DrawName(const VEC3 pos)
 {
     Ascii_SetColor(COLOR_WHITE);
-    Ascii_AddString(pos, (const char *)m_Entry.name.name);
-    VEC3 cursor = pos;
-    const int32_t column =
-        m_Entry.cursor == M_NAME_BYTES ? M_NAME_BYTES - 1 : m_Entry.cursor;
-    cursor.x += (float)(column * 9);
-    Ascii_SetColor(COLOR_ARGB(255, 255, 255, 0));
-    Ascii_AddString(cursor, "_");
-    for (int32_t key = 0; key < M_GRID_CELLS; key++) {
-        uint8_t glyph = (uint8_t)m_NameKeys[key];
-        if (key >= M_SPACE_CELL) {
-            glyph = 0x81;
-            if (key != M_SPACE_CELL) {
-                glyph = key == M_BACK_CELL ? 0x7f : 0x80;
-            }
-        }
-        const char text[] = { (char)glyph, 0 };
-        Ascii_SetColor(
-            key == M_Selected(MENU_CURSOR_REPLAY) ? 0xffffff00 : 0xff808080);
-        Ascii_AddString(
-            (VEC3) {
-                (float)(212 + key % M_GRID_COLUMNS * 18),
-                (float)(360 + key / M_GRID_COLUMNS * 16),
-                0,
-            },
-            text);
-    }
+    MenuName_Draw(
+        &m_Entry.name, &g_Menu->cursors[MENU_CURSOR_REPLAY], pos,
+        (VEC3) { 212, 360, 0 });
 }
 
 static void M_DrawEntry(void)

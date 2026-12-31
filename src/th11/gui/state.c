@@ -771,3 +771,9 @@ void Gui_SetProgress(const int32_t progress)
 {
     Session_SetHintBase(progress);
 }
+
+void Gui_CommitScore(void)
+{
+    m_Gui.displayed_score = g_Session->score.value;
+    Session_KeepHighScore();
+}

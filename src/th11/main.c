@@ -9,6 +9,7 @@
 #include "th11/random.h"
 #include "th11/saves.h"
 #include "th11/scenes/music_room.h"
+#include "th11/scenes/pause.h"
 #include "th11/scenes/replays.h"
 #include "th11/scenes/scores.h"
 #include "th11/scenes/title.h"
@@ -85,6 +86,7 @@ static RESULT M_Init(void)
 static bool M_Tick(const void *const input)
 {
     Scores_UpdateDates();
+    Pause_UpdateDates();
     bool running = Game_Tick(input);
     if (m_ResetResources) {
         m_ResetResources = false;
