@@ -120,21 +120,15 @@ static void M_WriteAnm(const char *const path, const int32_t scripts)
             if (m_EdgeSprite && i == 0) {
                 width = 8.000001f;
             } else if (m_SizedSprites) {
-                switch (i) {
-                case 32:
+                // Types 1 to 3 keep their width in every color.
+                if (i >= 32 && i < 48) {
                     width = 16;
-                    break;
-                case 48:
+                } else if (i >= 48 && i < 64) {
                     width = 32;
-                    break;
-                case 64:
+                } else if (i >= 64 && i < 80) {
                     width = 64;
-                    break;
-                case 80:
+                } else if (i == 80) {
                     width = 65;
-                    break;
-                default:
-                    break;
                 }
             }
             AnmBuilder_AddSprite(anm, i, (float)i, 0, width, 8);
@@ -965,6 +959,70 @@ TEST(countdown_filters_all_clear_and_circle_item_conversion)
     CHECK_EQ_INT(g_ItemPool->cancel_items[0].type, ITEM_CANCEL);
     M_CheckFloat(g_ItemPool->cancel_items[0].velocity.y, -0.6f);
     M_End();
+}
+
+// Clears one bullet of a type and color from sizes.anm and returns the
+// tint of its clear effect.
+static uint32_t M_ClearTintOf(const int16_t type, const int16_t color)
+{
+    M_Begin();
+    BulletPool_Remove();
+    CHECK(Result_Log(Anm_Load(BULLET_ANM_SLOT, "sizes.anm"), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(BulletPool_Register(&m_Input), LOG_LEVEL_ERROR));
+    BulletPool_SetEnabled(true);
+    BULLET_SHOOTER shooter = M_Shooter();
+    shooter.speed1 = 0;
+    shooter.type = type;
+    shooter.color = color;
+    shooter.pos.y = 2;
+    BulletPool_FirePattern(&shooter);
+    BulletPool_ClearRect();
+    CHECK(M_Bullet(0)->removed);
+    Anm_UpdatePrimary();
+    const ANM_VM *const effect = Anm_GetLayer(22);
+    CHECK(effect != nullptr);
+    const uint32_t tint = effect != nullptr ? effect->color : 0;
+    M_End();
+    return tint;
+}
+
+TEST(clear_rect_frees_bullets_at_the_origin_with_tinted_effects)
+{
+    M_Begin();
+    M_Items();
+    BULLET_SHOOTER shooter = M_Shooter();
+    shooter.speed1 = 0;
+    shooter.color = 1;
+    shooter.pos.y = 2;
+    BulletPool_FirePattern(&shooter);
+    shooter.pos.y = 100;
+    BulletPool_FirePattern(&shooter);
+    m_SpellActive = true;
+    m_SpellId = 158;
+    BulletPool_ClearRectToItems();
+    CHECK(!M_Bullet(0)->removed);
+    m_SpellActive = false;
+    BulletPool_ClearRectToItems();
+    CHECK(M_Bullet(0)->removed);
+    CHECK(!M_Bullet(1)->removed);
+    CHECK_EQ_INT(g_ItemPool->next_cancel, 1);
+    Anm_UpdatePrimary();
+    const ANM_VM *const effect = Anm_GetLayer(22);
+    CHECK(effect != nullptr);
+    if (effect != nullptr) {
+        CHECK_EQ_INT(effect->script_index, 93);
+        CHECK_EQ_INT(effect->color, 0xffff1010);
+    }
+    BulletPool_ClearRect();
+    CHECK_EQ_INT(g_ItemPool->next_cancel, 1);
+    M_End();
+}
+
+TEST(clear_rect_tints_pick_the_table_by_sprite_width)
+{
+    CHECK_EQ_INT(M_ClearTintOf(1, 3), 0xff801080);
+    CHECK_EQ_INT(M_ClearTintOf(2, 3), 0xff1010ff);
+    CHECK_EQ_INT(M_ClearTintOf(3, 3), 0xff808010);
 }
 
 TEST(spell_immunity_blocks_all_clear_and_shrinks_circle_radius)

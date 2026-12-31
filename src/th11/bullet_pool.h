@@ -286,6 +286,10 @@ typedef struct {
     int32_t count; // the bullets of the last update
     // The distance squared from the player inside which no bullet fires.
     float spawn_distance_squared;
+    // Holds the center of BulletPool_ClearRect's rectangle.
+    VEC3 clear_center;
+    // Holds the size of BulletPool_ClearRect's rectangle.
+    VEC3 clear_size;
 } BULLET_POOL;
 
 extern const BULLET_POOL *const g_BulletPool;
@@ -329,6 +333,16 @@ void BulletPool_ClearAll(void);
 // Cancels the bullets as BulletPool_ClearAll does but for those whose
 // countdown runs.
 void BulletPool_ClearAllButCountdown(void);
+
+// Frees the bullets whose hitboxes touch the pool's clear rectangle, each
+// with a clear effect tinted by its color. Does nothing during a
+// restricted spell card. Nothing sets the rectangle, so it stays a point
+// at the origin.
+void BulletPool_ClearRect(void);
+
+// Frees the bullets as BulletPool_ClearRect does, each with an
+// ITEM_CANCEL.
+void BulletPool_ClearRectToItems(void);
 
 // Cancels the bullets that touch a circle at pos of radius. During a
 // restricted spell card, the radius is a third.
