@@ -36,7 +36,7 @@ typedef enum {
 
 // Returns the update hook at index, or nullptr for ENEMY_UPDATE_NONE.
 // Indices out of range are fatal, and so are the bullet field hooks from
-// ENEMY_UPDATE_REVERSE_BULLETS on, which are not ported yet.
+// ENEMY_UPDATE_SPAWN_FROM_BULLETS on, which are not ported yet.
 ENEMY_UPDATE_HOOK EnemyCallbacks_GetUpdate(int32_t index);
 
 // Returns the damage hook at index, or nullptr for ENEMY_DAMAGE_NONE.

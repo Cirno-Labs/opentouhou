@@ -439,7 +439,7 @@ th11_enemy_callbacks_invalid = executable(
 )
 foreach name, invalid : {
   'update_past_end': ['update', '13', 'update hook 13 does not exist'],
-  'update_unported': ['update', '5', 'update hook 5 is not implemented yet'],
+  'update_unported': ['update', '6', 'update hook 6 is not implemented yet'],
   'damage_past_end': ['damage', '2', 'damage hook 2 does not exist'],
   'contact_negative': ['contact', '-1', 'contact hook -1 does not exist'],
 }

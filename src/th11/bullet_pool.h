@@ -326,6 +326,10 @@ void BulletPool_SetSpawnDistanceSquared(float distance_squared);
 // cancel script and fades, outside it is freed.
 void Bullet_Clear(BULLET *bullet);
 
+// Sends every flying harmful bullet that bullet.anm script 34 draws back
+// along its angle at speed, and cancels those within diameter / 2 of pos.
+void BulletPool_Reverse(VEC3 pos, float speed, float diameter);
+
 // Cancels every bullet as Bullet_Clear does. Does nothing during a
 // restricted spell card.
 void BulletPool_ClearAll(void);

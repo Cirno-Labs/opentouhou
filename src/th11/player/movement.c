@@ -72,6 +72,14 @@ static PLAYER_POINT M_GetPlace(
     };
 }
 
+// Makes every option jump to its place on its next move.
+static void M_JumpOptions(PLAYER_MOVEMENT *const movement)
+{
+    for (int32_t i = 0; i < PLAYER_OPTION_COUNT; i++) {
+        movement->options[i].jump = true;
+    }
+}
+
 static void M_PositionOption(
     const PLAYER_MOVEMENT *const movement, PLAYER_OPTION *const option)
 {
@@ -164,9 +172,7 @@ static void M_RefreshOptions(PLAYER_MOVEMENT *const movement)
         Anm_Interrupt(option->vm, 1);
     }
     movement->option_count = count;
-    for (i = 0; i < PLAYER_OPTION_COUNT; i++) {
-        movement->options[i].jump = true;
-    }
+    M_JumpOptions(movement);
 }
 
 static PLAYER_DIRECTION M_ReadDirection(const uint16_t word)
@@ -300,15 +306,11 @@ static void M_UpdateWrap(
     } else {
         if (state == PLAYER_WRAP_LEFT && movement->fixed_pos.x <= -0x6800) {
             movement->fixed_pos.x = M_Add(movement->fixed_pos.x, 0xd000);
-            for (int32_t i = 0; i < PLAYER_OPTION_COUNT; i++) {
-                movement->options[i].jump = true;
-            }
+            M_JumpOptions(movement);
         } else if (
             state == PLAYER_WRAP_RIGHT && movement->fixed_pos.x >= 0x6800) {
             movement->fixed_pos.x = M_Subtract(movement->fixed_pos.x, 0xd000);
-            for (int32_t i = 0; i < PLAYER_OPTION_COUNT; i++) {
-                movement->options[i].jump = true;
-            }
+            M_JumpOptions(movement);
         }
         if (movement->wrap_frames >= 45) {
             goto cancel;
@@ -623,6 +625,17 @@ void Player_SetMovementPosition(
     movement->fixed_pos = pos;
     movement->pos.x = (float)(pos.x * (1.0 / 128.0));
     movement->pos.y = (float)(pos.y * (1.0 / 128.0));
+}
+
+void Player_PlaceMovement(PLAYER_MOVEMENT *const movement, const VEC3 pos)
+{
+    // The position is cut toward zero to 1/128 pixel.
+    const PLAYER_POINT point = {
+        .x = X87_Ftol((float)(pos.x * 128.0)),
+        .y = X87_Ftol((float)(pos.y * 128.0)),
+    };
+    Player_SetMovementPosition(movement, point);
+    M_JumpOptions(movement);
 }
 
 void Player_RestoreMovement(

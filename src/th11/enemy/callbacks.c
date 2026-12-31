@@ -2,8 +2,11 @@
 
 #include "th11/angle.h"
 #include "th11/anm.h"
+#include "th11/bullet_pool.h"
+#include "th11/d3dx.h"
 #include "th11/laser_pool.h"
 #include "th11/player/character.h"
+#include "th11/player/movement.h"
 
 #include "core/base/log.h"
 #include "core/base/utils.h"
@@ -17,6 +20,16 @@
 // Names the I variable (ecl/vars.h) that tells a marked enemy's script to
 // start its attack.
 #define M_ACTIVATED_VAR 1
+
+// Names the I variable that makes the reversal field pull the player in
+// when it is 1.
+#define M_FIELD_PULL_VAR 0
+
+// Names the F variable that holds the reversal field's diameter.
+#define M_FIELD_DIAMETER_VAR 0
+
+// Names the F variable that holds the reversal field's speed.
+#define M_FIELD_SPEED_VAR 3
 
 // Splits the arc into this many steps; a sample sits in the middle of
 // each.
@@ -100,6 +113,24 @@ static bool M_ReleaseMarked([[maybe_unused]] ENEMY *const enemy)
     return false;
 }
 
+// Pulls the player toward enemy at the field's speed if asked, then sends
+// the field's bullets back and cancels those inside it.
+static bool M_ReverseBullets(ENEMY *const enemy)
+{
+    const float speed = enemy->float_vars[M_FIELD_SPEED_VAR];
+    if (enemy->int_vars[M_FIELD_PULL_VAR] == 1) {
+        PLAYER_MOVEMENT *const movement = Player_GetMovement();
+        const VEC3 player = movement->pos;
+        VEC3 direction = Vec3_Sub(enemy->final.pos, player);
+        direction.z = 0.0f;
+        direction = Vec3_Scale(D3dx_Vec3Normalize(direction), speed);
+        Player_PlaceMovement(movement, Vec3_Add(direction, player));
+    }
+    BulletPool_Reverse(
+        enemy->final.pos, speed, enemy->float_vars[M_FIELD_DIAMETER_VAR]);
+    return false;
+}
+
 // Holds the update hooks that ECL names, by ENEMY_UPDATE_HOOK_ID.
 static const ENEMY_UPDATE_HOOK m_UpdateHooks[] = {
     [ENEMY_UPDATE_NONE] = nullptr,
@@ -107,6 +138,7 @@ static const ENEMY_UPDATE_HOOK m_UpdateHooks[] = {
     [ENEMY_UPDATE_DAMAGE_MARKED] = M_DamageMarked,
     [ENEMY_UPDATE_ACTIVATE_MARKED] = M_ActivateMarked,
     [ENEMY_UPDATE_RELEASE_MARKED] = M_ReleaseMarked,
+    [ENEMY_UPDATE_REVERSE_BULLETS] = M_ReverseBullets,
 };
 
 // Returns the angle of the first sample, half of one step past the start
