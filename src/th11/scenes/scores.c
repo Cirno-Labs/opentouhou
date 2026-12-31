@@ -10,6 +10,7 @@
 #include "th11/scenes/title.h"
 #include "th11/session.h"
 #include "th11/sound.h"
+#include "th11/strings.h"
 
 #include "core/base/color.h"
 #include "core/base/cp932.h"
@@ -87,18 +88,6 @@ static int64_t m_CurrentTimestamp;
 static M_DATE m_CurrentDate;
 static REPLAY_CALENDAR m_CurrentCalendar;
 
-static const char *const m_ReplayCharacters[] = {
-    "ReimuA ", "ReimuB ", "ReimuC ", "MarisaA", "MarisaB", "MarisaC",
-};
-
-static const char *const m_ReplayDifficulties[] = {
-    "Easy   ", "Normal ", "Hard   ", "Lunatic", "Extra  ",
-};
-
-static const char *const m_ReplayStages[] = {
-    "tst", "St1", "St2", "St3", "St4", "St5", "St6", "Ex ", "All", "ExA",
-};
-
 static M_BOARD m_Board;
 static M_DATE m_Dates[SCORE_SHOT_COUNT][SCORE_DIFFICULTY_COUNT][M_ROWS];
 static int32_t m_SequencePosition;
@@ -118,10 +107,13 @@ static const int32_t m_FixedScripts[] = {
     170,
 };
 
-static const char *const m_StageNames[] = {
-    "test   ", "Stage 1", "Stage 2", "Stage 3", "Stage 4",
-    "Stage 5", "Stage 6", "Extra  ", "Clear  ", "ExClear",
-};
+// Returns the string id of the name of stage, a high score's last stage,
+// or that of the test stage when it is out of range.
+static int32_t M_StageName(const int32_t stage)
+{
+    const int32_t last = STRING_STAGE_EXTRA_CLEAR - STRING_STAGE_TEST;
+    return STRING_STAGE_TEST + (stage >= 0 && stage <= last ? stage : 0);
+}
 
 static int32_t M_Selected(const MENU_CURSOR_KIND cursor)
 {
@@ -192,8 +184,9 @@ static void M_Refresh(void)
                     Anm_RenderTextFmt(
                         vm, ANM_TEXT_CENTER, 0,
                         history->captures != 0 ? 0xffff80 : 0xefefef, 0,
-                        ANM_TEXT_GOTHIC, 0, "No.%3d %s %4d/%4d", card + 1,
-                        decoded, history->captures, history->attempts),
+                        ANM_TEXT_GOTHIC, 0, g_Strings[STRING_RESULT_SPELL],
+                        card + 1, decoded, history->captures,
+                        history->attempts),
                     LOG_LEVEL_WARNING);
             } else {
                 Result_Log(
@@ -207,8 +200,8 @@ static void M_Refresh(void)
             Result_Log(
                 Anm_RenderTextFmt(
                     vm, ANM_TEXT_CENTER, 0, 0x808080, 0, ANM_TEXT_GOTHIC, 0,
-                    "No.%3d ？？？？？？？？？？？？？？？？？？？？？ %4d/%4d",
-                    card + 1, history->captures, history->attempts),
+                    g_Strings[STRING_RESULT_SPELL_UNKNOWN], card + 1,
+                    history->captures, history->attempts),
                 LOG_LEVEL_WARNING);
         }
         card++;
@@ -734,18 +727,17 @@ static void M_DrawEntry(void)
         const M_DATE *const date = &m_Dates[shot][m_Entry.difficulty][row];
         if (entry->date != 0 && date->valid && date->value == entry->date) {
             const struct tm *const calendar = &date->calendar;
-            const size_t stage =
-                entry->stage < ARRAY_SIZE(m_StageNames) ? entry->stage : 0;
+            const int32_t stage = M_StageName(entry->stage);
             Ascii_AddFormat(
-                pos, "%2d  %s  %9ld%d  %.4d/%.2d/%.2d %.2d:%.2d  %s  %2.1f%%",
-                row + 1, name, (long)entry->score, (int8_t)entry->continues,
+                pos, g_Strings[STRING_RESULT_ENTRY], row + 1, name,
+                (long)entry->score, (int8_t)entry->continues,
                 calendar->tm_year + 1900, calendar->tm_mon + 1,
                 calendar->tm_mday, calendar->tm_hour, calendar->tm_min,
-                m_StageNames[stage], (double)entry->slowdown);
+                g_Strings[stage], (double)entry->slowdown);
         } else {
             Ascii_AddFormat(
-                pos, "%2d  %s  %9ld%d  ----/--/-- --:--  Stage -  ---%%",
-                row + 1, name, (long)entry->score, (int8_t)entry->continues);
+                pos, g_Strings[STRING_RESULT_ENTRY_EMPTY], row + 1, name,
+                (long)entry->score, (int8_t)entry->continues);
         }
     }
     if (m_Entry.row >= 0) {
@@ -762,19 +754,19 @@ static void M_DrawReplayRow(
     const int32_t partner, const int32_t difficulty, const int32_t stage,
     const float slowdown)
 {
+    const char *const shot =
+        g_Strings[STRING_SHOT_TYPE_REIMU_A + character * 3 + partner];
+    const char *const rank = g_Strings[STRING_DIFFICULTY_EASY + difficulty];
+    const char *const last = g_Strings[STRING_STAGE_SHORT_TEST + stage];
     if (date->valid) {
         Ascii_AddFormat(
-            pos, "No.%.2d %s %.2d/%.2d/%.2d %.2d:%.2d %s %s %s %2.1f%%",
-            slot + 1, name, date->year, date->month, date->day, date->hour,
-            date->minute, m_ReplayCharacters[character * 3 + partner],
-            m_ReplayDifficulties[difficulty], m_ReplayStages[stage],
+            pos, g_Strings[STRING_MENU_REPLAY], slot + 1, name, date->year,
+            date->month, date->day, date->hour, date->minute, shot, rank, last,
             (double)slowdown);
     } else {
         Ascii_AddFormat(
-            pos, "No.%.2d %s --/--/-- --:-- %s %s %s %2.1f%%", slot + 1, name,
-            m_ReplayCharacters[character * 3 + partner],
-            m_ReplayDifficulties[difficulty], m_ReplayStages[stage],
-            (double)slowdown);
+            pos, g_Strings[STRING_MENU_REPLAY_UNDATED], slot + 1, name, shot,
+            rank, last, (double)slowdown);
     }
 }
 
@@ -802,9 +794,7 @@ static void M_DrawSave(void)
                     summary->last_stage, summary->slowdown);
             } else {
                 Ascii_AddFormat(
-                    pos,
-                    "No.%.2d -------- --/--/-- --:-- ------- ------- --- ---%%",
-                    row + 1);
+                    pos, g_Strings[STRING_MENU_REPLAY_EMPTY], row + 1);
             }
         }
     } else {
@@ -887,31 +877,31 @@ static void M_Draw(void)
             const M_DATE *const date = &m_Dates[shot][difficulty][row];
             if (entry->date != 0 && date->value == entry->date && date->valid) {
                 const struct tm *const calendar = &date->calendar;
-                const size_t stage =
-                    entry->stage < ARRAY_SIZE(m_StageNames) ? entry->stage : 0;
+                const int32_t stage = M_StageName(entry->stage);
                 Ascii_AddFormat(
-                    pos,
-                    "%2d  %s  %9ld%d  %.4d/%.2d/%.2d %.2d:%.2d  %s  %2.1f%%",
-                    row + 1, name, (long)entry->score, (int8_t)entry->continues,
+                    pos, g_Strings[STRING_RESULT_ENTRY], row + 1, name,
+                    (long)entry->score, (int8_t)entry->continues,
                     calendar->tm_year + 1900, calendar->tm_mon + 1,
                     calendar->tm_mday, calendar->tm_hour, calendar->tm_min,
-                    m_StageNames[stage], (double)entry->slowdown);
+                    g_Strings[stage], (double)entry->slowdown);
             } else {
                 Ascii_AddFormat(
-                    pos, "%2d  %s  %9ld%d  ----/--/-- --:--  Stage -  ---%%",
-                    row + 1, name, (long)entry->score,
-                    (int8_t)entry->continues);
+                    pos, g_Strings[STRING_RESULT_ENTRY_EMPTY], row + 1, name,
+                    (long)entry->score, (int8_t)entry->continues);
             }
         }
     }
     Ascii_SetColor(COLOR_WHITE);
     const int32_t frames = record->play_frames;
-    Ascii_AddFormat((VEC3) { 328, 378, 0 }, "    %5d", record->play_count);
     Ascii_AddFormat(
-        (VEC3) { 328, 396, 0 }, "%3d:%.2d:%.2d", frames / 216000,
-        frames / 3600 % 60, frames / 60 % 60);
+        (VEC3) { 328, 378, 0 }, g_Strings[STRING_STATS_COUNT],
+        record->play_count);
     Ascii_AddFormat(
-        (VEC3) { 328, 414, 0 }, "    %5d", record->clears[difficulty]);
+        (VEC3) { 328, 396, 0 }, g_Strings[STRING_STATS_PLAY_TIME],
+        frames / 216000, frames / 3600 % 60, frames / 60 % 60);
+    Ascii_AddFormat(
+        (VEC3) { 328, 414, 0 }, g_Strings[STRING_STATS_COUNT],
+        record->clears[difficulty]);
     Ascii_SetShadow(false);
 }
 

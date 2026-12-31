@@ -5,7 +5,9 @@
 #include "th11/chain.h"
 #include "th11/frame_timing.h"
 #include "th11/random.h"
+#include "th11/saves.h"
 #include "th11/session.h"
+#include "th11/strings.h"
 
 #include "core/base/color.h"
 #include "core/base/cp932.h"
@@ -99,14 +101,6 @@ static struct {
 static const CRYPT_KEY m_Keys[] = {
     { 0xaa, 0xe1, 0x800, 0 },
     { 0x3d, 0x7a, 0x40, 0 },
-};
-
-static const char *const m_Characters[] = {
-    "ReimuA ", "ReimuB ", "ReimuC ", "MarisaA", "MarisaB", "MarisaC",
-};
-
-static const char *const m_Difficulties[] = {
-    "Easy   ", "Normal ", "Hard   ", "Lunatic", "Extra  ",
 };
 
 static RESULT M_ReadSummary(REPLAY_FILE *const file)
@@ -304,8 +298,7 @@ static RESULT M_PrintInfo(
             || file->partner >= 3,
         "replay character/partner is out of range");
     FAIL_IF(
-        file->difficulty < 0
-            || (size_t)file->difficulty >= ARRAY_SIZE(m_Difficulties),
+        file->difficulty < 0 || file->difficulty >= SCORE_DIFFICULTY_COUNT,
         "replay difficulty is out of range");
     REPLAY_CALENDAR converted;
     if (calendar == nullptr) {
@@ -319,8 +312,9 @@ static RESULT M_PrintInfo(
         "Chara %s\r\nRank %s\r\n",
         file->name, calendar->year, calendar->month, calendar->day,
         calendar->hour, calendar->minute,
-        m_Characters[file->character * 3 + file->partner],
-        m_Difficulties[file->difficulty]);
+        g_Strings
+            [STRING_SHOT_TYPE_REIMU_A + file->character * 3 + file->partner],
+        g_Strings[STRING_DIFFICULTY_EASY + file->difficulty]);
     M_WriteText(text, line);
     Mem_Free(line);
     int32_t first = 0;
@@ -394,7 +388,7 @@ static RESULT M_WriteUsers(
     }
     Allocator_Free(&g_HeapAllocator, info, size);
     MUST(result);
-    const char *const comment = "コメントを書けます";
+    const char *const comment = g_Strings[STRING_REPLAY_COMMENT];
     return M_WriteUser(writer, 1, comment, strlen(comment));
 }
 

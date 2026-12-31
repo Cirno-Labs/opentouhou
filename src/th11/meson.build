@@ -67,6 +67,7 @@ th11_lib = static_library(
   'spell_card.c',
   'spell_time.c',
   'stage.c',
+  'strings.c',
   'scene_strategy.c',
   'scene.c',
   'scenes/ending.c',
