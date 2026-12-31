@@ -749,7 +749,7 @@ static void M_CloseResult(const bool game_over)
         return;
     }
     m_Pause.phase = M_CONTINUE_CLOSE;
-    FrameTimer_Set(&m_Pause.time, -1);
+    FrameTimer_Reset(&m_Pause.time);
     M_CloseAnimations();
     GameTime_SlowDown(m_Pause.saved_speed);
     m_Pause.phase = M_FINISHED;
@@ -1003,8 +1003,8 @@ static RESULT M_Begin(const SCENE from)
         m_Pause.phase = M_OVER_PREPARE;
         break;
     }
-    FrameTimer_Set(&m_Pause.time, -1);
-    FrameTimer_Set(&m_Pause.secondary_time, -1);
+    FrameTimer_Reset(&m_Pause.time);
+    FrameTimer_Reset(&m_Pause.secondary_time);
     m_Pause.selection.disabled_count = 0;
     m_Pause.selection.depth = 0;
     m_Pause.game.set_paused(true);
@@ -1110,8 +1110,8 @@ RESULT Pause_Register(const PAUSE_GAME *const game)
     m_Pause.registered = true;
     m_Pause.date_shot = -1;
     m_Pause.date_difficulty = -1;
-    FrameTimer_Set(&m_Pause.time, -1);
-    FrameTimer_Set(&m_Pause.secondary_time, -1);
+    FrameTimer_Reset(&m_Pause.time);
+    FrameTimer_Reset(&m_Pause.secondary_time);
     Chain_InitElem(&m_Calc, M_Update, nullptr);
     m_Calc.deleted = M_Deleted;
     Chain_InitElem(&m_Draw, M_DrawSession, nullptr);
