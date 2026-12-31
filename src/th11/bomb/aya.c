@@ -77,18 +77,17 @@ static bool M_Update(BOMB *const bomb, const BOMB_INPUT *const input)
     const float left = (float)((bomb->pos.x - radius) - 20.0);
     const float top = (float)((bomb->pos.y - radius) - 20.0);
     Mesh_Reset(&bomb->mesh, left, top, diameter, diameter);
+    const float squared_radius = radius * radius;
     for (int32_t i = 0; i < bomb->mesh.rows * bomb->mesh.columns; i++) {
         ANM_VERTEX *const vertex = &bomb->mesh.vertices[i];
         VEC3 *const position = &bomb->mesh.positions[i];
-        const double squared_radius = (double)radius * radius;
         const VEC3 difference = Vec3_Sub(*position, center);
-        const float remainder =
-            (float)(squared_radius
-                    - (float)(difference.x * difference.x
-                              + difference.y * difference.y));
+        const float distance =
+            difference.x * difference.x + difference.y * difference.y;
+        const float remainder = squared_radius - distance;
         if (remainder >= 0.0f) {
             vertex->color = COLOR_ARGB(0xff, 0xff, 0x40, 0x40);
-            const float weight = (float)(remainder / squared_radius);
+            const float weight = remainder / squared_radius;
             const float magnitude = (float)(weight * 64.0);
             const VEC3 displacement =
                 Vec3_Scale(D3dx_Vec3Normalize(difference), magnitude);
@@ -108,8 +107,7 @@ static int32_t M_CalcDamage(
 {
     const float dx = pos.x - bomb->pos.x;
     const float dy = pos.y - bomb->pos.y;
-    const float distance = dx * dx + dy * dy;
-    return distance < (double)bomb->radius * bomb->radius ? 17 : 0;
+    return dx * dx + dy * dy < bomb->radius * bomb->radius ? 17 : 0;
 }
 
 const BOMB_STRATEGY g_BombAya = {
