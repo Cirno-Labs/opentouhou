@@ -347,3 +347,19 @@ TEST(composites_use_text_targets_and_survive_unrelated_front_release)
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 9);
     M_Teardown();
 }
+
+TEST(camera_snapshots_preserve_separate_motion_delta_and_position)
+{
+    Render_Reset();
+    RENDER_CAMERA camera = *Render_GetCamera(RENDER_STAGE_PLAY_AREA);
+    camera.position = (VEC3) { 11, 22, -333 };
+    camera.scroll_step = (VEC3) { 1, 2, 3 };
+    Render_SetCamera(RENDER_STAGE_PLAY_AREA, &camera);
+    const RENDER_CAMERA *const stored =
+        Render_GetCamera(RENDER_STAGE_PLAY_AREA);
+    CHECK(stored->position.x == 11 && stored->position.z == -333);
+    CHECK(stored->scroll_step.x == 1 && stored->scroll_step.z == 3);
+    CHECK(Render_GetCamera(RENDER_STAGE_BACKGROUND)->scroll_step.x == 0);
+    Render_Reset();
+    CHECK(Render_GetCamera(RENDER_STAGE_PLAY_AREA)->scroll_step.x == 0);
+}
