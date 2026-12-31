@@ -46,7 +46,7 @@ typedef enum : uint32_t {
     ENEMY_FLAG_GRAZE = 0x200,
     // Keeps it from EnemyPool_KillAll; nothing else reads this bit.
     ENEMY_FLAG_MARKED = 0x400,
-    // Holds a bit that the scripts set and nothing reads.
+    // Lets a bomb's clear take its life (EnemyPool_ClearCircle).
     ENEMY_FLAG_CANCELLABLE = 0x800,
     // Marks an enemy that has been in the play area.
     ENEMY_FLAG_SEEN = 0x1000,
@@ -314,7 +314,8 @@ struct ENEMY_POOL {
     int32_t spawned;
     // Holds the bosses that ECL sets; nullptr for none.
     ENEMY *bosses[ENEMY_BOSS_COUNT];
-    // Holds the G variables (ecl/vars.h), which every enemy shares.
+    // Holds the G variables (ecl/vars.h), which every enemy shares. G1
+    // also counts the bombs (EnemyPool_CountBomb).
     int32_t int_vars[ENEMY_POOL_VAR_COUNT];
     FRAME_TIMER frames;
     // Holds what the scripts last set with ECL_OP_SET_PLAYER_ENABLED.
@@ -355,6 +356,22 @@ void EnemyPool_KillAll(void);
 
 // Kills the enemies of group as EnemyPool_KillAll does.
 void EnemyPool_KillGroup(int32_t group);
+
+// Takes a clear's worth of life from each ENEMY_FLAG_CANCELLABLE enemy
+// near the circle. One inside the play area drops a cancel item when items
+// is set.
+void EnemyPool_ClearCircle(VEC3 pos, float radius, bool items);
+
+// Clears as EnemyPool_ClearCircle does, and each cleared enemy inside the
+// play area fires a player retaliation shot back along its heading.
+void EnemyPool_ClearCircleWithRetaliation(VEC3 pos, float radius, bool items);
+
+// Clears as EnemyPool_ClearCircle does, the enemies above pos and within
+// half_width of it across.
+void EnemyPool_ClearBand(VEC3 pos, float half_width, bool items);
+
+// Adds one to the bomb count in G1.
+void EnemyPool_CountBomb(void);
 
 // Shows or hides sprite slot of enemy, and the children of its VM unless
 // that VM is a child itself.
