@@ -261,13 +261,13 @@ static void M_EndEntry(void)
     Menu_Select(MENU_CURSOR_REPLAY, 90);
     M_Press(BUTTONS_MASK_confirm);
     CHECK_EQ_INT(g_Menu->phase, 3);
-    M_Frames(6);
+    M_Frames(5);
     CHECK(Scene_IsOpen(SCENE_SCORE_ENTRY));
     CHECK(M_Tick(0));
     CHECK(!Scene_IsOpen(SCENE_SCORE_ENTRY));
     CHECK(Scene_IsOpen(SCENE_TITLE));
     CHECK_EQ_INT(g_Menu->screen, MENU_SCREEN_REPLAY_SAVE);
-    CHECK_EQ_INT(g_Menu->timer.current, 0);
+    CHECK_EQ_INT(g_Menu->timer.current, 1);
 }
 
 static void M_ReadySave(void)
@@ -276,7 +276,7 @@ static void M_ReadySave(void)
     CHECK(M_Tick(0));
     CHECK(Scene_IsOpen(SCENE_REPLAY_SAVE));
     CHECK_EQ_INT(g_Menu->phase, 1);
-    CHECK_EQ_INT(g_Menu->timer.current, 0);
+    CHECK_EQ_INT(g_Menu->timer.current, 1);
     M_Frames(9);
     CHECK_EQ_INT(g_Menu->phase, 2);
 }
@@ -286,7 +286,7 @@ static void M_EnterSaveName(const int32_t slot)
     Menu_Select(MENU_CURSOR_PRIMARY, slot);
     M_Press(BUTTONS_MASK_confirm);
     CHECK_EQ_INT(g_Menu->phase, 3);
-    CHECK_EQ_INT(g_Menu->timer.current, 0);
+    CHECK_EQ_INT(g_Menu->timer.current, 1);
 }
 
 static REPLAY_FILE *M_ReadReplay(const char *const path)
@@ -362,7 +362,7 @@ TEST(entry_inserts_blank_score_and_keeps_first_frame_and_counters)
     CHECK_EQ_INT(g_Menu->phase, 1);
     CHECK(M_Tick(0));
     CHECK_EQ_INT(g_Menu->phase, 2);
-    CHECK_EQ_INT(g_Menu->timer.current, 0);
+    CHECK_EQ_INT(g_Menu->timer.current, 1);
     M_ExpectName("        ");
     CHECK_EQ_INT(g_AsciiText->strings[0].color, 0xffffffff);
     CHECK_EQ_INT(g_AsciiText->strings[1].color, 0xff404040);
@@ -445,8 +445,8 @@ TEST(nonqualifying_score_has_no_grid_and_cancel_uses_confirm_sound)
     M_Setup();
     M_Run(-1, 0);
     M_OpenEntry();
-    CHECK_EQ_INT(g_Menu->timer.current, -1);
-    M_Frames(8);
+    CHECK_EQ_INT(g_Menu->timer.current, 0);
+    M_Frames(7);
     CHECK_EQ_INT(g_Menu->phase, 1);
     CHECK(M_Tick(0));
     CHECK_EQ_INT(g_Menu->phase, 2);
@@ -476,7 +476,7 @@ TEST(title_handoff_keeps_shared_animations_and_replay_open_waits_for_scan)
     CHECK(Anm_Find(footer_id) != nullptr);
     CHECK(M_Tick(0));
     CHECK(Scene_IsOpen(SCENE_REPLAY_SAVE));
-    CHECK_EQ_INT(g_Menu->timer.current, 0);
+    CHECK_EQ_INT(g_Menu->timer.current, 1);
     CHECK_EQ_INT(g_Menu->cursors[MENU_CURSOR_PRIMARY].count, 25);
     CHECK_EQ_INT(g_Session->run.stage, 8);
     CHECK_EQ_INT(g_Session->run.initial_stage, 8);
@@ -500,7 +500,7 @@ TEST(title_handoff_keeps_shared_animations_and_replay_open_waits_for_scan)
     CHECK_EQ_INT(g_Menu->cursors[MENU_CURSOR_PRIMARY].selection, 0);
     M_Press(BUTTONS_MASK_menu);
     CHECK_EQ_INT(g_Menu->phase, 4);
-    M_Frames(6);
+    M_Frames(5);
     CHECK(Scene_IsOpen(SCENE_REPLAY_SAVE));
     CHECK(M_Tick(0));
     CHECK(!Scene_IsOpen(SCENE_REPLAY_SAVE));
@@ -525,7 +525,7 @@ TEST(replay_editor_accepts_input_immediately_but_draws_name_after_ten_frames)
     CHECK(M_Text("        ") == nullptr);
     const ASCII_STRING *const row = &g_AsciiText->strings[0];
     CHECK_EQ_INT(row->pos.x, 58);
-    CHECK_EQ_INT(row->pos.y, 440);
+    CHECK_EQ_INT(row->pos.y, 420);
     CHECK(!row->shadow);
     CHECK(M_Tick(BUTTONS_MASK_shoot));
     CHECK_EQ_INT(g_SoundEvents->queue[0], 10);

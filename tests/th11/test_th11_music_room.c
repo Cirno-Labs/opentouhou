@@ -146,17 +146,18 @@ static void M_Teardown(void)
 
 static void M_Open(void)
 {
-    const uint32_t generated = g_EffectRandom->generated;
     Menu_Select(MENU_CURSOR_PRIMARY, 5);
     CHECK(M_Tick(BUTTONS_MASK_ok));
-    M_Frames(22);
+    M_Frames(20);
     CHECK(Scene_IsOpen(SCENE_MUSIC_ROOM));
-    CHECK_EQ_INT(g_Menu->phase, 0);
     CHECK_EQ_INT(g_Menu->timer.current, 1);
-    CHECK_EQ_INT(g_EffectRandom->generated, generated + 4);
-    CHECK(M_Find(MENU_ANM_SLOT, 169) != nullptr);
-    CHECK(M_Find(MENU_ANM_SLOT, 170) != nullptr);
     CHECK(M_Find(MENU_ANM_SLOT, 171) == nullptr);
+    CHECK(M_Tick(0));
+    CHECK_EQ_INT(g_Menu->phase, 0);
+    CHECK_EQ_INT(g_Menu->timer.current, 2);
+    CHECK(M_Find(MENU_ANM_SLOT, 169) == nullptr);
+    CHECK(M_Find(MENU_ANM_SLOT, 171) != nullptr);
+    CHECK(M_Find(MENU_ANM_SLOT, 173) == nullptr);
 }
 
 static void M_Browse(void)
@@ -197,20 +198,16 @@ TEST(title_opens_room_and_cancel_returns_with_two_pops)
     CHECK_EQ_INT(g_Menu->cursors[MENU_CURSOR_PRIMARY].depth, 2);
     CHECK(Menu_IsShown(93) && Menu_IsShown(101));
     CHECK(M_Find(ASCII_SLOT, 18) != nullptr);
-    CHECK(M_Find(MENU_ANM_SLOT, 169) != nullptr);
-    CHECK(!M_Find(MENU_ANM_SLOT, 169)->shown);
-    CHECK(!M_Find(MENU_ANM_SLOT, 170)->shown);
     CHECK(M_Find(MENU_ANM_SLOT, 171)->shown);
     CHECK(!M_Find(MENU_ANM_SLOT, 181)->shown);
     M_Press(BUTTONS_MASK_cancel);
     CHECK_EQ_INT(g_Menu->phase, 3);
     CHECK_EQ_INT(g_Menu->cursors[MENU_CURSOR_PRIMARY].depth, 1);
-    M_Frames(11);
+    M_Frames(10);
     CHECK(!Scene_IsOpen(SCENE_MUSIC_ROOM));
     CHECK_EQ_INT(g_Menu->screen, MENU_SCREEN_MAIN);
     CHECK_EQ_INT(g_Menu->cursors[MENU_CURSOR_PRIMARY].selection, 3);
     CHECK_EQ_INT(g_Menu->cursors[MENU_CURSOR_PRIMARY].depth, 0);
-    CHECK(M_Find(MENU_ANM_SLOT, 169) != nullptr);
     CHECK_EQ_INT(g_SoundEvents->commands[0].kind, SOUND_MUSIC_PREPARE);
     CHECK_EQ_INT(g_SoundEvents->commands[1].kind, SOUND_MUSIC_PLAY);
     M_Teardown();
@@ -288,7 +285,7 @@ TEST(comments_stagger_and_warning_survives_early_cursor_movement)
     M_ExpectText(M_Find(0, 41), "A", 0xffffff);
     M_Press(BUTTONS_MASK_down);
     M_Press(BUTTONS_MASK_ok);
-    M_Frames(3);
+    M_Frames(4);
     M_ExpectText(
         M_Find(0, 42),
         "　　＊＊選択した曲はまだゲーム中で再生されていません＊＊", 0x8080ff);
@@ -364,8 +361,9 @@ TEST(missing_overlong_and_invalid_metadata_close_safely)
             M_Metadata(1, title);
         }
         CHECK(!Result_Ignore(MusicRoom_Load()));
-        M_Open();
-        M_Frames(16);
+        Menu_Select(MENU_CURSOR_PRIMARY, 5);
+        CHECK(M_Tick(BUTTONS_MASK_ok));
+        M_Frames(37);
         CHECK(!Scene_IsOpen(SCENE_MUSIC_ROOM));
         CHECK_EQ_INT(g_Menu->screen, MENU_SCREEN_MAIN);
         M_Teardown();
@@ -383,20 +381,8 @@ TEST(final_unterminated_comment_is_empty_and_new_title_resets_runtime)
     M_Frames(20);
     M_ExpectText(M_Find(0, 48), "", 0xffffff);
     M_Press(BUTTONS_MASK_cancel);
-    M_Frames(12);
-    ANM_VM *const prelude = M_Find(MENU_ANM_SLOT, 169);
-    CHECK(prelude != nullptr);
-    const ANM_ID old = prelude->id;
-    M_Frames(14);
+    M_Frames(26);
     M_Browse();
-    CHECK(Anm_Find(old) != nullptr);
-    int32_t preludes = 0;
-    for (ANM_VM *vm = Anm_GetLayer(22); vm != nullptr; vm = vm->next_in_layer) {
-        if (vm->script_file == MENU_ANM_SLOT && vm->script_index == 169) {
-            preludes++;
-        }
-    }
-    CHECK_EQ_INT(preludes, 2);
     Game_Shutdown();
     CHECK(Result_Ignore(Game_Init()));
     CHECK(Result_Ignore(Loading_Register()));

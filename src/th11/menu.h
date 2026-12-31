@@ -122,10 +122,10 @@ void Menu_Shutdown(void);
 // Allows the next screen to run, at the start of a calc.
 void Menu_BeginCalc(void);
 
-// Shows screen from its first phase, with the timer at -1.
+// Shows screen from its first phase, with the timer at 0.
 void Menu_SetScreen(MENU_SCREEN screen);
 
-// Goes to phase of the screen, with the timer at -1.
+// Goes to phase of the screen, with the timer at 0.
 void Menu_SetPhase(int32_t phase);
 
 // Sets the phase's timer to frame.

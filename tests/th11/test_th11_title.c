@@ -171,7 +171,7 @@ TEST(loading_boundary_precedes_buttons_and_first_controller_calc)
     CHECK_EQ_INT(g_Buttons->pressed, BUTTONS_MASK_down);
     CHECK_EQ_INT(Buttons_GetDigit(), 5);
     CHECK_EQ_INT(g_Menu->screen, MENU_SCREEN_MAIN);
-    CHECK_EQ_INT(g_Menu->timer.current, 0);
+    CHECK_EQ_INT(g_Menu->timer.current, 1);
     CHECK(Anm_GetFile(2) != nullptr);
     M_Teardown();
 }
@@ -190,7 +190,7 @@ TEST(title_opening_milestones_music_and_locked_extra)
     CHECK_EQ_INT(g_SoundEvents->commands[0].kind, SOUND_MUSIC_PREPARE);
     CHECK_EQ_INT(g_SoundEvents->commands[1].kind, SOUND_MUSIC_PLAY);
     CHECK(g_Progress->settings.bgm_heard[0]);
-    M_Frames(65);
+    M_Frames(64);
     CHECK_EQ_INT(g_Menu->timer.current, 70);
     M_Frames(1);
     CHECK_EQ_INT(g_Menu->phase, 1);
@@ -472,7 +472,7 @@ TEST(second_cancel_quits_and_requests_music_stop)
     CHECK(M_Tick(BUTTONS_MASK_cancel));
     CHECK(M_Tick(0));
     CHECK(M_Tick(BUTTONS_MASK_cancel));
-    M_Frames(22);
+    M_Frames(21);
     CHECK(!M_Tick(0));
     const int32_t count = g_SoundEvents->command_count;
     CHECK(count > 0);
