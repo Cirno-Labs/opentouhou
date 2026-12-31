@@ -1,6 +1,6 @@
 #pragma once
 
-// Float helpers that give the same bits on every compiler and FPU mode,
+// Scalar helpers that give the same bits on every compiler and FPU mode,
 // safe inside and outside the simulation.
 
 // num/den of pi as the float nearest the exact value, as the originals
@@ -30,6 +30,12 @@ float Math_Lerp(float a, float b, float t);
 // Returns the remainder of x / y with the sign of x, as C's fmod and the
 // x87's fprem compute it.
 float Math_Fmod(float x, float y);
+
+// Returns the double-precision remainder with the sign of x.
+double Math_FmodDouble(double x, double y);
+
+// Returns the greatest integer at most x, preserving signed zero.
+double Math_FloorDouble(double x);
 
 // Returns the inverse cosine of x in radians, with one float rounding.
 // Returns NaN for NaN or a value outside [-1, 1].

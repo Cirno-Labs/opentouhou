@@ -34,6 +34,16 @@ float Math_Fmod(const float x, const float y)
     return fmodf(x, y);
 }
 
+double Math_FmodDouble(const double x, const double y)
+{
+    return fmod(x, y);
+}
+
+double Math_FloorDouble(const double x)
+{
+    return floor(x);
+}
+
 float Math_Acos(const float x)
 {
     if (!(x >= -1.0f && x <= 1.0f)) {
