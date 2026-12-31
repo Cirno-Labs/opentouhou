@@ -162,6 +162,9 @@ bool Player_UpdateMovement(
 // Puts the player at pos.
 void Player_SetMovementPosition(PLAYER_MOVEMENT *movement, PLAYER_POINT pos);
 
+// Puts the player at pos and lets the options jump to their places.
+void Player_PlaceMovement(PLAYER_MOVEMENT *movement, VEC3 pos);
+
 // Restores the position, focus and mode that a replay keeps. A nonzero mode
 // recreates the options.
 void Player_RestoreMovement(

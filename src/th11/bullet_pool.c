@@ -27,6 +27,7 @@
 #define M_FIRE_OUTSIDE_FRAMES 10
 #define M_START_FAST_FRAMES 16
 #define M_GRAZE_SCRIPT 156
+#define M_REVERSED_SCRIPT 34
 #define M_CLEAR_SCRIPT 93
 #define M_EFFECT_LAYER 22
 #define M_CLEAR_SMALL_WIDTH 16.0f
@@ -1172,6 +1173,25 @@ void BulletPool_ClearRect(void)
 void BulletPool_ClearRectToItems(void)
 {
     M_ClearRect(true);
+}
+
+void BulletPool_Reverse(const VEC3 pos, const float speed, const float diameter)
+{
+    for (int32_t i = 0; i < BULLET_COUNT; i++) {
+        BULLET *const bullet = &m_Pool.bullets[i];
+        if (!bullet->harmful || bullet->state != BULLET_FLYING
+            || g_BulletTypes[bullet->type].script != M_REVERSED_SCRIPT) {
+            continue;
+        }
+        bullet->speed = -speed;
+        M_SetPolar(&bullet->velocity, bullet->angle, bullet->speed);
+        const float dx = pos.x - bullet->pos.x;
+        const float dy = pos.y - bullet->pos.y;
+        const float distance = dx * dx + dy * dy;
+        if (distance < diameter * diameter * 0.25f) {
+            Bullet_Clear(bullet);
+        }
+    }
 }
 
 void BulletPool_ClearCircle(const VEC3 pos, const float radius)

@@ -2,6 +2,7 @@
 #include "tests/th11/fakes/fake.h"
 #include "tests/th11/th11_enemy_setup.h"
 #include "th11/anm.h"
+#include "th11/bullet_pool.h"
 #include "th11/enemy/callbacks.h"
 #include "th11/enemy/ecl/host.h"
 #include "th11/enemy/pool.h"
@@ -114,6 +115,117 @@ TEST(aim_hook_turns_the_waiting_beams_by_the_first_float_var)
     EnemySetup_Int(
         actor, ECL_OP_CALL_UPDATE_HOOK, ENEMY_UPDATE_AIM_WAITING_LASERS);
     EnemySetup_CheckFloat(beam->spawn.angle, 0.25f - 0.05f);
+    EnemySetup_End();
+}
+
+// Fires one still bullet of type at pos and returns it, or nullptr if
+// none flies there.
+static const BULLET *M_Fire(const int16_t type, const VEC3 pos)
+{
+    BULLET_SHOOTER shooter;
+    BulletPool_ResetShooter(&shooter);
+    shooter.pos = pos;
+    shooter.aim = BULLET_AIM_FAN;
+    shooter.type = type;
+    shooter.speed1 = 0;
+    shooter.angle1 = 0;
+    shooter.flags = 0;
+    shooter.bullet_sound = -1;
+    BulletPool_FirePattern(&shooter);
+    for (int32_t i = BULLET_COUNT - 1; i >= 0; i--) {
+        const BULLET *const bullet = &g_BulletPool->bullets[i];
+        if (bullet->state == BULLET_FLYING && bullet->pos.y == pos.y
+            && bullet->type == type) {
+            return bullet;
+        }
+    }
+    return nullptr;
+}
+
+// Gives actor a reversal field of diameter 20 and speed 2 at its spawn
+// position, and pulls the player in if pull is 1.
+static void M_SetField(ENEMY *const actor, const int32_t pull)
+{
+    actor->int_vars[0] = pull;
+    actor->float_vars[0] = 20.0f;
+    actor->float_vars[3] = 2.0f;
+}
+
+TEST(reverse_hook_pulls_the_player_and_turns_the_script_34_bullets)
+{
+    EnemySetup_Begin();
+    ENEMY *const actor = EnemySetup_Spawn();
+    const VEC3 center = actor->final.pos;
+    PLAYER_MOVEMENT *const movement = &fake_PlayerState.movement;
+    movement->pos = (VEC3) { center.x, center.y + 100.0f, 0.0f };
+    movement->options[3].jump = false;
+    // Types 1 and 2 are drawn by scripts 34 and 35.
+    const VEC3 near = { center.x, center.y + 5.0f, 0.0f };
+    const BULLET *const inside = M_Fire(1, near);
+    CHECK(inside != nullptr);
+    const VEC3 far = { center.x, center.y + 50.0f, 0.0f };
+    const BULLET *const outside = M_Fire(1, far);
+    CHECK(outside != nullptr);
+    const VEC3 other_pos = { center.x, center.y + 4.0f, 0.0f };
+    const BULLET *const other = M_Fire(2, other_pos);
+    CHECK(other != nullptr);
+    M_SetField(actor, 1);
+    EnemySetup_Int(
+        actor, ECL_OP_CALL_UPDATE_HOOK, ENEMY_UPDATE_REVERSE_BULLETS);
+    CHECK_EQ_INT(movement->fixed_pos.y, (int32_t)((center.y + 98.0f) * 128.0f));
+    EnemySetup_CheckFloat(movement->pos.y, center.y + 98.0f);
+    CHECK(movement->options[3].jump);
+    CHECK_EQ_INT(inside->state, BULLET_CANCELLED);
+    CHECK_EQ_INT(outside->state, BULLET_FLYING);
+    EnemySetup_CheckFloat(outside->speed, -2.0f);
+    EnemySetup_CheckFloat(outside->velocity.x, -2.0f);
+    CHECK_EQ_INT(other->state, BULLET_FLYING);
+    EnemySetup_CheckFloat(other->speed, 0.0f);
+    EnemySetup_End();
+}
+
+TEST(reverse_hook_leaves_the_player_when_pull_is_zero)
+{
+    EnemySetup_Begin();
+    ENEMY *const actor = EnemySetup_Spawn();
+    const VEC3 center = actor->final.pos;
+    PLAYER_MOVEMENT *const movement = &fake_PlayerState.movement;
+    const VEC3 player = { center.x, center.y + 100.0f, 0.0f };
+    movement->pos = player;
+    movement->fixed_pos = (PLAYER_POINT) { 0, 0 };
+    movement->options[3].jump = false;
+    const VEC3 far = { center.x, center.y + 50.0f, 0.0f };
+    const BULLET *const bullet = M_Fire(1, far);
+    CHECK(bullet != nullptr);
+    M_SetField(actor, 0);
+    EnemySetup_Int(
+        actor, ECL_OP_CALL_UPDATE_HOOK, ENEMY_UPDATE_REVERSE_BULLETS);
+    CHECK(movement->pos.y == player.y);
+    CHECK_EQ_INT(movement->fixed_pos.y, 0);
+    CHECK(!movement->options[3].jump);
+    EnemySetup_CheckFloat(bullet->speed, -2.0f);
+    EnemySetup_End();
+}
+
+TEST(reverse_hook_compares_against_the_float_squared_radius)
+{
+    EnemySetup_Begin();
+    ENEMY *const actor = EnemySetup_Spawn();
+    const VEC3 center = actor->final.pos;
+    // At 5 + 2^-17 from the center, the squared distance rounds down in
+    // float onto a quarter of the float squared diameter, so the bullet
+    // sits on the edge and stays. In double it would be cancelled.
+    const float offset = 5.0f + 0x1p-17f;
+    const VEC3 edge = { center.x, center.y - offset, 0.0f };
+    CHECK(center.y - edge.y == offset);
+    const BULLET *const bullet = M_Fire(1, edge);
+    CHECK(bullet != nullptr);
+    M_SetField(actor, 0);
+    actor->float_vars[0] = 2.0f * offset;
+    CHECK(offset * offset < (double)offset * offset);
+    EnemySetup_Int(
+        actor, ECL_OP_CALL_UPDATE_HOOK, ENEMY_UPDATE_REVERSE_BULLETS);
+    CHECK_EQ_INT(bullet->state, BULLET_FLYING);
     EnemySetup_End();
 }
 
