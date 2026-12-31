@@ -508,7 +508,7 @@ TEST(two_column_alternate_mesh_sets_count_and_draws_quads)
     M_CheckTwoColumnMesh(true);
 }
 
-TEST(registration_requires_actual_live_facts_callbacks_and_resources)
+TEST(registration_requires_live_facts_callbacks_and_resources)
 {
     M_Begin(0);
     Bomb_Remove();
@@ -1007,7 +1007,7 @@ TEST(nitori_initializes_flag_without_capture_loss_then_follows_live_player)
     M_End();
 }
 
-TEST(nitori_missing_vm_refunds_power_once_and_refreshes_actual_options)
+TEST(nitori_missing_vm_refunds_power_once_and_refreshes_options)
 {
     M_Begin(5);
     Session_SetPower(15);
@@ -1096,7 +1096,7 @@ TEST(nitori_mode_four_detonates_even_while_shield_flag_is_set)
     M_Detonate(4, false);
 }
 
-TEST(nitori_tints_actual_stage_on_start_middle_end_and_missing_vm)
+TEST(nitori_tints_the_stage_on_start_middle_end_and_missing_vm)
 {
     M_Begin(5);
     CHECK(Result_Log(Stage_Load(1), LOG_LEVEL_ERROR));
@@ -1288,7 +1288,7 @@ TEST(band_reloads_live_spell_facts_on_each_call_without_double_division)
     M_End();
 }
 
-TEST(mode_start_sounds_preserve_native_pan_and_spell_age_boundary)
+TEST(mode_start_pans_the_slash_only_and_spell_age_59_is_not_late)
 {
     M_Begin(1);
     Player_SetMovementPosition(&m_Movement, (PLAYER_POINT) { 8192, 38400 });
@@ -1427,7 +1427,7 @@ TEST(retail_nitori_shield_draws_its_full_natural_lifetime_and_refunds)
     M_RunRetail(5, false);
 }
 
-TEST(retail_nitori_detonation_uses_actual_interrupt_cleanup)
+TEST(retail_nitori_detonation_uses_interrupt_cleanup)
 {
     M_RunRetail(5, true);
 }

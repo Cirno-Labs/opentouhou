@@ -1281,7 +1281,7 @@ static void M_RunRetail(const int32_t route, const bool staff_only)
 }
 
 #define M_RETAIL_ROUTE_TEST(number_)                                           \
-    TEST(original_route_##number_##_renders_and_finishes)                      \
+    TEST(retail_route_##number_##_renders_and_finishes)                        \
     {                                                                          \
         M_RunRetail(number_, false);                                           \
     }
@@ -1299,7 +1299,7 @@ M_RETAIL_ROUTE_TEST(10)
 M_RETAIL_ROUTE_TEST(11)
 #undef M_RETAIL_ROUTE_TEST
 
-TEST(original_staff_renders_and_finishes_from_an_authored_next_script)
+TEST(retail_staff_renders_and_finishes_from_an_authored_next_script)
 {
     M_RunRetail(6, true);
 }

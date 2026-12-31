@@ -264,7 +264,7 @@ TEST(record_segment_boundaries_and_retained_repeat_saves)
     M_End();
 }
 
-TEST(multiple_stage_segment_streams_and_native_fps_order)
+TEST(multiple_stage_segment_streams_and_fps_order)
 {
     M_Begin();
     M_Rate(300);
@@ -318,7 +318,7 @@ TEST(multiple_stage_segment_streams_and_native_fps_order)
     M_End();
 }
 
-TEST(initial_and_subsequent_restore_keep_distinct_native_counters)
+TEST(initial_and_subsequent_restore_keep_distinct_counters)
 {
     M_Begin();
     SESSION state = *g_Session;
@@ -375,7 +375,7 @@ TEST(initial_and_subsequent_restore_keep_distinct_native_counters)
     M_End();
 }
 
-TEST(start_stage_snapshots_actual_movement_and_extends)
+TEST(start_stage_snapshots_movement_and_extends)
 {
     M_Begin();
     Session_SetPower(400);
@@ -659,7 +659,7 @@ TEST(retail_assets_record_save_and_restore_real_movement)
     M_End();
 }
 
-TEST(native_sample_cursor_crosses_into_the_next_record_and_bounds_final_body)
+TEST(fps_sample_cursor_crosses_into_the_next_record_and_bounds_final_body)
 {
     M_Begin();
     M_Rate(60);
@@ -718,7 +718,7 @@ TEST(next_stage_constructor_and_start_snapshot_have_distinct_new_run_behavior)
     M_End();
 }
 
-TEST(slowdown_uses_actual_sampled_totals_and_native_float_rounding)
+TEST(slowdown_uses_sampled_totals_and_float_rounding)
 {
     M_Begin();
     M_Rate(57);
@@ -734,7 +734,7 @@ TEST(slowdown_uses_actual_sampled_totals_and_native_float_rounding)
     M_End();
 }
 
-TEST(actual_ascii_glyphs_keep_native_display_colors_and_position)
+TEST(replay_fps_glyphs_take_a_color_per_rate_at_a_fixed_position)
 {
     M_Begin();
     M_Record(false);
@@ -785,7 +785,7 @@ static CHAIN_STATUS M_AfterReplay(void *const arg)
     return CHAIN_CONTINUE;
 }
 
-TEST(calc_eleven_advances_between_actual_neighbor_priorities)
+TEST(calc_eleven_advances_between_neighbor_priorities)
 {
     M_Begin();
     M_Record(false);

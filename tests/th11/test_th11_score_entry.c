@@ -318,7 +318,7 @@ static uint8_t *M_Serialize(
     return data;
 }
 
-TEST(entry_inserts_blank_score_and_preserves_native_first_frame_and_counters)
+TEST(entry_inserts_blank_score_and_keeps_first_frame_and_counters)
 {
     M_Setup();
     M_Run(2000000, 0x123);
@@ -770,7 +770,7 @@ TEST(replay_write_failure_is_dropped_while_the_in_memory_save_remains)
     M_Teardown();
 }
 
-TEST(original_title_and_ascii_assets_draw_score_grid_and_replay_editor)
+TEST(retail_title_and_ascii_assets_draw_score_grid_and_replay_editor)
 {
     READER archive;
     CHECK(Result_Ignore(Th11Data_OpenRetailArchive(&archive)));

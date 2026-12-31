@@ -361,7 +361,7 @@ TEST(user_sections_are_cp932_terminated_and_four_byte_aligned)
     Allocator_Free(&g_HeapAllocator, data, size);
 }
 
-TEST(stage_count_cap_and_duplicate_slots_keep_native_indexing)
+TEST(stage_count_reads_only_added_stages_and_a_duplicate_slot_keeps_the_last)
 {
     M_Start("CountCap", 8);
     for (int16_t i = 1; i <= 6; i++) {

@@ -697,7 +697,7 @@ TEST(trace_consumes_typed_stack_references_in_format_order)
     M_End();
 }
 
-TEST(geometry_observes_native_operand_order_and_global_destinations)
+TEST(geometry_observes_operand_order_and_global_destinations)
 {
     TH11_ECL_INSTR polar = {
         .opcode = ECL_OP_POLAR,

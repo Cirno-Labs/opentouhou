@@ -400,7 +400,7 @@ TEST(lasers_own_nine_slots_and_end_for_stop_option_dialogue_and_missing_host)
     M_End();
 }
 
-TEST(bounds_use_actual_sprite_width_height_and_missile_exception)
+TEST(bounds_use_sprite_width_height_and_missile_exception)
 {
     M_Begin(0);
     m_Descriptors[0].speed = 0;
@@ -427,7 +427,7 @@ TEST(bounds_use_actual_sprite_width_height_and_missile_exception)
     M_End();
 }
 
-TEST(missing_main_releases_auxiliary_but_outside_keeps_native_auxiliary_path)
+TEST(missing_main_releases_auxiliary_but_outside_keeps_auxiliary_path)
 {
     M_Begin(0);
     M_Fire();

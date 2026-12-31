@@ -1399,32 +1399,32 @@ static void M_RunRetail(const int32_t selection)
     M_End();
 }
 
-TEST(retail_yukari_items_move_attract_collect_and_draw_with_actual_resources)
+TEST(retail_yukari_items_move_attract_collect_and_draw)
 {
     M_RunRetail(0);
 }
 
-TEST(retail_suika_items_move_attract_collect_and_draw_with_actual_resources)
+TEST(retail_suika_items_move_attract_collect_and_draw)
 {
     M_RunRetail(1);
 }
 
-TEST(retail_aya_items_move_attract_collect_and_draw_with_actual_resources)
+TEST(retail_aya_items_move_attract_collect_and_draw)
 {
     M_RunRetail(2);
 }
 
-TEST(retail_alice_items_move_attract_collect_and_draw_with_actual_resources)
+TEST(retail_alice_items_move_attract_collect_and_draw)
 {
     M_RunRetail(3);
 }
 
-TEST(retail_patchouli_items_move_attract_collect_and_draw_with_actual_resources)
+TEST(retail_patchouli_items_move_attract_collect_and_draw)
 {
     M_RunRetail(4);
 }
 
-TEST(retail_nitori_items_move_attract_collect_and_draw_with_actual_resources)
+TEST(retail_nitori_items_move_attract_collect_and_draw)
 {
     M_RunRetail(5);
 }

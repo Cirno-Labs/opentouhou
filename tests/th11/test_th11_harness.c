@@ -62,7 +62,7 @@ TEST(observed_state_is_not_a_start_or_fake_title)
         g_Th11Harness.columns[TH11_COLUMN_game_speed].kind, COLUMN_F32);
 }
 
-TEST(native_samples_actual_foundation_values)
+TEST(native_sample_reads_input_game_speed_and_rng)
 {
     const BUTTONS_SAMPLE input = Buttons_DecodeWord(0x00880001);
     Buttons_Latch(&input);

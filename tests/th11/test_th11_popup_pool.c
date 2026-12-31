@@ -196,7 +196,7 @@ TEST(insertion_wraps_before_the_last_three_slots_and_keeps_stale_digits)
     M_End();
 }
 
-TEST(active_slots_rise_at_actual_speed_and_expire_only_above_sixty)
+TEST(active_slots_rise_each_tick_and_expire_only_above_sixty)
 {
     M_Begin();
     PopupPool_Show(1, (VEC3) { 3, 100, 9 }, 0);

@@ -390,7 +390,7 @@ TEST(practice_locks_rows_draws_scores_and_launches_raw_shortcut)
     M_Teardown();
 }
 
-TEST(normal_and_extra_launch_actual_first_stage)
+TEST(normal_and_extra_launch_their_first_stage)
 {
     for (int32_t extra = 0; extra < 2; extra++) {
         M_Setup();
