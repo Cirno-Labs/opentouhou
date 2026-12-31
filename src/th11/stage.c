@@ -881,7 +881,6 @@ static void M_Publish(const STAGE *const stage)
     background.scroll_step = camera->scroll_step;
     background.fov = camera->fov;
     background.viewport = camera->viewport;
-    background.origin = (VEC2) {};
     background.fog_near = stage->fog.near;
     background.fog_far = stage->fog.far;
     background.fog_color = stage->fog.color;

@@ -738,6 +738,22 @@ TEST(repeated_instances_draw_distinct_positions_and_presentation_ids)
     M_Teardown();
 }
 
+TEST(the_stage_keeps_the_screen_shake_of_its_camera)
+{
+    const M_INSTR script[] = {
+        { 0, STAGE_OP_STOP, 0, {} },
+    };
+    M_Setup("camera-shake", script, 1);
+    RENDER_CAMERA shaken = *Render_GetCamera(RENDER_STAGE_BACKGROUND);
+    shaken.origin = (VEC2) { 5.0f, -3.0f };
+    Render_SetCamera(RENDER_STAGE_BACKGROUND, &shaken);
+    M_Run(1);
+    const RENDER_CAMERA *const camera =
+        Render_GetCamera(RENDER_STAGE_BACKGROUND);
+    CHECK(camera->origin.x == 5.0f && camera->origin.y == -3.0f);
+    M_Teardown();
+}
+
 TEST(background_camera_updates_preserve_the_primary_camera)
 {
     const M_INSTR script[] = {
