@@ -23,6 +23,10 @@
 // TitleMenuThread's last pointer read, before enabling updateChain.
 #define RETAIL_TITLE_READY_SITE 0x0043957d
 #define RETAIL_TITLE_PTR_ADDRESS 0x004a8ecc
+// UpdateRuntimeFrame's call of ProcessSoundQueue, a cdecl that takes the
+// queued sound commands only while the sound manager is enabled.
+#define RETAIL_SOUND_UPDATE_CALL 0x00429058
+#define RETAIL_SOUND_UPDATE 0x0044a340
 // GetFrameClockSeconds covers both QPC and timeGetTime pacing reads.
 #define RETAIL_GET_TIME 0x00446920
 #define RETAIL_GET_TIME_SIZE 260
@@ -76,3 +80,22 @@ static_assert(offsetof(RETAIL_TITLE, update_task) == 0x0c);
 #define RETAIL_MODE_AT ((const int32_t *)0x004c37d4)
 #define RETAIL_MODE_TITLE 4
 #define RETAIL_TASK_ACTIVE 2u
+
+// The sound manager, at 0x4c3e80: its enabled cell and its queue of music
+// commands, a slot of which is free while its kind is 0. The game's
+// loading thread waits for the first slot to be taken.
+#define RETAIL_SOUND_COMMANDS 31
+typedef struct {
+    int32_t kind;
+    uint8_t reserved_0004[0x108];
+} RETAIL_SOUND_COMMAND;
+static_assert(sizeof(RETAIL_SOUND_COMMAND) == 0x10c);
+typedef struct {
+    uint8_t reserved_0000[0x610];
+    int32_t enabled;
+    uint8_t reserved_0614[0x1974];
+    RETAIL_SOUND_COMMAND commands[RETAIL_SOUND_COMMANDS];
+} RETAIL_SOUND_MANAGER;
+static_assert(offsetof(RETAIL_SOUND_MANAGER, enabled) == 0x610);
+static_assert(offsetof(RETAIL_SOUND_MANAGER, commands) == 0x1f88);
+#define RETAIL_SOUND_AT ((RETAIL_SOUND_MANAGER *)0x004c3e80)
