@@ -15,6 +15,7 @@ touches before you make it.
 - `docs/TH08.md`: how th08 is structured and maps onto the design.
 - `docs/TH09.md`: how th09 is structured and maps onto the design.
 - `docs/TH095.md`: how th095 is structured and maps onto the design.
+- `docs/TH11.md`: how th11 is structured and maps onto the design.
 - `docs/BUILDING.md`: building, packaging, checks, tests.
 - `docs/REPLAY.md`: the replay harness, its backends and its cases.
 - `docs/TRANSLATIONS.md`: the translation files and the words for
