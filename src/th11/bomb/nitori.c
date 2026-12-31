@@ -17,7 +17,7 @@ static void M_Start(BOMB *const bomb, const BOMB_INPUT *const input)
     bomb->pos = input->movement->pos;
     FrameTimer_Reset(&bomb->detonation_timer);
     bomb->vm = Bomb_Spawn(58, bomb->pos);
-    input->set_player_flags(0, 4);
+    input->set_player_flags(0, PLAYER_FLAG_ARMED);
 }
 
 static bool M_Update(BOMB *const bomb, const BOMB_INPUT *const input)
@@ -42,7 +42,7 @@ static bool M_Update(BOMB *const bomb, const BOMB_INPUT *const input)
         Stage_SetTint(0xff202020);
     }
     if (vm == nullptr) {
-        input->set_player_flags(4, 0);
+        input->set_player_flags(PLAYER_FLAG_ARMED, 0);
         Sound_PlayEffectAt(SOUND_EFFECT_BONUS, input->movement->pos.x);
         const bool capped =
             g_Session->player.power < g_Session->player.power_max
@@ -57,11 +57,12 @@ static bool M_Update(BOMB *const bomb, const BOMB_INPUT *const input)
     }
     bomb->pos = input->movement->pos;
     Anm_PlaceAt(vm, Playfield_ToScreen(bomb->pos));
-    if ((*input->player_flags & 4u) == 0 || *input->player_mode == 4
-        || *input->player_mode == 2) {
+    if ((*input->player_flags & PLAYER_FLAG_ARMED) == 0
+        || *input->player_mode == PLAYER_MODE_HIT
+        || *input->player_mode == PLAYER_MODE_DYING) {
         input->lose_capture();
         input->count_bomb();
-        input->set_player_mode(1);
+        input->set_player_mode(PLAYER_MODE_ALIVE);
         if (bomb->detonation_timer.current == 0) {
             FrameTimer_Set(&bomb->detonation_timer, 1);
             Sound_PlayEffect(SOUND_EFFECT_SLASH);
@@ -70,14 +71,14 @@ static bool M_Update(BOMB *const bomb, const BOMB_INPUT *const input)
         }
     }
     if (bomb->detonation_timer.current > 0) {
-        input->set_player_flags(4, 0);
+        input->set_player_flags(PLAYER_FLAG_ARMED, 0);
         Anm_Interrupt(bomb->vm, 1);
         bomb->strategy->apply_effects(bomb, input);
         bomb->radius = bomb->radius_step + bomb->radius;
         FrameTimer_Tick(&bomb->detonation_timer, GameTime_GetSpeed());
         input->set_invulnerable_frames(40);
         if (bomb->detonation_timer.current > 30) {
-            input->set_player_flags(4, 0);
+            input->set_player_flags(PLAYER_FLAG_ARMED, 0);
             Anm_Remove(&bomb->vm);
             return true;
         }

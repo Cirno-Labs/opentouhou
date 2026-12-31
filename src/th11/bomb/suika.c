@@ -14,15 +14,17 @@ static void M_Start(BOMB *const bomb, const BOMB_INPUT *const input)
 
 static void M_ApplyEffects(BOMB *const bomb, const BOMB_INPUT *const input)
 {
-    const bool items = (*input->spell_flags & 1u) == 0;
-    const bool restricted =
-        !items && *input->spell_id >= 158 && *input->spell_id <= 161;
+    const bool items = (*input->spell_flags & BULLET_SPELL_RUNNING) == 0;
+    const bool restricted = !items
+        && *input->spell_id >= BULLET_RESTRICTED_SPELL_FIRST
+        && *input->spell_id <= BULLET_RESTRICTED_SPELL_LAST;
     const float radius = restricted ? (float)(96.0 / 3.0) : 96.0f;
     BulletPool_ClearCircleWithRetaliation(
         bomb->pos, 96.0f, items, input->shots);
     input->clear_enemies_with_retaliation(bomb->pos, radius, items);
     LaserPool_ClearCircle(
-        bomb->pos, 96.0f, ((~*input->spell_flags) & 1u) | 2u, true);
+        bomb->pos, 96.0f, ((~*input->spell_flags) & BULLET_SPELL_RUNNING) | 2u,
+        true);
 }
 
 static bool M_Update(BOMB *const bomb, const BOMB_INPUT *const input)
