@@ -49,11 +49,12 @@ void Gfx_BeginTick(GFX_COLOR clear);
 void Gfx_SetPersistentScreen(GFX_KEEP keep);
 
 // Sets the view of the quads that follow. The first view of a tick is
-// GfxView_GetScreen().
+// GfxView_GetScreen(). Does nothing outside a tick.
 void Gfx_SetView(const GFX_VIEW *view);
 
 // Binds a logical-screen-sized renderable texture, or the backbuffer for
-// nullptr. Preserves color and shares depth in draw order.
+// nullptr. Preserves color and shares depth in draw order. Does nothing
+// outside a tick.
 RESULT Gfx_SetTarget(GFX_TEXTURE *texture);
 
 // Draws a quad, vertices in perimeter order, without a texture when texture
@@ -92,6 +93,7 @@ void Gfx_ResetPairStats(void);
 
 // Clears the viewport of the current view mid-tick, in draw order: the
 // color to color with GFX_CLEAR_COLOR, the depth to 1 with GFX_CLEAR_DEPTH.
+// Does nothing outside a tick.
 void Gfx_Clear(uint32_t flags, GFX_COLOR color);
 
 // Sets whether the logical screen holds 16-bit color (5-6-5 bits, no

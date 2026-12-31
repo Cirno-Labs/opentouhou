@@ -1189,10 +1189,9 @@ void Gfx_SetPersistentScreen(const GFX_KEEP keep)
 
 RESULT Gfx_SetTarget(GFX_TEXTURE *const texture)
 {
-    if (!m_Frontend.started) {
+    if (!m_Frontend.in_tick) {
         return OK;
     }
-    FAIL_IF(!m_Frontend.in_tick, "Target switch outside a tick");
     FAIL_IF(
         texture != nullptr
             && (!GfxTexture_IsTarget(texture)
