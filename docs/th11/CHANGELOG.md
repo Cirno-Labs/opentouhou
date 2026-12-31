@@ -2,4 +2,4 @@
 
 ## Unreleased
 
-- Added the initial th11 host.
+- Added the initial th11 host and frame-rate counter.

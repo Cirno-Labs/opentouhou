@@ -1,6 +1,7 @@
 #include "tests/host_fake.h"
 #include "tests/test.h"
 #include "th11/chain.h"
+#include "th11/frame_timing.h"
 #include "th11/game.h"
 #include "th11/game_time.h"
 #include "th11/session.h"
@@ -201,4 +202,114 @@ TEST(chain_restart_ends_each_live_calc_within_one_tick)
     CHECK_EQ_INT(m_LiveCalcs, 2);
     CHECK_EQ_INT(m_CleanupCalcs, 1);
     Hook_Clear();
+}
+
+static double m_CalcClock;
+static uint32_t m_CalcFrames;
+static float m_DrawFps;
+static uint32_t m_DrawFrames;
+
+static CHAIN_STATUS M_ObserveTimingCalc(void *const arg)
+{
+    m_CalcClock = g_FrameTiming->clock_seconds;
+    m_CalcFrames = g_FrameTiming->frames;
+    return CHAIN_CONTINUE;
+}
+
+static CHAIN_STATUS M_ObserveTimingDraw(void *const arg)
+{
+    m_DrawFps = g_FrameTiming->fps;
+    m_DrawFrames = g_FrameTiming->frames;
+    return CHAIN_CONTINUE;
+}
+
+TEST(tick_latches_process_clock_before_calc_and_settles_after_draw)
+{
+    FakeHost_Reset();
+    CHECK(Result_Ignore(Game_Init()));
+    FrameTiming_LatchClock(0, 0);
+    FrameTiming_Update(60);
+    CHAIN_ELEM calc;
+    CHAIN_ELEM draw;
+    Chain_InitElem(&calc, M_ObserveTimingCalc, nullptr);
+    Chain_InitElem(&draw, M_ObserveTimingDraw, nullptr);
+    CHECK(Result_Ignore(Chain_AddCalc(&calc, 1)));
+    CHECK(Result_Ignore(Chain_AddDraw(&draw, 100)));
+    CHECK(Game_Tick(&(BUTTONS_SAMPLE) {
+        .frame_microseconds = UINT64_C(1700000001000000),
+        .origin_microseconds = UINT64_C(1700000000000000),
+    }));
+    CHECK(m_CalcClock == 1);
+    CHECK_EQ_INT(m_CalcFrames, 60);
+    CHECK(m_DrawFps == 0);
+    CHECK_EQ_INT(m_DrawFrames, 60);
+    CHECK(g_FrameTiming->fps == 60);
+    CHECK_EQ_INT(g_FrameTiming->frames, 1);
+    CHECK(g_FrameTiming->elapsed == 0 && g_FrameTiming->limit == 0);
+    Game_Shutdown();
+}
+
+TEST(quit_latches_clock_without_settling_an_unpresented_frame)
+{
+    FakeHost_Reset();
+    CHECK(Result_Ignore(Game_Init()));
+    FrameTiming_LatchClock(0, 0);
+    FrameTiming_Update(60);
+    CHECK(!Game_Tick(&(BUTTONS_SAMPLE) {
+        .frame_microseconds = 2000000,
+        .origin_microseconds = 1000000,
+        .quit = true,
+    }));
+    CHECK(g_FrameTiming->clock_seconds == 1);
+    CHECK(g_FrameTiming->sample_time == 0 && g_FrameTiming->fps == 0);
+    CHECK_EQ_INT(g_FrameTiming->frames, 60);
+    Game_Shutdown();
+}
+
+TEST(reset_keeps_the_clock_without_settling_an_unpresented_frame)
+{
+    FakeHost_Reset();
+    CHECK(Result_Ignore(Game_Init()));
+    FrameTiming_LatchClock(0, 0);
+    FrameTiming_Update(60);
+    CHAIN_ELEM reset;
+    Chain_InitElem(&reset, M_Reset, nullptr);
+    CHECK(Result_Ignore(Chain_AddCalc(&reset, 1)));
+    CHECK(Game_Tick(&(BUTTONS_SAMPLE) {
+        .frame_microseconds = 2000000,
+        .origin_microseconds = 1000000,
+    }));
+    CHECK(g_FrameTiming->clock_seconds == 1);
+    CHECK(g_FrameTiming->sample_time == 0 && g_FrameTiming->fps == 0);
+    CHECK_EQ_INT(g_FrameTiming->frames, 0);
+    Game_Shutdown();
+}
+
+static uint32_t m_TimingFlags;
+static int32_t m_TimingClears;
+
+static void M_ClearTimingFlags(const uint32_t mask)
+{
+    m_TimingFlags &= ~mask;
+    m_TimingClears++;
+}
+
+TEST(shutdown_detaches_borrowed_gameplay_flags)
+{
+    FakeHost_Reset();
+    CHECK(Result_Ignore(Game_Init()));
+    m_TimingClears = 0;
+    m_TimingFlags = 0;
+    const FRAME_TIMING_GAME game = {
+        .flags = &m_TimingFlags,
+        .clear_flags = M_ClearTimingFlags,
+    };
+    CHECK(Result_Ignore(FrameTiming_SetGame(&game)));
+    FrameTiming_LatchClock(0, 0);
+    FrameTiming_Update(60);
+    Game_Shutdown();
+    FrameTiming_LatchClock(1000000, 0);
+    FrameTiming_Update(1);
+    CHECK_EQ_INT(m_TimingClears, 0);
+    CHECK(g_FrameTiming->elapsed == 0 && g_FrameTiming->limit == 0);
 }

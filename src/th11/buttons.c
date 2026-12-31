@@ -23,6 +23,7 @@ static const INPUT_ACTION m_Actions[] = {
 
 static const INPUT_CLOCK_FIELD m_Clocks[] = {
     INPUT_CLOCK(BUTTONS_SAMPLE, frame_microseconds, INPUT_CLOCK_FRAME),
+    INPUT_CLOCK(BUTTONS_SAMPLE, origin_microseconds, INPUT_CLOCK_HOST_ORIGIN),
 };
 
 const INPUT_SCHEMA g_InputSchema =

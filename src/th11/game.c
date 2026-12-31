@@ -3,6 +3,7 @@
 #include "th11/anm.h"
 #include "th11/ascii.h"
 #include "th11/chain.h"
+#include "th11/frame_timing.h"
 #include "th11/game_time.h"
 #include "th11/progress.h"
 #include "th11/random.h"
@@ -30,6 +31,7 @@ static CHAIN_STATUS M_Buttons(void *const arg)
 
 RESULT Game_Init(void)
 {
+    FrameTiming_Reset();
     Session_Reset();
     Sound_Reset();
     Chain_Init();
@@ -55,6 +57,8 @@ RESULT Game_Init(void)
 
 bool Game_Tick(const BUTTONS_SAMPLE *const input)
 {
+    FrameTiming_LatchClock(
+        input->frame_microseconds, input->origin_microseconds);
     Buttons_Latch(input);
     INPUT_BINDING key;
     const bool key_pressed = Host_GetKeyPress(&key);
@@ -74,17 +78,16 @@ bool Game_Tick(const BUTTONS_SAMPLE *const input)
     if (run == CHAIN_RUN_QUIT) {
         return false;
     }
-    float tick_rate;
-    if (Host_GetTickRate(&tick_rate)) {
-        Ascii_SetFrameRate(tick_rate);
-    }
     Chain_RunDraw();
     Result_Log(Anm_FlushScreenCopies(), LOG_LEVEL_WARNING);
+    FrameTiming_Update(1);
+    Ascii_SetFrameRate(g_FrameTiming->fps);
     return true;
 }
 
 void Game_Shutdown(void)
 {
+    Result_Ignore(FrameTiming_SetGame(nullptr));
     Progress_Save();
     Chain_Shutdown();
     ScreenEffect_SetGameState(false, false, false);

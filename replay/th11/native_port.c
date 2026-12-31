@@ -15,6 +15,8 @@
 
 static const char *const m_Private[] = { "scoreth11.dat", "replay", "hint" };
 
+static const uint64_t m_ClockOrigin = UINT64_C(3600000000);
+
 static bool m_InCalc;
 static bool m_Ready;
 static bool m_Seeded;
@@ -62,10 +64,11 @@ static void M_PrepareInput(
 {
     BUTTONS_SAMPLE *const sample = input;
     // The retail frame clock begins one hour after boot.
-    uint64_t time = UINT64_C(3600000000) + Host_GetWallClock() * 1000;
+    uint64_t time = m_ClockOrigin + Host_GetWallClock() * 1000;
     Driver_RecordClock(driver, TH11_CLOCK_FRAME, time);
     Driver_Clock(driver, TH11_CLOCK_FRAME, &time);
     sample->frame_microseconds = time;
+    sample->origin_microseconds = m_ClockOrigin;
     m_FrameTime = time;
 }
 
@@ -87,6 +90,7 @@ static void M_TitleStart(void *const arg, void *const data)
         m_Seeded = true;
         BUTTONS_SAMPLE sample = Buttons_DecodeWord(Driver_Buttons(*driver, 0));
         sample.frame_microseconds = m_FrameTime;
+        sample.origin_microseconds = m_ClockOrigin;
         Buttons_Latch(&sample);
     }
     m_Ready = true;
