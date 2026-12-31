@@ -212,7 +212,7 @@ static CHAIN_STATUS M_GameplayUpdate(void)
     return CHAIN_CONTINUE;
 }
 
-// Inspect launch and return using a complete test-only scene strategy.
+// Stands in for the gameplay scene, to check how replays launch and return.
 static const SCENE_STRATEGY m_Gameplay = {
     .begin = M_GameplayBegin,
     .update = M_GameplayUpdate,

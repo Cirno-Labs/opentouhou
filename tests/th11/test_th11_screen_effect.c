@@ -108,7 +108,7 @@ TEST(fades_keep_double_precision_until_truncation)
     ScreenEffect_FadeOut(21, 66554, 0);
     ScreenEffect_FadeIn(22, 66554, 0);
     M_Run(2);
-    // 66293 * 255 / 66554 is below254; a float product rounds to254.
+    // 66293 * 255 / 66554 is below 254; a float product rounds to 254.
     CHECK_EQ_INT(M_Alpha(0), 253);
     CHECK_EQ_INT(M_Alpha(1), 1);
     M_Teardown();

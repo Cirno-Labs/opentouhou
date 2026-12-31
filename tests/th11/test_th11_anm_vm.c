@@ -335,8 +335,8 @@ TEST(a_vm_spawned_at_a_position_eases_on_top_of_it)
     const VEC3 pos = { 40.0f, 10.0f, 0.0f };
     const ANM_ID id = Anm_SpawnAt(ANM_SPAWN_PRIMARY_BACK, M_SLOT, 0, 3, pos);
     ANM_VM *const vm = Anm_Find(id);
-    // The place goes into the offset, as the original's spawn writes it,
-    // and the first step eases the position a tenth of the way from 0.
+    // The place goes into the offset, and the first step eases the position
+    // a tenth of the way from 0.
     CHECK(vm->pos_offset.x == 40.0f && vm->pos_offset.y == 10.0f);
     CHECK(vm->pos.x > 9.0f && vm->pos.x <= 10.0f);
     CHECK(vm->pos.y > 4.5f && vm->pos.y <= 5.0f);
