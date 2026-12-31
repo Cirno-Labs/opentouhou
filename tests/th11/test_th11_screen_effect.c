@@ -213,7 +213,7 @@ TEST(flash_truncates_the_faded_part_and_restarts_one_frame_in)
     M_Teardown();
 }
 
-TEST(dim_holds_through_freeze_and_releases_from_frame_minus_one)
+TEST(dim_holds_through_freeze_and_releases_from_frame_zero)
 {
     M_Setup();
     SCREEN_EFFECT *const dim = ScreenEffect_DimPlayArea(21, 4);
@@ -224,8 +224,8 @@ TEST(dim_holds_through_freeze_and_releases_from_frame_minus_one)
     M_Run(10);
     CHECK_EQ_INT(M_Alpha(0), 128);
     ScreenEffect_EndDim(dim);
-    const int32_t expected[] = { 144, 128, 112, 96, 80, 64, 48, 32, 16, 0 };
-    for (int32_t i = 0; i < 10; i++) {
+    const int32_t expected[] = { 128, 112, 96, 80, 64, 48, 32, 16, 0 };
+    for (int32_t i = 0; i < 9; i++) {
         M_Run(1);
         CHECK_EQ_INT(M_Alpha(0), expected[i]);
     }

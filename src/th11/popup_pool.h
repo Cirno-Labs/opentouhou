@@ -41,5 +41,5 @@ RESULT PopupPool_Register(const VEC3 *player_pos);
 void PopupPool_Remove(void);
 
 // Replaces the next slot with value, which rises at half a pixel per frame
-// until its timer exceeds 60. Starts the timer at -1. Requires registration.
+// until its timer exceeds 60. Starts the timer at 0. Requires registration.
 void PopupPool_Show(int32_t value, VEC3 pos, uint32_t color);

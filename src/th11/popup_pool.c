@@ -184,7 +184,7 @@ void PopupPool_Show(int32_t value, const VEC3 pos, const uint32_t color)
     }
     popup->length = length;
     popup->color = color;
-    FrameTimer_Set(&popup->timer, -1);
+    FrameTimer_Reset(&popup->timer);
     popup->pos = pos;
     Anm_RenewPresentation(&m_Glyph);
     m_PresentationGenerations[m_Pool.next] = m_Glyph.presentation_generation;
