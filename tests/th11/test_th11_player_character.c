@@ -36,6 +36,9 @@ static ANM_BUILDER m_Builder;
 static uint8_t m_Sht[1024];
 static size_t m_ShtSize;
 static char *m_Directory;
+// Holds the update callback, a SHOT_MOVE, that M_BuildShotType gives
+// every shot.
+static uint32_t m_ShotUpdate;
 
 static void M_Put(const size_t offset, const void *const value, size_t size)
 {
@@ -77,6 +80,7 @@ static void M_BuildShotType(void)
         M_PutF32(at + 24, 4.0f);
         const int16_t scripts[] = { 1, 2, -1 };
         M_Put(at + 30, scripts, sizeof(scripts));
+        M_PutU32(at + 40, m_ShotUpdate);
         m_ShtSize += M_SHOT_SIZE;
         m_Sht[m_ShtSize++] = 0xff;
     }
@@ -172,6 +176,8 @@ static void M_Teardown(void)
     Anm_Shutdown();
     GfxRecorder_Stop();
     Mem_Free(m_Directory);
+    m_ShotUpdate = SHOT_MOVE_NONE;
+    memset(&fake_BombState, 0, sizeof(fake_BombState));
 }
 
 static void M_Run(const int32_t frames, const uint16_t word)
@@ -250,6 +256,33 @@ TEST(the_alive_player_fires_while_shoot_is_held)
     M_Run(5, BUTTONS_MASK_shoot);
     CHECK(M_CountBullets() > 0);
     M_Teardown();
+}
+
+// Fires one gravity shot, with or without a special running, and returns
+// its vertical velocity after 5 frames. Sets updates to its update count.
+static float M_GravityVelocity(const bool bomb, int32_t *const updates)
+{
+    m_ShotUpdate = SHOT_MOVE_GRAVITY;
+    M_Setup();
+    fake_BombState.running = bomb;
+    M_Run(61, 0);
+    M_Run(1, BUTTONS_MASK_shoot);
+    M_Run(4, 0);
+    const PLAYER_BULLET *const bullet = &g_Player->shots.bullets[0];
+    *updates = bullet->timer.current;
+    const float velocity = bullet->motion.velocity.y;
+    M_Teardown();
+    return velocity;
+}
+
+TEST(gravity_shots_are_pulled_up_harder_while_a_special_runs)
+{
+    int32_t updates = 0;
+    const float plain = M_GravityVelocity(false, &updates);
+    const float bomb = M_GravityVelocity(true, &updates);
+    CHECK(updates > 0);
+    const float pull = (0.6f - 0.38f) * (float)updates;
+    CHECK(Math_Abs(plain - bomb - pull) < 0.001f);
 }
 
 TEST(a_cleared_stage_pulls_in_the_options_until_the_next_stage)

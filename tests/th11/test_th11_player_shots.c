@@ -564,7 +564,7 @@ TEST(gravity_and_pinned_option_callbacks_use_current_world_facts)
     Player_UpdateShots(&m_Shots, &m_Input);
     CHECK(bullet->motion.velocity.y == (float)(initial - (double)0.38f));
     PLAYER_SHOT_INPUT input = m_Input;
-    input.bomb_active = true;
+    input.special_gravity = true;
     const float previous = bullet->motion.velocity.y;
     Player_UpdateShots(&m_Shots, &input);
     CHECK(

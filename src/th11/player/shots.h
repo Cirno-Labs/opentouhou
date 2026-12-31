@@ -89,8 +89,9 @@ typedef struct {
 typedef struct {
     // Lists the enemies that homing shots can aim at.
     const PLAYER_TARGET *targets;
-    // Makes falling shots fall faster.
-    bool bomb_active;
+    // Pulls gravity shots up by 0.6 rather than 0.38 a frame, as a running
+    // special does.
+    bool special_gravity;
     // Ends the lasers, as dialogue does.
     bool blocked;
     // Ends the lasers when false.

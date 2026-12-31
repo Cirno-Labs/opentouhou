@@ -271,7 +271,7 @@ static void M_RunUpdateCallback(
         }
         bullet->motion.velocity.y =
             (float)(bullet->motion.velocity.y
-                    - (double)(input->bomb_active ? 0.6f : 0.38f));
+                    - (double)(input->special_gravity ? 0.6f : 0.38f));
         bullet->motion.velocity.x =
             bullet->acceleration + bullet->motion.velocity.x;
         bullet->motion.angle = Angle_Normalize(
