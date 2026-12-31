@@ -248,6 +248,10 @@ void Gui_BeginStageClear(void);
 // restarts the transition timer.
 void Gui_EndStageClear(void);
 
+// Advances the stage clear's timer by one frame, as Gui_Update does, for
+// the calc in which the original loads the next stage.
+void Gui_TickStageClear(void);
+
 // Returns whether the stage clear result still holds the next stage back,
 // as it does for its first 120 frames.
 bool Gui_IsStageClearHeld(void);

@@ -1,5 +1,6 @@
 #include "th11/scenes/gameplay.h"
 
+#include "th11/anm.h"
 #include "th11/ascii.h"
 #include "th11/bomb.h"
 #include "th11/bullet_pool.h"
@@ -455,6 +456,15 @@ static void M_EndStage(void)
     }
 }
 
+// The original loads the next stage in a calc of its own, which replays
+// leave out. Its animations and the stage clear's timer still run in it.
+static void M_RunLoadingCalc(void)
+{
+    Anm_UpdateSecondary();
+    Gui_TickStageClear();
+    Anm_UpdatePrimary();
+}
+
 static RESULT M_Begin(const SCENE from)
 {
     ScreenEffect_Freeze(false);
@@ -471,6 +481,8 @@ static RESULT M_Begin(const SCENE from)
     if (!IS_OK(started)) {
         Session_SetStageCleared(false);
         M_EndStage();
+    } else if (g_SceneStack->event == SCENE_EVENT_NEXT_STAGE) {
+        M_RunLoadingCalc();
     }
     return started;
 }

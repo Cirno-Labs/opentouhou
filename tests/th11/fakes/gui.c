@@ -4,6 +4,7 @@
 
 bool fake_GuiMsgRunning;
 bool fake_GuiStageClearHeld;
+int32_t fake_GuiStageClearTicks;
 
 RESULT Gui_Register(const VEC3 *const player_pos)
 {
@@ -59,6 +60,11 @@ bool Gui_IsMsgRunning(void)
 void Gui_EndStageClear(void)
 {
     fake_GuiStageClearHeld = false;
+}
+
+void Gui_TickStageClear(void)
+{
+    fake_GuiStageClearTicks++;
 }
 
 bool Gui_IsStageClearHeld(void)
