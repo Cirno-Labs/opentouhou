@@ -123,3 +123,42 @@ TEST(acos_reports_nan_outside_its_domain)
     CHECK(isnan(Math_Acos(1.00000011920928955078125f)));
     CHECK(isnan(Math_Acos(-1.00000011920928955078125f)));
 }
+
+TEST(double_remainder_retains_bits_beyond_float_precision)
+{
+    CHECK(Math_FmodDouble(0x1.0000000000001p0, 1.0) == 0x1p-52);
+    CHECK(Math_FmodDouble(-0x1.0000000000001p0, 1.0) == -0x1p-52);
+    CHECK(Math_FmodDouble(0x1.0000000000001p0, -1.0) == 0x1p-52);
+    CHECK(Math_FmodDouble(0x1p-1074, 1.0) == 0x1p-1074);
+}
+
+TEST(double_remainder_preserves_signed_zero_and_handles_nonfinite_inputs)
+{
+    CHECK(signbit(Math_FmodDouble(-4.0, 2.0)) != 0);
+    CHECK(signbit(Math_FmodDouble(4.0, 2.0)) == 0);
+    CHECK(Math_FmodDouble(5.5, INFINITY) == 5.5);
+    CHECK(isnan(Math_FmodDouble(INFINITY, 2.0)));
+    CHECK(isnan(Math_FmodDouble(2.0, 0.0)));
+    CHECK(isnan(Math_FmodDouble(NAN, 2.0)));
+    CHECK(isnan(Math_FmodDouble(2.0, NAN)));
+}
+
+TEST(double_floor_keeps_values_on_each_side_of_an_integer_distinct)
+{
+    CHECK(Math_FloorDouble(0x1.fffffffffffffp-1) == 0.0);
+    CHECK(Math_FloorDouble(0x1.0000000000001p0) == 1.0);
+    CHECK(Math_FloorDouble(-0x1.0000000000001p0) == -2.0);
+    CHECK(Math_FloorDouble(-0x1.fffffffffffffp-1) == -1.0);
+    CHECK(Math_FloorDouble(0x1.0000000000001p52) == 0x1.0000000000001p52);
+    CHECK(Math_FloorDouble(0x1p-1074) == 0.0);
+    CHECK(Math_FloorDouble(-0x1p-1074) == -1.0);
+}
+
+TEST(double_floor_preserves_signed_zero_and_nonfinite_values)
+{
+    CHECK(signbit(Math_FloorDouble(-0.0)) != 0);
+    CHECK(signbit(Math_FloorDouble(0.0)) == 0);
+    CHECK(Math_FloorDouble(INFINITY) == INFINITY);
+    CHECK(Math_FloorDouble(-INFINITY) == -INFINITY);
+    CHECK(isnan(Math_FloorDouble(NAN)));
+}
