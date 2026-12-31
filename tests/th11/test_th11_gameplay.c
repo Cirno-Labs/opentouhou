@@ -275,6 +275,24 @@ TEST(the_stage_spawns_its_main_sub_on_its_first_calc)
     M_Teardown();
 }
 
+TEST(the_gauge_follows_the_player_from_the_90th_calc_outside_dialogue)
+{
+    M_Setup();
+    M_Start(&m_Stage1);
+    fake_PlayerState.movement.pos.y = 100.0f;
+    M_Run(90);
+    CHECK_EQ_INT(g_Session->gauge.value, 0);
+    M_Run(1);
+    CHECK_EQ_INT(g_Session->gauge.value, 5000);
+    fake_GuiMsgRunning = true;
+    M_Run(1);
+    CHECK_EQ_INT(g_Session->gauge.value, 5000);
+    fake_GuiMsgRunning = false;
+    M_Run(2);
+    CHECK_EQ_INT(g_Session->gauge.value, 10009);
+    M_Teardown();
+}
+
 TEST(a_next_stage_begins_on_its_30th_calc_as_the_stage_before_fades)
 {
     M_Setup();

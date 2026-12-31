@@ -55,6 +55,8 @@
 #define M_DEMO_FADE_PRIORITY 57
 // Names the calc on which a demo ends.
 #define M_DEMO_END_FRAME 3600
+// Names the calc from which the gauge follows the player's height.
+#define M_GAUGE_FRAME 90
 
 static const VEC3 m_LoadingPos = { 480.0f, 392.0f, 0.0f };
 
@@ -329,8 +331,12 @@ static CHAIN_STATUS M_Update(void)
             g_Session->run.character, g_Session->run.partner);
     }
     Gui_UpdateScore();
+    const float speed = GameTime_GetSpeed();
+    if (!Gui_IsMsgRunning() && m_Gameplay.timer.current >= M_GAUGE_FRAME) {
+        Session_UpdateGauge(g_Player->movement.pos.y, speed);
+    }
     Session_AdvanceClock();
-    FrameTimer_Tick(&m_Gameplay.timer, GameTime_GetSpeed());
+    FrameTimer_Tick(&m_Gameplay.timer, speed);
     return CHAIN_CONTINUE;
 }
 

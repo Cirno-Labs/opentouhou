@@ -39,6 +39,9 @@ typedef struct {
 extern PLAYER fake_PlayerState;
 extern FAKE_PLAYER fake_Player;
 
+// Holds what Gui_IsMsgRunning returns.
+extern bool fake_GuiMsgRunning;
+
 typedef struct {
     // Holds what Replay_GetRecordingStage returns.
     uint8_t *recording_stage;
