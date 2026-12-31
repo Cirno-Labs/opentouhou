@@ -57,7 +57,7 @@ void FrameTiming_Update(const uint32_t frames)
         m_Timing.sample_time += delta;
         m_Timing.fps = (float)((double)m_Timing.frames / delta);
         if (m_Timing.fps > 65.0f) {
-            // Preserve the native signed counter's bit pattern on overflow.
+            // Adds as unsigned, since a signed overflow is undefined in C.
             uint32_t fast_windows = (uint32_t)m_Timing.fast_windows + 1u;
             memcpy(&m_Timing.fast_windows, &fast_windows, sizeof(fast_windows));
         } else {

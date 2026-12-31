@@ -4,8 +4,10 @@
 
 #include "core/scene.h"
 
-// Owns the scene routes and runs their driver on the calculation chain.
-// Title menus are pushed; a launched run replaces the complete stack.
+// Names th11's scenes and the events that move between them, and runs the
+// scene driver on g_SceneFlow, which holds the scenes and their edges.
+
+// Names a scene. The menus open over the title; gameplay replaces it.
 
 enum SCENE : int32_t {
     SCENE_TITLE = 1,
@@ -23,15 +25,16 @@ enum SCENE : int32_t {
     SCENE_COUNT,
 };
 
+// Names what a scene tells the driver.
 enum SCENE_EVENT : int32_t {
     SCENE_EVENT_OPEN_SELECT,
     SCENE_EVENT_OPEN_OPTIONS,
     SCENE_EVENT_OPEN_MUSIC_ROOM,
     SCENE_EVENT_OPEN_REPLAYS,
     SCENE_EVENT_OPEN_SCORES,
-    SCENE_EVENT_DONE,
-    SCENE_EVENT_START,
-    SCENE_EVENT_SHUTDOWN,
+    SCENE_EVENT_DONE, // the scene is finished
+    SCENE_EVENT_START, // carries a SCENE_EVENT_START_ARGS
+    SCENE_EVENT_SHUTDOWN, // the program ends
     SCENE_EVENT_RESET,
     SCENE_EVENT_ENTER_NAME,
     SCENE_EVENT_OPEN_REPLAY_SAVE,
@@ -41,25 +44,32 @@ enum SCENE_EVENT : int32_t {
     SCENE_EVENT_RESUME_GAME,
 };
 
+// Names how a run is played.
 typedef enum : int32_t {
     SCENE_EVENT_START_GAME,
     SCENE_EVENT_START_REPLAY,
     SCENE_EVENT_START_DEMO,
 } SCENE_EVENT_START_KIND;
 
+// Says how gameplay starts a run; the payload of SCENE_EVENT_START.
 typedef struct {
     SCENE_EVENT_START_KIND kind;
-    // Holds stage 1..6 or 7 for Extra; replays retain their codec slot.
+    // Holds the first stage, from 1 to 6 or 7 for Extra. A replay or a demo
+    // holds the replay's stage slot instead.
     int32_t stage;
     int32_t character;
     int32_t partner;
     int32_t difficulty;
     bool practice;
+    // Holds the digit key held as practice starts, or 0.
     int32_t practice_shortcut;
+    // The replay a replay or a demo plays.
     char replay_path[0x200];
 } SCENE_EVENT_START_ARGS;
 
 extern const SCENE_FLOW g_SceneFlow;
 
-// Registers the scene driver; Loading_Register must complete before ticking.
+// Runs the init of every scene, starts the driver on g_SceneFlow and adds
+// the main element at calc priority 1, which waits for the loading screen
+// and then applies the driver's switches.
 RESULT Scene_Register(void);

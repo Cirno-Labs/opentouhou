@@ -6,8 +6,9 @@
 
 #include <stdint.h>
 
-// Shows timed stage tips through text.anm and fades them near the player.
-// Owns loaded tips, their saved copies and ten active text VMs.
+// Shows the stage tips of the hint files, with the options' hints on:
+// each waits its delay, then shows as text.anm's text, faded around the
+// player. A death's caution goes to hint_auto.txt's record, never shown.
 
 // Counts the stages of a tip file, from 1, Extra being 7.
 #define HINT_STAGE_COUNT 8
@@ -15,6 +16,8 @@
 #define HINT_TEXT_COUNT 10
 // Bounds the tips of one Stage block.
 #define HINT_STAGE_TIP_MAX 255
+// Bounds a tip's text in bytes: the file's 65 CP932 bytes, decoded to
+// UTF-8 at up to 4 bytes each, and the terminator.
 #define HINT_TEXT_SIZE (65 * 4 + 1)
 
 typedef enum : int32_t {
@@ -26,7 +29,7 @@ typedef enum : int32_t {
 // Holds a tip.
 typedef struct {
     VEC3 pos; // centered play coordinates
-    char text[HINT_TEXT_SIZE]; // UTF-8, from at most 65 CP932 bytes
+    char text[HINT_TEXT_SIZE]; // UTF-8
     int32_t delay; // the file's Count
     HINT_ALIGN align;
     int32_t base; // a number of the file's Base names
@@ -39,43 +42,56 @@ typedef struct {
     int32_t remain;
 } HINT_TIP;
 
+// Holds the tips of a stage.
 typedef struct {
     HINT_TIP *tips;
     int32_t count;
 } HINT_STAGE;
 
 typedef struct {
+    // Holds the tips of each stage, from 1, that have not shown.
     HINT_STAGE stages[HINT_STAGE_COUNT];
+    // Holds the record of each stage: the tips read from hint_auto.txt and
+    // the cautions added since.
     HINT_STAGE records[HINT_STAGE_COUNT];
 } HINT;
 
 extern const HINT *const g_Hint;
 
-// Caches optional hint files outside ticks, preferring user files.
+// Reads the tip files hint/hint_auto.txt and hint/hint_user.txt into
+// memory, each from the user's files if there and else the game's. A
+// missing file holds no tips. Runs outside a tick.
 void Hint_Load(void);
 
-// Releases cached files and pending writes after the final flush.
+// Frees what Hint_Load read and any record Hint_Write has not written.
 void Hint_Free(void);
 
-// Parses cached files when hints are on and registers calc25 and draw51.
-// Both callbacks start disabled until Hint_SetEnabled(true).
+// Reads the tips of the files Hint_Load read when the hints are on, and
+// adds the update element at calc priority 25 and the draw element at 51.
+// Both stay off until Hint_SetEnabled turns them on.
 RESULT Hint_Register(void);
 
-// Removes callbacks and texts; record mode queues the saved tips for writing.
+// Removes the elements and the texts, and frees the tips. In record mode,
+// queues the record for Hint_Write first.
 void Hint_Remove(void);
 
-// Enables or pauses both callbacks.
+// Turns the update and draw elements on or off.
 void Hint_SetEnabled(bool enabled);
 
-// Publishes the stage, selected base and their actual ECL timeline frames.
+// Sets the stage, the base that runs and the frames each has counted, as
+// the stage script counts them.
 void Hint_SetTimeline(
     int32_t stage, int32_t base, int32_t stage_frames, int32_t base_frames);
 
-// Publishes the player's position in centered play coordinates.
+// Sets the player's position, in centered play coordinates, that the texts
+// fade around.
 void Hint_SetPlayerPosition(VEC3 pos);
 
-// Ages the saved tips and adds a caution due sixty frames before this death.
+// Takes one from the Remain of each tip in the record of the stage that
+// has some left, and adds a red "Caution!" tip to the record at pos, due
+// 60 frames before the frame counted now.
 void Hint_AddCaution(VEC3 pos);
 
-// Flushes queued records to user files outside ticks, adding the timestamp.
+// Writes a queued record to hint/hint_auto.txt in the user's files, under
+// a timestamped header. Runs outside a tick.
 RESULT Hint_Write(void);

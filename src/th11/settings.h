@@ -4,8 +4,7 @@
 
 #include <stdint.h>
 
-// Owns the game preferences stored in the [game] section of config.ini.
-// Provides their defaults, current values and INI conversion.
+// Holds the game settings, kept in the [game] section of config.ini.
 
 typedef enum {
     SETTINGS_MUSIC_OFF = 0,
@@ -18,7 +17,9 @@ typedef enum {
     SETTINGS_COLOR_16 = 1,
 } SETTINGS_COLOR;
 
-// Names the stored hint preference.
+// Names what the stage hints do: every mode but off reads the hint files
+// hint/hint_auto.txt and hint/hint_user.txt, and record also writes
+// hint_auto.txt when the hints end.
 typedef enum {
     SETTINGS_HINTS_OFF = 0,
     SETTINGS_HINTS_ON = 1,
@@ -27,12 +28,12 @@ typedef enum {
 
 typedef struct {
     int32_t music; // a SETTINGS_MUSIC
-    // Preloads each selected music track into memory before playback.
+    // Reads each music track whole into memory before it plays.
     bool preload_music;
-    // A SETTINGS_COLOR.
+    // A SETTINGS_COLOR: the screen's color depth.
     int32_t color;
-    bool sound; // the sound effect preference
-    // The frame rate display preference.
+    bool sound; // plays sound effects
+    // Shows the frame rate.
     bool show_fps;
     // The music and sound effect volumes in percent, from 0 to 100.
     int32_t bgm_volume;

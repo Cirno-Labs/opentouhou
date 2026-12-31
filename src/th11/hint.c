@@ -664,7 +664,8 @@ void Hint_AddCaution(const VEC3 pos)
         .scale = 1.0f,
         .color = M_CAUTION_COLOR,
         .remain = M_CAUTION_REMAIN,
-        // Keep zero width: cautions are saved without appearing in this run.
+        // Leaves width at 0, so the caution is saved but does not show in
+        // this run.
     };
     M_AddTip(list, &tip);
 }

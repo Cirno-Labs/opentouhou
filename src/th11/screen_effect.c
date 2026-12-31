@@ -50,7 +50,8 @@ static int32_t M_AddInt(const int32_t a, const int32_t b)
 
 static int32_t M_Truncate(const double value)
 {
-    // Keep double expressions out of X87_Ftol's float parameter.
+    // Takes a double, as a float would round the value first. Returns
+    // INT32_MIN out of range, where the game's results have it.
     if (!(value >= INT32_MIN && value < 2147483648.0)) {
         return INT32_MIN;
     }

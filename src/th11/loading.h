@@ -4,19 +4,24 @@
 
 #include <stdint.h>
 
-// Loads the shared animation resources and shows the loading sprites.
-// Owns their lifetime and the loading screen's update and draw callbacks.
+// Loads the animations that the whole program uses and shows the loading
+// screen: sig.anm's sprite and the loading text of ascii.anm.
 
 typedef struct {
+    // Counts the draws since the loading screen began. The title waits
+    // for 180.
     int32_t frames;
+    // Tells whether the calc element ran, which lets the ascii elements
+    // run.
     bool done;
 } LOADING;
 
 extern const LOADING *const g_Loading;
 
-// Loads sig, ASCII, text, front and bullet animations, then registers
-// calc3 and draw53. The first calc activates ASCII and marks loading done.
+// Loads sig.anm, the ascii files (ascii.h), text.anm, front.anm and
+// bullet.anm, then adds the calc element (priority 3) and the draw
+// element (priority 53).
 RESULT Loading_Register(void);
 
-// Removes the callbacks and releases their animation resources.
+// Removes the elements and frees the animations they loaded.
 void Loading_Remove(void);

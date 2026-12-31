@@ -6,14 +6,15 @@
 
 #include <stdint.h>
 
-// Runs a game's open scenes on the chain as a stack. A scene that ends in its
-// own update ends as the update returns.
+// Runs the open scenes as a stack, each with its own calc and draw
+// elements. A scene that ends in its own update ends as the update
+// returns.
 
-// Declares scene identifiers without a scene-table dependency.
+// Declares SCENE without including the game's scene table.
 enum SCENE : int32_t;
 typedef enum SCENE SCENE;
 
-// Runs one scene; update returns CHAIN_REMOVE to end the scene.
+// Describes how one scene runs.
 typedef struct SCENE_STRATEGY {
     // Runs once at SceneStrategy_InitAll. It is nullptr when there is
     // nothing to set up.

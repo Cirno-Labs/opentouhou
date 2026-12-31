@@ -6,17 +6,20 @@
 
 #include <stdint.h>
 
-// Owns the run's choices, counters and stage routes.
-// Exposes a read-only live view for gameplay, replays and presentation.
+// Holds the choices and counters of the run and its stages' files, read
+// through g_Session.
 
+// Names the playable characters.
 typedef enum : int32_t {
     CHARACTER_REIMU,
     CHARACTER_MARISA,
     CHARACTER_COUNT,
 } CHARACTER;
 
+// Counts each character's partners.
 #define PARTNER_COUNT 3
 
+// Names the difficulties, as run.difficulty holds them.
 typedef enum : int32_t {
     DIFFICULTY_EASY,
     DIFFICULTY_NORMAL,
@@ -26,6 +29,7 @@ typedef enum : int32_t {
     DIFFICULTY_COUNT,
 } DIFFICULTY;
 
+// Names the stages, as run.stage holds them.
 typedef enum : int32_t {
     STAGE_1 = 1,
     STAGE_2,
@@ -36,77 +40,95 @@ typedef enum : int32_t {
     STAGE_EXTRA,
 } STAGE_NUMBER;
 
+// Holds the most lives that the panel shows and an extend gives.
 #define SESSION_LIVES_MAX 9
+// Counts the life fragments that make a life.
 #define SESSION_FRAGMENTS_PER_LIFE 5
+// Holds the gauge value at which the gauge is full.
 #define SESSION_GAUGE_FULL 10000
+// Bounds the gauge value above full.
 #define SESSION_GAUGE_MAX 13000
 #define SESSION_GRAZE_MAX 99999999
 
+// Names the files and songs of one stage.
 typedef struct {
-    const char *background_path;
+    const char *background_path; // .std
     const char *enemy_anm_path;
     const char *ecl_path;
-    const char *music_paths[2];
+    const char *music_paths[2]; // the stage's song and the boss's
+    // The dialogue of each character with each partner.
     const char *msg_paths[CHARACTER_COUNT][PARTNER_COUNT];
     const char *logo_anm_path;
+    // The music room's pieces of the two songs, which playing them marks as
+    // heard.
     int32_t bgm[2];
 } SESSION_STAGE_ROUTE;
 
 typedef struct {
     struct {
-        int32_t value; // units of ten points
-        int32_t high;
-        int32_t high_continues;
+        // Counts in units of ten points.
+        int32_t value;
+        int32_t high; // the best of the list the run would enter
+        int32_t high_continues; // the continues of that best entry
+        // The run's score has become the high score.
         bool raised;
     } score;
     struct {
         int32_t lives;
-        int32_t fragments;
+        int32_t fragments; // of a life, up to SESSION_FRAGMENTS_PER_LIFE
         int32_t power;
+        // The shot's most power, set by Session_SetPowerLimits.
         int32_t power_max;
+        // The power of one level, set by Session_SetPowerLimits.
         int32_t power_unit;
-        int32_t continues;
-        int32_t extends;
+        int32_t continues; // up to 9
+        int32_t extends; // the extends that the score gave
     } player;
+    // Raises the point items' value.
     struct {
-        int32_t value; // hundredths of displayed points
-        int32_t initial;
-        int32_t maximum;
+        int32_t value; // in hundredths of a displayed point
+        int32_t initial; // the difficulty's start, which deaths go back to
+        int32_t maximum; // the difficulty's cap
     } point;
     struct {
-        int32_t value; // 10000 is a full gauge
-        // Decays after the hold expires; Session_UpdateGauge caps it to value.
+        int32_t value; // SESSION_GAUGE_FULL is a full gauge
+        // Drains once timer runs out, and never stays above value.
         int32_t secondary;
+        // Counts down the frames that hold the gauge after Session_AddGauge.
         FRAME_TIMER timer;
     } gauge;
     int32_t rank;
     int32_t graze;
+    // Counts the frames of the stage script, for the hints.
     struct {
-        int32_t base;
+        int32_t base; // the stage part that runs
         int32_t stage_frames;
-        int32_t base_frames;
+        int32_t base_frames; // since base was set
     } timeline;
     struct {
-        int32_t character;
-        int32_t partner;
-        int32_t difficulty;
-        int32_t stage;
+        int32_t character; // a CHARACTER
+        int32_t partner; // from 0 below PARTNER_COUNT
+        int32_t difficulty; // a DIFFICULTY
+        int32_t stage; // a STAGE_NUMBER
+        // The stage the game started on, which a retry goes back to.
         int32_t initial_stage;
+        // The lives a practice starts with, less one; 0 gives 9.
         int32_t practice_lives;
-        bool practice;
+        bool practice; // a stage practice
         bool in_replay;
         bool in_demo;
+        // The next Session_StartGame continues this game.
         bool continuing;
     } run;
 } SESSION;
 
 extern const SESSION *const g_Session;
 
-// Clears the counters and selects Reimu, partner 0, Normal and stage 1.
-// Starts with maximum power 0 and power unit 1 until a shot is loaded.
+// Clears the run: Reimu with partner 0, Normal, stage 1, no practice. The
+// power limits are 0 and 1 until Session_SetPowerLimits.
 void Session_Reset(void);
 
-// Replaces the session with a trusted in-memory snapshot.
+// Replaces the session with state, as a replay stage starts it.
 void Session_Restore(const SESSION *state);
 
 void Session_SetCharacter(int32_t character);
@@ -118,89 +140,99 @@ void Session_SetReplay(bool in_replay);
 void Session_SetDemo(bool in_demo);
 void Session_SetPracticeLives(int32_t lives);
 
-// Sets the loaded shot's power limits. Rejects a negative maximum or a
-// nonpositive unit without changing the prior limits.
+// Sets the shot's most power and the power of one level. A negative
+// maximum or a unit below 1 is a failure and changes nothing.
 RESULT Session_SetPowerLimits(int32_t maximum, int32_t unit);
 
-// Returns the current stage's route, or nullptr for a stage outside 0..7.
+// Returns the files and songs of run.stage, or nullptr outside 0 to 7.
 const SESSION_STAGE_ROUTE *Session_GetRoute(void);
 
-// Returns stage's route, including debug stage 0, or nullptr outside 0..7.
+// Returns the files and songs of stage, or nullptr outside 0 to 7. Stage 0
+// is the debug stage.
 const SESSION_STAGE_ROUTE *Session_GetStageRoute(int32_t stage);
 
-// Starts fresh counters, retaining the chosen run and loaded power limits.
-// Extra forces Extra difficulty. Invalid choices or limits leave state
-// unchanged. A continue retains its count and starts rank at -512.
+// Starts the counters of a new game, as its first stage loads: high holds
+// high_score of high_continues, the score is 0, 2 lives (a practice's
+// own), no continues or extends, no rank, and no power on stage 1 or
+// Extra but the most on a later one. Extra plays on Extra difficulty. A
+// game that continues keeps its continues and starts the rank at -512.
+// An invalid choice or power limit is a failure and changes nothing.
 RESULT Session_StartGame(int32_t high_score, int32_t high_continues);
 
-// Counts a continue up to nine only after leaving the initial stage.
-// Continuing on the initial stage instead starts a fresh retry.
+// Counts a continue, up to 9, and makes the next Session_StartGame
+// continue the game. On the stage the game started on, counts nothing and
+// makes it start a new game.
 void Session_Continue(void);
 
-// Returns to the initial stage and clears the pending continue.
+// Goes back to the stage the game started on, for a new game.
 void Session_Retry(void);
 
-// Keeps the current score as high when it is higher, without changing its tag.
+// Keeps the score as the high score when it is higher.
 void Session_KeepHighScore(void);
 
-// Sets the high score and its continue tag, and marks it as raised.
+// Makes score, in units of ten, the high score, with the run's continues.
 void Session_RaiseHighScore(int32_t score);
 
-// Clears the main gauge and its hold timer, the hint base and both clocks.
-// Keeps the secondary gauge and unrelated run counters.
+// Empties the gauge and its hold, and starts the hint timeline at base 0.
 void Session_StartStage(void);
 
-// Advances through stage 6 to Extra, keeping Extra once reached.
+// Moves the stage on after a clear, up to Extra.
 void Session_AdvanceStage(void);
 
-// Advances both timeline counters with 32-bit wrap.
+// Counts a frame of the stage and of its base.
 void Session_AdvanceClock(void);
 
-// Selects base, resetting its clock only when the base changes.
+// Sets the base whose frames the timeline counts. A new base counts from
+// 0.
 void Session_SetHintBase(int32_t base);
 
 void Session_SetPower(int32_t power);
 
-// Adds amount unless already full, caps above maximum, then compares the
-// new level with (capped power - amount) / power_unit. Requires valid limits.
+// Adds amount to the power, up to power_max, unless it is there already.
+// Returns whether the power reached a new level.
 bool Session_AddPower(int32_t amount);
 
-// Adds a life up to nine. Returns whether the life was awarded.
+// Adds a life, up to SESSION_LIVES_MAX. Returns whether it did.
 bool Session_AddLife(void);
 
-// Adds a fragment; five award a life. Full stock clears fragments.
-// Returns whether a life was awarded.
+// Adds a life fragment, and a life with the last of a set. At most lives,
+// empties the fragments instead. Returns whether a life was added.
 bool Session_AddLifeFragment(void);
 
-// Advances the score threshold index and adds a life, up to nine.
-// Returns whether a life was awarded.
+// Counts an extend of the score and adds a life. Returns whether the life
+// was added.
 bool Session_Extend(void);
 
-// Takes a life and 100000 displayed point-item value, down to its initial
-// value, clears the main gauge and subtracts 1024 rank, clamped to -1024.
+// Takes a life, takes 100000 from the point items' value, down to its
+// start, empties the gauge and takes 1024 from the rank.
 void Session_LoseLife(void);
 
-// Adds tens to score with 32-bit wrap, then caps at 999999999.
+// Adds tens, in units of ten points, to the score, which stops at
+// 999999999.
 void Session_AddScore(int32_t tens);
 
-// Adds points / 10 to the score, truncating toward zero.
+// Adds points to the score, cut to units of ten.
 void Session_AddPoints(int32_t points);
 
-// Adds (stage + lives) * 1000000 / 10 to score and returns the full bonus.
+// Adds the stage clear bonus, (stage + lives) * 1000000 points, to the
+// score and returns it.
 int32_t Session_AddStageBonus(void);
 
-// Adds hundredths to the point-item value, capped only at its maximum.
+// Adds amount, in hundredths of a point, to the point items' value, up to
+// its cap.
 void Session_AddPointValue(int32_t amount);
 
-// Adds amount to the main gauge, capped at 13000, and holds it for ten frames.
+// Adds amount to the gauge, up to SESSION_GAUGE_MAX, and holds it for 10
+// frames.
 void Session_AddGauge(int32_t amount);
 
-// Advances the gauge from the player's Y and drains the secondary gauge
-// after its hold expires. Gameplay supplies its dialogue and startup gate.
+// Fills the gauge while the player stands near the top of the playfield
+// and drains it otherwise. The secondary gauge drains once the hold,
+// counted at speed, ends.
 void Session_UpdateGauge(float player_y, float speed);
 
-// Counts a graze up to 99999999.
+// Counts a graze, up to SESSION_GRAZE_MAX.
 void Session_AddGraze(void);
 
-// Adds delta with 32-bit wrap, then clamps rank to -1024..1024.
+// Adds delta to the rank, which stays from -1024 to 1024.
 void Session_AddRank(int32_t delta);

@@ -2,11 +2,12 @@
 
 #include <stdint.h>
 
-// Owns the gameplay and effect generators, including the seed and draw
-// count of each. U32 returns the two intermediate values before rotation.
+// Holds the gameplay and effect random generators. Gameplay draws from
+// the first and replays record its seed; effects draw from the second.
 
 typedef struct {
     uint16_t seed;
+    // Counts the values drawn since the last seed.
     uint32_t generated;
 } RANDOM_STATE;
 
@@ -21,10 +22,11 @@ void RandomState_RestoreSeed(RANDOM_STATE *state, uint16_t seed);
 
 void RandomState_ResetGenerated(RANDOM_STATE *state);
 
-// Advances once and returns the rotated seed.
+// Advances once and returns the new seed.
 uint16_t RandomState_U16(RANDOM_STATE *state);
 
-// Advances twice and returns the two values before rotation, high first.
+// Advances twice and returns the two values each step computes before it
+// rotates the seed, the first in the high half.
 uint32_t RandomState_U32(RANDOM_STATE *state);
 
 // Returns a value from 0 up to 1.
