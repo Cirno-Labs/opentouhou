@@ -113,6 +113,17 @@ static void M_UpdatePad(M_NATIVE *const native)
     }
 }
 
+// Reports the recorded pad buttons of the frame as player 1's joystick
+// buttons. A case records the joystick pad, so a gamepad button always
+// reads false.
+static bool M_IsPadButtonHeld(const int32_t player, const INPUT_BINDING button)
+{
+    const uint16_t code = button.codes[0];
+    return player == 0 && button.device == INPUT_DEVICE_JOYSTICK
+        && button.count == 1 && (code & JOY_TAG_MASK) == JOY_TAG_BUTTON
+        && code < 32 && (m_Native->pad_held >> code & 1u) != 0;
+}
+
 static bool M_GetKeyPress(INPUT_BINDING *const out)
 {
     if (m_Native->key_pending) {
@@ -291,6 +302,7 @@ static RESULT M_Start(M_NATIVE *const native)
     m_Host.get_wall_clock = M_GetWallClock;
     m_Host.get_date = M_GetDate;
     m_Host.get_pad_press = M_GetPadPress;
+    m_Host.is_pad_button_held = M_IsPadButtonHeld;
     m_Host.get_key_press = M_GetKeyPress;
     Host_Use(&m_Host);
     M_UseUtc();
