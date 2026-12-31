@@ -190,6 +190,15 @@ RESULT Replay_SetGame(const REPLAY_GAME *game);
 // without an active replay, a created movement or the stage's record.
 RESULT Replay_StartStage(PLAYER_MOVEMENT *movement, bool new_run);
 
+// Gives the REPLAY_STAGE_RECORD_SIZE bytes of record of the stage that a
+// recording runs, which hold the spell card completion times. Returns
+// nullptr without a recorded stage.
+uint8_t *Replay_GetRecordingStage(void);
+
+// Gives the record of the stage that a playback runs, or nullptr without a
+// replayed stage.
+const uint8_t *Replay_GetReplayedStage(void);
+
 // Pauses or resumes the replay's elements.
 void Replay_SetPaused(bool paused);
 
