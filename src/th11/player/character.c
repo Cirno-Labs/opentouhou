@@ -48,6 +48,7 @@
 #define M_DEATH_DROP_FRAME 3
 #define M_DYING_FRAMES 30
 #define M_RESPAWN_INVULNERABLE 280
+#define M_START_INVULNERABLE 120
 // Each glide frame adds a damage circle around the player.
 #define M_RESPAWN_DAMAGE_RADIUS 32.0f
 #define M_RESPAWN_DAMAGE_GROWTH 16.0f
@@ -383,6 +384,7 @@ RESULT Player_Register(void)
     player->mode = PLAYER_MODE_RESPAWNING;
     FrameTimer_Reset(&player->state_timer);
     FrameTimer_Reset(&player->age_timer);
+    FrameTimer_Set(&player->invulnerable_timer, M_START_INVULNERABLE);
     const float half = player->sizes.hit_width * 0.5f;
     player->half_size = (VEC3) { half, half, 5.0f };
     Player_RefreshOptions(&player->movement);
