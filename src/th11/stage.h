@@ -232,8 +232,11 @@ RESULT Stage_Load(int32_t stage);
 
 // Starts a sprite at the script of each quad and the stage script, and
 // adds the update element (priority 12) and the draw elements (priorities
-// 2 and 5).
+// 2 and 5), disabled until Stage_SetEnabled.
 RESULT Stage_Register(void);
+
+// Enables or pauses the loaded stage's elements.
+void Stage_SetEnabled(bool enabled);
 
 // Starts the switch from the faded stage to the loaded one: fades the play
 // area out to black over 30 frames as the faded stage goes, and holds the

@@ -174,6 +174,13 @@ static RESULT M_SetupWith(const char *const case_name, const M_STD *const std)
     return Stage_Load(1);
 }
 
+// Registers the loaded stage and enables it, as its first calc does.
+static void M_Register(void)
+{
+    CHECK(Result_Log(Stage_Register(), LOG_LEVEL_ERROR));
+    Stage_SetEnabled(true);
+}
+
 static void M_Setup(
     const char *const case_name, const M_INSTR *const script,
     const int32_t count)
@@ -181,7 +188,7 @@ static void M_Setup(
     M_STD std;
     M_BuildStd(&std, script, count);
     CHECK(Result_Log(M_SetupWith(case_name, &std), LOG_LEVEL_ERROR));
-    CHECK(Result_Log(Stage_Register(), LOG_LEVEL_ERROR));
+    M_Register();
 }
 
 static void M_Teardown(void)
@@ -300,6 +307,30 @@ TEST(a_step_runs_the_stage_once_outside_the_calcs)
     Stage_Step();
     CHECK_EQ_INT(g_Stage->frames, 3);
     CHECK_EQ_INT(g_Stage->script.time.current, 3);
+    M_Teardown();
+}
+
+TEST(a_registered_stage_waits_until_it_is_enabled)
+{
+    // The game enables a next stage's elements only once the stage before
+    // has shown its result, so its clock must not run while it is loaded.
+    const int32_t stop_time = 100;
+    const int32_t held_calcs = 3;
+    const int32_t enabled_calcs = 2;
+    const M_INSTR script[] = {
+        { stop_time, STAGE_OP_STOP, 0, {} },
+    };
+    M_STD std;
+    M_BuildStd(&std, script, 1);
+    CHECK(Result_Log(M_SetupWith("held", &std), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Stage_Register(), LOG_LEVEL_ERROR));
+    const int32_t time = g_Stage->script.time.current;
+    M_Run(held_calcs);
+    CHECK_EQ_INT(g_Stage->frames, 0);
+    CHECK_EQ_INT(g_Stage->script.time.current, time);
+    Stage_SetEnabled(true);
+    M_Run(enabled_calcs);
+    CHECK_EQ_INT(g_Stage->frames, enabled_calcs);
     M_Teardown();
 }
 
@@ -459,7 +490,7 @@ TEST(a_quad_sits_at_its_place_plus_the_script_position)
     M_PutF32(&std, M_OBJECT_OFFSET + 0x1c + 12, 20.0f);
     M_PutF32(&std, M_OBJECT_OFFSET + 0x1c + 16, 30.0f);
     CHECK(Result_Log(M_SetupWith("place", &std), LOG_LEVEL_ERROR));
-    CHECK(Result_Log(Stage_Register(), LOG_LEVEL_ERROR));
+    M_Register();
     M_Run(1);
     Gfx_BeginTick((GFX_COLOR) {});
     Chain_RunDraw();
@@ -479,7 +510,7 @@ static void M_SetupFade(const char *const case_name)
 {
     M_Setup(case_name, m_Stop, 1);
     CHECK(Result_Log(Stage_Load(2), LOG_LEVEL_ERROR));
-    CHECK(Result_Log(Stage_Register(), LOG_LEVEL_ERROR));
+    M_Register();
     Stage_BeginFade();
 }
 
@@ -708,7 +739,7 @@ TEST(middle_plane_samples_keep_a_box_whose_corners_cross_both_clip_planes)
     M_PutF32(&std, M_OBJECT_OFFSET + 0x1c + 16, -600);
     CHECK(
         Result_Log(M_SetupWith("middle-culling-plane", &std), LOG_LEVEL_ERROR));
-    CHECK(Result_Log(Stage_Register(), LOG_LEVEL_ERROR));
+    M_Register();
     M_RunFrames(1);
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 1);
     CHECK_EQ_INT(g_Stage->draws.accepted_objects, 1);
@@ -728,7 +759,7 @@ TEST(repeated_instances_draw_distinct_positions_and_presentation_ids)
     M_PutF32(&std, M_INSTANCES_OFFSET + 20, 25);
     M_PutI16(&std, M_INSTANCES_OFFSET + 32, -1);
     CHECK(Result_Log(M_SetupWith("repeated-instances", &std), LOG_LEVEL_ERROR));
-    CHECK(Result_Log(Stage_Register(), LOG_LEVEL_ERROR));
+    M_Register();
     M_RunFrames(1);
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 2);
     CHECK(GfxRecorder_Quad(0)->world.m[3][0] == 0);
@@ -792,7 +823,7 @@ TEST(same_parity_retry_replaces_the_owner_without_leaving_old_callbacks)
     M_Setup("retry", m_Stop, 1);
     M_Run(5);
     CHECK(Result_Log(Stage_Load(1), LOG_LEVEL_ERROR));
-    CHECK(Result_Log(Stage_Register(), LOG_LEVEL_ERROR));
+    M_Register();
     M_Run(1);
     CHECK_EQ_INT(g_Stage->frames, 1);
     CHECK_EQ_INT(g_Stage->data.slot, 4);
@@ -809,7 +840,7 @@ static void M_SetupMesh(const char *const name, const int32_t mode)
     M_BuildStd(&std, script, 2);
     CHECK(Result_Log(M_SetupWith(name, &std), LOG_LEVEL_ERROR));
     CHECK(Result_Log(Anm_Load(0, "stage.anm"), LOG_LEVEL_ERROR));
-    CHECK(Result_Log(Stage_Register(), LOG_LEVEL_ERROR));
+    M_Register();
     Random_SeedEffects(123);
 }
 
@@ -904,7 +935,7 @@ static void M_RunRetail(const int32_t number)
     GameTime_Resume();
     CHECK(Result_Log(Anm_Load(0, "text.anm"), LOG_LEVEL_ERROR));
     CHECK(Result_Log(Stage_Load(number), LOG_LEVEL_ERROR));
-    CHECK(Result_Log(Stage_Register(), LOG_LEVEL_ERROR));
+    M_Register();
     printf(
         "stage%02d.std: %s, %d objects, %d VMs, %d instances, %d "
         "instructions\n",
@@ -1044,7 +1075,7 @@ TEST(stage_camera_snapshots_keep_viewports_and_fractional_fog_channels)
     background.fog_color = COLOR_ARGB(255, 5, 4, 3);
     Render_SetCamera(RENDER_STAGE_BACKGROUND, &background);
     CHECK(Result_Log(Stage_Load(2), LOG_LEVEL_ERROR));
-    CHECK(Result_Log(Stage_Register(), LOG_LEVEL_ERROR));
+    M_Register();
     background.viewport.width = 640;
     background.fog_channels[0] = 255;
     Render_SetCamera(RENDER_STAGE_BACKGROUND, &background);
@@ -1064,9 +1095,9 @@ TEST(failed_retry_does_not_publish_a_faded_stage_as_current)
 {
     M_Setup("failed-retry-with-faded", m_Stop, 1);
     CHECK(Result_Log(Stage_Load(2), LOG_LEVEL_ERROR));
-    CHECK(Result_Log(Stage_Register(), LOG_LEVEL_ERROR));
+    M_Register();
     CHECK(Result_Log(Stage_Load(1), LOG_LEVEL_ERROR));
-    CHECK(Result_Log(Stage_Register(), LOG_LEVEL_ERROR));
+    M_Register();
     M_RemoveFixtureAnimation();
     CHECK(!Result_Ignore(Stage_Load(1)));
     CHECK_EQ_INT(g_Stage->data.sprite_count, 0);

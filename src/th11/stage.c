@@ -1214,11 +1214,25 @@ RESULT Stage_Register(void)
     M_StartQuads(stage);
     stage->script.index = 0;
     Chain_InitElem(&elems->calc, M_Update, stage);
+    elems->calc.disabled = true;
     MUST(Chain_AddCalc(&elems->calc, M_CALC_PRIORITY));
     Chain_InitElem(&elems->draw_back, M_DrawBack, stage);
+    elems->draw_back.disabled = true;
     MUST(Chain_AddDraw(&elems->draw_back, M_DRAW_BACK_PRIORITY));
     Chain_InitElem(&elems->draw_front, M_DrawFront, stage);
+    elems->draw_front.disabled = true;
     return Chain_AddDraw(&elems->draw_front, M_DRAW_FRONT_PRIORITY);
+}
+
+void Stage_SetEnabled(const bool enabled)
+{
+    if (m_Current == nullptr) {
+        return;
+    }
+    M_ELEMS *const elems = M_GetElems(m_Current);
+    elems->calc.disabled = !enabled;
+    elems->draw_back.disabled = !enabled;
+    elems->draw_front.disabled = !enabled;
 }
 
 void Stage_BeginFade(void)
