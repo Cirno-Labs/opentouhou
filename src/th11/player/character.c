@@ -413,6 +413,8 @@ void Player_StartStage(void)
         PLAYER_FLAG_SPARED | PLAYER_FLAG_ARMED | PLAYER_FLAG_CLEARED;
     player->flags &= ~dropped;
     Player_ResetOptions(&player->movement);
+    // The stage clear took the options away; the power brings them back.
+    Player_RefreshOptions(&player->movement);
 }
 
 void Player_ClearStage(void)
