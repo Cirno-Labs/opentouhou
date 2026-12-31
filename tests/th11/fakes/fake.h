@@ -7,6 +7,7 @@
 
 #include "th11/bomb.h"
 #include "th11/player/character.h"
+#include "th11/replay.h"
 
 #include "core/math/vec.h"
 
@@ -36,3 +37,14 @@ typedef struct {
 // mode, flags and timers.
 extern PLAYER fake_PlayerState;
 extern FAKE_PLAYER fake_Player;
+
+typedef struct {
+    // Holds what Replay_GetRecordingStage returns.
+    uint8_t *recording_stage;
+    // Holds what Replay_GetReplayedStage returns.
+    const uint8_t *replayed_stage;
+} FAKE_REPLAY;
+
+// Shows as g_Replay, which stays inactive.
+extern REPLAY fake_ReplayState;
+extern FAKE_REPLAY fake_Replay;

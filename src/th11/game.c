@@ -14,6 +14,7 @@
 #include "th11/screen_effect.h"
 #include "th11/session.h"
 #include "th11/sound.h"
+#include "th11/spell_card.h"
 
 #include "core/base/hook.h"
 #include "core/base/log.h"
@@ -85,6 +86,12 @@ bool Game_Tick(const BUTTONS_SAMPLE *const input)
     Result_Log(Anm_FlushScreenCopies(), LOG_LEVEL_WARNING);
     FrameTiming_Update(1);
     Ascii_SetFrameRate(g_FrameTiming->fps);
+    if (g_SpellCard->registered
+        && !Result_Log(
+            SpellCard_SettleTime((double)input->frame_microseconds / 1000000.0),
+            LOG_LEVEL_ERROR)) {
+        return false;
+    }
     return true;
 }
 

@@ -13,6 +13,7 @@
 #include "th11/render.h"
 #include "th11/session.h"
 #include "th11/sound.h"
+#include "th11/spell_card.h"
 
 #include "core/base/assert.h"
 #include "core/base/color.h"
@@ -28,6 +29,24 @@
 
 // Names the interrupt that ends a looping ANM script.
 #define M_ANM_INTERRUPT_END 1
+
+// Names the spells that cut the damage to a fifth while the player is
+// shielded.
+#define M_CARD_DAMPED_FIRST 0x9e
+#define M_CARD_DAMPED_LAST 0xa1
+// Names the spells that guard the boss while a special runs.
+#define M_CARD_GUARDED_FIRST 0xa5
+#define M_CARD_GUARDED_LAST 0xae
+// Names the ring drawn around a guarded boss: a script of the stage's
+// third enemy ANM.
+#define M_GUARD_SCRIPT 0x15
+#define M_GUARD_ANM 2
+// Names the sprite slot that holds the guard ring, also its ANM layer.
+#define M_GUARD_SPRITE 9
+// Sizes the boss's hitbox to the ring while it is guarded.
+#define M_GUARD_HIT_SIZE 192.0f
+// Gives the boss its hitbox back once the guard ends.
+#define M_BOSS_HIT_SIZE 48.0f
 
 // Keeps an enemy from EnemyPool_KillAll unless it is ENEMY_FLAG_SWEPT.
 #define M_KILL_PROTECTED                                                       \
@@ -288,7 +307,10 @@ static int32_t M_Transition(ENEMY *const enemy)
         interrupt->life = -1;
         FrameTimer_Reset(&enemy->timer);
         enemy->flags |= ENEMY_FLAG_TIMED_OUT;
-        enemy->pool->int_vars[2] = 0;
+        if (!g_SpellCard->bonus_frozen) {
+            SpellCard_TimeOut();
+            enemy->pool->int_vars[2] = 0;
+        }
         return interrupt->time_sub;
     }
     return -1;
@@ -310,6 +332,40 @@ static bool M_Interrupt(ENEMY *const enemy)
     return true;
 }
 
+static bool M_Protected(void)
+{
+    return g_SpellCard->active && g_SpellCard->card >= M_CARD_GUARDED_FIRST
+        && g_SpellCard->card <= M_CARD_GUARDED_LAST && g_Bomb->running
+        && (g_Player->flags & PLAYER_FLAG_ARMED) == 0;
+}
+
+static void M_Protection(ENEMY *const enemy)
+{
+    if ((enemy->flags & ENEMY_FLAG_BOSS) == 0
+        || (enemy->flags & ENEMY_FLAG_INTANGIBLE) != 0) {
+        return;
+    }
+    ANM_ID *const ring = &enemy->sprites[M_GUARD_SPRITE];
+    if (M_Protected()) {
+        if (Anm_Find(*ring) == nullptr) {
+            const int32_t slot = EnemyEcl_GetAnmSlot(M_GUARD_ANM);
+            *ring = Anm_Spawn(
+                ANM_SPAWN_PRIMARY_BACK, slot, M_GUARD_SCRIPT, M_GUARD_SPRITE);
+        }
+        ANM_VM *const vm = Anm_Find(*ring);
+        if (vm != nullptr) {
+            Anm_PlaceAt(vm, Playfield_ToScreen(enemy->final.pos));
+        }
+        enemy->hit_size.x = M_GUARD_HIT_SIZE;
+        enemy->hit_size.y = M_GUARD_HIT_SIZE;
+    } else if (Anm_Find(*ring) != nullptr) {
+        Anm_Interrupt(*ring, M_ANM_INTERRUPT_END);
+        *ring = 0;
+        enemy->hit_size.x = M_BOSS_HIT_SIZE;
+        enemy->hit_size.y = M_BOSS_HIT_SIZE;
+    }
+}
+
 static bool M_TakeDamage(ENEMY *const enemy)
 {
     const VEC3 size = { enemy->hit_size.x, enemy->hit_size.y, 0.0f };
@@ -328,8 +384,23 @@ static bool M_TakeDamage(ENEMY *const enemy)
         || g_Player->mode == PLAYER_MODE_RESPAWNING) {
         damage /= 5;
     }
+    const bool active = g_SpellCard->active;
+    const bool shielded = g_Bomb->running
+        || g_Player->invulnerable_timer.current != 0
+        || (g_Player->flags & PLAYER_FLAG_SPARED) != 0;
+    if (active && g_SpellCard->card >= M_CARD_DAMPED_FIRST
+        && g_SpellCard->card <= M_CARD_DAMPED_LAST && shielded
+        && (g_Player->flags & PLAYER_FLAG_ARMED) == 0) {
+        damage /= 5;
+    }
+    if (active && M_Protected()) {
+        damage = 0;
+    }
     if (damage == 0) {
         return true;
+    }
+    if (g_SpellCard->active && g_SpellCard->bomb_pending) {
+        damage /= 7;
     }
     if ((enemy->flags & ENEMY_FLAG_INVINCIBLE) == 0
         && enemy->invulnerable_timer.current <= 0) {
@@ -424,6 +495,8 @@ static void M_Present(ENEMY *const enemy)
     }
     const bool strong =
         (enemy->flags & (ENEMY_FLAG_STRONG | ENEMY_FLAG_BOSS)) != 0;
+    const bool vulnerable = !g_SpellCard->active || !g_SpellCard->bonus_frozen;
+    const bool spell = g_SpellCard->active;
     if (enemy->flash_frames != 0) {
         vm->use_color2 = false;
         if ((enemy->flags & ENEMY_FLAG_BOSS) != 0) {
@@ -434,16 +507,19 @@ static void M_Present(ENEMY *const enemy)
         vm->use_color2 = true;
         vm->color2 = COLOR_ARGB(0xff, 0x00, 0x00, 0xff);
         enemy->flash_frames = 4;
-        const bool nearly_down = strong && enemy->life_to_interrupt < 900;
         Sound_PlayEffectAt(
-            nearly_down ? SOUND_EFFECT_DAMAGE_1 : SOUND_EFFECT_DAMAGE,
+            strong && vulnerable
+                    && enemy->life_to_interrupt < (spell ? 200 : 900)
+                ? SOUND_EFFECT_DAMAGE_1
+                : SOUND_EFFECT_DAMAGE,
             enemy->final.pos.x);
     } else if (enemy->timer.current % 4 == 0) {
         if ((enemy->flags & ENEMY_FLAG_PURPLE_FLASH) != 0) {
             vm->use_color2 = true;
             vm->color2 = COLOR_ARGB(0xff, 0xff, 0x00, 0xff);
         }
-        if (strong && enemy->life_to_interrupt < 500) {
+        if (strong && vulnerable
+            && enemy->life_to_interrupt < (spell ? 100 : 500)) {
             vm->use_color2 = true;
             vm->color2 = COLOR_ARGB(0xff, 0x00, 0x00, 0xff);
         }
@@ -501,6 +577,7 @@ static bool M_Tick(ENEMY *const enemy)
     if (EnemyEcl_RunScript(&enemy->script, speed) == ECL_RUN_DELETE) {
         return false;
     }
+    M_Protection(enemy);
     enemy->flags &= ~(uint32_t)ENEMY_FLAG_HIT;
     if ((enemy->flags & (ENEMY_FLAG_NO_HIT | ENEMY_FLAG_INTANGIBLE)) == 0
         && !M_TakeDamage(enemy)) {
@@ -558,7 +635,8 @@ static CHAIN_STATUS M_Calc(void *const arg)
             Gui_HideBossMarker();
         } else {
             Gui_ShowBossMarker(
-                boss->final.pos.x, boss->life_to_interrupt, false);
+                boss->final.pos.x, boss->life_to_interrupt,
+                g_SpellCard->active);
         }
     } else {
         Gui_HideBoss();

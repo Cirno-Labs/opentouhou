@@ -22,6 +22,7 @@
 #include "th11/render.h"
 #include "th11/session.h"
 #include "th11/sound.h"
+#include "th11/spell_card.h"
 
 #include "core/base/memory.h"
 
@@ -61,6 +62,7 @@ static const TH11_ECL_INSTR m_Transition[] = {
 static SHOT_LIST m_EmptyLists[10];
 static ANM_BUILDER m_Builder;
 static uint8_t m_Ecl[32768];
+static uint8_t m_Recording[REPLAY_STAGE_RECORD_SIZE];
 static ANM_VM m_Primary;
 static SHOT_TYPE m_ShotType;
 static PLAYER *const m_Player = &fake_PlayerState;
@@ -153,6 +155,9 @@ static void M_ResetOwners(void)
     memset(&m_Primary, 0, sizeof(m_Primary));
     memset(&m_ShotType, 0, sizeof(m_ShotType));
     memset(&m_ItemInput, 0, sizeof(m_ItemInput));
+    memset(m_Recording, 0, sizeof(m_Recording));
+    memset(&fake_Replay, 0, sizeof(fake_Replay));
+    fake_Replay.recording_stage = m_Recording;
 }
 
 static void M_CreateOwners(void)
@@ -175,6 +180,8 @@ static void M_CreateOwners(void)
         ItemPool_Register(m_Movement, &m_ItemInput), LOG_LEVEL_ERROR));
     CHECK(Result_Log(PopupPool_Register(&m_Movement->pos), LOG_LEVEL_ERROR));
     CHECK(Result_Log(EnemyPool_Register(1), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(
+        SpellCard_Register(&fake_PlayerState.movement.pos), LOG_LEVEL_ERROR));
     Gui_HideBoss();
     Gui_HideBossMarker();
     Gui_ClearBossSections();
@@ -208,6 +215,7 @@ void EnemySetup_Begin(void)
 void EnemySetup_End(void)
 {
     EnemyPool_Remove();
+    SpellCard_Remove();
     ItemPool_Remove();
     PopupPool_Remove();
     Player_DestroyShots(m_Shots);
@@ -230,6 +238,11 @@ ENEMY *EnemySetup_Spawn(void)
         .score = 1000,
     };
     return EnemyPool_Spawn(&spawn, EnemyEcl_FindSub("main"));
+}
+
+void EnemySetup_SpawnBoss(void)
+{
+    EnemyPool_AssignBoss(0, EnemySetup_Spawn());
 }
 
 void EnemySetup_Run(const int32_t frames)

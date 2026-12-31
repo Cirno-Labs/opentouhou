@@ -11,6 +11,7 @@
 #include "th11/item_pool.h"
 #include "th11/random.h"
 #include "th11/session.h"
+#include "th11/spell_card.h"
 
 #include "core/math/common.h"
 #include "core/math/x87.h"
@@ -536,6 +537,21 @@ TEST(drops_use_real_items_and_game_rng_with_unrounded_ellipse_products)
     for (int32_t i = 0; i < ENEMY_DROP_COUNT; i++) {
         CHECK_EQ_INT(actor->drops.counts[i], 0);
     }
+    EnemySetup_End();
+}
+
+TEST(a_pending_bomb_divides_the_damage_by_seven)
+{
+    EnemySetup_Begin();
+    ENEMY *const actor = EnemySetup_Spawn();
+    actor->invulnerable_timer.current = 0;
+    EnemySetup_SpawnBoss();
+    fake_BombState.running = true;
+    SpellCard_Start(0, "Pending", 120, &g_EnemyPool->bosses[0]->final.pos);
+    CHECK(g_SpellCard->bomb_pending);
+    fake_Bomb.damage = 14;
+    EnemySetup_Run(2);
+    CHECK_EQ_INT(actor->life, 98);
     EnemySetup_End();
 }
 
