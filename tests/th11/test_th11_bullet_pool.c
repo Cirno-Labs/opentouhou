@@ -77,6 +77,8 @@ static ANM_VM m_Primary;
 static SHOT_TYPE m_Shot;
 static PLAYER_MOVEMENT m_Movement;
 static ITEM_PLAYER m_ItemPlayer;
+// Keeps the items from being collected.
+static const int32_t m_ItemMode = PLAYER_MODE_DYING;
 static VEC3 m_Min;
 static VEC3 m_Max;
 
@@ -314,6 +316,7 @@ static void M_Items(void)
     m_ItemPlayer.attract_max = &m_Max;
     m_ItemPlayer.focused_min = &m_Min;
     m_ItemPlayer.focused_max = &m_Max;
+    m_ItemPlayer.mode = &m_ItemMode;
     CHECK(Result_Log(
         ItemPool_Register(&m_Movement, &m_ItemPlayer), LOG_LEVEL_ERROR));
 }

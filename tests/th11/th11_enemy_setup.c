@@ -73,6 +73,8 @@ static PLAYER *const m_Player = &fake_PlayerState;
 static PLAYER_MOVEMENT *const m_Movement = &fake_PlayerState.movement;
 static PLAYER_SHOTS *const m_Shots = &fake_PlayerState.shots;
 static ITEM_PLAYER m_ItemInput;
+// Keeps the items from being collected.
+static const int32_t m_ItemMode = PLAYER_MODE_DYING;
 static BULLET_INPUT m_BulletInput;
 static LASER_INPUT m_LaserInput;
 static bool m_SpellActive;
@@ -206,6 +208,7 @@ static void M_CreateOwners(void)
     m_ItemInput.attract_max = &m_Bounds;
     m_ItemInput.focused_min = &m_Bounds;
     m_ItemInput.focused_max = &m_Bounds;
+    m_ItemInput.mode = &m_ItemMode;
     CHECK(Result_Log(
         ItemPool_Register(m_Movement, &m_ItemInput), LOG_LEVEL_ERROR));
     CHECK(Result_Log(PopupPool_Register(&m_Movement->pos), LOG_LEVEL_ERROR));

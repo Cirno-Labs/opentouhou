@@ -157,6 +157,11 @@ static bool M_IsInBox(
         || maximum->y < lower_y);
 }
 
+static PLAYER_MODE M_PlayerMode(void)
+{
+    return (PLAYER_MODE)*m_Player->mode;
+}
+
 static void M_Move(ITEM *const item)
 {
     const float scale = GameTime_GetSpeed();
@@ -195,7 +200,7 @@ static void M_Seek(ITEM *const item)
     if (item->speed < M_MAX_SEEK_SPEED) {
         item->speed = (float)(item->speed + (double)M_SEEK_SPEEDUP);
     }
-    if (m_Player->dying) {
+    if (M_PlayerMode() == PLAYER_MODE_HIT) {
         item->state = ITEM_FALLING;
         item->velocity.x = 0.0f;
         item->velocity.y = 0.0f;
@@ -214,7 +219,8 @@ static bool M_MoveItem(ITEM *const item)
     switch (item->state) {
     case ITEM_FALLING: {
         const bool below_line = !(m_Movement->pos.y < M_COLLECT_LINE);
-        if (!((!m_Player->can_collect || m_Player->dying
+        const PLAYER_MODE mode = M_PlayerMode();
+        if (!((mode == PLAYER_MODE_DYING || mode == PLAYER_MODE_HIT
                || (item->timer.current < 40 && below_line)
                || (g_Session->gauge.value < SESSION_GAUGE_FULL && below_line))
               && !Gui_IsMsgRunning())) {
@@ -396,7 +402,7 @@ static bool M_UpdateItem(ITEM *const item)
     if (!M_MoveItem(item)) {
         return false;
     }
-    if (m_Player->can_collect) {
+    if (M_PlayerMode() != PLAYER_MODE_DYING) {
         if (M_IsInBox(
                 item->pos, m_Player->collect_min, m_Player->collect_max)) {
             const bool filled = M_Collect(item);
@@ -519,6 +525,7 @@ RESULT ItemPool_Register(
             || player->attract_min == nullptr || player->attract_max == nullptr
             || player->focused_min == nullptr || player->focused_max == nullptr,
         "item player bounds are missing");
+    FAIL_IF(player->mode == nullptr, "item player mode is missing");
     const ANM_FILE *const file = Anm_GetFile(ECL_ANM_SLOT_BULLET);
     FAIL_IF(
         file == nullptr

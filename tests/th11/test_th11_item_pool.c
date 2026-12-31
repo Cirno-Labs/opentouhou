@@ -131,6 +131,7 @@ static ANM_VM m_Primary;
 static SHOT_TYPE m_Shot;
 static PLAYER_MOVEMENT m_Movement;
 static ITEM_PLAYER m_Player;
+static int32_t m_Mode;
 static VEC3 m_CollectMin;
 static VEC3 m_CollectMax;
 static VEC3 m_AttractMin;
@@ -232,7 +233,8 @@ static void M_InitPlayerView(void)
     m_Player.focused_min = &m_FocusedMin;
     m_Player.focused_max = &m_FocusedMax;
     m_Player.attraction_speed = 6.0f;
-    m_Player.can_collect = true;
+    m_Mode = PLAYER_MODE_ALIVE;
+    m_Player.mode = &m_Mode;
     M_SetBounds(m_Movement.pos);
 }
 
@@ -556,7 +558,7 @@ TEST(waiting_draw_binds_the_bullet_sprite_without_activating_or_showing_the_vm)
 TEST(falling_motion_uses_raw_game_speed_and_timer_uses_near_one_snapping)
 {
     M_Begin();
-    m_Player.can_collect = false;
+    m_Mode = PLAYER_MODE_DYING;
     for (int32_t i = 0; i < 6; i++) {
         CHECK(Result_Log(
             ItemPool_Register(&m_Movement, &m_Player), LOG_LEVEL_ERROR));
@@ -581,7 +583,7 @@ TEST(falling_motion_uses_raw_game_speed_and_timer_uses_near_one_snapping)
 TEST(falling_gravity_stops_horizontal_velocity_and_caps_downward_speed)
 {
     M_Begin();
-    m_Player.can_collect = false;
+    m_Mode = PLAYER_MODE_DYING;
     ItemPool_Spawn((VEC3) { 0, 200, 0 }, ITEM_POINT, 0xffffffff, 0, 3);
     M_Run(1);
     CHECK_EQ_INT(g_ItemPool->items[0].pos.x, 3);
@@ -596,7 +598,7 @@ TEST(
     only_expired_launched_items_lower_rank_and_expiration_skips_animation_and_timer)
 {
     M_Begin();
-    m_Player.can_collect = false;
+    m_Mode = PLAYER_MODE_DYING;
     ItemPool_Spawn((VEC3) { 20, 480, 0 }, ITEM_POINT, 0xffffffff, 0, 0);
     ItemPool_Spawn((VEC3) { 20, 480, 0 }, ITEM_CANCEL, 0, -MATH_HALF_PI, 1);
     M_Run(1);
@@ -615,7 +617,7 @@ TEST(
     launched_items_move_twice_on_the_turning_calc_then_seek_even_without_pickup)
 {
     M_Begin();
-    m_Player.can_collect = false;
+    m_Mode = PLAYER_MODE_DYING;
     ItemPool_Spawn((VEC3) { 0, 200, 0 }, ITEM_CANCEL, 0, -MATH_HALF_PI, 0.01f);
     M_Run(2);
     const ITEM *const item = &g_ItemPool->cancel_items[0];
@@ -630,7 +632,7 @@ TEST(
 TEST(seeking_speed_advances_during_zero_speed_and_same_position_aims_down)
 {
     M_Begin();
-    m_Player.can_collect = false;
+    m_Mode = PLAYER_MODE_DYING;
     ItemPool_Spawn(m_Movement.pos, ITEM_POINT, 0xffffffff, 0, 0);
     ItemPool_Attract();
     GameTime_SlowDown(0);
@@ -697,21 +699,19 @@ TEST(
     M_End();
 }
 
-TEST(
-    above_collection_line_seeks_immediately_but_disabled_or_dying_player_blocks_it)
+TEST(above_collection_line_seeks_immediately_but_dying_or_hit_player_blocks_it)
 {
     M_Begin();
     Player_SetMovementPosition(&m_Movement, (PLAYER_POINT) { 0, 100 * 128 });
     M_SetBounds(m_Movement.pos);
     ItemPool_Spawn((VEC3) { 80, 200, 0 }, ITEM_POINT, 0xffffffff, 0, 0);
-    m_Player.can_collect = false;
+    m_Mode = PLAYER_MODE_DYING;
     M_Run(1);
     CHECK_EQ_INT(g_ItemPool->items[0].state, ITEM_FALLING);
-    m_Player.can_collect = true;
-    m_Player.dying = true;
+    m_Mode = PLAYER_MODE_HIT;
     M_Run(1);
     CHECK_EQ_INT(g_ItemPool->items[0].state, ITEM_FALLING);
-    m_Player.dying = false;
+    m_Mode = PLAYER_MODE_ALIVE;
     M_Run(1);
     CHECK_EQ_INT(g_ItemPool->items[0].state, ITEM_SEEKING);
     M_End();
@@ -720,8 +720,7 @@ TEST(
 TEST(dialogue_overrides_every_automatic_attraction_block)
 {
     M_Begin();
-    m_Player.can_collect = false;
-    m_Player.dying = true;
+    m_Mode = PLAYER_MODE_HIT;
     CHECK(Result_Log(Gui_StartMsg(0), LOG_LEVEL_ERROR));
     CHECK(Gui_IsMsgRunning());
     ItemPool_Spawn((VEC3) { 80, 200, 0 }, ITEM_POINT, 0xffffffff, 0, 0);
@@ -735,12 +734,12 @@ TEST(dialogue_overrides_every_automatic_attraction_block)
     M_End();
 }
 
-TEST(dying_items_return_to_falling_but_the_player_can_still_collect)
+TEST(a_hit_drops_flying_items_but_the_player_can_still_collect)
 {
     M_Begin();
     ItemPool_Spawn((VEC3) { 40, 400, 0 }, ITEM_POINT, 0xffffffff, 0, 0);
     ItemPool_Attract();
-    m_Player.dying = true;
+    m_Mode = PLAYER_MODE_HIT;
     M_Run(1);
     const ITEM *const item = &g_ItemPool->items[0];
     CHECK_EQ_INT(item->state, ITEM_FALLING);
@@ -1102,7 +1101,7 @@ TEST(
     above_screen_items_keep_the_wrapped_negative_alpha_and_return_to_normal_sprites)
 {
     M_Begin();
-    m_Player.can_collect = false;
+    m_Mode = PLAYER_MODE_DYING;
     ItemPool_Spawn(
         (VEC3) { 20, -24, 0 }, ITEM_POINT, 0xff776655, MATH_HALF_PI, 64);
     M_Draw();
@@ -1134,7 +1133,7 @@ TEST(callbacks_start_disabled_and_calc_priority_is_twenty_one)
     M_Begin();
     CHECK(
         Result_Log(ItemPool_Register(&m_Movement, &m_Player), LOG_LEVEL_ERROR));
-    m_Player.can_collect = false;
+    m_Mode = PLAYER_MODE_DYING;
     ItemPool_Spawn((VEC3) { 20, 200, 0 }, ITEM_POINT, 0xffffffff, 0, 0);
     M_Run(1);
     CHECK_EQ_INT(g_ItemPool->items[0].timer.current, 0);
@@ -1158,7 +1157,7 @@ TEST(
     game_freeze_keeps_drawing_hidden_items_stop_both_and_chain_pause_keeps_draws)
 {
     M_Begin();
-    m_Player.can_collect = false;
+    m_Mode = PLAYER_MODE_DYING;
     ItemPool_Spawn((VEC3) { 20, 200, 0 }, ITEM_POINT, 0xffffffff, 0, 0);
     ItemPool_SetGameState(true, false);
     M_Run(1);
@@ -1207,7 +1206,7 @@ TEST(removal_and_chain_shutdown_clear_callbacks_and_keep_borrowed_owners)
 }
 
 TEST(
-    failed_registration_removes_the_previous_pool_and_rejects_missing_owners_or_bounds)
+    failed_registration_removes_the_previous_pool_and_rejects_missing_owners_bounds_or_mode)
 {
     M_Begin();
     ItemPool_Spawn((VEC3) { 20, 200, 0 }, ITEM_POINT, 0xffffffff, 0, 0);
@@ -1216,6 +1215,9 @@ TEST(
     CHECK(!Result_Ignore(ItemPool_Register(&m_Movement, nullptr)));
     ITEM_PLAYER invalid = m_Player;
     invalid.focused_max = nullptr;
+    CHECK(!Result_Ignore(ItemPool_Register(&m_Movement, &invalid)));
+    invalid = m_Player;
+    invalid.mode = nullptr;
     CHECK(!Result_Ignore(ItemPool_Register(&m_Movement, &invalid)));
     Anm_Free(ECL_ANM_SLOT_BULLET);
     CHECK(!Result_Ignore(ItemPool_Register(&m_Movement, &m_Player)));

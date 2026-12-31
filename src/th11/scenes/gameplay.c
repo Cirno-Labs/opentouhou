@@ -196,7 +196,7 @@ static RESULT M_RegisterPools(void)
     m_ItemPlayer.focused_min = &player->focused_min;
     m_ItemPlayer.focused_max = &player->focused_max;
     m_ItemPlayer.attraction_speed = M_ATTRACTION_SPEED;
-    m_ItemPlayer.can_collect = true;
+    m_ItemPlayer.mode = &player->mode;
     MUST(ItemPool_Register(Player_GetMovement(), &m_ItemPlayer), "items");
     memset(&m_LaserInput, 0, sizeof(m_LaserInput));
     m_LaserInput.shots = Player_GetShots();

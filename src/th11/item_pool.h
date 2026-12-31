@@ -94,17 +94,19 @@ typedef struct {
     // Points at the corners of the box that attracts items, focused.
     const VEC3 *focused_min;
     const VEC3 *focused_max;
-    float attraction_speed; // of the flight to the player
-    bool can_collect;
-    bool dying; // drops seeking and attracted items back to falling
+    // Holds the speed of the flight to the player.
+    float attraction_speed;
+    // Points at the PLAYER_MODE. A dying player collects nothing, and a hit
+    // one drops the flying items back to falling.
+    const int32_t *mode;
 } ITEM_PLAYER;
 
 extern const ITEM_POOL *const g_ItemPool;
 
 // Clears the pool and adds the update (priority 21) and draw (25)
 // elements, disabled. Reads movement and player until ItemPool_Remove.
-// Fails, adding nothing, when movement or a box is missing or bullet.anm
-// lacks an item script.
+// Fails, adding nothing, when movement, a box or the mode is missing or
+// bullet.anm lacks an item script.
 RESULT ItemPool_Register(PLAYER_MOVEMENT *movement, const ITEM_PLAYER *player);
 
 // Removes both elements and the items. Does nothing when not registered.
