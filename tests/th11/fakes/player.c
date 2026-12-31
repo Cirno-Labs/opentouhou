@@ -1,7 +1,7 @@
-// Implements th11/player/character.h: shows fake_PlayerState as g_Player,
-// which only a test moves, and answers the circle test from fake_Player.
+// Fakes th11/player/character.h, answering from fake_Player and logging.
 #include "tests/th11/fakes/fake.h"
 #include "th11/player/character.h"
+#include "th11/session.h"
 
 PLAYER fake_PlayerState;
 FAKE_PLAYER fake_Player;
@@ -13,15 +13,18 @@ void Player_Reset(void)
 
 RESULT Player_Register(void)
 {
-    return OK;
+    Fake_Log("player");
+    return Session_SetPowerLimits(400, 100);
 }
 
 void Player_Remove(void)
 {
+    Fake_Log("~player");
 }
 
 void Player_StartStage(void)
 {
+    Fake_Log("player.start");
 }
 
 void Player_Update(void)
