@@ -44,7 +44,7 @@ static void M_ApplyEffects(BOMB *const bomb, const BOMB_INPUT *const input)
             Bomb_ClearCircle(input, center, child->scale_y);
             LaserPool_ClearCircle(
                 center, child->scale_y,
-                (~*input->spell_flags) & BULLET_SPELL_RUNNING, true);
+                *input->spell_active ? 0 : LASER_CLEAR_ITEMS, true);
         }
     }
 }

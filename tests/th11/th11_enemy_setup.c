@@ -75,7 +75,7 @@ static PLAYER_SHOTS *const m_Shots = &fake_PlayerState.shots;
 static ITEM_PLAYER m_ItemInput;
 static BULLET_INPUT m_BulletInput;
 static LASER_INPUT m_LaserInput;
-static uint32_t m_SpellFlags;
+static bool m_SpellActive;
 static int32_t m_SpellId;
 static int32_t m_Invulnerable;
 static VEC3 m_Bounds;
@@ -182,7 +182,7 @@ static void M_ResetOwners(void)
     memset(&m_ItemInput, 0, sizeof(m_ItemInput));
     memset(&m_BulletInput, 0, sizeof(m_BulletInput));
     memset(&m_LaserInput, 0, sizeof(m_LaserInput));
-    m_SpellFlags = 0;
+    m_SpellActive = false;
     m_SpellId = 0;
     m_Invulnerable = 0;
     memset(m_Recording, 0, sizeof(m_Recording));
@@ -212,7 +212,7 @@ static void M_CreateOwners(void)
     m_BulletInput.player_pos = &m_Movement->pos;
     m_BulletInput.check_rectangle = M_CheckRectangle;
     m_BulletInput.check_circle = M_CheckCircle;
-    m_BulletInput.spell_flags = &m_SpellFlags;
+    m_BulletInput.spell_active = &m_SpellActive;
     m_BulletInput.spell_id = &m_SpellId;
     CHECK(Result_Log(BulletPool_Register(&m_BulletInput), LOG_LEVEL_ERROR));
     m_LaserInput.shots = m_Shots;

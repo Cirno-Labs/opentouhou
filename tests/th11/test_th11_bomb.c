@@ -54,7 +54,7 @@ static BULLET_INPUT m_BulletInput;
 static LASER_INPUT m_LaserInput;
 static ITEM_PLAYER m_ItemInput;
 static uint32_t m_PlayerFlags;
-static uint32_t m_SpellFlags;
+static bool m_SpellActive;
 static int32_t m_PlayerMode;
 static int32_t m_SpellAge;
 static int32_t m_SpellId;
@@ -122,7 +122,7 @@ static void M_Clear(
     }
     m_ClearCalls++;
     if (m_MutateSpell) {
-        m_SpellFlags ^= 1u;
+        m_SpellActive = !m_SpellActive;
         m_SpellId = 158;
     }
 }
@@ -248,7 +248,7 @@ static void M_Init(const int32_t selection)
     Anm_ResetDrawState();
     m_PlayerFlags = 0;
     m_PlayerMode = 1;
-    m_SpellFlags = 0;
+    m_SpellActive = false;
     m_SpellAge = 0;
     m_SpellId = 0;
     m_Guard = 0;
@@ -281,7 +281,7 @@ static void M_Register(void)
     m_Input.shots = &m_Shots;
     m_Input.player_flags = &m_PlayerFlags;
     m_Input.player_mode = &m_PlayerMode;
-    m_Input.spell_flags = &m_SpellFlags;
+    m_Input.spell_active = &m_SpellActive;
     m_Input.spell_age = &m_SpellAge;
     m_Input.spell_id = &m_SpellId;
     m_Input.set_player_flags = M_SetFlags;
@@ -296,7 +296,7 @@ static void M_Register(void)
     m_BulletInput.player_pos = &m_Movement.pos;
     m_BulletInput.check_circle = M_CheckCircle;
     m_BulletInput.check_rectangle = M_CheckRectangle;
-    m_BulletInput.spell_flags = &m_SpellFlags;
+    m_BulletInput.spell_active = &m_SpellActive;
     m_BulletInput.spell_id = &m_SpellId;
     CHECK(Result_Log(BulletPool_Register(&m_BulletInput), LOG_LEVEL_ERROR));
     memset(&m_LaserInput, 0, sizeof(m_LaserInput));
@@ -514,7 +514,7 @@ TEST(registration_requires_live_facts_callbacks_and_resources)
     Bomb_Remove();
     CHECK(!Result_Ignore(Bomb_Register(nullptr)));
     BOMB_INPUT input = m_Input;
-    input.spell_flags = nullptr;
+    input.spell_active = nullptr;
     CHECK(!Result_Ignore(Bomb_Register(&input)));
     input = m_Input;
     input.count_bomb = nullptr;
@@ -551,7 +551,7 @@ TEST(inactive_and_terminal_calc_do_not_advance_the_special_timer)
 TEST(busy_start_preserves_every_live_resource_and_common_effect)
 {
     M_Begin(2);
-    m_SpellFlags = 1;
+    m_SpellActive = true;
     m_SpellAge = 60;
     CHECK_EQ_INT(Bomb_Start(), BOMB_STARTED);
     CHECK(g_Bomb->late_in_card);
@@ -633,7 +633,7 @@ TEST(yukari_pulses_only_at_frame_180_then_clears_before_growing)
 TEST(suika_clears_fixed_96_and_retaliates_without_item_effects)
 {
     M_Begin(1);
-    m_SpellFlags = 1;
+    m_SpellActive = true;
     m_SpellId = 158;
     CHECK_EQ_INT(Bomb_Start(), BOMB_STARTED);
     const VEC3 origin = g_Bomb->pos;
@@ -1170,7 +1170,7 @@ TEST(radius_group_keeps_entry_adjustment_then_reloads_laser_item_flags)
 TEST(restricted_radius_divides_once_for_bullets_and_enemy_but_not_lasers)
 {
     M_Begin(2);
-    m_SpellFlags = 1;
+    m_SpellActive = true;
     m_SpellId = 158;
     CHECK_EQ_INT(Bomb_Start(), BOMB_STARTED);
     M_FireBullet((VEC3) { 10, 300, 0 }, 0, 0);
@@ -1215,7 +1215,7 @@ TEST(retaliation_circle_divides_for_spell_158_through_161_only)
 {
     M_Begin(1);
     M_FireBullet((VEC3) { 20, 100, 0 }, 0, 0);
-    m_SpellFlags = 1;
+    m_SpellActive = true;
     for (int32_t id = 158; id <= 161; id++) {
         m_SpellId = id;
         BulletPool_ClearCircleWithRetaliation(
@@ -1277,11 +1277,11 @@ TEST(band_reloads_live_spell_facts_on_each_call_without_double_division)
 {
     M_Begin(3);
     M_FireBullet((VEC3) { 20, 100, 0 }, 0, 0);
-    m_SpellFlags = 1;
+    m_SpellActive = true;
     m_SpellId = 158;
     BulletPool_ClearBand((VEC3) { 0, 100, 0 }, 32, false);
     CHECK_EQ_INT(g_BulletPool->bullets[0].state, BULLET_FLYING);
-    m_SpellFlags = 0;
+    m_SpellActive = false;
     BulletPool_ClearBand((VEC3) { 0, 100, 0 }, 32, true);
     CHECK_EQ_INT(g_BulletPool->bullets[0].state, BULLET_CANCELLED);
     CHECK_EQ_INT(g_ItemPool->next_cancel, 1);
@@ -1292,7 +1292,7 @@ TEST(mode_start_pans_the_slash_only_and_spell_age_59_is_not_late)
 {
     M_Begin(1);
     Player_SetMovementPosition(&m_Movement, (PLAYER_POINT) { 8192, 38400 });
-    m_SpellFlags = 1;
+    m_SpellActive = true;
     m_SpellAge = 59;
     CHECK_EQ_INT(Bomb_Start(), BOMB_STARTED);
     CHECK(!g_Bomb->late_in_card);
