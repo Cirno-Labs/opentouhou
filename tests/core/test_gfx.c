@@ -308,6 +308,24 @@ TEST(the_renderer_is_started_between_start_and_stop)
     CHECK(!Gfx_IsStarted());
 }
 
+TEST(a_target_switch_outside_a_tick_does_nothing)
+{
+    M_Start();
+    CHECK(Result_Log(Gfx_SetTarget(nullptr), LOG_LEVEL_ERROR));
+    M_Stop();
+}
+
+TEST(an_invalid_target_outside_a_tick_is_not_checked)
+{
+    M_Start();
+    // Not a target, and smaller than the logical screen.
+    GFX_TEXTURE *texture = nullptr;
+    CHECK(Result_Log(GfxTexture_CreateEmpty(4, 4, &texture), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Gfx_SetTarget(texture), LOG_LEVEL_ERROR));
+    GfxTexture_Destroy(texture);
+    M_Stop();
+}
+
 TEST(state_texture_and_view_changes_split_batches)
 {
     M_Start();
