@@ -4,6 +4,7 @@
 #include "th11/bomb.h"
 #include "th11/chain.h"
 #include "th11/enemy/ecl/file.h"
+#include "th11/engine_config.h"
 #include "th11/game_time.h"
 #include "th11/gui.h"
 #include "th11/playfield.h"
@@ -303,8 +304,8 @@ void SpellCard_SetEnabled(const bool enabled)
 }
 
 void SpellCard_Start(
-    const int32_t card, const char *const name, const int32_t frames,
-    const VEC3 *const boss_pos)
+    const int32_t card, const int32_t base, const char *const name,
+    const int32_t frames, const VEC3 *const boss_pos)
 {
     ASSERT(boss_pos != nullptr);
     ASSERT(card >= 0 && card < SPELL_CARD_COUNT);
@@ -339,7 +340,16 @@ void SpellCard_Start(
     m_Card.banners[2] = M_Spawn(ASCII_SLOT, 2);
     ANM_VM *const name_vm = Anm_Find(m_Card.banners[1]);
     ASSERT(name_vm != nullptr);
-    if (utf8 != nullptr) {
+    const char *const translated =
+        EngineConfig_GetSpellName(card, base, nullptr);
+    if (translated != nullptr) {
+        Result_Log(
+            Anm_RenderText(
+                name_vm, ANM_TEXT_RIGHT_BY_WIDTH, 0, 0xffffffu, 0,
+                ANM_TEXT_GOTHIC, 0, translated),
+            LOG_LEVEL_WARNING);
+        Mem_Free(utf8);
+    } else if (utf8 != nullptr) {
         Result_Log(
             Anm_RenderText(
                 name_vm, ANM_TEXT_RIGHT, 0, 0xffffffu, 0, ANM_TEXT_GOTHIC, 0,

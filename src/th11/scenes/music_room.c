@@ -3,6 +3,7 @@
 #include "th11/anm.h"
 #include "th11/ascii.h"
 #include "th11/buttons.h"
+#include "th11/engine_config.h"
 #include "th11/menu.h"
 #include "th11/progress.h"
 #include "th11/scenes/title.h"
@@ -241,7 +242,11 @@ static void M_AddRows(void)
         ANM_VM *const vm = Anm_Find(*id);
         if (vm != nullptr) {
             if (M_Heard(track)) {
-                M_Text(vm, 0xffffff, m_Tunes[track].title);
+                const char *const translated =
+                    g_EngineConfig->text.music_titles[track];
+                const char *const title =
+                    translated != nullptr ? translated : m_Tunes[track].title;
+                M_Text(vm, 0xffffff, title);
             } else {
                 Result_Log(
                     Anm_RenderTextFmt(
@@ -270,7 +275,11 @@ static void M_ShowComment(void)
         const int32_t id = m_WarningRows[row];
         const char *const notice =
             id < 0 ? m_WarningBlanks[row] : g_Strings[id];
-        const char *const comment = m_Tunes[m_Room.comment_track].comments[row];
+        const int32_t tune = m_Room.comment_track;
+        const char *const translated =
+            g_EngineConfig->text.music_comments[tune][row];
+        const char *const comment =
+            translated != nullptr ? translated : m_Tunes[tune].comments[row];
         M_Text(vm, warning ? 0x8080ff : 0xffffff, warning ? notice : comment);
         vm->pending_interrupt = M_SHOWN;
     }

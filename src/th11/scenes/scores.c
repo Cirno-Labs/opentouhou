@@ -3,6 +3,7 @@
 #include "th11/anm.h"
 #include "th11/ascii.h"
 #include "th11/buttons.h"
+#include "th11/engine_config.h"
 #include "th11/frame_timing.h"
 #include "th11/menu.h"
 #include "th11/progress.h"
@@ -16,6 +17,7 @@
 #include "core/base/cp932.h"
 #include "core/base/log.h"
 #include "core/base/memory.h"
+#include "core/base/string.h"
 #include "core/base/utils.h"
 #include "core/host.h"
 
@@ -42,6 +44,7 @@
 #define M_TEXT_SLOT 0
 #define M_ROW_SCRIPT 25
 #define M_ROWS 10
+#define M_CARD_NAME_WIDTH 42
 
 #define M_EDITOR_DRAW_CALCS 10
 #define M_ENTRY_SCRIPT 102
@@ -128,6 +131,41 @@ static void M_EndRows(void)
     }
 }
 
+// Returns the UTF-8 name of card, padded to M_CARD_NAME_WIDTH: the engine
+// config's, or else the one that total recorded. Returns nullptr when the
+// recorded name does not decode.
+static char *M_CardName(
+    const int32_t card, const SPELL_CARD_HISTORY *const total)
+{
+    // Easier cards share card's script; the first named one wins.
+    const int32_t lowest = MAX(card - Saves_GetSpellCardDifficulty(card), 0);
+    const char *translated = nullptr;
+    for (int32_t id = card; id >= lowest && translated == nullptr; id--) {
+        translated = EngineConfig_GetSpellName(id, id, nullptr);
+    }
+    if (translated != nullptr) {
+        const size_t length = strlen(translated);
+        const size_t width = MAX(length, (size_t)M_CARD_NAME_WIDTH);
+        return Str_Format("%s%*s", translated, (int)(width - length), "");
+    }
+    char name[SPELL_CARD_NAME_BYTES + 1];
+    const uint8_t *const end = memchr(total->name, 0, sizeof(total->name));
+    size_t length =
+        end != nullptr ? (size_t)(end - total->name) : sizeof(total->name);
+    memcpy(name, total->name, length);
+    if (length < M_CARD_NAME_WIDTH) {
+        memset(name + length, ' ', M_CARD_NAME_WIDTH - length);
+        length = M_CARD_NAME_WIDTH;
+    }
+    name[length] = 0;
+    char *decoded = nullptr;
+    if (!Result_Log(Cp932_Decode(name, length, &decoded), LOG_LEVEL_WARNING)) {
+        Mem_Free(decoded);
+        return nullptr;
+    }
+    return decoded;
+}
+
 static void M_Refresh(void)
 {
     const int32_t shot = M_Selected(MENU_CURSOR_PRIMARY);
@@ -164,25 +202,15 @@ static void M_Refresh(void)
             &g_Progress->records[SCORE_ALL_SHOTS].spell_cards[card];
         const SPELL_CARD_HISTORY *const history =
             &g_Progress->records[shot].spell_cards[card];
+        // The engine config may have the rows start at the left.
+        const bool left = g_EngineConfig->scores_layout.spell_rows_left;
+        const ANM_TEXT_ALIGN align = left ? ANM_TEXT_LEFT : ANM_TEXT_CENTER;
         if (total->attempts != 0) {
-            char name[SPELL_CARD_NAME_BYTES + 1];
-            const uint8_t *const end =
-                memchr(total->name, 0, sizeof(total->name));
-            size_t length = end != nullptr //
-                ? (size_t)(end - total->name)
-                : sizeof(total->name);
-            memcpy(name, total->name, length);
-            if (length < 42) {
-                memset(name + length, ' ', 42 - length);
-                length = 42;
-            }
-            name[length] = 0;
-            char *decoded = nullptr;
-            if (Result_Log(
-                    Cp932_Decode(name, length, &decoded), LOG_LEVEL_WARNING)) {
+            char *const decoded = M_CardName(card, total);
+            if (decoded != nullptr) {
                 Result_Log(
                     Anm_RenderTextFmt(
-                        vm, ANM_TEXT_CENTER, 0,
+                        vm, align, 0,
                         history->captures != 0 ? 0xffff80 : 0xefefef, 0,
                         ANM_TEXT_GOTHIC, 0, g_Strings[STRING_RESULT_SPELL],
                         card + 1, decoded, history->captures,
@@ -199,7 +227,7 @@ static void M_Refresh(void)
         } else {
             Result_Log(
                 Anm_RenderTextFmt(
-                    vm, ANM_TEXT_CENTER, 0, 0x808080, 0, ANM_TEXT_GOTHIC, 0,
+                    vm, align, 0, 0x808080, 0, ANM_TEXT_GOTHIC, 0,
                     g_Strings[STRING_RESULT_SPELL_UNKNOWN], card + 1,
                     history->captures, history->attempts),
                 LOG_LEVEL_WARNING);

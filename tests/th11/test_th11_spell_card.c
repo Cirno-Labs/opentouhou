@@ -292,7 +292,7 @@ static void M_Draw(void)
 
 static void M_Start(const int32_t frames)
 {
-    SpellCard_Start(0, "Test card", frames, &m_BossPos);
+    SpellCard_Start(0, 0, "Test card", frames, &m_BossPos);
 }
 
 static ANM_VM *M_GetRingChild(const int32_t script)
@@ -658,7 +658,7 @@ TEST(every_stage_selects_the_correct_backdrop_and_threshold_branch)
         Session_SetStage(part->stage);
         Session_SetHintBase(part->base);
         CHECK(Result_Log(EnemyEcl_Load(part->stage), LOG_LEVEL_ERROR));
-        SpellCard_Start(part->card, "Stage card", 900, &m_BossPos);
+        SpellCard_Start(part->card, part->card, "Stage card", 900, &m_BossPos);
         CHECK_EQ_INT(g_SpellCard->background.script_index, part->background);
         CHECK_EQ_INT(g_SpellCard->caption.script_index, part->caption);
         CHECK_EQ_INT(
@@ -1096,7 +1096,7 @@ TEST(japanese_cp932_name_is_preserved_in_history_and_draws_changed_texture_ink)
         Result_Log(Cp932_Encode(name, strlen(name), &cp932), LOG_LEVEL_ERROR));
     int32_t count;
     M_SNAPSHOT *const snapshots = M_SnapshotText(&count);
-    SpellCard_Start(0, cp932, 900, &m_BossPos);
+    SpellCard_Start(0, 0, cp932, 900, &m_BossPos);
     CHECK_EQ_STR(g_SpellCard->name, cp932);
     CHECK_EQ_STR(
         (const char *)g_Progress->records[0].spell_cards[0].name, cp932);
@@ -1114,14 +1114,14 @@ TEST(a_sixty_three_byte_name_fits_and_invalid_cp932_still_starts_the_card)
     char name[SPELL_CARD_NAME_SIZE];
     memset(name, 'x', sizeof(name) - 1);
     name[sizeof(name) - 1] = 0;
-    SpellCard_Start(0, name, 900, &m_BossPos);
+    SpellCard_Start(0, 0, name, 900, &m_BossPos);
     CHECK_EQ_STR(g_SpellCard->name, name);
     char *cp932 = nullptr;
     const char japanese[] = "地";
     CHECK(Result_Log(
         Cp932_Encode(japanese, strlen(japanese), &cp932), LOG_LEVEL_ERROR));
     cp932[1] = 0;
-    SpellCard_Start(1, cp932, 900, &m_BossPos);
+    SpellCard_Start(1, 1, cp932, 900, &m_BossPos);
     CHECK_EQ_STR(g_SpellCard->name, cp932);
     CHECK_EQ_INT(g_SpellCard->card, 1);
     Mem_Free(cp932);
@@ -1207,7 +1207,7 @@ static void M_Retail(const int32_t stage, const int32_t base)
     CHECK(M_RetailName(name, &card, &frames));
     int32_t count;
     M_SNAPSHOT *const snapshots = M_SnapshotText(&count);
-    SpellCard_Start(card, name, frames, &m_BossPos);
+    SpellCard_Start(card, card, name, frames, &m_BossPos);
     const M_STAGE_CASE *expected = nullptr;
     for (size_t i = 0; i < sizeof(m_StageCases) / sizeof(*m_StageCases); i++) {
         const M_STAGE_CASE *const part = &m_StageCases[i];

@@ -131,7 +131,8 @@ static void M_StartSpell(ENEMY *const enemy, const ECL_INSTR *const instr)
         step = (uint8_t)(step + 0x10);
     }
     ASSERT(memchr(name, 0, sizeof(name)) != nullptr);
-    int32_t card = M_Integer(enemy, instr, 0);
+    const int32_t base = M_Integer(enemy, instr, 0);
+    int32_t card = base;
     if (instr->opcode >= ECL_OP_SPELL_START_DIFFICULTY
         && instr->opcode <= ECL_OP_SPELL_START_DIFFICULTY_2) {
         card = (int32_t)((uint32_t)card + (uint32_t)g_Session->run.difficulty
@@ -142,7 +143,7 @@ static void M_StartSpell(ENEMY *const enemy, const ECL_INSTR *const instr)
     const int32_t duration = M_Integer(enemy, instr, 1);
     const ENEMY *const boss = enemy->pool->bosses[0];
     ASSERT(boss != nullptr);
-    SpellCard_Start(card, name, duration, &boss->final.pos);
+    SpellCard_Start(card, base, name, duration, &boss->final.pos);
     enemy->scaled_damage = true;
     enemy->scaled_life = (int32_t)((uint32_t)enemy->life * 7u);
     FrameTimer_Set(&enemy->timer, 0);
