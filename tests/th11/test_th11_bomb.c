@@ -974,6 +974,23 @@ TEST(alice_reloads_spell_after_radius_callback_before_band_pass)
     M_End();
 }
 
+TEST(alice_lasers_drop_items_when_the_band_clear_ends_the_spell)
+{
+    M_Begin(3);
+    CHECK_EQ_INT(Bomb_Start(), BOMB_STARTED);
+    LASER *const laser = M_FireLaser((VEC3) { 0, 268, 0 });
+    m_MutateSpell = true;
+    M_Tick();
+    CHECK_EQ_INT(m_ClearKinds[0], 0);
+    CHECK(m_ClearItems[0]);
+    CHECK_EQ_INT(m_ClearKinds[1], 2);
+    CHECK(!m_ClearItems[1]);
+    CHECK(!m_SpellActive);
+    CHECK_EQ_INT(laser->cancelled, 1);
+    CHECK(g_ItemPool->next_cancel > 0);
+    M_End();
+}
+
 TEST(patchouli_uses_root_then_related_children_without_unrelated_vms)
 {
     M_Begin(4);
