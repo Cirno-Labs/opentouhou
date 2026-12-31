@@ -14,7 +14,7 @@ static void M_Start(BOMB *const bomb, const BOMB_INPUT *const input)
 
 static void M_ApplyEffects(BOMB *const bomb, const BOMB_INPUT *const input)
 {
-    const bool items = (*input->spell_flags & BULLET_SPELL_RUNNING) == 0;
+    const bool items = !*input->spell_active;
     const bool restricted = !items
         && *input->spell_id >= BULLET_RESTRICTED_SPELL_FIRST
         && *input->spell_id <= BULLET_RESTRICTED_SPELL_LAST;
@@ -23,8 +23,8 @@ static void M_ApplyEffects(BOMB *const bomb, const BOMB_INPUT *const input)
         bomb->pos, 96.0f, items, input->shots);
     input->clear_enemies_with_retaliation(bomb->pos, radius, items);
     LaserPool_ClearCircle(
-        bomb->pos, 96.0f, ((~*input->spell_flags) & BULLET_SPELL_RUNNING) | 2u,
-        true);
+        bomb->pos, 96.0f,
+        (items ? LASER_CLEAR_ITEMS : 0) | LASER_CLEAR_RETALIATION, true);
 }
 
 static bool M_Update(BOMB *const bomb, const BOMB_INPUT *const input)

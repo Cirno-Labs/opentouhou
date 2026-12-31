@@ -14,8 +14,8 @@ typedef struct {
     PLAYER_MOVEMENT *movement;
     PLAYER_SHOTS *shots;
     const uint32_t *player_flags;
-    // Points at the spell card flags, such as BULLET_SPELL_RUNNING.
-    const uint32_t *spell_flags;
+    // Points at SPELL_CARD::active, which is set while a card runs.
+    const bool *spell_active;
     const int32_t *player_mode;
     // Points at the frames since the spell card started.
     const int32_t *spell_age;

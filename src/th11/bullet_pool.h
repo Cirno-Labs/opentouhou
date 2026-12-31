@@ -21,9 +21,6 @@ struct PLAYER_SHOTS;
 // The bullet sound of a shooter whose bullets play none.
 #define BULLET_NO_SOUND (-1)
 
-// Marks a running spell card in the spell card flags.
-#define BULLET_SPELL_RUNNING 1u
-
 // Bound the restricted spell cards, during which clears are smaller:
 // BulletPool_ClearAll does nothing and the circle and band are a third.
 #define BULLET_RESTRICTED_SPELL_FIRST 158
@@ -276,9 +273,9 @@ typedef struct {
     bool hides_bullets;
     // Keeps the bullets still while set.
     bool freezes_bullets;
-    // Points at the spell card flags, such as BULLET_SPELL_RUNNING.
-    const uint32_t *spell_flags;
-    // Points at the number of the running spell card.
+    // Points at SPELL_CARD::active, which is set while a card runs.
+    const bool *spell_active;
+    // Points at SPELL_CARD::card.
     const int32_t *spell_id;
 } BULLET_INPUT;
 

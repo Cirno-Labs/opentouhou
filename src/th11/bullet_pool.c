@@ -925,7 +925,7 @@ static int32_t M_FireCell(
 
 static bool M_IsCancelRestricted(void)
 {
-    return (*m_Input->spell_flags & BULLET_SPELL_RUNNING) != 0
+    return *m_Input->spell_active
         && *m_Input->spell_id >= BULLET_RESTRICTED_SPELL_FIRST
         && *m_Input->spell_id <= BULLET_RESTRICTED_SPELL_LAST;
 }
@@ -979,7 +979,7 @@ RESULT BulletPool_Register(const BULLET_INPUT *const input)
     FAIL_IF(
         input == nullptr || input->player_pos == nullptr
             || input->check_rectangle == nullptr
-            || input->check_circle == nullptr || input->spell_flags == nullptr
+            || input->check_circle == nullptr || input->spell_active == nullptr
             || input->spell_id == nullptr,
         "bullet player collision and spell owners are missing");
     MUST(Anm_LoadCached(BULLET_ANM_SLOT, "bullet.anm"));

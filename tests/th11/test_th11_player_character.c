@@ -107,7 +107,7 @@ static void M_BuildBulletAnm(void)
     }
 }
 
-static const uint32_t m_SpellFlags = 0;
+static const bool m_SpellActive = false;
 static const int32_t m_SpellId = 0;
 static BULLET_INPUT m_BulletInput;
 
@@ -137,7 +137,7 @@ static void M_Setup(void)
     m_BulletInput.player_pos = &g_Player->movement.pos;
     m_BulletInput.check_rectangle = Player_CheckRectangle;
     m_BulletInput.check_circle = Player_CheckCircle;
-    m_BulletInput.spell_flags = &m_SpellFlags;
+    m_BulletInput.spell_active = &m_SpellActive;
     m_BulletInput.spell_id = &m_SpellId;
     CHECK(Result_Log(BulletPool_Register(&m_BulletInput), LOG_LEVEL_ERROR));
 }

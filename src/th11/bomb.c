@@ -75,7 +75,7 @@ RESULT Bomb_Register(const BOMB_INPUT *const input)
     FAIL_IF(
         input == nullptr || input->movement == nullptr
             || input->shots == nullptr || input->player_flags == nullptr
-            || input->spell_flags == nullptr || input->player_mode == nullptr
+            || input->spell_active == nullptr || input->player_mode == nullptr
             || input->spell_age == nullptr || input->spell_id == nullptr
             || input->set_player_flags == nullptr
             || input->set_player_mode == nullptr
@@ -131,8 +131,7 @@ BOMB_START Bomb_Start(void)
     const BOMB_INPUT *const input = bomb->input;
     bomb->running = true;
     FrameTimer_Reset(&bomb->timer);
-    bomb->late_in_card = (*input->spell_flags & BULLET_SPELL_RUNNING) != 0
-        && *input->spell_age >= 60;
+    bomb->late_in_card = *input->spell_active && *input->spell_age >= 60;
     Sound_PlayEffectAt(SOUND_EFFECT_SLASH, input->movement->pos.x);
     bomb->strategy = M_GetStrategy();
     bomb->radius = 32.0f;
@@ -163,7 +162,7 @@ ANM_ID Bomb_Spawn(const int32_t script, const VEC3 pos)
 void Bomb_ClearCircle(
     const BOMB_INPUT *const input, const VEC3 pos, const float radius)
 {
-    const bool items = (*input->spell_flags & BULLET_SPELL_RUNNING) == 0;
+    const bool items = !*input->spell_active;
     const bool restricted = !items
         && *input->spell_id >= BULLET_RESTRICTED_SPELL_FIRST
         && *input->spell_id <= BULLET_RESTRICTED_SPELL_LAST;
@@ -176,6 +175,6 @@ void Bomb_ApplyEffects(BOMB *const bomb, const BOMB_INPUT *const input)
 {
     Bomb_ClearCircle(input, bomb->pos, bomb->radius);
     LaserPool_ClearCircle(
-        bomb->pos, bomb->radius, (~*input->spell_flags) & BULLET_SPELL_RUNNING,
+        bomb->pos, bomb->radius, *input->spell_active ? 0 : LASER_CLEAR_ITEMS,
         true);
 }

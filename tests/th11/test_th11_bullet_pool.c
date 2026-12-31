@@ -61,7 +61,7 @@ static const float m_Speeds[] = {
 
 static ANM_BUILDER m_Builder;
 static BULLET_INPUT m_Input;
-static uint32_t m_SpellFlags;
+static bool m_SpellActive;
 static int32_t m_SpellId;
 static VEC3 m_PlayerPos;
 static int32_t m_Collision;
@@ -190,9 +190,9 @@ static void M_Init(void)
     memset(&m_Input, 0, sizeof(m_Input));
     memset(&m_PlayerPos, 0, sizeof(m_PlayerPos));
     m_PlayerPos.y = 400;
-    m_SpellFlags = 0;
+    m_SpellActive = false;
     m_SpellId = 0;
-    m_Input.spell_flags = &m_SpellFlags;
+    m_Input.spell_active = &m_SpellActive;
     m_Input.spell_id = &m_SpellId;
     m_Input.player_pos = &m_PlayerPos;
     m_Input.check_rectangle = M_Rectangle;
@@ -349,7 +349,7 @@ TEST(registration_rejects_missing_collision_owners_and_scripts)
     input.check_rectangle = nullptr;
     CHECK(!IS_OK(BulletPool_Register(&input)));
     input = m_Input;
-    input.spell_flags = nullptr;
+    input.spell_active = nullptr;
     CHECK(!Result_Ignore(BulletPool_Register(&input)));
     input = m_Input;
     input.spell_id = nullptr;
@@ -971,7 +971,7 @@ TEST(spell_immunity_blocks_all_clear_and_shrinks_circle_radius)
     shooter.pos.x = 20;
     shooter.speed1 = 0;
     BulletPool_FirePattern(&shooter);
-    m_SpellFlags = 1;
+    m_SpellActive = true;
     m_SpellId = 158;
     BulletPool_ClearAll();
     CHECK_EQ_INT(M_Bullet(0)->state, BULLET_FLYING);
