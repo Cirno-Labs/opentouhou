@@ -37,8 +37,9 @@
 
 #define M_INITIAL_CHOICES 6
 #define M_LIST_ROWS 10
-#define M_PRELUDE_ROWS 2
 #define M_ROWS_PER_CALC 2
+// Calc 0 would place rows before the first track.
+#define M_FIRST_ROW_CALC 1
 #define M_METADATA_CALC 1
 #define M_LOAD_CALCS 10
 #define M_DELAY_CALCS 4
@@ -79,7 +80,6 @@ typedef struct {
     bool warned;
     ANM_ID footer;
     ANM_ID rows[M_TUNE_COUNT];
-    ANM_ID prelude[M_PRELUDE_ROWS];
     ANM_ID comments[M_COMMENT_ROWS];
 } M_ROOM;
 
@@ -170,9 +170,6 @@ static RESULT M_Read(READER *const reader)
 
 static bool M_Heard(const int32_t track)
 {
-    if (track < 0) {
-        return g_Progress->settings.reserved_23[track + 3] != 0;
-    }
     return g_Progress->settings.bgm_heard[track];
 }
 
@@ -215,7 +212,7 @@ static void M_Place(
 static void M_AddRows(void)
 {
     const int32_t frame = g_Menu->timer.current;
-    if (frame < 0) {
+    if (frame < M_FIRST_ROW_CALC) {
         return;
     }
     VEC3 position = {
@@ -228,16 +225,14 @@ static void M_AddRows(void)
         if (track >= m_Room.count) {
             break;
         }
-        ANM_ID *const id = track < 0 //
-            ? &m_Room.prelude[track + M_PRELUDE_ROWS]
-            : &m_Room.rows[track];
+        ANM_ID *const id = &m_Room.rows[track];
         *id = Anm_Spawn(
             ANM_SPAWN_PRIMARY_BACK, MENU_ANM_SLOT, M_FIRST_ROW_SCRIPT + track,
             M_LAYER);
         ANM_VM *const vm = Anm_Find(*id);
         if (vm != nullptr) {
             if (M_Heard(track)) {
-                M_Text(vm, 0xffffff, track < 0 ? "" : m_Tunes[track].title);
+                M_Text(vm, 0xffffff, m_Tunes[track].title);
             } else {
                 Result_Log(
                     Anm_RenderTextFmt(
@@ -348,6 +343,7 @@ static void M_Browse(void)
         }
         m_Room.comment_track = selected;
         m_Room.comment_row = 0;
+        // Restarts the comment stagger.
         Menu_SetTimer(0);
         if (!M_Heard(selected) && !m_Room.warned) {
             Sound_StopMusic();
