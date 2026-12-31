@@ -406,14 +406,14 @@ TEST(a_hit_takes_a_life_after_8_frames_and_the_player_respawns)
 {
     M_SetupDeath(2);
     Player_BeginCollision();
-    M_Run(9, 0);
+    M_Run(8, 0);
     CHECK_EQ_INT(g_Player->mode, PLAYER_MODE_HIT);
     CHECK_EQ_INT(g_Session->player.lives, 2);
     M_Run(1, 0);
     CHECK_EQ_INT(g_Player->mode, PLAYER_MODE_DYING);
     CHECK_EQ_INT(g_Session->player.lives, 1);
     CHECK_EQ_INT(g_Player->invulnerable_timer.current, 179);
-    M_Run(30, 0);
+    M_Run(29, 0);
     CHECK_EQ_INT(g_Player->mode, PLAYER_MODE_DYING);
     M_Run(1, 0);
     CHECK_EQ_INT(g_Player->mode, PLAYER_MODE_RESPAWNING);
