@@ -31,7 +31,7 @@ const HARNESS_GAME g_Th11Harness = {
     .binding_count = ARRAY_SIZE(m_Bindings),
     .columns = m_Columns,
     .column_count = ARRAY_SIZE(m_Columns),
-    .columns_version = 1,
+    .columns_version = 2,
     .starts = m_Starts,
     .start_count = ARRAY_SIZE(m_Starts),
 };

@@ -131,6 +131,31 @@ static_assert(offsetof(RETAIL_GAME, timer) == 0x10);
 #endif
 #define RETAIL_GAME_PTR (*(RETAIL_GAME *const volatile *)0x004a8e88)
 
+// The run's counters in the game's globals at 0x4a56e0: the score in
+// tens and the point value in hundredths.
+typedef struct {
+    int32_t high_score;
+    int32_t score;
+    int32_t power;
+    uint8_t reserved_000c[0x04];
+    int32_t point;
+    // Holds the gauge, 10000 when full.
+    int32_t gauge;
+    uint8_t reserved_0018[0x20];
+    int32_t lives;
+    // Counts the pieces of the next life.
+    int32_t fragments;
+    uint8_t reserved_0040[0x08];
+    int32_t stage;
+    uint8_t reserved_004c[0x28];
+    int32_t graze;
+} RETAIL_GLOBALS;
+static_assert(offsetof(RETAIL_GLOBALS, point) == 0x10);
+static_assert(offsetof(RETAIL_GLOBALS, lives) == 0x38);
+static_assert(offsetof(RETAIL_GLOBALS, stage) == 0x48);
+static_assert(offsetof(RETAIL_GLOBALS, graze) == 0x74);
+#define RETAIL_GLOBALS_AT ((const RETAIL_GLOBALS *)0x004a56e0)
+
 // The ending's text player, at *0x4a8d78 + 0x18: its flags, of which
 // RETAIL_ENDING_LOADING is set while the thread of its opcode 7 loads an
 // ANM file.
