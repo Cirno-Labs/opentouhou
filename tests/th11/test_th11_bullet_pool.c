@@ -118,7 +118,7 @@ static void M_WriteAnm(const char *const path, const int32_t scripts)
         for (int32_t i = chunk * 200; i < (chunk + 1) * 200; i++) {
             float width = 8.0f;
             if (m_EdgeSprite && i == 0) {
-                width = 8.000001f;
+                width = 0x1.00001p+3f;
             } else if (m_SizedSprites) {
                 // Types 1 to 3 keep their width in every color.
                 if (i >= 32 && i < 48) {
@@ -1225,24 +1225,47 @@ TEST(slowdown_scales_motion_but_countdown_remains_integer_and_wraps)
     M_End();
 }
 
-TEST(outside_sprite_extents_keep_double_precision_at_the_boundary)
+static void M_LoadEdgeSprite(void)
 {
-    M_Begin();
     BulletPool_Remove();
     CHECK(Result_Log(Anm_Load(BULLET_ANM_SLOT, "edge.anm"), LOG_LEVEL_ERROR));
     CHECK(Result_Log(BulletPool_Register(&m_Input), LOG_LEVEL_ERROR));
     BulletPool_SetEnabled(true);
+}
+
+TEST(outside_sprite_extents_round_to_float_at_the_boundary)
+{
+    M_Begin();
+    M_LoadEdgeSprite();
     BULLET_SHOOTER shooter = M_Shooter();
+    // 196 less half the edge sprite's width is 192 - 2^-18, which rounds
+    // to the right edge in float.
     shooter.pos.x = 196;
     shooter.speed1 = 0;
     M_Command(&shooter, 0, BULLET_FLAG_STAY_OUTSIDE, 0, 0, 0, 0, false);
     BulletPool_FirePattern(&shooter);
     M_Run(1);
-    CHECK_EQ_INT(M_Bullet(0)->state, BULLET_FLYING);
-    shooter.pos.x = 196.0000152587890625f;
+    CHECK_EQ_INT(M_Bullet(0)->state, BULLET_FREE);
+    shooter.pos.x = 196.0f - 0x1p-16f;
     BulletPool_FirePattern(&shooter);
     M_Run(1);
-    CHECK_EQ_INT(M_Bullet(1)->state, BULLET_FREE);
+    CHECK_EQ_INT(M_Bullet(1)->state, BULLET_FLYING);
+    M_End();
+}
+
+TEST(wrap_span_rounds_to_float_before_the_move)
+{
+    M_Begin();
+    M_LoadEdgeSprite();
+    BULLET_SHOOTER shooter = M_Shooter();
+    // The span 392 + 2^-17 rounds to 392 in float; kept in double, it
+    // would put the move on a tie that rounds to -196.
+    shooter.pos.x = 196.0f + 0x1p-16f;
+    shooter.speed1 = 0;
+    M_Command(&shooter, 0, BULLET_FLAG_WRAP_X, 0, 0, 1, 0, false);
+    BulletPool_FirePattern(&shooter);
+    M_Run(1);
+    CHECK(M_Bullet(0)->pos.x == -196.0f + 0x1p-16f);
     M_End();
 }
 

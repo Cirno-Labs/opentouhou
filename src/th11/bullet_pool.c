@@ -135,12 +135,12 @@ static ANM_ID M_SpawnEffect(const int32_t script, const VEC3 pos)
 static bool M_IsOutside(
     const VEC3 pos, const float width, const float height, const float top)
 {
-    const double half_width = width * 0.5;
+    const float half_width = width * 0.5f;
     if (half_width + pos.x <= M_PLAY_LEFT
         || pos.x - half_width >= M_PLAY_RIGHT) {
         return true;
     }
-    const double half_height = height * 0.5;
+    const float half_height = height * 0.5f;
     return half_height + pos.y <= top || pos.y - half_height >= M_PLAY_BOTTOM;
 }
 
@@ -564,12 +564,13 @@ static void M_StepWrap(
     float *const coord = y ? &bullet->pos.y : &bullet->pos.x;
     const float low = y ? M_PLAY_TOP : M_PLAY_LEFT;
     const float high = y ? M_PLAY_BOTTOM : M_PLAY_RIGHT;
-    const double span = (double)(y ? size.y : size.x) + (y ? 448.0 : 384.0);
+    const float span =
+        (y ? size.y : size.x) + (y ? M_PLAY_HEIGHT : M_PLAY_WIDTH);
     FRAME_TIMER *const timer = y ? &bullet->wrap.y : &bullet->wrap.x;
     if (*coord < low) {
-        *coord = (float)(span + *coord);
+        *coord = span + *coord;
     } else if (*coord > high) {
-        *coord = (float)(*coord - span);
+        *coord = *coord - span;
     } else {
         goto check;
     }
