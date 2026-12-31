@@ -315,8 +315,11 @@ TEST(a_position_sets_the_scroll_step_for_its_update)
     M_Run(2);
     CHECK(g_Stage->camera.scroll_step.y == 10.0f);
     CHECK(Anm_GetStageView()->scroll_step.y == 10.0f);
+    CHECK(Render_GetCamera(RENDER_STAGE_BACKGROUND)->scroll_step.y == 10.0f);
+    CHECK(Render_GetCamera(RENDER_STAGE_PLAY_AREA)->scroll_step.y == 0.0f);
     M_Run(1);
     CHECK(g_Stage->camera.scroll_step.y == 0.0f);
+    CHECK(Render_GetCamera(RENDER_STAGE_BACKGROUND)->scroll_step.y == 0.0f);
     M_Teardown();
 }
 

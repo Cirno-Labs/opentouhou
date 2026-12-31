@@ -2,6 +2,18 @@ th11_data_sources = [
   'th11_data.c',
   '../tha1_builder.c',
 ]
+th11_enemy_test = {
+  'sources': th11_data_sources + [
+    'th11_ecl_builder.c',
+    'th11_enemy_setup.c',
+    'th11_anm_builder.c',
+    '../gfx_recorder.c',
+    'fakes/bomb.c',
+    'fakes/player.c',
+  ],
+  'env': ['TEST_DIR', 'XDG_DATA_HOME', 'TEST_FONT_DIR'],
+  'libs': [test_fonts_lib],
+}
 th11_tests = {
   'th11/anm_patches': {
     'sources': th11_data_sources + [
@@ -49,6 +61,7 @@ th11_tests = {
     'env': ['TEST_DIR', 'XDG_DATA_HOME', 'TEST_FONT_DIR'],
     'libs': [test_fonts_lib],
   },
+  'th11/enemy_pool': th11_enemy_test,
   'th11/item_pool': {
     'sources': th11_data_sources + [
       'th11_anm_builder.c',
@@ -365,6 +378,79 @@ foreach part, invalid : {
       'TEST_DIR': tests_tmp / ('th11_enemy_ecl_vm_' + part),
       'XDG_DATA_HOME': tests_tmp / ('th11_enemy_ecl_vm_' + part),
     } + invalid[1],
+    suite: 'unit',
+  )
+endforeach
+
+th11_enemy_host_invalid = executable(
+  'test_th11_enemy_ecl_host_invalid',
+  'test_th11_enemy_ecl_host_invalid.c',
+  '../gfx_recorder.c',
+  objects: [test_host_fake],
+  implicit_include_directories: false,
+  link_with: th11_test_libs,
+  dependencies: [sdl3, avcodec, avutil, avformat, swresample, cc_libm],
+)
+foreach opcode : [
+  '151',
+  '152',
+  '153',
+  '158',
+  '16d',
+  '190',
+  '191',
+  '192',
+  '193',
+  '194',
+  '195',
+  '196',
+  '197',
+  '198',
+  '199',
+  '19a',
+  '19b',
+  '19c',
+  '19d',
+  '19e',
+  '19f',
+  '1a0',
+  '1a1',
+  '1a2',
+  '1a3',
+  '1a4',
+  '1a5',
+  '1a6',
+  '1a7',
+  '1a8',
+  '1a9',
+  '1aa',
+  '1ab',
+  '1ac',
+  '1ad',
+  '1af',
+  '1b0',
+  '1b1',
+  '1b2',
+  '1b3',
+  '1b4',
+  '1b5',
+  '1b6',
+  '1b7',
+  '1b8',
+  '1b9',
+  '1bb',
+  '1bc',
+  '1bd',
+  '1be',
+  '1bf',
+  '1c0',
+  '1c1',
+]
+  test(
+    'th11/enemy_deferred_' + opcode,
+    python,
+    args: [expect_fatal, 'opcode 0x0' + opcode, th11_enemy_host_invalid],
+    env: {'TH11_ENEMY_DEFERRED_OPCODE': opcode},
     suite: 'unit',
   )
 endforeach

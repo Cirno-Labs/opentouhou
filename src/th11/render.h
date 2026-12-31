@@ -19,6 +19,8 @@ typedef struct {
     VEC3 direction; // where it looks, from position
     VEC3 up;
     VEC3 eye_offset; // moves the eye, not the point it looks at
+    // Holds how far the stage script moved the camera this update.
+    VEC3 scroll_step;
     // Holds the right vector that Render_SelectPerspective computed last.
     VEC3 right;
     float fov; // radians, vertical

@@ -878,6 +878,7 @@ static void M_Publish(const STAGE *const stage)
     background.direction = camera->direction;
     background.up = camera->up;
     background.eye_offset = camera->eye_offset;
+    background.scroll_step = camera->scroll_step;
     background.fov = camera->fov;
     background.viewport = camera->viewport;
     background.origin = (VEC2) {};
