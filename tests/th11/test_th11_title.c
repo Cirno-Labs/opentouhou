@@ -249,17 +249,8 @@ TEST(selection_forward_and_cancel_preserve_menu_preferences)
     M_Teardown();
 }
 
-TEST(unsupported_destinations_report_failure_and_demo_table_is_bounded)
+TEST(demo_table_is_bounded)
 {
-    M_Setup();
-    M_Ready();
-    Scene_Notify(SCENE_EVENT_OPEN_OPTIONS);
-    CHECK(Scene_IsOpen(SCENE_OPTIONS));
-    CHECK(!M_Tick(0));
-    M_Teardown();
-    M_Setup();
-    M_Ready();
-    M_Teardown();
     CHECK(Title_GetDemoPath(-1) == nullptr);
     CHECK(Title_GetDemoPath(4) == nullptr);
     CHECK(strcmp(Title_GetDemoPath(0), "demo/demo3.rpy") == 0);
@@ -555,5 +546,29 @@ TEST(cold_fixture_drops_cached_unlocks_from_the_previous_game)
     M_Ready();
     CHECK_EQ_INT(g_Menu->cursors[MENU_CURSOR_PRIMARY].disabled_count, 1);
     CHECK_EQ_INT(g_Menu->cursors[MENU_CURSOR_PRIMARY].disabled[0], 1);
+    M_Teardown();
+}
+
+TEST(options_route_pushes_over_title_and_returns_to_its_entry)
+{
+    M_Setup();
+    M_Ready();
+    Menu_Select(MENU_CURSOR_PRIMARY, 6);
+    M_Choose();
+    CHECK(Scene_IsOpen(SCENE_OPTIONS));
+    CHECK(Scene_IsOpen(SCENE_TITLE));
+    CHECK_EQ_INT(g_Menu->screen, MENU_SCREEN_OPTIONS);
+    M_ActivePage();
+    CHECK_EQ_INT(g_Menu->cursors[MENU_CURSOR_PRIMARY].count, 5);
+    CHECK(M_Tick(BUTTONS_MASK_cancel));
+    CHECK_EQ_INT(g_Menu->cursors[MENU_CURSOR_PRIMARY].selection, 4);
+    CHECK(M_Tick(0));
+    CHECK(M_Tick(BUTTONS_MASK_cancel));
+    M_Frames(12);
+    CHECK(!Scene_IsOpen(SCENE_OPTIONS));
+    CHECK(Scene_IsOpen(SCENE_TITLE));
+    CHECK_EQ_INT(g_Menu->screen, MENU_SCREEN_MAIN);
+    CHECK_EQ_INT(g_Menu->cursors[MENU_CURSOR_PRIMARY].selection, 6);
+    CHECK_EQ_INT(g_Menu->cursors[MENU_CURSOR_PRIMARY].count, 8);
     M_Teardown();
 }

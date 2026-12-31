@@ -5,6 +5,7 @@
 #include "th11/scenes/ending.h"
 #include "th11/scenes/gameplay.h"
 #include "th11/scenes/music_room.h"
+#include "th11/scenes/options.h"
 #include "th11/scenes/pause.h"
 #include "th11/scenes/replays.h"
 #include "th11/scenes/scores.h"
@@ -26,6 +27,7 @@ static const SCENE_STRATEGY *const m_Scenes[SCENE_COUNT] = {
     [SCENE_ENDING] = &g_SceneEnding,
     [SCENE_PAUSE] = &g_ScenePause,
     [SCENE_GAME_OVER] = &g_SceneGameOver,
+    [SCENE_OPTIONS] = &g_SceneOptions,
 };
 
 static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
