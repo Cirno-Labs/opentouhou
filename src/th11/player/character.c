@@ -151,7 +151,7 @@ static void M_Die(PLAYER *const player)
 {
     Session_LoseLife();
     player->mode = PLAYER_MODE_DYING;
-    FrameTimer_Set(&player->state_timer, -1);
+    FrameTimer_Reset(&player->state_timer);
     FrameTimer_Set(&player->invulnerable_timer, M_DEATH_INVULNERABLE);
     Anm_StartScript(&player->primary, PLAYER_ANM_SLOT, 0);
     PLAYER_MOVEMENT *const movement = &player->movement;
@@ -372,7 +372,7 @@ void Player_BeginCollision(void)
     for (int32_t i = 0; i < M_HIT_SPARK_COUNT; i++) {
         M_SpawnHitEffect(M_HIT_SPARK_SCRIPT, screen);
     }
-    FrameTimer_Set(&player->state_timer, -1);
+    FrameTimer_Reset(&player->state_timer);
     Sound_PlayEffect(SOUND_EFFECT_PLAYER_DEATH);
     FrameTimer_Set(&player->invulnerable_timer, M_HIT_INVULNERABLE);
     Anm_StartScript(&player->primary, PLAYER_ANM_SLOT, 0);
