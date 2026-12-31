@@ -381,6 +381,47 @@ static void M_MarkGameReady(void)
     InterlockedExchange(&m_GameReady, 1);
 }
 
+// Shows the driver's rate in place of the one that DrawRuntimeFrameRate
+// measured, in the color that it gives it, or nothing while the driver has
+// none. format and rate point at the arguments of AsciiManagerPrintSmall.
+[[gnu::used]] static void M_ShowFps(const char **format, double *rate) __asm__(
+    "th11_show_fps");
+static void M_ShowFps(const char **const format, double *const rate)
+{
+    const FPS measured = { .available = true, .rate = (float)*rate };
+    const FPS shown = Retail_Fps(measured);
+    if (!shown.available) {
+        *format = "";
+        return;
+    }
+    *rate = shown.rate;
+    uint32_t color = 0xffffffff;
+    if (shown.rate < RETAIL_FPS_LOW) {
+        color = 0xff5050ff;
+    } else if (shown.rate < RETAIL_FPS_FAIR) {
+        color = 0xffa0a0ff;
+    }
+    memcpy(*RETAIL_ASCII_PTR_AT + RETAIL_ASCII_COLOR_OFFSET, &color, 4);
+}
+
+// Takes DrawRuntimeFrameRate's call of AsciiManagerPrintSmall: M_ShowFps
+// changes its arguments on the stack, then AsciiManagerPrintSmall runs
+// with ECX and EBX as they came.
+[[gnu::naked]] static void M_AddFps(void)
+{
+    __asm__(
+        "    pushl %ecx\n"
+        "    leal 12(%esp), %eax\n"
+        "    pushl %eax\n"
+        "    leal 12(%esp), %eax\n"
+        "    pushl %eax\n"
+        "    call th11_show_fps\n"
+        "    addl $8, %esp\n"
+        "    popl %ecx\n"
+        "    movl $" M_STRINGIFY(RETAIL_PRINT_SMALL) ", %eax\n"
+        "    jmp *%eax\n");
+}
+
 static RESULT M_Hook(void *const context)
 {
     MUST(Patch_Call(
@@ -389,6 +430,8 @@ static RESULT M_Hook(void *const context)
     MUST(Patch_Call(
         RETAIL_SOUND_UPDATE_CALL, RETAIL_SOUND_UPDATE,
         (uintptr_t)M_UpdateSound));
+    MUST(Patch_Call(
+        RETAIL_ADD_FPS_CALL, RETAIL_PRINT_SMALL, (uintptr_t)M_AddFps));
     MUST(Patch_Call(
         RETAIL_SCORES_KEYBOARD_CALL, RETAIL_READ_MENU_KEYBOARD,
         (uintptr_t)M_MenuKeyboard));

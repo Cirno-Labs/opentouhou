@@ -34,6 +34,11 @@
 // UpdateAnimationDocumentSlots, a cdecl that advances the first ANM file
 // that a loading thread waits on; it returns nonzero when that fails.
 #define RETAIL_ANM_LOAD_PENDING 0x004548d0
+// DrawRuntimeFrameRate's call of AsciiManagerPrintSmall, which takes the
+// manager in ECX, the position in EBX and the format and its arguments on
+// the stack: "%2.1ffps" and the rate as a double.
+#define RETAIL_ADD_FPS_CALL 0x00419f26
+#define RETAIL_PRINT_SMALL 0x00401600
 // GetFrameClockSeconds covers both QPC and timeGetTime pacing reads.
 #define RETAIL_GET_TIME 0x00446920
 #define RETAIL_GET_TIME_SIZE 260
@@ -93,6 +98,14 @@ static_assert(offsetof(RETAIL_TITLE, update_task) == 0x0c);
 // The runtime's loading thread's pending flag, which StartRuntimeGameThread
 // sets before it starts the game's thread and the thread clears at its end.
 #define RETAIL_WORKER_PENDING_AT ((const volatile int32_t *)0x004c3a80)
+
+// g_AsciiManager, and the color that its next string takes (0xAARRGGBB).
+#define RETAIL_ASCII_PTR_AT ((uint8_t *const *)0x004a8d58)
+#define RETAIL_ASCII_COLOR_OFFSET 0x18480
+// The rates below which DrawRuntimeFrameRate colors its rate blue and
+// pale blue.
+#define RETAIL_FPS_LOW 30.0f
+#define RETAIL_FPS_FAIR 40.0f
 
 // A StageTimerView: current is the whole part of elapsed.
 typedef struct {
