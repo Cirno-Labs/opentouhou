@@ -26,6 +26,8 @@
 // Gives bullet.anm the scripts and sprites that the bullet and item pools
 // check for.
 #define M_BULLET_SCRIPT_COUNT 194
+// Names the hit's spark script in bullet.anm, of which a hit spawns 32.
+#define M_HIT_SPARK_SCRIPT 0x4d
 #define M_BULLET_SPRITE_COUNT 363
 
 static ANM_BUILDER m_Builder;
@@ -103,6 +105,11 @@ static void M_BuildBulletAnm(void)
         const int32_t script = AnmBuilder_BeginScript(anm, i);
         const uint32_t sprite = 0;
         AnmBuilder_Instr(anm, script, 3, 0, 0, &sprite, 1);
+        if (i == M_HIT_SPARK_SCRIPT) {
+            // Draws one number into the first integer variable.
+            const uint32_t draw[] = { 10000, 4 };
+            AnmBuilder_Instr(anm, script, 40, 0, 1, draw, 2);
+        }
         AnmBuilder_Instr(anm, script, 1, 1000, 0, nullptr, 0);
         AnmBuilder_End(anm, script);
     }
@@ -422,6 +429,19 @@ TEST(a_hit_takes_a_life_after_8_frames_and_the_player_respawns)
     CHECK(g_Player->death_pos.y == 400.0f);
     CHECK_EQ_INT(g_Player->invulnerable_timer.current, 279);
     CHECK(!g_Player->out_of_lives);
+    M_Teardown();
+}
+
+TEST(the_hit_sparks_draw_from_the_effect_generator)
+{
+    M_SetupDeath(2);
+    const uint32_t generated = g_Random->generated;
+    const uint32_t effects = g_EffectRandom->generated;
+    Player_BeginCollision();
+    Anm_UpdatePrimary();
+    CHECK_EQ_INT(g_Random->generated, generated);
+    // Each of the 32 sparks draws a 32-bit number, two 16-bit draws.
+    CHECK_EQ_INT(g_EffectRandom->generated, effects + 64);
     M_Teardown();
 }
 

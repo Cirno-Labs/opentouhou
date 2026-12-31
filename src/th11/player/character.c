@@ -138,9 +138,10 @@ static void M_Respawn(PLAYER *const player)
 
 static void M_SpawnHitEffect(const int32_t script, const VEC3 screen)
 {
-    // The effect starts at the origin and moves to the player afterwards.
-    const ANM_ID id = Anm_SpawnAt(
-        ANM_SPAWN_PRIMARY_BACK, BULLET_ANM_SLOT, script, 0, (VEC3) {});
+    // Anm_Spawn starts the effect at the origin, drawing from the effect
+    // generator; it then moves to the player.
+    const ANM_ID id =
+        Anm_Spawn(ANM_SPAWN_PRIMARY_BACK, BULLET_ANM_SLOT, script, 0);
     ANM_VM *const vm = Anm_Find(id);
     if (vm != nullptr) {
         Anm_PlaceAt(vm, screen);
