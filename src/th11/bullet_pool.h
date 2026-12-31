@@ -330,6 +330,10 @@ void Bullet_Clear(BULLET *bullet);
 // along its angle at speed, and cancels those within diameter / 2 of pos.
 void BulletPool_Reverse(VEC3 pos, float speed, float diameter);
 
+// Returns the next flying harmful bullet after previous that bullet.anm
+// script draws, or nullptr past the last. A null previous starts the scan.
+const BULLET *BulletPool_NextOfScript(const BULLET *previous, int32_t script);
+
 // Cancels every bullet as Bullet_Clear does. Does nothing during a
 // restricted spell card.
 void BulletPool_ClearAll(void);

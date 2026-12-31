@@ -149,16 +149,17 @@ static void M_Files(const TH11_ECL_INSTR *const initial, const int32_t count)
     memcpy(root, initial, (size_t)count * sizeof(*initial));
     root[count] = m_Hold[0];
     const TH11_ECL_SUB subs[] = {
+        { "MBossCard2_at2", m_Hold, 1 },
         { "child", m_Hold, 1 },
         { "main", root, count + 1 },
         { "other", m_Transition, 3 },
     };
     const size_t size = Th11Ecl_BuildListing(
-        m_Ecl, sizeof(m_Ecl), m_Anms, 2, nullptr, 0, subs, 3);
+        m_Ecl, sizeof(m_Ecl), m_Anms, 2, nullptr, 0, subs, 4);
     Th11Data_WriteFile(m_Directory, "stage01.ecl", m_Ecl, size);
     const char *const broken_anms[] = { "enemy.anm", "absent.anm" };
     const size_t broken_size = Th11Ecl_BuildListing(
-        m_Ecl, sizeof(m_Ecl), broken_anms, 2, nullptr, 0, subs, 3);
+        m_Ecl, sizeof(m_Ecl), broken_anms, 2, nullptr, 0, subs, 4);
     Th11Data_WriteFile(m_Directory, "stage02.ecl", m_Ecl, broken_size);
 }
 

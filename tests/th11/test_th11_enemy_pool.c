@@ -55,7 +55,7 @@ static CHAIN_STATUS M_ObserveAfter(void *const arg)
 TEST(registration_owns_stage_and_both_callbacks_start_disabled)
 {
     EnemySetup_Begin();
-    CHECK_EQ_INT(EnemyEcl_GetSubCount(), 3);
+    CHECK_EQ_INT(EnemyEcl_GetSubCount(), 4);
     Chain_RunCalc();
     CHECK_EQ_INT(g_EnemyPool->frames.current, 0);
     Chain_InitElem(&m_Before, M_ObserveBefore, nullptr);
