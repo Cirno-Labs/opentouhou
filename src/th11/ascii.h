@@ -62,6 +62,8 @@ typedef struct {
     bool active;
     // Holds the rate that the frame rate counter shows.
     float frame_rate;
+    // Tells whether a rate is set, before which the counter shows nothing.
+    bool shows_frame_rate;
     bool hides_frame_rate;
     // Holds the loading screen's sprite, or 0 while none runs.
     ANM_ID loading_sprite;

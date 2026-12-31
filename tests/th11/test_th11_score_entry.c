@@ -450,7 +450,7 @@ TEST(nonqualifying_score_has_no_grid_and_cancel_uses_confirm_sound)
     CHECK_EQ_INT(g_Menu->phase, 1);
     CHECK(M_Tick(0));
     CHECK_EQ_INT(g_Menu->phase, 2);
-    CHECK_EQ_INT(g_AsciiText->string_count, 11);
+    CHECK_EQ_INT(g_AsciiText->string_count, 10);
     CHECK_EQ_INT(g_AsciiText->strings[0].color, 0xffffffff);
     CHECK_EQ_INT(g_AsciiText->strings[9].color, 0xff6f6fff);
     M_Press(BUTTONS_MASK_menu);

@@ -84,10 +84,13 @@ bool Game_Tick(const BUTTONS_SAMPLE *const input)
     if (run == CHAIN_RUN_QUIT) {
         return false;
     }
+    float tick_rate;
+    if (Host_GetTickRate(&tick_rate)) {
+        Ascii_SetFrameRate(tick_rate);
+    }
     Chain_RunDraw();
     Result_Log(Anm_FlushScreenCopies(), LOG_LEVEL_WARNING);
     FrameTiming_Update(1);
-    Ascii_SetFrameRate(g_FrameTiming->fps);
     if (g_SpellCard->registered
         && !Result_Log(
             SpellCard_SettleTime((double)input->frame_microseconds / 1000000.0),
