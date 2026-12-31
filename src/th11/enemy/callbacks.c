@@ -8,6 +8,7 @@
 #include "th11/laser_pool.h"
 #include "th11/player/character.h"
 #include "th11/player/movement.h"
+#include "th11/playfield.h"
 
 #include "core/base/log.h"
 #include "core/base/utils.h"
@@ -49,6 +50,35 @@
 // Holds the main drop of the enemies that hatch from bullets, which names
 // no ITEM_TYPE.
 #define M_HATCH_ITEM -2
+
+// Names the I variable that holds the color of the bullets a beam clears.
+#define M_BEAM_COLOR_VAR 0
+
+// Names the I variable that holds the frames between a beam's shots.
+#define M_BEAM_PERIOD_VAR 1
+
+// Names the F variable that holds the beam's angle.
+#define M_BEAM_ANGLE_VAR 0
+
+// Names the F variable that holds the beam's length.
+#define M_BEAM_LENGTH_VAR 1
+
+// Holds the squared distance, 24 pixels, within which the player makes the
+// beam fire more often.
+#define M_BEAM_NEAR_DISTANCE_SQUARED 576.0f
+
+// Names the frame of the period on which the beam first fires again
+// while the player is near its end.
+#define M_BEAM_NEAR_PHASE_1 3
+
+// Names the frame of the period on which it fires the second time.
+#define M_BEAM_NEAR_PHASE_2 6
+
+// Names the bullet.anm script of the bullets that relay shots.
+#define M_RELAY_SCRIPT 191
+
+// Names the I variable that holds the frames between relayed shots.
+#define M_RELAY_PERIOD_VAR 1
 
 // Splits the arc into this many steps; a sample sits in the middle of
 // each.
@@ -175,6 +205,108 @@ static bool M_SpawnFromBullets(ENEMY *const enemy)
     return false;
 }
 
+// Fires enemy's shooter as ECL's shots do, within its shot range.
+static void M_Fire(ENEMY *const enemy, const int32_t shooter)
+{
+    BulletPool_SetSpawnDistanceSquared(enemy->shot_range_squared);
+    BulletPool_FirePattern(&enemy->shooters[shooter]);
+    BulletPool_SetSpawnDistanceSquared(0.0f);
+}
+
+// Returns the point length away from enemy at angle.
+static VEC3 M_BeamEnd(
+    const ENEMY *const enemy, const float angle, const float length)
+{
+    VEC3 offset = {};
+    X87_SinCosScale(angle, length, &offset.x, &offset.y);
+    return Vec3_Add(enemy->final.pos, offset);
+}
+
+// Returns extent over the cosine of reflected, as the original rounds it.
+static float M_BeamReach(const double extent, const float reflected)
+{
+    return (float)(extent / X87_Cos(reflected));
+}
+
+// Returns end, or when it lies past an edge of the player area, the point
+// on that edge where the beam from enemy at angle stops.
+static VEC3 M_BeamClip(
+    const ENEMY *const enemy, const float angle, const VEC3 end)
+{
+    // The original works out each length from a reflected angle and a
+    // reach from the middle of the play area, wherever the enemy is.
+    const PLAY_RECT *const area = &g_Playfield->player_area;
+    const float middle = g_Playfield->area.height / 2.0f;
+    const float right = area->x + area->width;
+    const float bottom = area->y + area->height;
+    if (end.x >= right) {
+        return M_BeamEnd(enemy, angle, M_BeamReach(right, angle));
+    }
+    if (end.x <= area->x) {
+        const double pi = MATH_PI;
+        const float reflected =
+            angle > 0.0f ? (float)(pi - angle) : (float)(pi + angle);
+        return M_BeamEnd(enemy, angle, M_BeamReach(-area->x, reflected));
+    }
+    if (end.y <= area->y) {
+        const float reflected = (float)(angle + (double)MATH_HALF_PI);
+        const float reach = middle - area->y;
+        return M_BeamEnd(enemy, angle, M_BeamReach(reach, reflected));
+    }
+    if (bottom <= end.y) {
+        const float reflected = (float)(angle - (double)MATH_HALF_PI);
+        const float reach = bottom - middle;
+        return M_BeamEnd(enemy, angle, M_BeamReach(reach, reflected));
+    }
+    return end;
+}
+
+// Fires shooter 0 from the end of the beam every period frames, and twice
+// more when the player is near that end, then clears the bullets of the
+// beam's color on the beam.
+static bool M_BeamField(ENEMY *const enemy)
+{
+    const float angle = enemy->float_vars[M_BEAM_ANGLE_VAR];
+    const float length = enemy->float_vars[M_BEAM_LENGTH_VAR];
+    const VEC3 end = M_BeamClip(enemy, angle, M_BeamEnd(enemy, angle, length));
+    enemy->shooters[0].pos = end;
+
+    const int32_t phase =
+        enemy->timer.current % enemy->int_vars[M_BEAM_PERIOD_VAR];
+    const VEC3 player = Player_GetMovement()->pos;
+    const float dx = end.x - player.x;
+    const float dy = end.y - player.y;
+    const bool near = dx * dx + dy * dy < M_BEAM_NEAR_DISTANCE_SQUARED;
+    const bool again =
+        phase == M_BEAM_NEAR_PHASE_1 || phase == M_BEAM_NEAR_PHASE_2;
+    if (phase == 0 || (near && again)) {
+        M_Fire(enemy, 0);
+    }
+
+    const int16_t color = (int16_t)enemy->int_vars[M_BEAM_COLOR_VAR];
+    BulletPool_ClearBeam(enemy->final.pos, angle, color);
+    return false;
+}
+
+// Fires shooter 1 from each flying harmful bullet that M_RELAY_SCRIPT
+// draws, every period frames.
+static bool M_RelayField(ENEMY *const enemy)
+{
+    if (enemy->timer.current % enemy->int_vars[M_RELAY_PERIOD_VAR] != 0) {
+        return false;
+    }
+    const VEC2 offset = enemy->shot_offsets[1];
+    const BULLET *bullet = BulletPool_NextOfScript(nullptr, M_RELAY_SCRIPT);
+    while (bullet != nullptr) {
+        const VEC3 pos = bullet->pos;
+        enemy->shooters[1].pos =
+            (VEC3) { pos.x + offset.x, pos.y + offset.y, pos.z };
+        M_Fire(enemy, 1);
+        bullet = BulletPool_NextOfScript(bullet, M_RELAY_SCRIPT);
+    }
+    return false;
+}
+
 // Holds the update hooks that ECL names, by ENEMY_UPDATE_HOOK_ID.
 static const ENEMY_UPDATE_HOOK m_UpdateHooks[] = {
     [ENEMY_UPDATE_NONE] = nullptr,
@@ -184,6 +316,8 @@ static const ENEMY_UPDATE_HOOK m_UpdateHooks[] = {
     [ENEMY_UPDATE_RELEASE_MARKED] = M_ReleaseMarked,
     [ENEMY_UPDATE_REVERSE_BULLETS] = M_ReverseBullets,
     [ENEMY_UPDATE_SPAWN_FROM_BULLETS] = M_SpawnFromBullets,
+    [ENEMY_UPDATE_BEAM_FIELD] = M_BeamField,
+    [ENEMY_UPDATE_RELAY_FIELD] = M_RelayField,
 };
 
 // Returns the angle of the first sample, half of one step past the start

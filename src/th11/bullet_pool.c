@@ -40,13 +40,15 @@
 #define M_OWN_ANGLE -990.0f
 #define M_PLAYER_ANGLE 990.0f
 #define M_OWN_SPEED -999.0f
-#define M_PLAY_LEFT -192.0f
-#define M_PLAY_RIGHT 192.0f
-#define M_PLAY_TOP 0.0f
-#define M_PLAY_BOTTOM 448.0f
-#define M_PLAY_WIDTH 384.0f
-#define M_PLAY_HEIGHT 448.0f
+#define M_PLAY_LEFT (g_Playfield->area.x)
+#define M_PLAY_TOP (g_Playfield->area.y)
+#define M_PLAY_WIDTH (g_Playfield->area.width)
+#define M_PLAY_HEIGHT (g_Playfield->area.height)
+#define M_PLAY_RIGHT (M_PLAY_LEFT + M_PLAY_WIDTH)
+#define M_PLAY_BOTTOM (M_PLAY_TOP + M_PLAY_HEIGHT)
 #define M_LEAVE_TOP -64.0f
+#define M_BEAM_LENGTH 295.0f
+#define M_BEAM_HALF_WIDTH 8.0f
 #define M_MOVE_RELATIVE 0x100
 #define M_MOVE_EASE_MASK 0xff
 
@@ -1176,9 +1178,14 @@ void BulletPool_ClearRectToItems(void)
     M_ClearRect(true);
 }
 
+static bool M_FliesHarmful(const BULLET *const bullet)
+{
+    return bullet->harmful && bullet->state == BULLET_FLYING;
+}
+
 static bool M_FliesOfScript(const BULLET *const bullet, const int32_t script)
 {
-    return bullet->harmful && bullet->state == BULLET_FLYING
+    return M_FliesHarmful(bullet)
         && g_BulletTypes[bullet->type].script == script;
 }
 
@@ -1331,6 +1338,32 @@ void BulletPool_ClearBand(const VEC3 pos, float half_width, const bool items)
         Bullet_Clear(bullet);
         if (items && !M_IsOutsideMargin(bullet->pos, 2.0f)) {
             M_DropItem(bullet->pos);
+        }
+    }
+}
+
+void BulletPool_ClearBeam(
+    const VEC3 pos, const float angle, const int16_t color)
+{
+    // Turns each bullet's offset from pos by pi minus angle, so the beam
+    // runs along x from 0 to M_BEAM_LENGTH.
+    const float rotation = (float)-(angle - (double)MATH_PI);
+    const float sine = X87_Sin(rotation);
+    const float cosine = X87_Cos(rotation);
+    for (int32_t i = 0; i < BULLET_COUNT; i++) {
+        BULLET *const bullet = &m_Pool.bullets[i];
+        if (!M_FliesHarmful(bullet) || bullet->color != color) {
+            continue;
+        }
+        const float x = pos.x - bullet->pos.x;
+        const float y = pos.y - bullet->pos.y;
+        const float along = x * cosine - sine * y;
+        const float across = x * sine + y * cosine;
+        const bool on_length = along >= 0.0f && along <= M_BEAM_LENGTH;
+        const bool on_width =
+            across >= -M_BEAM_HALF_WIDTH && across <= M_BEAM_HALF_WIDTH;
+        if (on_length && on_width) {
+            Bullet_Clear(bullet);
         }
     }
 }
