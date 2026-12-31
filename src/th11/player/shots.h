@@ -134,10 +134,13 @@ void Player_UpdateShots(PLAYER_SHOTS *shots, const PLAYER_SHOT_INPUT *input);
 // lifetime is out.
 void Player_UpdateDamageSources(PLAYER_SHOTS *shots);
 
+// Caps damage at 80, with diminishing returns past 30.
+int32_t Player_CapDamage(int32_t damage);
+
 // Returns the damage that the bullets, the regions and special_damage deal
 // to the box of size centered on pos, and awards its score. The total is
-// capped at 80, with diminishing returns past 30. Returns 0 when the frame
-// did not change.
+// capped as Player_CapDamage does. Returns 0 when the frame did not
+// change.
 int32_t Player_CalcShotDamage(
     PLAYER_SHOTS *shots, VEC3 pos, VEC3 size, bool frame_changed,
     bool bomb_active, int32_t special_damage);

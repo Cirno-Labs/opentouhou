@@ -2,8 +2,6 @@
 
 #include "th11/enemy/ecl/vars.h"
 
-#include "core/base/log.h"
-
 static ECL_STEP M_Execute(
     void *const context, ECL_SCRIPT *const script, const ECL_INSTR *const instr)
 {
@@ -113,6 +111,10 @@ static ECL_STEP M_Execute(
     case ECL_OP_ANGLE_TO_PLAYER_FROM:
     case ECL_OP_SET_RIPPLE:
     case ECL_OP_SET_PLAYER_ENABLED:
+    case ECL_OP_SET_UPDATE_HOOK:
+    case ECL_OP_SET_DAMAGE_HOOK:
+    case ECL_OP_SET_CONTACT_HOOK:
+    case ECL_OP_CALL_UPDATE_HOOK:
     case ECL_OP_ADD_SCORE_POPUP:
         return EnemyEcl_ExecuteSelf(enemy, instr);
     case ECL_OP_RESET_SHOOTER:
@@ -166,13 +168,6 @@ static ECL_STEP M_Execute(
     case ECL_OP_BULLETS_TO_ITEMS:
     case ECL_OP_SEEK_STAGE_SCRIPT:
         return EnemyEcl_ExecuteWorld(enemy, instr);
-    case 0x1bb:
-    case 0x1bc:
-    case 0x1bd:
-    case 0x1c1:
-        LOG_FATAL(
-            "TH11 enemy ECL opcode 0x%04x is not implemented yet",
-            (uint16_t)instr->opcode);
     default:
         return ECL_STEP_NEXT;
     }

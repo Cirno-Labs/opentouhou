@@ -1,3 +1,4 @@
+#include "th11/enemy/callbacks.h"
 #include "th11/enemy/ecl/host.h"
 #include "th11/enemy/ripple.h"
 #include "th11/game_time.h"
@@ -145,6 +146,17 @@ static void M_StartSpell(ENEMY *const enemy, const ECL_INSTR *const instr)
     enemy->scaled_damage = true;
     enemy->scaled_life = (int32_t)((uint32_t)enemy->life * 7u);
     FrameTimer_Set(&enemy->timer, 0);
+}
+
+// Runs the update hook at index on enemy once. The script goes on whatever
+// the hook returns. Index 0 names no hook and is fatal.
+static void M_CallUpdateHook(ENEMY *const enemy, const int32_t index)
+{
+    const ENEMY_UPDATE_HOOK hook = EnemyCallbacks_GetUpdate(index);
+    if (hook == nullptr) {
+        LOG_FATAL("TH11 enemy update hook %d cannot be called", index);
+    }
+    hook(enemy);
 }
 
 ECL_STEP EnemyEcl_ExecuteSelf(ENEMY *const enemy, const ECL_INSTR *const instr)
@@ -373,6 +385,21 @@ ECL_STEP EnemyEcl_ExecuteSelf(ENEMY *const enemy, const ECL_INSTR *const instr)
         enemy->pool->player_enabled = (value & 1u) != 0;
         break;
     }
+    case ECL_OP_SET_UPDATE_HOOK:
+        enemy->update_hook =
+            EnemyCallbacks_GetUpdate(M_Integer(enemy, instr, 0));
+        break;
+    case ECL_OP_SET_DAMAGE_HOOK:
+        enemy->damage_hook =
+            EnemyCallbacks_GetDamage(M_Integer(enemy, instr, 0));
+        break;
+    case ECL_OP_SET_CONTACT_HOOK:
+        enemy->contact_hook =
+            EnemyCallbacks_GetContact(M_Integer(enemy, instr, 0));
+        break;
+    case ECL_OP_CALL_UPDATE_HOOK:
+        M_CallUpdateHook(enemy, M_Integer(enemy, instr, 0));
+        break;
     case ECL_OP_ADD_SCORE_POPUP: {
         const int32_t score = M_Integer(enemy, instr, 0);
         Session_AddPoints(score);

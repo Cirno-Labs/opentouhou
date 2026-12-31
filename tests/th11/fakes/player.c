@@ -45,6 +45,12 @@ void Player_BeginCollision(void)
 {
 }
 
+int32_t Player_TakeHit(void)
+{
+    fake_Player.hits++;
+    return PLAYER_CONTACT_HIT;
+}
+
 int32_t Player_CheckRectangle(const VEC3 pos, const VEC2 size)
 {
     return 0;

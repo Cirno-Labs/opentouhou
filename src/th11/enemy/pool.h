@@ -164,6 +164,20 @@ typedef struct {
 } ENEMY_INTERRUPT;
 
 typedef struct ENEMY_POOL ENEMY_POOL;
+typedef struct ENEMY ENEMY;
+
+// The scripts install the three hooks below from the tables of
+// enemy/callbacks.h, with the ECL hook opcodes.
+
+// Runs after the script of enemy each frame. Returns true to delete it.
+typedef bool (*ENEMY_UPDATE_HOOK)(ENEMY *enemy);
+
+// Returns the damage that enemy takes this frame. The hook may also
+// reshape the enemy's sprites, as the arc hook widens sprite 0.
+typedef int32_t (*ENEMY_DAMAGE_HOOK)(ENEMY *enemy);
+
+// Tests enemy against the player and hits the player.
+typedef void (*ENEMY_CONTACT_HOOK)(ENEMY *enemy);
 
 typedef struct ENEMY {
     // Links the enemies in spawn order.
@@ -269,6 +283,12 @@ typedef struct ENEMY {
     PLAYER_TARGET target;
     // Holds the ripple that its script starts (ecl/self.c).
     ENEMY_RIPPLE ripple;
+    // Runs after the script each frame, or nullptr for nothing.
+    ENEMY_UPDATE_HOOK update_hook;
+    // Samples the damage in place of hit_size, or nullptr.
+    ENEMY_DAMAGE_HOOK damage_hook;
+    // Touches the player in place of contact_size, or nullptr.
+    ENEMY_CONTACT_HOOK contact_hook;
 } ENEMY;
 
 // Holds what a spawn gives the new enemy.
@@ -346,6 +366,14 @@ void Enemy_ShowSprites(ENEMY *enemy, bool shown);
 // Drops the items of enemy at its position: its main drop thrown up, then
 // the counted ones scattered, and clears them.
 void Enemy_DropItems(ENEMY *enemy);
+
+// Takes damage off the life of enemy, or off its scaled life while
+// scaled_damage is set.
+void Enemy_Damage(ENEMY *enemy, int32_t damage);
+
+// Returns the damage that the player's shots and bomb deal this frame to
+// the box of size centered on pos.
+int32_t Enemy_SampleDamage(VEC3 pos, VEC2 size);
 
 // Rebuilds the final position from abs and rel after a script moved them,
 // keeping a limited enemy within its limit.

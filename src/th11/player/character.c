@@ -408,6 +408,12 @@ static int32_t M_Hit(PLAYER *const player)
     return PLAYER_CONTACT_HIT;
 }
 
+int32_t Player_TakeHit(void)
+{
+    PLAYER *const player = &m_Player;
+    return M_CanBeHit(player) ? M_Hit(player) : PLAYER_CONTACT_NONE;
+}
+
 int32_t Player_CheckRectangle(const VEC3 pos, const VEC2 size)
 {
     PLAYER *const player = &m_Player;
@@ -423,7 +429,7 @@ int32_t Player_CheckRectangle(const VEC3 pos, const VEC2 size)
     };
     if (M_Overlaps(player, minimum, maximum)) {
         // A box on a player who cannot be hit does not graze either.
-        return M_CanBeHit(player) ? M_Hit(player) : PLAYER_CONTACT_NONE;
+        return Player_TakeHit();
     }
     const VEC2 near_min = {
         (float)(pos.x - M_GRAZE_REACH),
@@ -448,7 +454,7 @@ int32_t Player_CheckCircle(const VEC3 pos, const float radius)
     const float distance = dx * dx + dy * dy;
     const float reach = player->sizes.hit_width;
     if (distance < reach * reach + radius * radius) {
-        return M_CanBeHit(player) ? M_Hit(player) : PLAYER_CONTACT_NONE;
+        return Player_TakeHit();
     }
     float extra = (float)(radius / 2.5);
     if (extra < M_GRAZE_MIN_REACH) {
