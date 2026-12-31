@@ -10,6 +10,13 @@ th11_tests = {
     ],
     'env': ['TEST_DIR', 'XDG_DATA_HOME'],
   },
+  'th11/bomb': {
+    'sources': th11_data_sources + [
+      'th11_anm_builder.c',
+      '../gfx_recorder.c',
+    ],
+    'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+  },
   'th11/bullet_pool': {
     'sources': th11_data_sources + [
       'th11_anm_builder.c',

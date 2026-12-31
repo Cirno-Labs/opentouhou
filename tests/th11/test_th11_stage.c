@@ -798,22 +798,27 @@ TEST(wave_mesh_keeps_its_edges_and_publishes_displaced_vertices_on_draw)
     M_SetupMesh("mesh-wave", 1);
     M_Run(1);
     const STAGE_MESH *const mesh = &g_Stage->mesh;
-    CHECK_EQ_INT(mesh->rows, 17);
-    CHECK_EQ_INT(mesh->columns, 25);
-    CHECK(mesh->vertices[0].pos.x == 32 && mesh->vertices[0].pos.y == 16);
-    CHECK(mesh->vertices[25].pos.x == 56 && mesh->vertices[25].pos.y == 16);
-    CHECK(mesh->vertices[1].pos.y > 34 && mesh->vertices[1].pos.y < 35);
-    const ANM_VM *const vm = Anm_Find(mesh->ids[0]);
+    CHECK_EQ_INT(mesh->grid.rows, 17);
+    CHECK_EQ_INT(mesh->grid.columns, 25);
+    CHECK(
+        mesh->grid.vertices[0].pos.x == 32
+        && mesh->grid.vertices[0].pos.y == 16);
+    CHECK(
+        mesh->grid.vertices[25].pos.x == 56
+        && mesh->grid.vertices[25].pos.y == 16);
+    CHECK(
+        mesh->grid.vertices[1].pos.y > 34 && mesh->grid.vertices[1].pos.y < 35);
+    const ANM_VM *const vm = Anm_Find(mesh->grid.ids[0]);
     CHECK(vm != nullptr && vm->on_draw != nullptr);
     CHECK(vm->strip[3].color == COLOR_WHITE);
-    CHECK(mesh->vertices[26].color == COLOR_ARGB(0xc0, 0xff, 0xff, 0xff));
+    CHECK(mesh->grid.vertices[26].color == COLOR_ARGB(0xc0, 0xff, 0xff, 0xff));
     Anm_UpdatePrimary();
     Gfx_BeginTick((GFX_COLOR) {});
     Anm_DrawLayer(27, Render_GetDraw());
     Gfx_EndTick();
     CHECK(vm->strip[3].color == COLOR_ARGB(0xc0, 0xff, 0xff, 0xff));
-    CHECK(vm->strip[3].pos.x == mesh->vertices[26].pos.x);
-    CHECK(vm->strip[3].pos.y == mesh->vertices[26].pos.y);
+    CHECK(vm->strip[3].pos.x == mesh->grid.vertices[26].pos.x);
+    CHECK(vm->strip[3].pos.y == mesh->grid.vertices[26].pos.y);
     CHECK_EQ_INT(g_EffectRandom->generated, 0);
     M_Teardown();
 }
@@ -825,9 +830,9 @@ TEST(
     M_Run(1);
     CHECK(g_Stage->mesh.radius == 190);
     CHECK_EQ_INT(g_EffectRandom->generated, 2);
-    CHECK_EQ_INT(g_Stage->mesh.columns, 17);
-    CHECK(g_Stage->mesh.vertices[0].color >> 24 == 0);
-    CHECK(g_Stage->mesh.vertices[8 * 17 + 8].color >> 24 == 0x60);
+    CHECK_EQ_INT(g_Stage->mesh.grid.columns, 17);
+    CHECK(g_Stage->mesh.grid.vertices[0].color >> 24 == 0);
+    CHECK(g_Stage->mesh.grid.vertices[8 * 17 + 8].color >> 24 == 0x60);
     M_Run(45);
     CHECK(g_Stage->mesh.radius == 112);
     CHECK_EQ_INT(g_EffectRandom->generated, 92);
@@ -841,7 +846,7 @@ TEST(mesh_rows_survive_pool_spill_and_are_detached_before_owner_cleanup)
         Anm_Spawn(ANM_SPAWN_PRIMARY_BACK, 0, 81, 27);
     }
     M_Run(1);
-    const ANM_ID first = g_Stage->mesh.ids[0];
+    const ANM_ID first = g_Stage->mesh.grid.ids[0];
     const ANM_VM *const vm = Anm_Find(first);
     CHECK(vm != nullptr && vm->strip != nullptr && vm->on_draw != nullptr);
     Stage_Remove();

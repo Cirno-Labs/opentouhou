@@ -120,3 +120,6 @@ void Player_RefreshOptions(PLAYER_MOVEMENT *movement);
 // Signals both animations of every option with event 2 and clears the
 // collapse counter. The controller also clears its collapse input.
 void Player_ResetOptions(PLAYER_MOVEMENT *movement);
+
+// Clears the remembered movement step after a special animation change.
+void Player_ResetPreviousStep(PLAYER_MOVEMENT *movement);

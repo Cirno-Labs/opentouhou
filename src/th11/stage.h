@@ -2,6 +2,7 @@
 
 #include "th11/anm.h"
 #include "th11/frame_timer.h"
+#include "th11/mesh.h"
 
 #include "core/base/result.h"
 #include "core/math/vec.h"
@@ -142,11 +143,7 @@ typedef struct {
 } STAGE_CAMERA;
 
 typedef struct {
-    int32_t rows;
-    int32_t columns;
-    ANM_ID *ids;
-    ANM_VERTEX *vertices;
-    VEC3 *positions;
+    MESH grid;
     int32_t mode;
     float minimum_radius;
     float radius;

@@ -12,6 +12,8 @@
 // Owns enemy bullet patterns, motion, collisions, cancellation and VMs.
 // Borrows actual player collision functions and gameplay facts.
 
+struct PLAYER_SHOTS;
+
 #define BULLET_COUNT 2000
 #define BULLET_COMMAND_COUNT 18
 #define BULLET_LAYER_COUNT 6 // the draw passes, drawn from 0
@@ -233,7 +235,8 @@ typedef struct {
 
 // Keeps the view and referenced player storage alive until removal.
 // Collision functions return 0 for none, 1 for a hit and 2 for a graze.
-// Publish gameplay and spell facts before calc20.
+// Publish gameplay facts before calc20. Spell references stay live during
+// clears.
 typedef struct {
     const VEC3 *player_pos;
     int32_t (*check_rectangle)(VEC3 pos, VEC2 size);
@@ -241,8 +244,8 @@ typedef struct {
     bool blocks_updates;
     bool hides_bullets;
     bool freezes_bullets;
-    bool spell_active;
-    int32_t spell_id;
+    const uint32_t *spell_flags;
+    const int32_t *spell_id;
 } BULLET_INPUT;
 
 typedef struct {
@@ -291,3 +294,12 @@ void BulletPool_ClearCircleButCountdown(VEC3 pos, float radius, bool items);
 
 // Sums sprite-width weights for bullets with a hitbox corner in the circle.
 int32_t BulletPool_CountNearby(VEC3 pos, float radius);
+
+// Cancels non-countdown bullets and fires the real player retaliation shot
+// for visible hits, even without items. Restricted spells divide radius by 3.
+void BulletPool_ClearCircleWithRetaliation(
+    VEC3 pos, float radius, bool items, struct PLAYER_SHOTS *shots);
+
+// Cancels non-countdown bullets within inclusive X bounds and at or above Y.
+// Restricted spells divide half_width by 3. Actors are cleared by their owner.
+void BulletPool_ClearBand(VEC3 pos, float half_width, bool items);

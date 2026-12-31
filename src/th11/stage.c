@@ -476,48 +476,10 @@ static void M_StartQuads(STAGE *const stage)
     }
 }
 
-static void M_PublishMesh(STAGE_MESH *const mesh)
-{
-    for (int32_t row = 0; row + 1 < mesh->rows; row++) {
-        ANM_VM *const vm = Anm_Find(mesh->ids[row]);
-        if (vm == nullptr || vm->strip == nullptr) {
-            continue;
-        }
-        const ANM_VERTEX *const source = &mesh->vertices[row * mesh->columns];
-        for (int32_t column = 0; column < mesh->columns; column++) {
-            vm->strip[column * 2] = source[column];
-            vm->strip[column * 2 + 1] = source[column + mesh->columns];
-        }
-    }
-}
-
-static void M_DrawMesh(ANM_VM *const vm)
-{
-    for (int32_t slot = 0; slot < 2; slot++) {
-        STAGE_MESH *const mesh = &m_Stages[slot].mesh;
-        for (int32_t row = 0; row + 1 < mesh->rows; row++) {
-            if (mesh->ids[row] == vm->id) {
-                M_PublishMesh(mesh);
-                return;
-            }
-        }
-    }
-}
-
 static void M_FreeMesh(STAGE *const stage)
 {
-    STAGE_MESH *const mesh = &stage->mesh;
-    for (int32_t row = 0; row + 1 < mesh->rows; row++) {
-        ANM_VM *const vm = Anm_Find(mesh->ids[row]);
-        if (vm != nullptr) {
-            vm->on_draw = nullptr;
-        }
-        Anm_Remove(&mesh->ids[row]);
-    }
-    Mem_Free(mesh->ids);
-    Mem_Free(mesh->vertices);
-    Mem_Free(mesh->positions);
-    memset(mesh, 0, sizeof(*mesh));
+    Mesh_Destroy(&stage->mesh.grid);
+    memset(&stage->mesh, 0, sizeof(stage->mesh));
 }
 
 static void M_CreateMesh(STAGE *const stage, const int32_t mode)
@@ -527,91 +489,43 @@ static void M_CreateMesh(STAGE *const stage, const int32_t mode)
     mesh->mode = mode;
     mesh->minimum_radius = 112.0f;
     mesh->radius = 192.0f;
-    mesh->rows = 17;
-    mesh->columns = mode == 1 ? 25 : 17;
-    mesh->ids = Mem_AllocArrZ((size_t)mesh->rows - 1, sizeof(ANM_ID));
-    const size_t count = (size_t)mesh->rows * (size_t)mesh->columns;
-    mesh->vertices = Mem_AllocArrZ(count, sizeof(ANM_VERTEX));
-    mesh->positions = Mem_AllocArrZ(count, sizeof(VEC3));
-    for (int32_t row = 0; row + 1 < mesh->rows; row++) {
-        mesh->ids[row] = Anm_Spawn(ANM_SPAWN_PRIMARY_BACK, 0, 81, 27);
-        ANM_VM *const vm = Anm_Find(mesh->ids[row]);
-        if (vm == nullptr) {
-            M_FreeMesh(stage);
-            return;
-        }
-        Mem_Free(vm->strip);
-        vm->strip =
-            Mem_AllocArrZ((size_t)mesh->columns * 2, sizeof(ANM_VERTEX));
-        vm->strip_capacity = mesh->columns;
-        vm->int_vars[0] = mesh->columns;
-        vm->draw_mode = ANM_DRAW_MODE_STRIP_ALT;
-        vm->on_draw = M_DrawMesh;
-        vm->blend_mode = ANM_BLEND_ALPHA;
-        for (int32_t column = 0; column < mesh->columns * 2; column++) {
-            vm->strip[column].w = 1.0f;
-            vm->strip[column].color = COLOR_WHITE;
-        }
+    if (!Result_Ignore(
+            Mesh_Create(&mesh->grid, 17, mode == 1 ? 25 : 17, false))) {
+        M_FreeMesh(stage);
     }
-}
-
-static void M_ResetMesh(
-    STAGE_MESH *const mesh, const float x, const float y, const float width,
-    const float height)
-{
-    const float step_x = width / (float)(mesh->rows - 1);
-    const float step_y = height / (float)(mesh->columns - 1);
-    VEC3 position = { (float)(x + 192.0 + 32.0), (float)(y + 16.0), 0.0f };
-    const float origin_y = position.y;
-    int32_t index = 0;
-    for (int32_t row = 0; row < mesh->rows; row++) {
-        for (int32_t column = 0; column < mesh->columns; column++, index++) {
-            mesh->positions[index] = position;
-            ANM_VERTEX *const vertex = &mesh->vertices[index];
-            vertex->pos = position;
-            vertex->u = (float)(position.x / 640.0);
-            vertex->v = (float)(position.y / 480.0);
-            vertex->u = MAX(vertex->u, 0.0f);
-            vertex->v = MAX(vertex->v, 0.0f);
-            vertex->color = COLOR_WHITE;
-            vertex->w = 1.0f;
-            position.y += step_y;
-        }
-        position.y = origin_y;
-        position.x += step_x;
-    }
-    M_PublishMesh(mesh);
 }
 
 static void M_StepMesh(STAGE *const stage)
 {
     STAGE_MESH *const mesh = &stage->mesh;
-    if (mesh->rows == 0 || (mesh->mode != 1 && mesh->mode != 2)) {
+    if (mesh->grid.rows == 0 || (mesh->mode != 1 && mesh->mode != 2)) {
         return;
     }
     float phase_x = mesh->phase_x;
     float phase_y = mesh->phase_y;
     const float radius = mesh->radius;
     if (mesh->mode == 1) {
-        M_ResetMesh(mesh, -192.0f, 0.0f, 384.0f, 448.0f);
+        Mesh_Reset(&mesh->grid, -192.0f, 0.0f, 384.0f, 448.0f);
     } else {
         if (mesh->radius > mesh->minimum_radius) {
             mesh->radius = (float)(mesh->radius - 2.0);
         }
         const float diameter = (float)(radius * 2.0);
-        M_ResetMesh(mesh, -radius, (float)(224.0 - radius), diameter, diameter);
+        Mesh_Reset(
+            &mesh->grid, -radius, (float)(224.0 - radius), diameter, diameter);
     }
     VEC3 camera_offset = {};
     int32_t index = 0;
-    for (int32_t row = 0; row < mesh->rows; row++) {
+    for (int32_t row = 0; row < mesh->grid.rows; row++) {
         const float offset_y = (float)(X87_Sin(phase_y) * 12.0);
-        for (int32_t column = 0; column < mesh->columns; column++, index++) {
-            ANM_VERTEX *const vertex = &mesh->vertices[index];
-            VEC3 *const position = &mesh->positions[index];
+        for (int32_t column = 0; column < mesh->grid.columns;
+             column++, index++) {
+            ANM_VERTEX *const vertex = &mesh->grid.vertices[index];
+            VEC3 *const position = &mesh->grid.positions[index];
             if (mesh->mode == 1) {
                 vertex->color = COLOR_ARGB(0xc0, 0xff, 0xff, 0xff);
-                if (row != 0 && column != 0 && row != mesh->rows - 1
-                    && column != mesh->columns - 1) {
+                if (row != 0 && column != 0 && row != mesh->grid.rows - 1
+                    && column != mesh->grid.columns - 1) {
                     vertex->pos.x += (float)(X87_Sin(phase_x) * 12.0);
                     vertex->pos.y += offset_y;
                     vertex->pos.z = 0.0f;

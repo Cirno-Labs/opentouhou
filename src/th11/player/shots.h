@@ -80,7 +80,7 @@ typedef struct {
     bool host_present; // differs from the host's enabled flag
 } PLAYER_SHOT_INPUT;
 
-typedef struct {
+typedef struct PLAYER_SHOTS {
     const PLAYER_MOVEMENT *movement;
     FRAME_TIMER fire_timer;
     PLAYER_BULLET bullets[PLAYER_BULLET_COUNT];

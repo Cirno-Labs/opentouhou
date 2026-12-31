@@ -230,6 +230,7 @@ struct ANM_VM {
     const ANM_SPRITE *sprite_data;
     ANM_VM_CALLBACK on_tick; // runs before each step on a list
     ANM_VM_CALLBACK on_draw; // runs before each draw from a layer
+    void *draw_arg; // borrowed by on_draw
     ANM_VM_UPDATE on_update; // runs after state advances; nonzero ends the VM
     ANM_SPRITE_TRANSFORM transform_sprite;
     uint8_t font_width;
