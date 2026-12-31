@@ -123,7 +123,7 @@ th11_tests = {
     'libs': [test_fonts_lib],
   },
   'th11/gui/msg': {
-    'sources': th11_data_sources,
+    'sources': th11_data_sources + ['th11_msg_builder.c'],
     'env': ['TEST_DIR', 'XDG_DATA_HOME'],
   },
   'th11/angle': {},

@@ -39,27 +39,6 @@
 #define M_TEXT_FIRST 0x44
 #define M_LINE_COUNT 5
 
-typedef enum : uint8_t {
-    M_OP_END = 0,
-    M_OP_NOP_1 = 1,
-    M_OP_NOP_2 = 2,
-    M_OP_TEXT = 3,
-    M_OP_CLEAR_TEXT = 4,
-    M_OP_WAIT = 5,
-    M_OP_WAIT_PAGE = 6,
-    M_OP_LOAD_ANM = 7,
-    M_OP_SPRITE = 8,
-    M_OP_TEXT_COLOR = 9,
-    M_OP_MUSIC = 10,
-    M_OP_FADE_OUT_MUSIC = 11,
-    M_OP_NEXT_SCRIPT = 12,
-    M_OP_FADE_IN = 13,
-    M_OP_FADE_OUT = 14,
-    M_OP_SPRITE_NORMAL = 15,
-    M_OP_SPRITE_HARD = 16,
-    M_OP_SPRITE_LUNATIC = 17,
-} M_OP;
-
 typedef struct {
     uint8_t bytes[8192];
     size_t size;
@@ -129,7 +108,7 @@ static void M_Text(
     char *bytes = nullptr;
     CHECK(Result_Ignore(Cp932_Encode(text, strlen(text), &bytes)));
     const size_t size = strlen(bytes) + 1;
-    const size_t prefix = opcode == M_OP_LOAD_ANM ? 4 : 0;
+    const size_t prefix = opcode == ENDING_OP_LOAD_ANM ? 4 : 0;
     uint8_t payload[255];
     CHECK(size + prefix <= sizeof(payload));
     M_U32(payload, (uint32_t)slot);
@@ -137,7 +116,7 @@ static void M_Text(
     uint8_t step = 7;
     for (size_t i = 0; i < size; i++) {
         payload[prefix + i] = (uint8_t)bytes[i];
-        if (opcode == M_OP_TEXT) {
+        if (opcode == ENDING_OP_TEXT) {
             payload[i] ^= key;
         }
         key = (uint8_t)(key + step);
@@ -391,16 +370,16 @@ TEST(scene_begin_decodes_utf8_text_and_paths_and_preserves_noop_payloads)
 {
     M_Setup();
     M_WriteAnm("試験.anm", false);
-    M_Op(0, M_OP_NOP_1);
-    M_Op(0, M_OP_NOP_2);
+    M_Op(0, ENDING_OP_NOP_1);
+    M_Op(0, ENDING_OP_NOP_2);
     const uint8_t unknown[] = { 0xff, 0xaa, 0x55 };
     M_Instr(0, 255, unknown, sizeof(unknown));
-    M_Value(0, M_OP_TEXT_COLOR, 0x123456);
-    M_Text(0, M_OP_TEXT, 0, "試験@一行");
-    M_Text(0, M_OP_LOAD_ANM, 3, "試験.anm");
-    M_Sprite(0, M_OP_SPRITE, 15, 3, 2);
-    M_Text(0, M_OP_MUSIC, 0, "bgm/試験.wav");
-    M_Op(1, M_OP_END);
+    M_Value(0, ENDING_OP_TEXT_COLOR, 0x123456);
+    M_Text(0, ENDING_OP_TEXT, 0, "試験@一行");
+    M_Text(0, ENDING_OP_LOAD_ANM, 3, "試験.anm");
+    M_Sprite(0, ENDING_OP_SPRITE, 15, 3, 2);
+    M_Text(0, ENDING_OP_MUSIC, 0, "bgm/試験.wav");
+    M_Op(1, ENDING_OP_END);
     M_Start();
     M_Tick(0, true);
     M_ExpectText(0, "試験@一行", 0x123456);
@@ -432,7 +411,7 @@ static void M_ExpectInvalid(const size_t size)
 TEST(scene_begin_rejects_truncated_headers_tables_and_offsets)
 {
     M_Setup();
-    M_Op(0, M_OP_END);
+    M_Op(0, ENDING_OP_END);
     for (size_t size = 0; size < m_Msg.size; size++) {
         M_ExpectInvalid(size);
     }
@@ -452,7 +431,7 @@ TEST(scene_begin_rejects_truncated_headers_tables_and_offsets)
     M_U32(m_Msg.bytes + 4, 20);
     M_U32(m_Msg.bytes + 12, 19);
     m_Msg.size = 20;
-    M_Op(0, M_OP_END);
+    M_Op(0, ENDING_OP_END);
     M_ExpectInvalid(m_Msg.size);
     M_U32(m_Msg.bytes + 12, 20);
     M_Write("e06.msg");
@@ -472,36 +451,38 @@ TEST(scene_begin_rejects_short_payloads_and_unterminated_or_invalid_cp932)
         for (uint8_t size = 0; size < sizes[i]; size++) {
             M_NewScript();
             M_Instr(0, opcodes[i], bytes, size);
-            M_Op(0, M_OP_END);
+            M_Op(0, ENDING_OP_END);
             M_ExpectInvalid(m_Msg.size);
         }
     }
     const uint8_t texts[] = {
-        M_OP_TEXT,
-        M_OP_LOAD_ANM,
-        M_OP_MUSIC,
-        M_OP_NEXT_SCRIPT,
+        ENDING_OP_TEXT,
+        ENDING_OP_LOAD_ANM,
+        ENDING_OP_MUSIC,
+        ENDING_OP_NEXT_SCRIPT,
     };
     for (size_t i = 0; i < ARRAY_SIZE(texts); i++) {
         M_NewScript();
         const uint8_t bad[] = { 0, 0, 0, 0, 'x' };
         M_Instr(
-            0, texts[i], bad + (texts[i] == M_OP_LOAD_ANM ? 0 : 4),
-            texts[i] == M_OP_LOAD_ANM ? 5 : 1);
-        M_Op(0, M_OP_END);
+            0, texts[i], bad + (texts[i] == ENDING_OP_LOAD_ANM ? 0 : 4),
+            texts[i] == ENDING_OP_LOAD_ANM ? 5 : 1);
+        M_Op(0, ENDING_OP_END);
         M_ExpectInvalid(m_Msg.size);
         M_NewScript();
         const uint8_t plain[] = { 0x81, 0 };
         const uint8_t encrypted[] = { 0x81 ^ 0x77, 0x7e };
         uint8_t payload[6] = {};
-        const size_t offset = texts[i] == M_OP_LOAD_ANM ? 4 : 0;
-        memcpy(payload + offset, texts[i] == M_OP_TEXT ? encrypted : plain, 2);
+        const size_t offset = texts[i] == ENDING_OP_LOAD_ANM ? 4 : 0;
+        memcpy(
+            payload + offset, texts[i] == ENDING_OP_TEXT ? encrypted : plain,
+            2);
         M_Instr(0, texts[i], payload, (uint8_t)(offset + 2));
-        M_Op(0, M_OP_END);
+        M_Op(0, ENDING_OP_END);
         M_ExpectInvalid(m_Msg.size);
     }
     M_NewScript();
-    M_Op(0, M_OP_END);
+    M_Op(0, ENDING_OP_END);
     m_Msg.bytes[M_HEADER + 3] = 255;
     M_ExpectInvalid(m_Msg.size);
     M_Teardown();
@@ -510,9 +491,9 @@ TEST(scene_begin_rejects_short_payloads_and_unterminated_or_invalid_cp932)
 TEST(scene_begin_checks_all_sprite_and_file_indices)
 {
     M_Setup();
-    for (uint8_t opcode = M_OP_SPRITE; opcode <= M_OP_SPRITE_LUNATIC;
+    for (uint8_t opcode = ENDING_OP_SPRITE; opcode <= ENDING_OP_SPRITE_LUNATIC;
          opcode++) {
-        if (opcode != M_OP_SPRITE && opcode < M_OP_SPRITE_NORMAL) {
+        if (opcode != ENDING_OP_SPRITE && opcode < ENDING_OP_SPRITE_NORMAL) {
             continue;
         }
         const int32_t ids[] = { -1, 16 };
@@ -520,18 +501,18 @@ TEST(scene_begin_checks_all_sprite_and_file_indices)
         for (size_t i = 0; i < ARRAY_SIZE(ids); i++) {
             M_NewScript();
             M_Sprite(0, opcode, ids[i], 0, 0);
-            M_Op(0, M_OP_END);
+            M_Op(0, ENDING_OP_END);
             M_ExpectInvalid(m_Msg.size);
             M_NewScript();
             M_Sprite(0, opcode, 0, slots[i], 0);
-            M_Op(0, M_OP_END);
+            M_Op(0, ENDING_OP_END);
             M_ExpectInvalid(m_Msg.size);
         }
     }
     for (int32_t slot = -1; slot <= 4; slot += 5) {
         M_NewScript();
-        M_Text(0, M_OP_LOAD_ANM, slot, "test.anm");
-        M_Op(0, M_OP_END);
+        M_Text(0, ENDING_OP_LOAD_ANM, slot, "test.anm");
+        M_Op(0, ENDING_OP_END);
         M_ExpectInvalid(m_Msg.size);
     }
     M_Teardown();
@@ -544,8 +525,8 @@ static void M_CheckRoute(const int32_t number, const int32_t difficulty)
         char path[64];
         snprintf(path, sizeof(path), "bgm/route_%02d.wav", route);
         M_NewScript();
-        M_Text(0, M_OP_MUSIC, 0, path);
-        M_Op(0, M_OP_END);
+        M_Text(0, ENDING_OP_MUSIC, 0, path);
+        M_Op(0, ENDING_OP_END);
         char filename[16];
         snprintf(filename, sizeof(filename), "e%02d.msg", route);
         M_Write(filename);
@@ -600,8 +581,8 @@ TEST(prior_seen_is_sampled_before_assigning_this_runs_difficulty)
     M_Setup();
     CHECK(!Progress_MarkEnding(0, 0, DIFFICULTY_HARD, true));
     Session_SetDifficulty(DIFFICULTY_EASY);
-    M_Text(100, M_OP_MUSIC, 0, "bgm/skipped.wav");
-    M_Op(100, M_OP_END);
+    M_Text(100, ENDING_OP_MUSIC, 0, "bgm/skipped.wav");
+    M_Op(100, ENDING_OP_END);
     M_Start();
     CHECK_EQ_INT(g_Progress->settings.cleared[0][0], 1);
     M_Tick(BUTTONS_MASK_skip, false);
@@ -613,8 +594,8 @@ TEST(prior_seen_is_sampled_before_assigning_this_runs_difficulty)
 TEST(first_view_cannot_skip_future_instructions)
 {
     M_Setup();
-    M_Text(2, M_OP_MUSIC, 0, "bgm/later.wav");
-    M_Op(2, M_OP_END);
+    M_Text(2, ENDING_OP_MUSIC, 0, "bgm/later.wav");
+    M_Op(2, ENDING_OP_END);
     M_Start();
     M_Frames(2, BUTTONS_MASK_skip);
     CHECK(!Scene_IsSwitching());
@@ -629,9 +610,9 @@ TEST(wait_returns_hold_script_clock_and_fractional_countdowns)
 {
     M_Setup();
     GameTime_SlowDown(0.5f);
-    M_Value(0, M_OP_WAIT, 3);
-    M_Text(1, M_OP_MUSIC, 0, "bgm/after_wait.wav");
-    M_Op(1, M_OP_END);
+    M_Value(0, ENDING_OP_WAIT, 3);
+    M_Text(1, ENDING_OP_MUSIC, 0, "bgm/after_wait.wav");
+    M_Op(1, ENDING_OP_END);
     M_Start();
     M_Frames(4, 0);
     CHECK(!Scene_IsSwitching());
@@ -653,8 +634,8 @@ static void M_CheckWaitSkip(const bool seen)
     if (seen) {
         Progress_MarkEnding(0, 0, DIFFICULTY_NORMAL, true);
     }
-    M_Value(0, M_OP_WAIT, 8);
-    M_Op(0, M_OP_END);
+    M_Value(0, ENDING_OP_WAIT, 8);
+    M_Op(0, ENDING_OP_END);
     M_Start();
     M_Tick(BUTTONS_MASK_skip, false);
     CHECK(!Scene_IsSwitching());
@@ -687,8 +668,8 @@ TEST(wait_uses_fresh_confirmation_and_ignores_hold_repeat_and_cancel)
     const BUTTONS_SAMPLE held = Buttons_DecodeWord(BUTTONS_MASK_shoot);
     Buttons_Latch(&held);
     Buttons_Update();
-    M_Value(0, M_OP_WAIT, 100);
-    M_Op(0, M_OP_END);
+    M_Value(0, ENDING_OP_WAIT, 100);
+    M_Op(0, ENDING_OP_END);
     M_Start();
     M_Frames(30, BUTTONS_MASK_shoot);
     CHECK(!Scene_IsSwitching());
@@ -704,9 +685,9 @@ TEST(negative_wait_is_endless_but_negative_page_wait_finishes)
 {
     M_Setup();
     Progress_MarkEnding(0, 0, DIFFICULTY_NORMAL, true);
-    M_Value(0, M_OP_WAIT, -1);
-    M_Value(0, M_OP_WAIT_PAGE, -1);
-    M_Op(0, M_OP_END);
+    M_Value(0, ENDING_OP_WAIT, -1);
+    M_Value(0, ENDING_OP_WAIT_PAGE, -1);
+    M_Op(0, ENDING_OP_END);
     M_Start();
     M_Frames(12, BUTTONS_MASK_skip);
     CHECK(!Scene_IsSwitching());
@@ -728,20 +709,20 @@ static void M_RecordInterrupt(ANM_VM *const vm)
 TEST(text_wraps_five_lines_clears_the_page_and_propagates_interrupts)
 {
     M_Setup();
-    M_Op(0, M_OP_NOP_1);
-    M_Op(0, M_OP_NOP_2);
+    M_Op(0, ENDING_OP_NOP_1);
+    M_Op(0, ENDING_OP_NOP_2);
     M_Op(0, 254);
-    M_Value(0, M_OP_TEXT_COLOR, 0x1122dd);
-    M_Text(0, M_OP_TEXT, 0, "一行目");
-    M_Text(1, M_OP_TEXT, 0, "二行目");
-    M_Text(1, M_OP_TEXT, 0, "三行目");
-    M_Text(1, M_OP_TEXT, 0, "四行目");
-    M_Text(1, M_OP_TEXT, 0, "五行目");
-    M_Text(2, M_OP_TEXT, 0, "次のページ");
-    M_Op(3, M_OP_CLEAR_TEXT);
-    M_Value(4, M_OP_WAIT_PAGE, 1);
-    M_Text(4, M_OP_TEXT, 0, "ページ待ちの後");
-    M_Op(5, M_OP_END);
+    M_Value(0, ENDING_OP_TEXT_COLOR, 0x1122dd);
+    M_Text(0, ENDING_OP_TEXT, 0, "一行目");
+    M_Text(1, ENDING_OP_TEXT, 0, "二行目");
+    M_Text(1, ENDING_OP_TEXT, 0, "三行目");
+    M_Text(1, ENDING_OP_TEXT, 0, "四行目");
+    M_Text(1, ENDING_OP_TEXT, 0, "五行目");
+    M_Text(2, ENDING_OP_TEXT, 0, "次のページ");
+    M_Op(3, ENDING_OP_CLEAR_TEXT);
+    M_Value(4, ENDING_OP_WAIT_PAGE, 1);
+    M_Text(4, ENDING_OP_TEXT, 0, "ページ待ちの後");
+    M_Op(5, ENDING_OP_END);
     M_Start();
     M_Tick(0, true);
     M_ExpectText(0, "一行目", 0x1122dd);
@@ -774,11 +755,11 @@ TEST(text_wraps_five_lines_clears_the_page_and_propagates_interrupts)
 TEST(load_yields_without_advancing_script_time_and_replaces_owned_slot)
 {
     M_Setup();
-    M_Text(0, M_OP_LOAD_ANM, 3, "ending_a.anm");
-    M_Sprite(0, M_OP_SPRITE, 15, 3, 0);
-    M_Text(1, M_OP_LOAD_ANM, 3, "ending_b.anm");
-    M_Sprite(1, M_OP_SPRITE, 15, 3, 1);
-    M_Op(2, M_OP_END);
+    M_Text(0, ENDING_OP_LOAD_ANM, 3, "ending_a.anm");
+    M_Sprite(0, ENDING_OP_SPRITE, 15, 3, 0);
+    M_Text(1, ENDING_OP_LOAD_ANM, 3, "ending_b.anm");
+    M_Sprite(1, ENDING_OP_SPRITE, 15, 3, 1);
+    M_Op(2, ENDING_OP_END);
     M_Start();
     M_Tick(0, false);
     CHECK(Anm_GetFile(31) != nullptr);
@@ -810,15 +791,15 @@ static void M_CheckConditionalSprites(const int32_t difficulty)
 {
     M_Setup();
     Session_SetDifficulty(difficulty);
-    M_Text(0, M_OP_LOAD_ANM, 0, "ending_a.anm");
-    for (uint8_t opcode = M_OP_SPRITE_NORMAL; opcode <= M_OP_SPRITE_LUNATIC;
-         opcode++) {
+    M_Text(0, ENDING_OP_LOAD_ANM, 0, "ending_a.anm");
+    for (uint8_t opcode = ENDING_OP_SPRITE_NORMAL;
+         opcode <= ENDING_OP_SPRITE_LUNATIC; opcode++) {
         M_Sprite(
-            0, opcode, opcode - M_OP_SPRITE_NORMAL, 0,
-            opcode - M_OP_SPRITE_NORMAL);
+            0, opcode, opcode - ENDING_OP_SPRITE_NORMAL, 0,
+            opcode - ENDING_OP_SPRITE_NORMAL);
     }
-    M_Sprite(0, M_OP_SPRITE, 15, 0, 3);
-    M_Op(2, M_OP_END);
+    M_Sprite(0, ENDING_OP_SPRITE, 15, 0, 3);
+    M_Op(2, ENDING_OP_END);
     M_Start();
     M_Frames(3, 0);
     for (int32_t script = 0; script < 3; script++) {
@@ -856,11 +837,11 @@ TEST(music_marks_exact_path_and_fade_disables_only_timed_skip)
 {
     M_Setup();
     Progress_MarkEnding(0, 0, DIFFICULTY_NORMAL, true);
-    M_Text(0, M_OP_MUSIC, 0, "bgm/th11_18.wav");
-    M_Op(0, M_OP_FADE_OUT_MUSIC);
-    M_Text(2, M_OP_MUSIC, 0, "bgm/TH11_18.wav");
-    M_Value(2, M_OP_WAIT, 7);
-    M_Op(2, M_OP_END);
+    M_Text(0, ENDING_OP_MUSIC, 0, "bgm/th11_18.wav");
+    M_Op(0, ENDING_OP_FADE_OUT_MUSIC);
+    M_Text(2, ENDING_OP_MUSIC, 0, "bgm/TH11_18.wav");
+    M_Value(2, ENDING_OP_WAIT, 7);
+    M_Op(2, ENDING_OP_END);
     M_Start();
     M_Tick(BUTTONS_MASK_skip, false);
     CHECK_EQ_INT(g_SoundEvents->command_count, 2);
@@ -883,15 +864,15 @@ TEST(
     replacement_releases_line_trees_and_forgets_sprite_ids_without_removing_instances)
 {
     M_Setup();
-    M_Sprite(0, M_OP_SPRITE, 0, 0, 1);
-    M_Text(0, M_OP_MUSIC, 0, "bgm/staff.wav");
-    M_Op(2, M_OP_END);
+    M_Sprite(0, ENDING_OP_SPRITE, 0, 0, 1);
+    M_Text(0, ENDING_OP_MUSIC, 0, "bgm/staff.wav");
+    M_Op(2, ENDING_OP_END);
     M_Write("staff.msg");
     M_NewScript();
-    M_Text(0, M_OP_LOAD_ANM, 0, "ending_a.anm");
-    M_Sprite(0, M_OP_SPRITE, 0, 0, 0);
-    M_Text(0, M_OP_NEXT_SCRIPT, 0, "staff.msg");
-    M_Op(0, M_OP_END);
+    M_Text(0, ENDING_OP_LOAD_ANM, 0, "ending_a.anm");
+    M_Sprite(0, ENDING_OP_SPRITE, 0, 0, 0);
+    M_Text(0, ENDING_OP_NEXT_SCRIPT, 0, "staff.msg");
+    M_Op(0, ENDING_OP_END);
     M_Start();
     M_Tick(0, false);
     ANM_VM *const line = M_Find(0, M_TEXT_FIRST);
@@ -917,15 +898,15 @@ TEST(
 TEST(replacement_resets_fractional_script_and_wait_clocks_to_zero)
 {
     M_Setup();
-    M_Text(0, M_OP_MUSIC, 0, "bgm/staff_start.wav");
-    M_Value(0, M_OP_WAIT_PAGE, 1);
-    M_Text(1, M_OP_MUSIC, 0, "bgm/staff_next.wav");
-    M_Op(1, M_OP_END);
+    M_Text(0, ENDING_OP_MUSIC, 0, "bgm/staff_start.wav");
+    M_Value(0, ENDING_OP_WAIT_PAGE, 1);
+    M_Text(1, ENDING_OP_MUSIC, 0, "bgm/staff_next.wav");
+    M_Op(1, ENDING_OP_END);
     M_Write("staff.msg");
     M_NewScript();
-    M_Value(0, M_OP_WAIT, 1);
-    M_Text(1, M_OP_NEXT_SCRIPT, 0, "staff.msg");
-    M_Op(1, M_OP_END);
+    M_Value(0, ENDING_OP_WAIT, 1);
+    M_Text(1, ENDING_OP_NEXT_SCRIPT, 0, "staff.msg");
+    M_Op(1, ENDING_OP_END);
     GameTime_SlowDown(0.5f);
     M_Start();
     M_Frames(2, 0);
@@ -948,12 +929,12 @@ static void M_CheckStaffAcceleration(const bool prior_clear)
     if (prior_clear) {
         Progress_MarkEnding(1, 2, DIFFICULTY_EASY, true);
     }
-    M_Text(0, M_OP_MUSIC, 0, "bgm/staff.wav");
-    M_Op(20, M_OP_END);
+    M_Text(0, ENDING_OP_MUSIC, 0, "bgm/staff.wav");
+    M_Op(20, ENDING_OP_END);
     M_Write("staff.msg");
     M_NewScript();
-    M_Text(0, M_OP_NEXT_SCRIPT, 0, "staff.msg");
-    M_Op(0, M_OP_END);
+    M_Text(0, ENDING_OP_NEXT_SCRIPT, 0, "staff.msg");
+    M_Op(0, ENDING_OP_END);
     M_Start();
     CHECK(Progress_HasSeenGoodEnding());
     M_Tick(BUTTONS_MASK_skip, false);
@@ -984,13 +965,13 @@ TEST(staff_loading_yield_stops_acceleration_for_that_invocation)
 {
     M_Setup();
     Progress_MarkEnding(1, 2, DIFFICULTY_NORMAL, true);
-    M_Text(0, M_OP_LOAD_ANM, 1, "ending_a.anm");
-    M_Sprite(0, M_OP_SPRITE, 0, 1, 0);
-    M_Op(20, M_OP_END);
+    M_Text(0, ENDING_OP_LOAD_ANM, 1, "ending_a.anm");
+    M_Sprite(0, ENDING_OP_SPRITE, 0, 1, 0);
+    M_Op(20, ENDING_OP_END);
     M_Write("staff.msg");
     M_NewScript();
-    M_Text(0, M_OP_NEXT_SCRIPT, 0, "staff.msg");
-    M_Op(0, M_OP_END);
+    M_Text(0, ENDING_OP_NEXT_SCRIPT, 0, "staff.msg");
+    M_Op(0, ENDING_OP_END);
     M_Start();
     M_Tick(BUTTONS_MASK_skip, false);
     CHECK_EQ_INT(m_Passes, 1);
@@ -1010,7 +991,7 @@ TEST(normal_end_opens_title_before_requesting_name_entry)
     M_Setup();
     Title_Reset();
     m_RunTitle = true;
-    M_Op(0, M_OP_END);
+    M_Op(0, ENDING_OP_END);
     M_Start();
     M_Tick(0, true);
     CHECK(Scene_IsSwitching());
@@ -1073,7 +1054,7 @@ TEST(replay_terminal_notifies_done_once_and_routes_to_title)
 {
     M_Setup();
     Session_SetReplay(true);
-    M_Op(0, M_OP_END);
+    M_Op(0, ENDING_OP_END);
     M_Start();
     M_Frames(3, 0);
     M_ExpectTerminal(SCENE_TITLE, SCENE_EVENT_DONE);
@@ -1099,10 +1080,10 @@ TEST(fades_cover_the_whole_screen_in_black_and_page_wait_unfreezes)
 {
     M_Setup();
     ScreenEffect_Freeze(true);
-    M_Value(0, M_OP_WAIT_PAGE, -1);
-    M_Value(0, M_OP_FADE_IN, 4);
-    M_Value(5, M_OP_FADE_OUT, 4);
-    M_Op(10, M_OP_END);
+    M_Value(0, ENDING_OP_WAIT_PAGE, -1);
+    M_Value(0, ENDING_OP_FADE_IN, 4);
+    M_Value(5, ENDING_OP_FADE_OUT, 4);
+    M_Op(10, ENDING_OP_END);
     M_Start();
     M_Tick(0, true);
     const GFX_RECORDED_QUAD *quad = M_FindFade();
@@ -1145,7 +1126,7 @@ TEST(failed_begin_and_missing_text_file_release_every_resource)
     CHECK(!g_AsciiText->hides_frame_rate);
     M_Teardown();
     M_Setup();
-    M_Op(0, M_OP_END);
+    M_Op(0, ENDING_OP_END);
     M_Write("e06.msg");
     Anm_Free(0);
     CHECK_EQ_INT(Scene_Apply(), SCENE_APPLY_QUIT);
@@ -1156,10 +1137,10 @@ TEST(failed_begin_and_missing_text_file_release_every_resource)
 TEST(missing_animation_finishes_without_stale_slot_instances)
 {
     M_Setup();
-    M_Text(0, M_OP_LOAD_ANM, 2, "ending_a.anm");
-    M_Sprite(0, M_OP_SPRITE, 0, 2, 0);
-    M_Text(1, M_OP_LOAD_ANM, 2, "missing.anm");
-    M_Op(1, M_OP_END);
+    M_Text(0, ENDING_OP_LOAD_ANM, 2, "ending_a.anm");
+    M_Sprite(0, ENDING_OP_SPRITE, 0, 2, 0);
+    M_Text(1, ENDING_OP_LOAD_ANM, 2, "missing.anm");
+    M_Op(1, ENDING_OP_END);
     M_Start();
     M_Frames(3, 0);
     CHECK(Anm_GetFile(30) == nullptr);
@@ -1172,8 +1153,8 @@ TEST(missing_animation_finishes_without_stale_slot_instances)
 TEST(missing_replacement_finishes_and_releases_text_and_files)
 {
     M_Setup();
-    M_Text(0, M_OP_NEXT_SCRIPT, 0, "missing.msg");
-    M_Op(0, M_OP_END);
+    M_Text(0, ENDING_OP_NEXT_SCRIPT, 0, "missing.msg");
+    M_Op(0, ENDING_OP_END);
     M_Start();
     M_Tick(0, false);
     M_ExpectTerminal(SCENE_TITLE, SCENE_EVENT_ENTER_NAME);
@@ -1186,10 +1167,10 @@ TEST(teardown_frees_all_four_slots_and_can_begin_again)
 {
     M_Setup();
     for (int32_t slot = 0; slot < 4; slot++) {
-        M_Text(0, M_OP_LOAD_ANM, slot, "ending_a.anm");
-        M_Sprite(0, M_OP_SPRITE, slot, slot, 0);
+        M_Text(0, ENDING_OP_LOAD_ANM, slot, "ending_a.anm");
+        M_Sprite(0, ENDING_OP_SPRITE, slot, slot, 0);
     }
-    M_Op(3, M_OP_END);
+    M_Op(3, ENDING_OP_END);
     M_Start();
     M_Frames(4, 0);
     M_EndScene(SCENE_NONE);
@@ -1243,8 +1224,8 @@ static void M_RunRetail(const int32_t route, const bool staff_only)
     if (staff_only) {
         m_Directory = TestDir_Prepare("staff");
         M_NewScript();
-        M_Text(0, M_OP_NEXT_SCRIPT, 0, "staff.msg");
-        M_Op(0, M_OP_END);
+        M_Text(0, ENDING_OP_NEXT_SCRIPT, 0, "staff.msg");
+        M_Op(0, ENDING_OP_END);
         M_Write("e06.msg");
         CHECK(Result_Ignore(
             Vfs_MountDir(Host_GetFiles(), "", m_Directory, 100, false)));
@@ -1313,11 +1294,11 @@ TEST(retail_staff_renders_and_finishes_from_an_authored_next_script)
 TEST(sprite_replacement_removes_its_owned_tree_and_missing_lines_are_safe)
 {
     M_Setup();
-    M_Text(0, M_OP_LOAD_ANM, 0, "ending_a.anm");
-    M_Sprite(0, M_OP_SPRITE, 0, 0, 0);
-    M_Sprite(2, M_OP_SPRITE, 0, 0, 1);
-    M_Text(2, M_OP_TEXT, 0, "missing line");
-    M_Op(4, M_OP_END);
+    M_Text(0, ENDING_OP_LOAD_ANM, 0, "ending_a.anm");
+    M_Sprite(0, ENDING_OP_SPRITE, 0, 0, 0);
+    M_Sprite(2, ENDING_OP_SPRITE, 0, 0, 1);
+    M_Text(2, ENDING_OP_TEXT, 0, "missing line");
+    M_Op(4, ENDING_OP_END);
     M_Start();
     M_Frames(3, 0);
     ANM_VM *const old = M_Find(28, 0);

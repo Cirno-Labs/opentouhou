@@ -7,6 +7,7 @@ th11_lib = static_library(
   'anm/text.c',
   'anm/vm.c',
   'anm/texture.c',
+  'assets/translator/apply.c',
   'ascii.c',
   'buttons.c',
   'bomb.c',

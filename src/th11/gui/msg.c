@@ -1,5 +1,6 @@
 #include "th11/gui/msg.h"
 
+#include "th11/assets/translator/apply.h"
 #include "th11/session.h"
 
 #include "core/base/cp932.h"
@@ -13,6 +14,8 @@
 
 #define M_HEADER_SIZE 4
 #define M_ENTRY_SIZE 8
+#define M_NOTE_MARK '\x14' // starts a translator note, which is not drawn
+#define M_REMOVES_NOTE '\x15' // starts a line that hides the shown note
 
 static size_t M_GetArgsSize(const GUI_MSG_OP opcode)
 {
@@ -44,7 +47,8 @@ static RESULT M_ReadText(
         step = (uint8_t)(step + 0x10);
         text[i] = (char)byte;
         if (byte == 0) {
-            return Cp932_DecodeText(text, i, out);
+            MUST(Cp932_DecodeText(text, i, out));
+            return OK;
         }
     }
     return FAIL("dialogue text runs past its instruction");
@@ -77,6 +81,9 @@ static RESULT M_ReadInstr(READER *const reader, GUI_MSG_INSTR *const out)
     case GUI_MSG_OP_SECOND_LINE:
     case GUI_MSG_OP_TEXT:
         MUST(M_ReadText(args, size, &out->text));
+        if (out->text != nullptr) {
+            GuiMsg_CutNoteMarks(out->text);
+        }
         break;
     default:
         break;
@@ -142,10 +149,18 @@ RESULT GuiMsg_Load(
         "invalid dialogue route");
     const char *const path = route->msg_paths[character][partner];
     FAIL_IF(path == nullptr, "dialogue route has no file");
+    READER file;
+    MUST(Vfs_Open(Host_GetFiles(), path, VFS_IN_MEMORY, &file), "%s", path);
+    const size_t size = Reader_Remaining(&file);
+    size_t edited_size = 0;
+    uint8_t *const edited = Translator_EditMsg(
+        path, Reader_Borrow(&file, size), size, &edited_size);
+    Reader_Close(&file);
     READER reader;
-    MUST(Vfs_Open(Host_GetFiles(), path, VFS_IN_MEMORY, &reader), "%s", path);
+    Reader_OpenBuffer(&reader, edited, edited_size, nullptr);
     const RESULT result = M_Read(&reader, out);
     Reader_Close(&reader);
+    Mem_Free(edited);
     if (!IS_OK(result)) {
         GuiMsg_Free(out);
     }
@@ -164,4 +179,15 @@ void GuiMsg_Free(GUI_MSG_FILE *const file)
     }
     Mem_Free(file->scripts);
     memset(file, 0, sizeof(*file));
+}
+
+void GuiMsg_CutNoteMarks(char *const text)
+{
+    char *const note = strchr(text, M_NOTE_MARK);
+    if (note != nullptr) {
+        *note = '\0';
+    }
+    if (text[0] == M_REMOVES_NOTE) {
+        memmove(text, text + 1, strlen(text));
+    }
 }
