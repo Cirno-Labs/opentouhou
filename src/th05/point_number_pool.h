@@ -1,12 +1,25 @@
 #pragma once
 
+#include "core/vfs.h"
 #include "pc98/zun/math16.h"
 
 // Runs MAIN's point numbers: the values that rise from collected items and
 // defeated enemies, in 200 white and 80 yellow ring slots.
 
-// Starts a fresh MAIN process's pool, ring cursors and draw list.
-void PointNumberPool_Begin(void);
+// The glyphs that point numbers are drawn with.
+typedef struct {
+    // The digits 0 to 9, then the two halves of the times-two mark. Each
+    // glyph is eight rows of eight pixels, bit 7 leftmost.
+    uint8_t digits[12][8];
+} POINT_NUMBER_ASSETS;
+
+// Loads the glyphs from the built-in pointnum.bmp, with the translation's
+// image of it applied.
+RESULT PointNumberPool_Load(VFS *files, POINT_NUMBER_ASSETS *out);
+
+// Starts a fresh MAIN process's pool, ring cursors and draw list. Borrows
+// assets until End.
+void PointNumberPool_Begin(const POINT_NUMBER_ASSETS *assets);
 
 // Stops the pool and clears every number.
 void PointNumberPool_End(void);

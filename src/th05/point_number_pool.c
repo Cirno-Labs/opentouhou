@@ -4,6 +4,8 @@
 #include "th05/display/draw.h"
 
 #include "core/base/assert.h"
+#include "core/base/memory.h"
+#include "pc98/zun/sprite_sheet.h"
 
 #include <string.h>
 
@@ -33,6 +35,7 @@ static struct {
     uint16_t first_yellow;
     uint8_t white_cursor;
     uint8_t yellow_cursor;
+    const POINT_NUMBER_ASSETS *assets;
     bool active;
 } m_PointNumbers;
 
@@ -51,10 +54,28 @@ static uint16_t M_SetDigits(POINT_NUMBER *const number, uint16_t points)
     return (uint16_t)((highest + 2) * 8);
 }
 
-void PointNumberPool_Begin(void)
+RESULT PointNumberPool_Load(VFS *const files, POINT_NUMBER_ASSETS *const out)
+{
+    memset(out, 0, sizeof(*out));
+    uint8_t *glyphs;
+    size_t glyphs_size;
+    MUST(SpriteSheet_Load(
+        files, "pointnum.bmp", 8, 8, &g_HeapAllocator, &glyphs, &glyphs_size));
+    RESULT result = OK;
+    if (glyphs_size != sizeof(out->digits)) {
+        result = FAIL("Invalid pointnum.bmp size");
+    } else {
+        memcpy(out->digits, glyphs, sizeof(out->digits));
+    }
+    Mem_Free(glyphs);
+    return result;
+}
+
+void PointNumberPool_Begin(const POINT_NUMBER_ASSETS *const assets)
 {
     ASSERT(!m_PointNumbers.active);
     memset(&m_PointNumbers, 0, sizeof(m_PointNumbers));
+    m_PointNumbers.assets = assets;
     m_PointNumbers.active = true;
 }
 
@@ -143,6 +164,14 @@ void PointNumberPool_Invalidate(void)
     }
 }
 
+static void M_DrawGlyph(
+    const int16_t left, const int16_t top, const uint8_t glyph,
+    const uint8_t color)
+{
+    ASSERT(glyph < ARRAY_SIZE(m_PointNumbers.assets->digits));
+    Draw_PointDigit(left, top, m_PointNumbers.assets->digits[glyph], color);
+}
+
 void PointNumberPool_Draw(const bool scroll_active)
 {
     ASSERT(m_PointNumbers.active);
@@ -169,9 +198,9 @@ void PointNumberPool_Draw(const bool scroll_active)
         const int16_t highest = (int16_t)(half / 4) - 2;
         ASSERT(highest >= 0 && highest < (int16_t)ARRAY_SIZE(number->digits));
         for (int16_t digit = highest; digit >= 0; digit--) {
-            Draw_PointDigit(left, top, number->digits[digit], color);
+            M_DrawGlyph(left, top, number->digits[digit], color);
             left = Math16_Wrap(left + 8);
         }
-        Draw_PointDigit(left, top, 0, color);
+        M_DrawGlyph(left, top, 0, color);
     }
 }

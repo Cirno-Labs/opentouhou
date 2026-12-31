@@ -220,25 +220,18 @@ TEST(boxes_clip_to_the_clip_and_the_screen)
     Video_Shutdown();
 }
 
-TEST(point_digits_roll_past_row_399_and_skip_unknown_glyphs)
+TEST(point_digits_roll_past_row_399)
 {
     Video_Init(&g_HeapAllocator);
     static const uint8_t rows[8] = {
         0x00, 0x38, 0x44, 0x82, 0x82, 0x82, 0x44, 0x38,
     };
-    Draw_PointDigit(10, 399, 0, 6);
+    Draw_PointDigit(10, 399, rows, 6);
     for (size_t y = 0; y < 8; y++) {
         for (size_t x = 0; x < 8; x++) {
             CHECK_EQ_INT(
                 M_Pixel(10 + x, (399 + y) % 400),
                 (rows[y] & (0x80u >> x)) != 0 ? 6 : 0);
-        }
-    }
-    Video_Clear();
-    Draw_PointDigit(0, 0, 12, 7);
-    for (size_t y = 0; y < 8; y++) {
-        for (size_t x = 0; x < 8; x++) {
-            CHECK_EQ_INT(M_Pixel(x, y), 0);
         }
     }
     Video_Shutdown();

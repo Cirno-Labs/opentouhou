@@ -3210,6 +3210,10 @@ master.lib is the PC-98 system library used by the original game and
 studied for the native implementation:
 https://github.com/nmlgc/ReC98/tree/master/libs/master.lib
 
+The point-number sprite sheet in src/th05/sprites (pointnum.bmp) is
+reconstructed from constants compiled into the original MAIN.EXE, as
+ReC98's decompiled th04/sprites/pointnum.bmp is.
+
 The SSG drum and effect table in src/pc98/pmd/drums.c is KAJA's PMD
 driver effect table (effect.inc, bigeffec=0 build), reproduced as a
 static array from the PC-98 PMD driver's public source. The source

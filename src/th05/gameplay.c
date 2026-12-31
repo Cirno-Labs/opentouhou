@@ -267,7 +267,7 @@ static RESULT M_Begin(const GAMEPLAY_ASSETS *const assets)
     Boss_Begin();
     StageBonus_Begin();
     SparkPool_Begin();
-    PointNumberPool_Begin();
+    PointNumberPool_Begin(&assets->point_numbers);
     LaserPool_Begin();
     CurveBullets_Begin(&assets->curve_bullets);
     EffectPool_Init();

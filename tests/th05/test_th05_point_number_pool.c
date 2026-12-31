@@ -3,6 +3,8 @@
 #include "th05/display/draw.h"
 #include "th05/point_number_pool.h"
 
+#include <string.h>
+
 typedef struct {
     int16_t left;
     int16_t top;
@@ -23,13 +25,20 @@ static DRAW m_Draws[2800];
 static INVALID m_Invalid[280];
 static size_t m_DrawCount;
 static size_t m_InvalidCount;
+static POINT_NUMBER_ASSETS m_Assets;
 
 void Draw_PointDigit(
-    const int16_t left, const int16_t top, const uint8_t glyph,
+    const int16_t left, const int16_t top, const uint8_t rows[8],
     const uint8_t color)
 {
+    size_t glyph = 0;
+    while (glyph < ARRAY_SIZE(m_Assets.digits)
+           && memcmp(rows, m_Assets.digits[glyph], 8) != 0) {
+        glyph++;
+    }
+    CHECK(glyph < ARRAY_SIZE(m_Assets.digits));
     CHECK(m_DrawCount < ARRAY_SIZE(m_Draws));
-    m_Draws[m_DrawCount++] = (DRAW) { left, top, glyph, color };
+    m_Draws[m_DrawCount++] = (DRAW) { left, top, (uint8_t)glyph, color };
 }
 
 void Background_Invalidate(
@@ -50,7 +59,10 @@ static void M_Begin(void)
 {
     memset(&m_Background, 0, sizeof(m_Background));
     M_ClearCalls();
-    PointNumberPool_Begin();
+    for (size_t i = 0; i < ARRAY_SIZE(m_Assets.digits); i++) {
+        memset(m_Assets.digits[i], (int)(i + 1), sizeof(m_Assets.digits[i]));
+    }
+    PointNumberPool_Begin(&m_Assets);
 }
 
 TEST(numbers_wait_for_update_and_center_on_their_x)

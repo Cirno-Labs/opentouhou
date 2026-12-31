@@ -116,6 +116,7 @@ th05_lib = static_library(
     pc98_translator_lib,
     pc98_zun_pi_lib,
     pc98_zun_random_lib,
+    pc98_zun_sprite_sheet_lib,
     core_scene_lib,
   ],
 )
@@ -144,6 +145,10 @@ th05_main_lib = static_library(
   ],
 )
 
+th05_sprites = [
+  'pointnum.bmp',
+]
+
 th05_sources = [files('entry.c')]
 if host_machine.system() == 'windows'
   th05_sources += import('windows').compile_resources(
@@ -167,6 +172,8 @@ games += {
       'fonts/shnm8x16r.bdf',
       'fonts/etl16-latin.bdf',
     ],
+    'builtin_dir': meson.current_source_dir() / 'sprites',
+    'builtins': th05_sprites,
     'link_with': [th05_main_lib, th05_lib],
   },
 }

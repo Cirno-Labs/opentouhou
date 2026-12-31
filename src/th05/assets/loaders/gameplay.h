@@ -7,6 +7,7 @@
 #include "th05/boss.h"
 #include "th05/curve_bullets.h"
 #include "th05/hud.h"
+#include "th05/point_number_pool.h"
 #include "th05/stage_bonus.h"
 #include "th05/transition.h"
 
@@ -49,6 +50,7 @@ typedef struct {
     BOMB_ASSETS bombs[CHARACTER_COUNT];
     CURVE_BULLET_SPRITES curve_bullets;
     HUD_ASSETS hud;
+    POINT_NUMBER_ASSETS point_numbers;
     TRANSITION_ASSETS transition;
     STAGE_BONUS_ASSETS bonus;
     GAMEPLAY_STAGE_ASSETS stages[STAGE_EXTRA + 1];

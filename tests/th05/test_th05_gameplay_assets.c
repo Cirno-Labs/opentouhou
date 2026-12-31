@@ -125,6 +125,19 @@ static size_t M_Map(void)
     return 8 + 320;
 }
 
+// Writes an empty one-bit BMP of the 96 by 8 point-number sheet.
+static size_t M_PointNumbers(void)
+{
+    static const uint8_t header[62] = {
+        'B', 'M', 158, 0, 0, 0, 0, 0, 0, 0, 62,  0,   0,   0, 40, 0,
+        0,   0,   96,  0, 0, 0, 8, 0, 0, 0, 1,   0,   1,   0, 0,  0,
+        0,   0,   96,  0, 0, 0, 0, 0, 0, 0, 0,   0,   0,   0, 0,  0,
+        0,   0,   0,   0, 0, 0, 0, 0, 0, 0, 255, 255, 255, 0,
+    };
+    memcpy(m_Bytes, header, sizeof(header));
+    return 158;
+}
+
 static bool M_Contains(const VFS_SOURCE *source, const char *const path)
 {
     if (m_Partial) {
@@ -144,6 +157,8 @@ static RESULT M_Open(
     size_t size = 48;
     if (Str_EqualIgnoreCase(path, FONT_ASSETS_GAIJI_FILE)) {
         size = M_ZunCom();
+    } else if (Str_EqualIgnoreCase(path, "pointnum.bmp")) {
+        size = M_PointNumbers();
     } else if (Str_EqualIgnoreCase(name, "EYE.CDG")) {
         size = M_Eye();
     } else if (Str_EndsWith(name, ".cdg")) {
@@ -258,6 +273,7 @@ TEST(load_reads_every_main_format_and_stops_at_any_missing_file)
         "main/ls00.bb",   "main/txt2.bb",
         "main/bomb3.bft", "main/yuka16.bft",
         "main/demo5.rec", "main/st06_16.bft",
+        "pointnum.bmp",
     };
     for (size_t variant = 0; variant < ARRAY_SIZE(missing); variant++) {
         m_Missing = missing[variant];
