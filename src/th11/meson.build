@@ -42,6 +42,7 @@ th11_lib = static_library(
   'stage.c',
   'scene_strategy.c',
   'scene.c',
+  'scenes/ending.c',
   'scenes/title.c',
   'scenes/select.c',
   'scenes/music_room.c',

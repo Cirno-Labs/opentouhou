@@ -17,6 +17,7 @@ enum SCENE : int32_t {
     SCENE_GAMEPLAY,
     SCENE_SCORE_ENTRY,
     SCENE_REPLAY_SAVE,
+    SCENE_ENDING,
     SCENE_COUNT,
 };
 
@@ -32,6 +33,7 @@ enum SCENE_EVENT : int32_t {
     SCENE_EVENT_RESET,
     SCENE_EVENT_ENTER_NAME,
     SCENE_EVENT_OPEN_REPLAY_SAVE,
+    SCENE_EVENT_OPEN_ENDING,
 };
 
 typedef enum : int32_t {
