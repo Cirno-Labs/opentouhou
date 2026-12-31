@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added English through othpatch and on the web page.
 - Added the point numbers to the pictures that a translation can
   replace, as `images/pointnum.bmp.png`.
 - Changed a picture to take the images of every patch, from the
