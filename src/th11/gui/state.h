@@ -144,19 +144,19 @@ RESULT Gui_Register(const VEC3 *player_pos);
 // sprites of front.anm, and clears the interface.
 void Gui_Remove(bool keep_stage_resources);
 
-// Removes the stage's captions and dialogue sprites, and marks the gauge
-// for a reset. The elements stay, and the update runs again. With
-// keep_stage_resources, keeps the logo file and the dialogue file for the
-// next Gui_LoadStage; without, frees them.
+// Removes the stage's captions and dialogue, frees the dialogue file and
+// marks the gauge for a reset. The elements stay, and the update runs
+// again. With keep_stage_resources, keeps the logo file for the next
+// Gui_LoadStage; without, frees it.
 void Gui_EndStage(bool keep_stage_resources);
 
 // Removes the dialogue's sprites. Without keep_stage_resources, also frees
 // the logo file and the dialogue file.
 void Gui_ClearStageResources(bool keep_stage_resources);
 
-// Loads the logo and the dialogue of g_Session's stage, or takes the ones
-// that Gui_EndStage kept. Restarts the stage clock and shows the score
-// without its climb. Reports failure while a dialogue runs.
+// Loads the logo and the dialogue of g_Session's stage. Restarts the stage
+// clock and shows the score without its climb. Reports failure while a
+// dialogue runs.
 RESULT Gui_LoadStage(void);
 
 // Spawns the panel and the captions of a stage, and disables the elements.

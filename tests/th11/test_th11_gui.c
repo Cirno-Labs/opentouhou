@@ -924,21 +924,23 @@ TEST(synchronous_clear_handlers_change_the_speed_seen_by_later_clocks)
     M_End();
 }
 
-TEST(resource_reuse_survives_two_prepasses_and_reuses_the_parsed_allocation)
+TEST(stage_clear_keeps_the_logo_and_loads_the_next_stage_dialogue)
 {
     M_Begin();
-    const GUI_MSG_SCRIPT *const scripts = g_Gui->msg.file.scripts;
     const ANM_FILE *const logo = Anm_GetFile(GUI_LOGO_SLOT);
     Gui_EndStage(true);
-    Gui_Remove(true);
     CHECK(Anm_GetFile(GUI_LOGO_SLOT) == logo);
-    CHECK(Result_Ignore(Gui_Register(&m_PlayerPos)));
-    CHECK(g_Gui->msg.file.scripts == scripts);
-    CHECK(Anm_GetFile(GUI_LOGO_SLOT) == logo);
-    Gui_StartStage(true, false, 1);
-    Gui_SetEnabled(true);
-    Gui_Update();
-    CHECK_EQ_INT(g_Gui->timer.current, 1);
+    CHECK(g_Gui->msg.file.scripts == nullptr);
+    Session_SetStage(STAGE_2);
+    M_MsgBegin();
+    M_Op(7, GUI_MSG_OP_END);
+    const SESSION_STAGE_ROUTE *const route = Session_GetRoute();
+    Th11Data_WriteFile(
+        m_Directory,
+        route->msg_paths[g_Session->run.character][g_Session->run.partner],
+        m_Msg, m_MsgSize);
+    CHECK(Result_Log(Gui_LoadStage(), LOG_LEVEL_ERROR));
+    CHECK_EQ_INT(g_Gui->msg.file.scripts[0].instrs[0].time, 7);
     M_End();
 }
 
