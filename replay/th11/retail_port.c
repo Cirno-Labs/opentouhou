@@ -10,6 +10,8 @@
 #include <windows.h>
 #include <string.h>
 
+typedef RETAIL_PAD_BUTTONS *(*M_GET_PAD_BUTTONS_FN)(void);
+
 // Starts recording rows once the title is ready.
 
 static const CLOCK_RANGE m_Pacing[] = {
@@ -47,6 +49,7 @@ static volatile LONG m_GameReady;
 // Holds the script word of this frame, whose digit keys the menus read
 // from the keyboard.
 static uint32_t m_CaseWord;
+static RETAIL_PAD_BUTTONS m_PadButtons;
 
 static const uint8_t m_ScanCodes[] = {
     [0x04] = 0x1e, [0x05] = 0x30, [0x06] = 0x2e, [0x07] = 0x20, [0x08] = 0x12,
@@ -85,6 +88,32 @@ static uint32_t M_ReadHeld(void)
     const uint32_t word = ((uint32_t (*)(void))RETAIL_READ_INPUT)();
     *RETAIL_INPUT_AT = saved;
     return word;
+}
+
+static uint32_t M_ReadPad(void)
+{
+    const RETAIL_PAD_BUTTONS *const pad =
+        ((M_GET_PAD_BUTTONS_FN)RETAIL_GET_PAD_BUTTONS)();
+    uint32_t held = 0;
+    for (uint32_t i = 0; i < RETAIL_PAD_ASSIGNABLE; i++) {
+        if ((pad->buttons[i] & RETAIL_PAD_BUTTON_DOWN) != 0) {
+            held |= 1u << i;
+        }
+    }
+    return held;
+}
+
+// Gives the key configuration the driver's pad buttons.
+static RETAIL_PAD_BUTTONS *M_GetPadButtons(void)
+{
+    const uint32_t held = Retail_PadButtons(M_ReadPad);
+    memset(&m_PadButtons, 0, sizeof(m_PadButtons));
+    for (uint32_t i = 0; i < RETAIL_PAD_ASSIGNABLE; i++) {
+        if ((held & (1u << i)) != 0) {
+            m_PadButtons.buttons[i] = RETAIL_PAD_BUTTON_DOWN;
+        }
+    }
+    return &m_PadButtons;
 }
 
 static uint32_t M_CaseButtons(void)
@@ -435,6 +464,9 @@ static RESULT M_Hook(void *const context)
     MUST(Patch_Call(
         RETAIL_SCORES_KEYBOARD_CALL, RETAIL_READ_MENU_KEYBOARD,
         (uintptr_t)M_MenuKeyboard));
+    MUST(Patch_Call(
+        RETAIL_GET_PAD_BUTTONS_CALL, RETAIL_GET_PAD_BUTTONS,
+        (uintptr_t)M_GetPadButtons));
     MUST(Patch_Call(
         RETAIL_PRACTICE_KEYBOARD_CALL, RETAIL_READ_MENU_KEYBOARD,
         (uintptr_t)M_MenuKeyboard));
