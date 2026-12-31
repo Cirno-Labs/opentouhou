@@ -1,0 +1,44 @@
+// Fakes th11/gui/state.h, logging its calls.
+#include "tests/th11/fakes/fake.h"
+#include "th11/gui/state.h"
+
+RESULT Gui_Register(const VEC3 *const player_pos)
+{
+    Fake_Log("gui");
+    return OK;
+}
+
+void Gui_Remove(const bool keep_stage_resources)
+{
+    Fake_Log("~gui");
+}
+
+void Gui_EndStage(const bool keep_stage_resources)
+{
+    Fake_Log("gui.end");
+}
+
+RESULT Gui_LoadStage(void)
+{
+    Fake_Log("gui.load");
+    return OK;
+}
+
+void Gui_StartStage(
+    const bool skip_logo, const bool show_replay_caption,
+    const int32_t stage_bonus)
+{
+    Fake_Log("gui.start");
+}
+
+void Gui_SetEnabled(const bool enabled)
+{
+}
+
+void Gui_UpdateScore(void)
+{
+}
+
+void Gui_EndCaption(void)
+{
+}

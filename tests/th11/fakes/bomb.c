@@ -1,5 +1,4 @@
-// Implements th11/bomb.h: shows fake_BombState as g_Bomb; no special runs
-// unless a test sets running, and the damage answers from fake_Bomb.
+// Fakes th11/bomb.h, answering from fake_Bomb.
 #include "th11/bomb.h"
 
 #include "tests/th11/fakes/fake.h"

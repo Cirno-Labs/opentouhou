@@ -1,13 +1,14 @@
 #pragma once
 
 // The state of the th11 module fakes (fakes/<module>.c). Each fake
-// implements its module's whole header, records its calls here and reads
-// its answers from here; a test clears the structs of the fakes it links
-// before use.
+// records its calls here and reads its answers from here. The stage
+// scene's fakes also append a short name for each call to one log
+// (fakes/log.c). A test clears the state of the fakes it links before use.
 
 #include "th11/bomb.h"
 #include "th11/player/character.h"
 #include "th11/replay.h"
+#include "th11/scenes/pause.h"
 
 #include "core/math/vec.h"
 
@@ -48,3 +49,33 @@ typedef struct {
 // Shows as g_Replay, which stays inactive.
 extern REPLAY fake_ReplayState;
 extern FAKE_REPLAY fake_Replay;
+
+// Holds the sub that EnemyEcl_FindSub finds by any name.
+#define FAKE_SUB 7
+
+// Bounds the call log's text, nul included.
+#define FAKE_LOG_SIZE 2048
+
+typedef struct {
+    // Records the names of the calls, each followed by a space.
+    char text[FAKE_LOG_SIZE];
+    // Counts the chars of text before its nul.
+    int32_t length;
+    // Records the stage argument of the last Stage_Load.
+    int32_t stage;
+    // Keeps the view of the last Pause_Register.
+    const PAUSE_GAME *pause_game;
+    // Records the name of the last EnemyEcl_FindSub.
+    const char *sub_name;
+    // Records the sub of the last EnemyPool_Spawn.
+    int32_t spawned_sub;
+} FAKE_LOG;
+
+extern FAKE_LOG g_FakeLog;
+
+// Empties the call log and forgets its recorded arguments.
+void Fake_Clear(void);
+
+// Appends name and a space to the call log. A log too full for them fails
+// the test.
+void Fake_Log(const char *name);

@@ -1,5 +1,4 @@
-// Implements th11/replay.h: no replay runs, and the stage records answer
-// from fake_Replay. Files neither load nor save.
+// Fakes th11/replay.h, answering from fake_Replay.
 #include "th11/replay.h"
 
 #include "tests/th11/fakes/fake.h"
