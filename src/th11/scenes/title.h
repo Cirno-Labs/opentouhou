@@ -2,25 +2,35 @@
 
 #include "th11/scene.h"
 
-// Runs the title menu and its idle demos, owning the title ANM resources.
-// Persistent entry and demo choices survive a soft game reset.
+// Runs the title: the title menu and the demo that starts after 1800
+// calcs without input.
 
+// Raised once the title first runs; data is nullptr.
 #define TITLE_EVENT_START "title/start"
+
+// Counts the demo replays, which the title plays in turn.
 #define TITLE_DEMO_COUNT 4
 
+// Runs the title menu. The entry it opens on and the next demo stay across
+// a soft reset.
 extern const SCENE_STRATEGY g_SceneTitle;
 
-// Resets cold-start preferences and persistent title entry state.
+// Forgets the entry that the title opens on, the next demo and the menu
+// choices.
 void Title_Reset(void);
 
-// Activates Title before its first calc after 180 loading draws.
+// Starts the first title once the loading screen has drawn 180 frames:
+// frees the loading ANM file and raises TITLE_EVENT_START. Does nothing
+// before the title begins or after it starts.
 void Title_Poll(void);
 
-// Advances shared idle and music timers before the active menu page.
+// Counts the calcs without input and starts the title music. Runs before
+// the menu page in each calc.
 void Title_UpdateTimers(void);
 
-// Returns nullptr for an index outside the compiled demo table.
+// Returns the path of demo replay index, or nullptr outside 0 to
+// TITLE_DEMO_COUNT - 1.
 const char *Title_GetDemoPath(int32_t index);
 
-// Opens the replay browser on the next Title entry.
+// Makes the next title open on the replay menu.
 void Title_SetReplayReturn(void);

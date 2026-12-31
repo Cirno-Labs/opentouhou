@@ -54,6 +54,9 @@
 #define M_CLOSE_FRAMES 12
 #define M_IDLE_FRAMES 30
 #define M_STAGE_SIX_AUDIO_FRAMES 300
+// Name the bits of PAUSE_GAME's flags that the pause reads. The pause menu
+// opens without the menu button under M_RUNTIME_AUTO_PAUSE, never in a
+// demo, and only while M_STATE_PAUSE_ALLOWED is set.
 #define M_RUNTIME_AUTO_PAUSE 0x10u
 #define M_RUNTIME_DEMO_RETURN 0x2000u
 #define M_STAGE_PRACTICE 0x10u
@@ -1152,6 +1155,7 @@ RESULT Pause_Open(const PAUSE_ENTRY entry)
         "Pause requires uncovered gameplay");
     if ((entry == PAUSE_ENTRY_GAME_OVER || entry == PAUSE_ENTRY_STAGE_CLEAR)
         && *m_Pause.game.mode == 1) {
+        // Replay playback has no game over menu: it returns to the title.
         M_ExitTitle();
         return OK;
     }

@@ -2,7 +2,9 @@
 
 #include "th11/scene.h"
 
-// Runs difficulty, character, partner and practice selection over Title.
-// Owns the footer animation and draws the practice score rows.
+// Runs the selects pushed over the title, and starts the game they choose:
+// difficulty, character and partner, and the stage in practice.
 
+// Runs the selects at calc priority 6 and draws the practice stages' rows
+// at draw priority 54.
 extern const SCENE_STRATEGY g_SceneSelect;

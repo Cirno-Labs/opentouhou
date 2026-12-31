@@ -65,7 +65,8 @@ typedef enum {
 } M_PHASE;
 
 typedef struct {
-    ANM_ID frame; // ascii.anm's frame
+    // Holds the frame sprite of ascii.anm.
+    ANM_ID frame;
 } M_SELECT;
 
 static const char *const m_StageNames[] = {

@@ -55,20 +55,33 @@ typedef enum : uint8_t {
     M_OP_END = 0,
     M_OP_NOP_1 = 1,
     M_OP_NOP_2 = 2,
-    M_OP_TEXT = 3, // the next of the five lines
+    // Writes text to the next of the five lines.
+    M_OP_TEXT = 3,
     M_OP_CLEAR_TEXT = 4,
-    M_OP_WAIT = 5, // for a button or args[0] frames, or 999 below 0
-    M_OP_WAIT_PAGE =
-        6, // wait, without the negative-time reset; start a new page
-    M_OP_LOAD_ANM = 7, // text into slot args[0] of the ending's four
-    M_OP_SPRITE = 8, // sprite args[0]: script args[2] of slot args[1]
-    M_OP_TEXT_COLOR = 9, // COLORREF (red in the low byte)
-    M_OP_MUSIC = 10, // text
-    M_OP_FADE_OUT_MUSIC = 11, // disables jumps to the next instruction time
-    M_OP_NEXT_SCRIPT = 12, // text, the staff roll
-    M_OP_FADE_IN = 13, // over args[0] frames
+    // Waits for a button or args[0] frames, or 999 frames when args[0] is
+    // negative.
+    M_OP_WAIT = 5,
+    // Waits as M_OP_WAIT does, without the 999 frames for a negative time,
+    // then starts a new page.
+    M_OP_WAIT_PAGE = 6,
+    // Loads the ANM file of text into slot args[0] of the ending's four.
+    M_OP_LOAD_ANM = 7,
+    // Starts script args[2] of slot args[1] on sprite args[0].
+    M_OP_SPRITE = 8,
+    // Sets the text color, a COLORREF with red in the low byte.
+    M_OP_TEXT_COLOR = 9,
+    // Plays the music file of text.
+    M_OP_MUSIC = 10,
+    // Fades out the music. After it, holding the skip button no longer
+    // jumps ahead to the next instruction.
+    M_OP_FADE_OUT_MUSIC = 11,
+    // Goes on with the script file of text, the staff roll.
+    M_OP_NEXT_SCRIPT = 12,
+    // Fades in over args[0] frames.
+    M_OP_FADE_IN = 13,
     M_OP_FADE_OUT = 14,
-    M_OP_SPRITE_NORMAL = 15, // as 8, on Normal only
+    // Starts a sprite as M_OP_SPRITE does, on Normal only.
+    M_OP_SPRITE_NORMAL = 15,
     M_OP_SPRITE_HARD = 16,
     M_OP_SPRITE_LUNATIC = 17,
     M_OP_COUNT = 18,
@@ -98,17 +111,23 @@ typedef struct {
     M_SCRIPT script;
     int32_t pc;
     FRAME_TIMER elapsed;
-    FRAME_TIMER timer; // the frame of the script
-    FRAME_TIMER wait; // the frames left of a wait
+    // Counts the frames of the script.
+    FRAME_TIMER timer;
+    // Counts the frames left of a wait.
+    FRAME_TIMER wait;
     bool skippable;
     bool staff_roll;
-    bool seen; // the ending was seen before this run
-    bool any_cleared; // a good ending was seen before this run
+    // Records whether the ending was seen before this run.
+    bool seen;
+    // Records whether a good ending was seen before this run.
+    bool any_cleared;
     bool ended;
     bool loading;
-    int32_t line; // that opcode 3 writes next
+    // Holds the line that M_OP_TEXT writes next.
+    int32_t line;
     uint32_t color;
-    int32_t frames; // the calcs run before the script ended
+    // Counts the calcs run before the script ended.
+    int32_t frames;
     ANM_ID lines[M_LINE_COUNT];
     ANM_ID sprites[M_SPRITE_COUNT];
 } M_ENDING;
