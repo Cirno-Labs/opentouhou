@@ -368,7 +368,7 @@ void ScreenEffect_EndDim(SCREEN_EFFECT *const effect)
 {
     if (effect != nullptr) {
         effect->releasing = true;
-        FrameTimer_Set(&effect->timer, -1);
+        FrameTimer_Reset(&effect->timer);
     }
 }
 

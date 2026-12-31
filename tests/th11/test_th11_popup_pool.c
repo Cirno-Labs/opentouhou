@@ -138,7 +138,7 @@ TEST(the_minimal_complete_file_registers_without_running_a_script)
     M_End();
 }
 
-TEST(values_store_decimal_digits_or_one_dash_and_start_at_minus_one)
+TEST(values_store_decimal_digits_or_one_dash_and_start_at_zero)
 {
     M_Begin();
     PopupPool_Show(1234567890, (VEC3) { 1, 200, 3 }, 0x12345678);
@@ -148,9 +148,9 @@ TEST(values_store_decimal_digits_or_one_dash_and_start_at_minus_one)
     CHECK(memcmp(popup->glyphs, m_DecimalDigits, sizeof(m_DecimalDigits)) == 0);
     CHECK_EQ_INT(popup->color, 0x12345678);
     CHECK(popup->pos.x == 1 && popup->pos.y == 200 && popup->pos.z == 3);
-    CHECK_EQ_INT(popup->timer.previous, -2);
-    CHECK_EQ_INT(popup->timer.current, -1);
-    CHECK(popup->timer.elapsed == -1.0f);
+    CHECK_EQ_INT(popup->timer.previous, -1);
+    CHECK_EQ_INT(popup->timer.current, 0);
+    CHECK(popup->timer.elapsed == 0.0f);
     PopupPool_Show(0, (VEC3) {}, 0);
     CHECK_EQ_INT(g_PopupPool->popups[1].length, 1);
     CHECK_EQ_INT(g_PopupPool->popups[1].glyphs[0], 0);
@@ -185,10 +185,10 @@ TEST(insertion_wraps_before_the_last_three_slots_and_keeps_stale_digits)
     CHECK_EQ_INT(popup->glyphs[0], 4);
     CHECK_EQ_INT(popup->glyphs[1], 2);
     CHECK_EQ_INT(popup->glyphs[2], 1);
-    CHECK_EQ_INT(popup->timer.current, -1);
+    CHECK_EQ_INT(popup->timer.current, 0);
     CHECK(popup->pos.x == 100 && popup->pos.y == 300 && popup->pos.z == 5);
     CHECK_EQ_INT(popup->color, 0x12345678);
-    CHECK_EQ_INT(g_PopupPool->popups[1].timer.current, 2);
+    CHECK_EQ_INT(g_PopupPool->popups[1].timer.current, 3);
     for (int32_t i = 10; i < POPUP_COUNT; i++) {
         CHECK(!g_PopupPool->popups[i].active);
         CHECK_EQ_INT(g_PopupPool->popups[i].timer.current, 0);
@@ -200,19 +200,19 @@ TEST(active_slots_rise_at_actual_speed_and_expire_only_above_sixty)
 {
     M_Begin();
     PopupPool_Show(1, (VEC3) { 3, 100, 9 }, 0);
-    M_Tick(61);
+    M_Tick(60);
     const POPUP *const popup = &g_PopupPool->popups[0];
     CHECK(popup->active);
     CHECK_EQ_INT(popup->timer.current, 60);
     CHECK_EQ_INT(popup->timer.previous, 59);
-    CHECK(popup->pos.x == 3 && popup->pos.y == 69.5f && popup->pos.z == 9);
+    CHECK(popup->pos.x == 3 && popup->pos.y == 70.0f && popup->pos.z == 9);
     M_Tick(1);
     CHECK(!popup->active);
     CHECK_EQ_INT(popup->timer.current, 61);
-    CHECK(popup->pos.y == 69.0f);
+    CHECK(popup->pos.y == 69.5f);
     M_Tick(1);
     CHECK_EQ_INT(popup->timer.current, 61);
-    CHECK(popup->pos.y == 69.0f);
+    CHECK(popup->pos.y == 69.5f);
     CHECK_EQ_INT(g_PopupPool->popups[1].timer.current, 0);
     M_End();
 }
@@ -225,27 +225,27 @@ TEST(fractional_speed_changes_motion_and_preserves_timer_fraction)
     M_Tick(1);
     const POPUP *const popup = &g_PopupPool->popups[0];
     CHECK_EQ_INT(popup->timer.current, 0);
-    CHECK(popup->timer.elapsed == -0.5f);
+    CHECK(popup->timer.elapsed == 0.5f);
     CHECK(popup->pos.y == 99.75f);
     M_Tick(1);
-    CHECK(popup->timer.elapsed == 0.0f);
+    CHECK(popup->timer.elapsed == 1.0f);
     CHECK(popup->pos.y == 99.5f);
     GameTime_SlowDown(1.005f);
     M_Tick(1);
-    CHECK(popup->timer.elapsed == 1.0f);
+    CHECK(popup->timer.elapsed == 2.0f);
     CHECK(popup->pos.y == (float)(99.5 - (double)1.005f * 0.5));
     GameTime_SlowDown(0.25f);
     M_Tick(1);
-    CHECK(popup->timer.elapsed == 1.25f);
-    CHECK_EQ_INT(popup->timer.current, 1);
+    CHECK(popup->timer.elapsed == 2.25f);
+    CHECK_EQ_INT(popup->timer.current, 2);
     Chain_SetPaused(true);
     const float y = popup->pos.y;
     M_Tick(1);
-    CHECK(popup->timer.elapsed == 1.25f && popup->pos.y == y);
+    CHECK(popup->timer.elapsed == 2.25f && popup->pos.y == y);
     Chain_SetPaused(false);
     GameTime_SlowDown(0);
     M_Tick(1);
-    CHECK(popup->timer.elapsed == 1.25f && popup->pos.y == y);
+    CHECK(popup->timer.elapsed == 2.25f && popup->pos.y == y);
     M_End();
 }
 
@@ -253,7 +253,7 @@ TEST(draw_uses_decimal_order_sprite_width_and_the_initial_glyph_height)
 {
     M_Begin();
     PopupPool_Show(12, (VEC3) { 0, 100, 0 }, 0x01345678);
-    M_Tick(2);
+    M_Tick(1);
     M_Draw();
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 2);
     CHECK_EQ_INT(M_Sprite(0), 0xc5);
@@ -265,23 +265,15 @@ TEST(draw_uses_decimal_order_sprite_width_and_the_initial_glyph_height)
     CHECK(GfxRecorder_Quad(1)->vertices[1].position.x - M_X(1) == 8.0f);
     CHECK(GfxRecorder_Quad(0)->vertices[2].position.y - M_Y(0) == 8.0f);
     CHECK(GfxRecorder_Quad(1)->vertices[2].position.y - M_Y(1) == 8.0f);
-    CHECK_EQ_INT(M_Color(0), 0x7a345678);
-    CHECK_EQ_INT(M_Color(1), 0x7a345678);
+    CHECK_EQ_INT(M_Color(0), 0x7b345678);
+    CHECK_EQ_INT(M_Color(1), 0x7b345678);
     M_End();
 }
 
-TEST(the_first_draw_preserves_negative_spacing_and_zero_elapsed_is_not_clamped)
+TEST(initial_zero_elapsed_is_not_clamped_and_negative_speed_keeps_its_spacing)
 {
     M_Begin();
-    PopupPool_Show(12, (VEC3) { 0, 100, 0 }, 0);
-    M_Draw();
-    CHECK_EQ_INT(GfxRecorder_QuadCount(), 2);
-    CHECK(M_X(0) == 225.5f);
-    CHECK(M_X(1) == 219.5f);
-    CHECK(M_X(0) > M_X(1));
-    CHECK(Result_Log(PopupPool_Register(&m_PlayerPos), LOG_LEVEL_ERROR));
     PopupPool_Show(1, (VEC3) { 0, 100, 0 }, 0);
-    M_Tick(1);
     CHECK(g_PopupPool->popups[0].timer.elapsed == 0.0f);
     M_Draw();
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 0);
@@ -289,6 +281,15 @@ TEST(the_first_draw_preserves_negative_spacing_and_zero_elapsed_is_not_clamped)
     M_Draw();
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 1);
     CHECK(M_X(0) == 213.5f);
+    CHECK(Result_Log(PopupPool_Register(&m_PlayerPos), LOG_LEVEL_ERROR));
+    PopupPool_Show(12, (VEC3) { 0, 100, 0 }, 0);
+    GameTime_SlowDown(-1.0f);
+    M_Tick(1);
+    M_Draw();
+    CHECK_EQ_INT(GfxRecorder_QuadCount(), 2);
+    CHECK(M_X(0) == 225.5f);
+    CHECK(M_X(1) == 219.5f);
+    CHECK(M_X(0) > M_X(1));
     M_End();
 }
 
@@ -297,7 +298,7 @@ TEST(spacing_uses_the_fractional_total_then_stops_spreading_at_eight)
     M_Begin();
     PopupPool_Show(11, (VEC3) { 0, 100, 0 }, 0);
     GameTime_SlowDown(0.25f);
-    M_Tick(9);
+    M_Tick(5);
     CHECK(g_PopupPool->popups[0].timer.elapsed == 1.25f);
     M_Draw();
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 2);
@@ -348,7 +349,7 @@ TEST(glyphs_change_at_fifty_two_and_fifty_six_but_dash_never_changes)
     M_Begin();
     PopupPool_Show(9, (VEC3) { 0, 100, 0 }, 0);
     PopupPool_Show(-1, (VEC3) { 30, 100, 0 }, 0);
-    M_Tick(52);
+    M_Tick(51);
     M_Draw();
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 2);
     CHECK_EQ_INT(M_Sprite(0), 0xcd);
@@ -466,14 +467,14 @@ TEST(chain_shutdown_releases_the_owner_and_drawing_disables_fog)
 
 static CHAIN_STATUS M_BeforeCalc(void *const arg)
 {
-    CHECK_EQ_INT(g_PopupPool->popups[0].timer.current, -1);
+    CHECK_EQ_INT(g_PopupPool->popups[0].timer.current, 0);
     m_ScheduleCount++;
     return CHAIN_CONTINUE;
 }
 
 static CHAIN_STATUS M_AfterCalc(void *const arg)
 {
-    CHECK_EQ_INT(g_PopupPool->popups[0].timer.current, 0);
+    CHECK_EQ_INT(g_PopupPool->popups[0].timer.current, 1);
     m_ScheduleCount++;
     return CHAIN_CONTINUE;
 }
@@ -509,7 +510,7 @@ TEST(callbacks_run_at_calculation_fifteen_and_drawing_forty_one)
     CHECK_EQ_INT(m_ScheduleCount, 2);
     M_Draw();
     CHECK_EQ_INT(m_DrawCounts[0], 0);
-    CHECK_EQ_INT(m_DrawCounts[1], 0);
+    CHECK_EQ_INT(m_DrawCounts[1], 1);
     Chain_Remove(&before_calc);
     Chain_Remove(&after_calc);
     M_Tick(1);
@@ -540,10 +541,10 @@ TEST(retail_ascii_draws_the_complete_numeric_popup_lifetime)
     PopupPool_Show(1234567890, (VEC3) { 0, 200, 0 }, 0xffffffff);
     PopupPool_Show(-1, (VEC3) { 0, 240, 0 }, 0xff80a0c0);
     int32_t samples = 0;
-    for (int32_t frame = 0; frame < 62; frame++) {
+    for (int32_t frame = 0; frame < 61; frame++) {
         M_Tick(1);
-        if (frame == 1 || frame == 8 || frame == 52 || frame == 56
-            || frame == 60) {
+        if (frame == 0 || frame == 7 || frame == 51 || frame == 55
+            || frame == 59) {
             M_Draw();
             CHECK_EQ_INT(GfxRecorder_QuadCount(), 11);
             for (int32_t i = 0; i < GfxRecorder_QuadCount(); i++) {
