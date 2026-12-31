@@ -20,6 +20,10 @@
 #define RETAIL_PRACTICE_KEYBOARD_CALL 0x0043d847
 #define RETAIL_SCORES_KEYBOARD_CALL 0x0043ed01
 #define RETAIL_READ_MENU_KEYBOARD 0x00458100
+// UpdateMenuPage04's call of PollJoystickButtons, the only one: a call
+// without arguments that returns the pad's buttons.
+#define RETAIL_GET_PAD_BUTTONS_CALL 0x0043bb39
+#define RETAIL_GET_PAD_BUTTONS 0x004575a0
 // TitleMenuThread's last pointer read, before enabling updateChain.
 #define RETAIL_TITLE_READY_SITE 0x0043957d
 #define RETAIL_TITLE_PTR_ADDRESS 0x004a8ecc
@@ -42,6 +46,16 @@
 // GetFrameClockSeconds covers both QPC and timeGetTime pacing reads.
 #define RETAIL_GET_TIME 0x00446920
 #define RETAIL_GET_TIME_SIZE 260
+
+// The buttons that PollJoystickButtons returns, 0x80 when down. The key
+// configuration assigns the lowest down button of the first 31.
+#define RETAIL_PAD_BUTTON_DOWN 0x80
+#define RETAIL_PAD_ASSIGNABLE 31
+// g_JoystickButtonState, which PollJoystickButtons fills and returns.
+typedef struct {
+    // Holds a byte per button: RETAIL_PAD_BUTTON_DOWN or 0.
+    uint8_t buttons[0x80];
+} RETAIL_PAD_BUTTONS;
 
 // InputStateView: physical word, edges and all thirty-two hold counters.
 typedef struct {
