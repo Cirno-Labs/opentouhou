@@ -37,6 +37,11 @@ void Gui_SetEnabled(const bool enabled)
 {
 }
 
+void Gui_SetEnemyAnmSlot(const int32_t slot)
+{
+    g_FakeLog.enemy_anm_slot = slot;
+}
+
 void Gui_UpdateScore(void)
 {
 }

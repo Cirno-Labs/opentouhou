@@ -25,7 +25,9 @@
 #include "th11/stage.h"
 
 #include "core/base/assert.h"
+#include "core/base/hook.h"
 #include "core/base/log.h"
+#include "core/base/utils.h"
 
 #include <string.h>
 
@@ -43,6 +45,9 @@
 #define M_LOADING_SCRIPT 16
 // Names the stage script's sub that runs the whole stage.
 #define M_MAIN_SUB "main"
+// Names the stage script's ANM file that holds the portraits and the boss
+// title.
+#define M_PORTRAIT_ANM_FILE 2
 // Names the buttons that end a demo.
 #define M_DEMO_END_BUTTONS                                                     \
     (BUTTONS_MASK_shoot | BUTTONS_MASK_bomb | BUTTONS_MASK_menu                \
@@ -89,6 +94,32 @@ static BULLET_INPUT m_BulletInput;
 static ITEM_PLAYER m_ItemPlayer;
 // Lends the laser pool the player's state and the interface's.
 static LASER_INPUT m_LaserInput;
+
+// Answers the dialogue's start by clearing the field, as the original's
+// dialogue setup does. ECL instruction 0x152 clears it too.
+static void M_StartMsg(void *const arg, void *const data)
+{
+    BulletPool_ClearAll();
+    LaserPool_CancelAll();
+    EnemyPool_KillAll();
+}
+
+static void M_ClearPlayer(void *const arg, void *const data)
+{
+    Player_ClearStage();
+}
+
+static void M_NextStage(void *const arg, void *const data)
+{
+    Scene_Notify(SCENE_EVENT_NEXT_STAGE);
+}
+
+// Holds the dialogue events that gameplay answers while a stage runs.
+static const HOOK_SUBSCRIPTION m_Subscriptions[] = {
+    { GUI_EVENT_MSG_START, M_StartMsg, nullptr },
+    { GUI_EVENT_STAGE_CLEAR_PLAYER, M_ClearPlayer, nullptr },
+    { GUI_EVENT_NEXT_STAGE, M_NextStage, nullptr },
+};
 
 static void M_SetPaused(const bool paused)
 {
@@ -232,10 +263,12 @@ static RESULT M_StartStage(void)
         MUST(M_RegisterPools());
     }
     MUST(EnemyPool_Register(g_Session->run.stage), "enemies");
+    Gui_SetEnemyAnmSlot(EnemyEcl_GetAnmSlot(M_PORTRAIT_ANM_FILE));
     MUST(SpellCard_Register(&g_Player->movement.pos), "spell card");
     if (!cleared) {
         MUST(Pause_Register(&m_PauseGame), "pause menu");
         MUST(Hint_Register(), "hints");
+        MUST(Hook_SubscribeAll(m_Subscriptions, ARRAY_SIZE(m_Subscriptions)));
     }
     MUST(FrameTiming_SetGame(&m_FrameTimingGame), "frame timing");
     FrameTimer_Reset(&m_Gameplay.timer);
@@ -358,6 +391,11 @@ static void M_EndStage(void)
     if (cleared) {
         Gui_EndStage(true);
     } else {
+        for (size_t i = 0; i < ARRAY_SIZE(m_Subscriptions); i++) {
+            Hook_Unsubscribe(
+                m_Subscriptions[i].event, m_Subscriptions[i].fn,
+                m_Subscriptions[i].arg);
+        }
         Hint_Remove();
         Pause_Remove();
     }
@@ -413,9 +451,6 @@ static void M_End(const SCENE to)
     const SCENE_EVENT event = g_SceneStack->event;
     const bool cleared = event == SCENE_EVENT_NEXT_STAGE;
     Session_SetStageCleared(cleared);
-    if (cleared) {
-        Session_AdvanceStage();
-    }
     M_EndStage();
     // The scene's end shows the loading sprite for the stage that comes
     // next, and for the title.

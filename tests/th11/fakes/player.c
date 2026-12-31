@@ -27,6 +27,11 @@ void Player_StartStage(void)
     Fake_Log("player.start");
 }
 
+void Player_ClearStage(void)
+{
+    Fake_Log("player.clear");
+}
+
 void Player_Update(void)
 {
 }
