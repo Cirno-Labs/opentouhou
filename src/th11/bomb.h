@@ -22,7 +22,7 @@ typedef struct {
     const int32_t *spell_id;
     // Clears the player flags in clear, then sets those in set.
     void (*set_player_flags)(uint32_t clear, uint32_t set);
-    void (*set_player_mode)(int32_t mode);
+    void (*set_player_mode)(PLAYER_MODE mode);
     void (*set_invulnerable_frames)(int32_t frames);
     // Forfeits the capture of the running spell card.
     void (*lose_capture)(void);
@@ -68,6 +68,7 @@ struct BOMB {
     MESH mesh;
     // Points at the special of the registered character and partner.
     const BOMB_STRATEGY *strategy;
+    // Points at the registered input; null while no special is registered.
     const BOMB_INPUT *input;
 };
 

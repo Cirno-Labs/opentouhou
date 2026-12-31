@@ -112,6 +112,18 @@ PLAYER_MOVEMENT *Player_GetMovement(void);
 // Gives the shots that the pools damage enemies with.
 PLAYER_SHOTS *Player_GetShots(void);
 
+// Clears the player flags in clear, then sets those in set. The specials
+// change the player through it (BOMB_INPUT).
+void Player_SetFlags(uint32_t clear, uint32_t set);
+
+// Sets the player's mode, keeping its state timer. The specials change
+// the player through it (BOMB_INPUT).
+void Player_SetMode(PLAYER_MODE mode);
+
+// Makes the player invulnerable for the next frames. The specials change
+// the player through it (BOMB_INPUT).
+void Player_SetInvulnerableFrames(int32_t frames);
+
 // Hits the player: plays the hit effects and starts PLAYER_MODE_HIT. The
 // laser pool calls it once its own test found a hit.
 void Player_BeginCollision(void);

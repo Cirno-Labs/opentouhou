@@ -1,9 +1,11 @@
 #include "tests/gfx_recorder.h"
 #include "tests/test.h"
 #include "tests/test_dir.h"
+#include "tests/th11/fakes/fake.h"
 #include "tests/th11/th11_anm_builder.h"
 #include "tests/th11/th11_data.h"
 #include "th11/anm.h"
+#include "th11/bomb.h"
 #include "th11/bullet_pool.h"
 #include "th11/buttons.h"
 #include "th11/chain.h"
@@ -486,5 +488,86 @@ TEST(a_death_with_no_lives_left_ends_the_run)
     CHECK_EQ_INT(g_Session->player.lives, -1);
     CHECK_EQ_INT(g_Player->mode, PLAYER_MODE_DYING);
     CHECK(g_Player->out_of_lives);
+    M_Teardown();
+}
+
+static BOMB_INPUT m_BombInput;
+
+// Readies an alive player with power, and a registered fake special.
+static void M_SetupBomb(const int32_t power)
+{
+    M_SetupDeath(2);
+    memset(&fake_BombState, 0, sizeof(fake_BombState));
+    fake_BombState.input = &m_BombInput;
+    CHECK(Result_Log(Session_SetPowerLimits(400, 100), LOG_LEVEL_ERROR));
+    Session_SetPower(power);
+}
+
+TEST(bomb_starts_the_special_for_one_power_level)
+{
+    M_SetupBomb(250);
+    M_Run(1, BUTTONS_MASK_bomb);
+    CHECK(g_Bomb->running);
+    CHECK_EQ_INT(g_Session->player.power, 150);
+    CHECK_EQ_INT(g_Player->mode, PLAYER_MODE_ALIVE);
+    M_Run(1, BUTTONS_MASK_bomb);
+    CHECK_EQ_INT(g_Session->player.power, 150);
+    M_Teardown();
+}
+
+TEST(bomb_needs_a_power_level_and_a_registered_special)
+{
+    M_SetupBomb(99);
+    M_Run(1, BUTTONS_MASK_bomb);
+    CHECK(!g_Bomb->running);
+    CHECK_EQ_INT(g_Session->player.power, 99);
+    Session_SetPower(100);
+    fake_BombState.input = nullptr;
+    M_Run(1, BUTTONS_MASK_bomb);
+    CHECK(!g_Bomb->running);
+    CHECK_EQ_INT(g_Session->player.power, 100);
+    M_Teardown();
+}
+
+TEST(a_bomb_in_the_first_8_hit_frames_saves_the_player)
+{
+    M_SetupBomb(100);
+    Player_BeginCollision();
+    M_Run(7, 0);
+    M_Run(1, BUTTONS_MASK_bomb);
+    CHECK(g_Bomb->running);
+    CHECK_EQ_INT(g_Player->mode, PLAYER_MODE_ALIVE);
+    CHECK_EQ_INT(g_Player->state_timer.current, 61);
+    CHECK_EQ_INT(g_Session->player.lives, 2);
+    CHECK_EQ_INT(g_Session->player.power, 0);
+    M_Teardown();
+}
+
+TEST(a_bomb_on_the_9th_hit_frame_comes_too_late)
+{
+    M_SetupBomb(100);
+    Player_BeginCollision();
+    M_Run(8, 0);
+    M_Run(1, BUTTONS_MASK_bomb);
+    CHECK(!g_Bomb->running);
+    CHECK_EQ_INT(g_Player->mode, PLAYER_MODE_DYING);
+    CHECK_EQ_INT(g_Session->player.lives, 1);
+    M_Teardown();
+}
+
+TEST(the_special_sets_the_flags_mode_and_invulnerability)
+{
+    M_Setup();
+    Player_SetFlags(0, PLAYER_FLAG_SPARED | PLAYER_FLAG_ARMED);
+    Player_SetFlags(PLAYER_FLAG_ARMED, 0);
+    CHECK_EQ_INT(g_Player->flags & PLAYER_FLAG_SPARED, PLAYER_FLAG_SPARED);
+    CHECK_EQ_INT(g_Player->flags & PLAYER_FLAG_ARMED, 0);
+    const int32_t frame = g_Player->state_timer.current;
+    Player_SetMode(PLAYER_MODE_CLEARING);
+    CHECK_EQ_INT(g_Player->mode, PLAYER_MODE_CLEARING);
+    CHECK_EQ_INT(g_Player->state_timer.current, frame);
+    Player_SetInvulnerableFrames(40);
+    CHECK_EQ_INT(g_Player->invulnerable_timer.current, 40);
+    CHECK_EQ_INT(g_Player->invulnerable_timer.previous, 39);
     M_Teardown();
 }
