@@ -35,8 +35,7 @@ typedef enum {
 } ENEMY_CONTACT_HOOK_ID;
 
 // Returns the update hook at index, or nullptr for ENEMY_UPDATE_NONE.
-// Indices out of range are fatal, and so are the bullet field hooks from
-// ENEMY_UPDATE_QUEUE_FIELD_EVENT on, which are not ported yet.
+// Indices out of range are fatal.
 ENEMY_UPDATE_HOOK EnemyCallbacks_GetUpdate(int32_t index);
 
 // Returns the damage hook at index, or nullptr for ENEMY_DAMAGE_NONE.

@@ -73,17 +73,6 @@ static float M_AngleToPlayer(const VEC3 pos)
     return x == 0.0f && y == 0.0f ? MATH_HALF_PI : X87_Atan2(y, x);
 }
 
-static float M_Difference(const float target, const float current)
-{
-    if (target - current > MATH_PI) {
-        return (float)(target - (current + (double)MATH_TWO_PI));
-    }
-    if (current - target > MATH_PI) {
-        return (float)(target - (current - (double)MATH_TWO_PI));
-    }
-    return target - current;
-}
-
 static void M_PlaySound(const int32_t sound)
 {
     if (sound >= 0) {
@@ -1244,7 +1233,7 @@ void LaserPool_AdjustWaitingAim(const float angle_step)
             laser->sprite.use_color2 = false;
             laser->warning = 0;
             const float difference =
-                M_Difference(laser->spawn.angle, laser->angle);
+                Angle_WrappedDifference(laser->spawn.angle, laser->angle);
             double advance;
             if (!(fabsf(difference) < (double)M_AIM_THRESHOLD)) {
                 advance = difference * (double)0.1f;

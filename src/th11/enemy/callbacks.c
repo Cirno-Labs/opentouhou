@@ -9,9 +9,9 @@
 #include "th11/player/character.h"
 #include "th11/player/movement.h"
 #include "th11/playfield.h"
+#include "th11/render.h"
 
 #include "core/base/log.h"
-#include "core/base/utils.h"
 #include "core/math/common.h"
 #include "core/math/vec.h"
 #include "core/math/x87.h"
@@ -79,6 +79,23 @@
 
 // Names the I variable that holds the frames between relayed shots.
 #define M_RELAY_PERIOD_VAR 1
+
+// Names the primary composite's interrupt that the bullet field queues.
+#define M_CONVERT_QUEUED_INTERRUPT 3
+
+// Names the primary composite's interrupt that the bullet field runs.
+#define M_CONVERT_RUN_INTERRUPT 2
+
+// Names the F variable that holds the angle of the field bullets of
+// colors 1 and 6.
+#define M_CONVERT_PAIRED_ANGLE_VAR 0
+
+// Names the F variable that holds the angle of the other field bullets.
+#define M_CONVERT_OTHER_ANGLE_VAR 1
+
+// Names the F variable that holds how far from its angle a bullet turns
+// into a field bullet.
+#define M_CONVERT_WIDTH_VAR 2
 
 // Splits the arc into this many steps; a sample sits in the middle of
 // each.
@@ -307,8 +324,44 @@ static bool M_RelayField(ENEMY *const enemy)
     return false;
 }
 
+// Queues M_CONVERT_QUEUED_INTERRUPT on the primary composite.
+static bool M_QueueFieldEvent([[maybe_unused]] ENEMY *const enemy)
+{
+    Render_InterruptPrimary(M_CONVERT_QUEUED_INTERRUPT);
+    return false;
+}
+
+// Steps the primary composite, then turns the bullets inside enemy's
+// ripple into field bullets and those outside it back.
+static bool M_RadialConversion(ENEMY *const enemy)
+{
+    Render_StepPrimary();
+    BulletPool_ConvertRadial(enemy->final.pos, enemy->ripple.radius);
+    return false;
+}
+
+// Sends M_CONVERT_RUN_INTERRUPT to the primary composite and steps it.
+static bool M_RunFieldEvent([[maybe_unused]] ENEMY *const enemy)
+{
+    Render_InterruptPrimary(M_CONVERT_RUN_INTERRUPT);
+    Render_StepPrimary();
+    return false;
+}
+
+// Steps the primary composite, then turns the bullets flying near the
+// field's angles into field bullets and the others back.
+static bool M_AngularConversion(ENEMY *const enemy)
+{
+    Render_StepPrimary();
+    BulletPool_ConvertAngular(
+        enemy->float_vars[M_CONVERT_PAIRED_ANGLE_VAR],
+        enemy->float_vars[M_CONVERT_OTHER_ANGLE_VAR],
+        enemy->float_vars[M_CONVERT_WIDTH_VAR]);
+    return false;
+}
+
 // Holds the update hooks that ECL names, by ENEMY_UPDATE_HOOK_ID.
-static const ENEMY_UPDATE_HOOK m_UpdateHooks[] = {
+static const ENEMY_UPDATE_HOOK m_UpdateHooks[ENEMY_UPDATE_HOOK_COUNT] = {
     [ENEMY_UPDATE_NONE] = nullptr,
     [ENEMY_UPDATE_AIM_WAITING_LASERS] = M_AimWaitingLasers,
     [ENEMY_UPDATE_DAMAGE_MARKED] = M_DamageMarked,
@@ -318,6 +371,10 @@ static const ENEMY_UPDATE_HOOK m_UpdateHooks[] = {
     [ENEMY_UPDATE_SPAWN_FROM_BULLETS] = M_SpawnFromBullets,
     [ENEMY_UPDATE_BEAM_FIELD] = M_BeamField,
     [ENEMY_UPDATE_RELAY_FIELD] = M_RelayField,
+    [ENEMY_UPDATE_QUEUE_FIELD_EVENT] = M_QueueFieldEvent,
+    [ENEMY_UPDATE_RADIAL_CONVERSION] = M_RadialConversion,
+    [ENEMY_UPDATE_RUN_FIELD_EVENT] = M_RunFieldEvent,
+    [ENEMY_UPDATE_ANGULAR_CONVERSION] = M_AngularConversion,
 };
 
 // Returns the angle of the first sample, half of one step past the start
@@ -431,37 +488,29 @@ static const ENEMY_CONTACT_HOOK m_ContactHooks[ENEMY_CONTACT_HOOK_COUNT] = {
     [ENEMY_CONTACT_ARC] = M_ArcContact,
 };
 
-// Fails when index names none of the count hooks of kind, or a hook past
-// the ported ones.
+// Fails when index names none of the count hooks of kind.
 static void M_CheckIndex(
-    const char *const kind, const int32_t index, const int32_t count,
-    const size_t ported)
+    const char *const kind, const int32_t index, const int32_t count)
 {
     if (index < 0 || index >= count) {
         LOG_FATAL("TH11 enemy %s hook %d does not exist", kind, index);
-    }
-    if ((size_t)index >= ported) {
-        LOG_FATAL("TH11 enemy %s hook %d is not implemented yet", kind, index);
     }
 }
 
 ENEMY_UPDATE_HOOK EnemyCallbacks_GetUpdate(const int32_t index)
 {
-    M_CheckIndex(
-        "update", index, ENEMY_UPDATE_HOOK_COUNT, ARRAY_SIZE(m_UpdateHooks));
+    M_CheckIndex("update", index, ENEMY_UPDATE_HOOK_COUNT);
     return m_UpdateHooks[index];
 }
 
 ENEMY_DAMAGE_HOOK EnemyCallbacks_GetDamage(const int32_t index)
 {
-    M_CheckIndex(
-        "damage", index, ENEMY_DAMAGE_HOOK_COUNT, ARRAY_SIZE(m_DamageHooks));
+    M_CheckIndex("damage", index, ENEMY_DAMAGE_HOOK_COUNT);
     return m_DamageHooks[index];
 }
 
 ENEMY_CONTACT_HOOK EnemyCallbacks_GetContact(const int32_t index)
 {
-    M_CheckIndex(
-        "contact", index, ENEMY_CONTACT_HOOK_COUNT, ARRAY_SIZE(m_ContactHooks));
+    M_CheckIndex("contact", index, ENEMY_CONTACT_HOOK_COUNT);
     return m_ContactHooks[index];
 }

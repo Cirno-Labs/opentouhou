@@ -92,5 +92,12 @@ void Render_PrepareTargets(void);
 // Frees the render targets and their composite sprites.
 void Render_Shutdown(void);
 
+// Sends interrupt to the primary composite's script, which takes it at
+// its next Render_StepPrimary. Nothing else runs that script.
+void Render_InterruptPrimary(int16_t interrupt);
+
+// Runs the primary composite's script for one frame.
+void Render_StepPrimary(void);
+
 // Sets the tint of the next overlay composite pass (0xAARRGGBB).
 void Render_SetOverlayColor(uint32_t color);
