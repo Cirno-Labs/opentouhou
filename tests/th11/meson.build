@@ -137,6 +137,13 @@ th11_tests = {
     'env': ['TEST_DIR', 'XDG_DATA_HOME'],
   },
   'th11/replay': {'sources': th11_data_sources},
+  'th11/replay_runtime': {
+    'sources': th11_data_sources + [
+      'th11_anm_builder.c',
+      '../gfx_recorder.c',
+    ],
+    'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+  },
   'th11/hint': {
     'sources': th11_data_sources + [
       'th11_anm_builder.c',

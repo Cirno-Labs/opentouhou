@@ -37,6 +37,7 @@ const BUTTONS *const g_PlayButtons = &m_PlayButtons;
 
 static BUTTONS_SAMPLE m_Input;
 static uint16_t m_KeyPress;
+static uint32_t m_AutoFocusFrames;
 
 static void M_Step(BUTTONS *const buttons, const uint32_t word)
 {
@@ -115,9 +116,34 @@ void Buttons_Update(void)
     M_Step(&m_Buttons, Buttons_EncodeWord(&m_Input));
 }
 
-void Buttons_TakeLive(void)
+void Buttons_TakeLive(const bool auto_focus)
 {
-    M_Step(&m_PlayButtons, m_Buttons.word & BUTTONS_MASK_play);
+    uint32_t word = m_Buttons.word & BUTTONS_MASK_play;
+    if (auto_focus) {
+        if ((word & BUTTONS_MASK_focus) != 0) {
+            word |= BUTTONS_MASK_cycle_mode;
+        }
+        if ((word & BUTTONS_MASK_shoot) != 0) {
+            m_AutoFocusFrames++;
+            if (m_AutoFocusFrames >= 8) {
+                word |= BUTTONS_MASK_focus;
+                m_AutoFocusFrames = 8;
+            }
+        } else {
+            m_AutoFocusFrames = 0;
+        }
+    } else {
+        const uint32_t shoot = (word & BUTTONS_MASK_shoot) != 0
+            ? m_PlayButtons.held_frames[0]
+            : 999u;
+        const uint32_t focus = (word & BUTTONS_MASK_focus) != 0
+            ? m_PlayButtons.held_frames[3]
+            : 999u;
+        if (shoot < 5 && focus < 5) {
+            word |= BUTTONS_MASK_cycle_mode;
+        }
+    }
+    M_Step(&m_PlayButtons, word);
 }
 
 void Buttons_Play(
@@ -129,8 +155,16 @@ void Buttons_Play(
     m_PlayButtons.released = released;
 }
 
+void Buttons_ClearPlayFrame(void)
+{
+    m_PlayButtons.word = 0;
+    m_PlayButtons.pressed = 0;
+    m_PlayButtons.released = 0;
+}
+
 void Buttons_ClearPlay(void)
 {
+    m_AutoFocusFrames = 0;
     memset(&m_PlayButtons, 0, sizeof(m_PlayButtons));
 }
 
