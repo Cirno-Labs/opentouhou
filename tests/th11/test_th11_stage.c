@@ -418,6 +418,7 @@ TEST(the_draws_clear_to_the_fog_and_draw_the_quads_in_view)
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 1);
     CHECK(GfxRecorder_Quad(0)->view.fog.enabled);
     CHECK(GfxRecorder_Quad(0)->view.fog.end == 900.0f);
+    CHECK_EQ_INT(GfxRecorder_Quad(0)->view.fog.mode, GFX_FOG_PER_PIXEL);
     M_Teardown();
 }
 
