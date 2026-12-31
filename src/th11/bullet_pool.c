@@ -216,7 +216,7 @@ static void M_FireChild(BULLET *const bullet, const BULLET_COMMAND *command)
     shooter.flags = (uint32_t)next->count;
     shooter.angle1 = next->args[0];
     shooter.angle2 = next->args[1];
-    shooter.bullet_sound = -1;
+    shooter.bullet_sound = BULLET_NO_SOUND;
     memcpy(shooter.commands, bullet->commands, sizeof(shooter.commands));
     BulletPool_FirePattern(&shooter);
 }

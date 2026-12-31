@@ -10,12 +10,14 @@
 #include "tests/th11/th11_ecl_builder.h"
 #include "th11/anm.h"
 #include "th11/ascii.h"
+#include "th11/bullet_pool.h"
 #include "th11/chain.h"
 #include "th11/enemy/ecl/host.h"
 #include "th11/frame_timer.h"
 #include "th11/game_time.h"
 #include "th11/gui.h"
 #include "th11/item_pool.h"
+#include "th11/laser_pool.h"
 #include "th11/popup_pool.h"
 #include "th11/progress.h"
 #include "th11/random.h"
@@ -71,6 +73,11 @@ static PLAYER *const m_Player = &fake_PlayerState;
 static PLAYER_MOVEMENT *const m_Movement = &fake_PlayerState.movement;
 static PLAYER_SHOTS *const m_Shots = &fake_PlayerState.shots;
 static ITEM_PLAYER m_ItemInput;
+static BULLET_INPUT m_BulletInput;
+static LASER_INPUT m_LaserInput;
+static uint32_t m_SpellFlags;
+static int32_t m_SpellId;
+static int32_t m_Invulnerable;
 static VEC3 m_Bounds;
 static char *m_Directory;
 
@@ -86,6 +93,20 @@ void EnemySetup_CheckFloat(const float actual, const float expected)
     CHECK_EQ_INT(M_Bits(actual), M_Bits(expected));
 }
 
+static int32_t M_CheckRectangle(const VEC3 pos, const VEC2 size)
+{
+    return 0;
+}
+
+static int32_t M_CheckCircle(const VEC3 pos, const float radius)
+{
+    return 0;
+}
+
+static void M_BeginCollision(void)
+{
+}
+
 static void M_Files(const TH11_ECL_INSTR *const initial, const int32_t count)
 {
     m_Directory = TestDir_Prepare("enemy-owner");
@@ -95,7 +116,9 @@ static void M_Files(const TH11_ECL_INSTR *const initial, const int32_t count)
     for (int32_t i = 0; i < ANM_BUILDER_MAX_SPRITES; i++) {
         AnmBuilder_AddSprite(anm, i, 0, 0, 12, 20);
     }
-    for (int32_t i = 0; i <= 0x9c; i++) {
+    // Covers every bullet type's script of bullet.anm, which the bullet and
+    // laser pools check.
+    for (int32_t i = 0; i < ANM_BUILDER_MAX_SCRIPTS; i++) {
         const int32_t script = AnmBuilder_BeginScript(anm, i);
         const uint32_t sprite = 0;
         AnmBuilder_Instr(anm, script, 3, 0, 0, &sprite, 1);
@@ -157,6 +180,11 @@ static void M_ResetOwners(void)
     memset(&m_Primary, 0, sizeof(m_Primary));
     memset(&m_ShotType, 0, sizeof(m_ShotType));
     memset(&m_ItemInput, 0, sizeof(m_ItemInput));
+    memset(&m_BulletInput, 0, sizeof(m_BulletInput));
+    memset(&m_LaserInput, 0, sizeof(m_LaserInput));
+    m_SpellFlags = 0;
+    m_SpellId = 0;
+    m_Invulnerable = 0;
     memset(m_Recording, 0, sizeof(m_Recording));
     memset(&fake_Replay, 0, sizeof(fake_Replay));
     fake_Replay.recording_stage = m_Recording;
@@ -181,6 +209,20 @@ static void M_CreateOwners(void)
     CHECK(Result_Log(
         ItemPool_Register(m_Movement, &m_ItemInput), LOG_LEVEL_ERROR));
     CHECK(Result_Log(PopupPool_Register(&m_Movement->pos), LOG_LEVEL_ERROR));
+    m_BulletInput.player_pos = &m_Movement->pos;
+    m_BulletInput.check_rectangle = M_CheckRectangle;
+    m_BulletInput.check_circle = M_CheckCircle;
+    m_BulletInput.spell_flags = &m_SpellFlags;
+    m_BulletInput.spell_id = &m_SpellId;
+    CHECK(Result_Log(BulletPool_Register(&m_BulletInput), LOG_LEVEL_ERROR));
+    m_LaserInput.shots = m_Shots;
+    m_LaserInput.player_pos = &m_Movement->pos;
+    m_LaserInput.player_half_size = &m_Player->half_size;
+    m_LaserInput.player_mode = &m_Player->mode;
+    m_LaserInput.player_flags = &m_Player->flags;
+    m_LaserInput.invulnerable_frames = &m_Invulnerable;
+    m_LaserInput.begin_collision = M_BeginCollision;
+    CHECK(Result_Log(LaserPool_Register(&m_LaserInput), LOG_LEVEL_ERROR));
     CHECK(Result_Log(EnemyPool_Register(1), LOG_LEVEL_ERROR));
     CHECK(Result_Log(
         SpellCard_Register(&fake_PlayerState.movement.pos), LOG_LEVEL_ERROR));
@@ -217,6 +259,8 @@ void EnemySetup_Begin(void)
 void EnemySetup_End(void)
 {
     EnemyPool_Remove();
+    LaserPool_Remove();
+    BulletPool_Remove();
     SpellCard_Remove();
     ItemPool_Remove();
     PopupPool_Remove();
