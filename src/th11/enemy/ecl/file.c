@@ -265,8 +265,6 @@ static RESULT M_ReadInstr(
         instr->size < M_INSTR_HEADER_SIZE || instr->size % 4 != 0
             || instr->size > end - at,
         "instruction at %d has size %d", at, instr->size);
-    // The original dispatch passes other opcodes to its host. The loader
-    // retains their words; recognizing an instruction is the runner's job.
     instr->word_count = (instr->size - M_INSTR_HEADER_SIZE) / 4;
     instr->payload = file->bytes + at + M_INSTR_HEADER_SIZE;
     if (instr->word_count > 0) {
@@ -297,8 +295,6 @@ static RESULT M_ResolveName(ECL_INSTR *const instr, const int32_t name_word)
         return OK;
     }
     instr->target = EnemyEcl_FindSub(name);
-    // Included libraries can name a subroutine supplied by their caller.
-    // The original looks it up when executing, not while installing a file.
     return OK;
 }
 
@@ -317,8 +313,6 @@ static RESULT M_ParseSub(M_ENTRY *const entry)
         M_AddInstr(&instr);
         at += instr.size;
     }
-    // A VM that runs off the sub waits here for good, as the original does
-    // on the next sub's header, whose first word as a time is never due.
     M_AddInstr(&(ECL_INSTR) { .time = INT32_MAX, .target = -1 });
     for (int32_t i = 0; i < sub->count; i++) {
         ECL_INSTR *const instr = &m_Instrs[sub->first + i];

@@ -4,14 +4,15 @@
 
 #include <stdint.h>
 
-// Owns a stage's SCPT program, its included programs and listed ANM files.
-// Calls look up subroutines in the merged name table.
+// Loads a stage's ECL files, the stage file and those it includes, and
+// holds their subroutines as one table that calls look up by name, for the
+// runner (ecl/vm.h).
 
 #define ECL_ANM_SLOT_BULLET 6
 #define ECL_ANM_SLOT_FIRST_LISTED 8
 
-// Names the core and named-target instructions. Other opcode numbers and
-// their argument words remain unchanged for the host.
+// Names the VM's own opcodes, 0 to 88, and the enemy opcodes that carry a
+// subroutine name. Instructions keep the other opcodes as numbers.
 typedef enum {
     ECL_OP_NOP = 0,
     ECL_OP_DELETE = 1,
@@ -87,57 +88,62 @@ typedef enum {
     ECL_OP_SET_TIME_CALLBACK = 0x155,
 } ECL_OP;
 
+// Holds one argument word, which an opcode reads as an int or a float.
 typedef union {
     int32_t i;
     float f;
 } ECL_ARG;
 
-// The instruction header and its argument words; target is a converted
-// instruction index or named subroutine index, or -1 when there is none.
+// Holds one instruction.
 typedef struct {
     int32_t time;
     int16_t opcode;
-    uint16_t size;
+    uint16_t size; // in bytes, with the 16-byte header
     uint16_t param_mask;
-    uint8_t rank_mask;
-    uint8_t arg_count;
+    uint8_t rank_mask; // runs only when it has the VM's rank bit
+    uint8_t arg_count; // the operands, as the masks number them
+    // The instruction a jump goes to, or the subroutine that the name of
+    // the instruction names; -1 for neither.
     int32_t target;
-    ECL_ARG *args; // native numeric words, owned
-    const uint8_t *payload; // names and type tags, borrowed until EnemyEcl_Free
+    ECL_ARG *args; // the words after the header
+    // Points at the bytes of those words in the file, for names and type
+    // tags.
+    const uint8_t *payload;
     int32_t word_count;
 } ECL_INSTR;
 
-// Instructions run from first through first + count - 1. The instruction
-// at first + count is a never-due sentinel, as the following sub's header.
+// Holds a subroutine: its name and its instructions, which run from first
+// to first + count - 1 of the instruction array. The one at first + count
+// is never due, so a VM that runs off the end waits for good.
 typedef struct {
     const char *name;
     int32_t first;
     int32_t count;
 } ECL_SUB;
 
-// Loads stageNN.ecl, its includes and ANM list; frees the previous program.
-// Malformed files fail the load; unresolved names keep target -1 until
-// the runner attempts to call them.
+// Frees the loaded files, then loads stageNN.ecl for stage, every file it
+// includes and the ANM files it lists. A malformed file fails the load. A
+// name that no loaded file has keeps target -1.
 RESULT EnemyEcl_Load(int32_t stage);
 
-// Like EnemyEcl_Load, for a named root program.
+// Loads like EnemyEcl_Load, from the stage file at path.
 RESULT EnemyEcl_LoadFile(const char *path);
 
-// Frees programs and listed ANMs, leaving the bullet ANM slot borrowed.
+// Frees what EnemyEcl_Load loaded. The bullet ANM file stays loaded.
 void EnemyEcl_Free(void);
 
-// Returns the named subroutine's index, or -1 when it is absent.
+// Returns the subroutine called name, or -1 when there is none.
 int32_t EnemyEcl_FindSub(const char *name);
 
-// Returns the subroutine at an existing index.
+// Returns subroutine sub, which must exist.
 const ECL_SUB *EnemyEcl_GetSub(int32_t sub);
 
-// Returns the number of loaded subroutines.
+// Returns the number of subroutines of the loaded files.
 int32_t EnemyEcl_GetSubCount(void);
 
-// Returns the instruction at an existing index.
+// Returns instruction index of the instruction array, which must exist.
 ECL_INSTR *EnemyEcl_GetInstr(int32_t index);
 
-// Returns the ANM slot of the file selected by a script, or -1 when no
-// file was listed there. File 0 selects the borrowed bullet ANM.
+// Returns the ANM slot of file, which a script selects, or -1 when the
+// stage file lists none there. File 0 is bullet.anm.
 int32_t EnemyEcl_GetAnmSlot(int32_t file);

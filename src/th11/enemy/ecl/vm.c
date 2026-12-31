@@ -780,8 +780,6 @@ static bool M_RunVm(
             return false;
         }
         if (flow == M_FLOW_NEXT) {
-            // Native NEXT dereferences the VM's current instruction, including
-            // host changes.
             ASSERT(vm->pc >= 0);
             vm->pc++;
         }
