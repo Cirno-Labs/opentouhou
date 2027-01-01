@@ -5,6 +5,7 @@
 #include "core/vfs/mount.h"
 #include "midi/sf2/bank.h"
 #include "midi/sf2/synth.h"
+#include "midi/system.h"
 
 #include <string.h>
 
@@ -53,6 +54,20 @@ void MidiSynth_LoadSettings(const INI *const ini, MIDI_SETTINGS *const out)
     Config_Load(&m_Schema, ini, out);
 }
 
+// Sends sustain off and all notes off on every channel, for a synth
+// without a reset of its own.
+static void M_ResetNotes(
+    void *const device,
+    void (*const send)(void *device, const uint8_t *data, uint32_t size))
+{
+    for (uint8_t channel = 0; channel < 16; channel++) {
+        const uint8_t sustain_off[] = { 0xb0 | channel, 64, 0 };
+        const uint8_t notes_off[] = { 0xb0 | channel, 123, 0 };
+        send(device, sustain_off, sizeof(sustain_off));
+        send(device, notes_off, sizeof(notes_off));
+    }
+}
+
 static void M_Sf2Send(
     void *const device, const uint8_t *const data, const uint32_t size)
 {
@@ -73,6 +88,31 @@ static void M_Sf2Reset(void *const device)
 static void M_Sf2Destroy(void *const device)
 {
     MidiSf2Synth_Destroy(device);
+}
+
+static void M_SystemSend(
+    void *const device, const uint8_t *const data, const uint32_t size)
+{
+    MidiSystem_Send(device, data, size);
+}
+
+// Keeps the device's clock with the caller's and writes silence, as the
+// device plays the notes itself.
+static void M_SystemRender(
+    void *const device, float *const out, const size_t frames)
+{
+    MidiSystem_Advance(device, frames);
+    memset(out, 0, frames * 2 * sizeof(*out));
+}
+
+static void M_SystemReset(void *const device)
+{
+    M_ResetNotes(device, M_SystemSend);
+}
+
+static void M_SystemDestroy(void *const device)
+{
+    MidiSystem_Close(device);
 }
 
 // Opens the SoundFont at path on the host, or the installed one in files
@@ -116,13 +156,30 @@ static RESULT M_OpenSoundFontSynth(
     return OK;
 }
 
-static const M_BACKEND m_Backends[MIDI_SYNTH_SYSTEM + 1] = {
+static RESULT M_OpenSystem(
+    MIDI_SYNTH *const synth, const MIDI_SETTINGS *const settings,
+    VFS *const files)
+{
+    MIDI_SYSTEM *system;
+    MUST(MidiSystem_Open(settings->port, synth->allocator, &system));
+    synth->device = system;
+    return OK;
+}
+
+static const M_BACKEND m_Backends[] = {
     [MIDI_SYNTH_SOUNDFONT] = {
         M_OpenSoundFontSynth,
         M_Sf2Send,
         M_Sf2Render,
         M_Sf2Reset,
         M_Sf2Destroy,
+    },
+    [MIDI_SYNTH_SYSTEM] = {
+        M_OpenSystem,
+        M_SystemSend,
+        M_SystemRender,
+        M_SystemReset,
+        M_SystemDestroy,
     },
 };
 

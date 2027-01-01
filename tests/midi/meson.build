@@ -45,3 +45,17 @@ test(
   env: {'TEST_DIR': tests_tmp / 'midi_synth'},
   suite: 'unit',
 )
+
+# System MIDI out stamps messages through a fake backend in the test.
+test(
+  'midi/system',
+  executable(
+    'test_midi_system',
+    'test_system.c',
+    '../../src/midi/system.c',
+    implicit_include_directories: false,
+    link_with: [core_base_lib],
+    dependencies: [sdl3, cc_libm],
+  ),
+  suite: 'unit',
+)
