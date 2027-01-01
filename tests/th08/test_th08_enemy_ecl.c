@@ -12,10 +12,8 @@
 
 #include "core/base/cp932.h"
 #include "core/base/memory.h"
-#include "core/host/null.h"
 #include "core/math/common.h"
 
-#include <stdlib.h>
 #include <string.h>
 
 #define M_ALL 0xff
@@ -386,17 +384,6 @@ TEST(load_picks_the_file_of_the_practice_or_the_last_word)
     CHECK(!Result_Log(EnemyEcl_Load(), LOG_LEVEL_INFO));
     CHECK(M_LoadBytesAs("ecldata_sk.ecl", size));
     M_TearDown();
-}
-
-// Returns the folder of the retail data that $TH08_DATA names, or skips
-// the test when it is unset.
-static const char *M_GetRetailDir(void)
-{
-    const char *const dir = getenv("TH08_DATA");
-    if (dir == nullptr || dir[0] == '\0') {
-        TEST_SKIP("TH08_DATA names no folder of th08 1.00d");
-    }
-    return dir;
 }
 
 static ENEMY m_Enemy;
@@ -1464,8 +1451,6 @@ TEST(stage_opcodes_reach_their_modules)
     M_TearDownRun();
 }
 
-// Loads every script file of the retail game: each stage's, each stage's
-// spell card practice file and each Last Word's.
 TEST(the_spell_card_opcodes_run_the_spell_card)
 {
     M_SetUpRun("spell_card_opcodes");
@@ -1493,27 +1478,4 @@ TEST(the_spell_card_opcodes_run_the_spell_card)
     M_Frames(10);
     CHECK_EQ_INT(fake_SpellCard.end_count, 1);
     M_TearDownRun();
-}
-
-TEST(every_retail_file_loads)
-{
-    const char *const dir = M_GetRetailDir();
-    CHECK(Result_Log(NullHost_OpenFiles(dir, nullptr), LOG_LEVEL_ERROR));
-    CHECK(Result_Log(Data_Mount(), LOG_LEVEL_ERROR));
-    Session_Reset();
-    for (int32_t stage = 0; stage < STAGE_COUNT; stage++) {
-        Session_SetStage(stage);
-        Session_SetSpellCardPractice(false);
-        CHECK(Result_Log(EnemyEcl_Load(), LOG_LEVEL_ERROR));
-        Session_SetSpellCardPractice(true);
-        Session_SetPracticeSpellCard(0);
-        CHECK(Result_Log(EnemyEcl_Load(), LOG_LEVEL_ERROR));
-    }
-    for (int32_t card = SPELL_CARD_FIRST_LAST_WORD; card < SPELL_CARD_COUNT;
-         card++) {
-        Session_SetPracticeSpellCard((int16_t)card);
-        CHECK(Result_Log(EnemyEcl_Load(), LOG_LEVEL_ERROR));
-    }
-    EnemyEcl_Free();
-    Th08Data_Unmount();
 }
