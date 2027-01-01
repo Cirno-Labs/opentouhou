@@ -886,13 +886,13 @@ static float M_CellAngle(
         }
         if (shooter->aim == BULLET_AIM_RING_OFFSET_AT_PLAYER
             || shooter->aim == BULLET_AIM_RING_OFFSET) {
-            angle = (float)((double)MATH_PI / shooter->columns + angle);
+            angle = MATH_PI / shooter->columns + angle;
         }
         if (shooter->aim == BULLET_AIM_RING_RANDOM_SPEED) {
             *speed = M_RandomBetween(shooter->speed1, shooter->speed2);
         }
-        const float ring =
-            (float)(column * (double)MATH_TWO_PI / shooter->columns + angle);
+        // Computes each step in float, as retail's 24-bit x87 does.
+        const float ring = column * MATH_TWO_PI / shooter->columns + angle;
         angle = shooter->angle2 * row + shooter->angle1 + ring;
         break;
     }
