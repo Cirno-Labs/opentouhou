@@ -776,6 +776,22 @@ TEST(a_bomb_on_the_9th_hit_frame_comes_too_late)
     M_Teardown();
 }
 
+TEST(the_player_leans_with_the_other_scripts_while_yukari_spares_it)
+{
+    M_Setup();
+    M_Run(61, 0);
+    M_Run(1, BUTTONS_MASK_right);
+    CHECK_EQ_INT(g_Player->primary.script_index, 3);
+    M_Run(1, 0);
+    Player_SetFlags(0, PLAYER_FLAG_SPARED);
+    // 0x1d leans right in the other set; 0x1e returns from it.
+    M_Run(1, BUTTONS_MASK_right);
+    CHECK_EQ_INT(g_Player->primary.script_index, 0x1d);
+    M_Run(1, 0);
+    CHECK_EQ_INT(g_Player->primary.script_index, 0x1e);
+    M_Teardown();
+}
+
 TEST(the_special_sets_the_flags_mode_and_invulnerability)
 {
     M_Setup();
