@@ -38,7 +38,7 @@ test(
     implicit_include_directories: false,
     link_with: [
       midi_lib, core_vfs_lib, core_config_lib, core_ini_lib, core_json_lib,
-      core_io_lib, core_base_lib,
+      core_io_lib, core_hash_lib, core_base_lib,
     ],
     dependencies: [sdl3, cc_libm],
   ),

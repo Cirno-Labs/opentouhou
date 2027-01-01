@@ -3,6 +3,7 @@
 #include "core/base/memory.h"
 #include "core/io/reader.h"
 #include "core/vfs/mount.h"
+#include "midi/sc88/board.h"
 #include "midi/sf2/bank.h"
 #include "midi/sf2/synth.h"
 #include "midi/system.h"
@@ -90,6 +91,28 @@ static void M_Sf2Destroy(void *const device)
     MidiSf2Synth_Destroy(device);
 }
 
+static void M_Sc88Send(
+    void *const device, const uint8_t *const data, const uint32_t size)
+{
+    MidiSc88_Send(device, data, size);
+}
+
+static void M_Sc88Render(
+    void *const device, float *const out, const size_t frames)
+{
+    MidiSc88_Render(device, out, frames);
+}
+
+static void M_Sc88Reset(void *const device)
+{
+    M_ResetNotes(device, M_Sc88Send);
+}
+
+static void M_Sc88Destroy(void *const device)
+{
+    MidiSc88_Destroy(device);
+}
+
 static void M_SystemSend(
     void *const device, const uint8_t *const data, const uint32_t size)
 {
@@ -156,6 +179,37 @@ static RESULT M_OpenSoundFontSynth(
     return OK;
 }
 
+// Opens an emulated SC-88 of model from the ROMs in the host folder roms.
+static RESULT M_OpenSc88(
+    MIDI_SYNTH *const synth, const MIDI_SC88_MODEL model,
+    const char *const roms)
+{
+    FAIL_IF(roms[0] == '\0', "No roms folder is set in [midi]");
+    VFS *const vfs = Vfs_Create(synth->allocator);
+    MIDI_SC88 *sc88 = nullptr;
+    RESULT result = Vfs_MountDir(vfs, "", roms, 0, false);
+    if (IS_OK(result)) {
+        result = MidiSc88_Create(model, vfs, "", synth->allocator, &sc88);
+    }
+    Vfs_Destroy(vfs);
+    synth->device = sc88;
+    return result;
+}
+
+static RESULT M_OpenSc88Synth(
+    MIDI_SYNTH *const synth, const MIDI_SETTINGS *const settings,
+    VFS *const files)
+{
+    return M_OpenSc88(synth, MIDI_SC88_MODEL_SC88, settings->roms);
+}
+
+static RESULT M_OpenSc88ProSynth(
+    MIDI_SYNTH *const synth, const MIDI_SETTINGS *const settings,
+    VFS *const files)
+{
+    return M_OpenSc88(synth, MIDI_SC88_MODEL_SC88PRO, settings->roms);
+}
+
 static RESULT M_OpenSystem(
     MIDI_SYNTH *const synth, const MIDI_SETTINGS *const settings,
     VFS *const files)
@@ -173,6 +227,20 @@ static const M_BACKEND m_Backends[] = {
         M_Sf2Render,
         M_Sf2Reset,
         M_Sf2Destroy,
+    },
+    [MIDI_SYNTH_SC88] = {
+        M_OpenSc88Synth,
+        M_Sc88Send,
+        M_Sc88Render,
+        M_Sc88Reset,
+        M_Sc88Destroy,
+    },
+    [MIDI_SYNTH_SC88PRO] = {
+        M_OpenSc88ProSynth,
+        M_Sc88Send,
+        M_Sc88Render,
+        M_Sc88Reset,
+        M_Sc88Destroy,
     },
     [MIDI_SYNTH_SYSTEM] = {
         M_OpenSystem,
@@ -192,13 +260,7 @@ RESULT MidiSynth_Create(
     FAIL_IF(synth == nullptr, "Out of memory for the MIDI synth");
     synth->allocator = allocator;
     const M_BACKEND *const backend = &m_Backends[settings->synth];
-    RESULT result = OK;
-    if (backend->open == nullptr) {
-        result =
-            FAIL("The %s synth is not built yet", m_Kinds[settings->synth]);
-    } else {
-        result = backend->open(synth, settings, files);
-    }
+    const RESULT result = backend->open(synth, settings, files);
     if (synth->device != nullptr) {
         synth->backend = backend;
     }
