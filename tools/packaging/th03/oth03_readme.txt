@@ -41,7 +41,8 @@ It also fixes two faults of the original, which config.ini can turn off
 Where the original draws from uninitialized memory, the program draws
 defined colors instead: Kotohime's bomb fades through fixed colors.
 
-The program has no MIDI output: choose FM music to hear music.
+With music = midi, the program plays only the MIDI songs of mods (see
+MIDI music); the other songs play on FM.
 
 
 Installing
@@ -191,8 +192,7 @@ The Options menu changes the [game] settings.
 
 - [game] rank: the difficulty, easy, normal, hard or lunatic; easy by
   default.
-- [game] music: fm by default, or off. A legacy midi value plays no
-  music.
+- [game] music: fm by default, midi (see MIDI music) or off.
 - [video] fullscreen: false by default. F11 and Alt+Enter change it.
 - [video] scaling: sharp, smooth or integer. sharp is the default;
   smooth softens edges, and integer uses whole multiples of 640x400
@@ -205,6 +205,30 @@ The Options menu changes the [game] settings.
 - [screenshot] resolution: native or window, native by default.
   format: png or jpg, png by default. jpeg_quality: 1 to 100, 90 by
   default.
+
+
+MIDI music
+----------
+
+The original's songs play on FM. With music = midi, a mod's
+midi/<name>.mid plays in place of the FM song file of the same name,
+whatever its extension, and the other songs stay on FM.
+
+Turn it on with music = midi under [game] in config.ini. Turning the
+music off and on in the options menu leaves MIDI. The [midi] section
+chooses the synth:
+
+- [midi] synth: soundfont (the default), sc88, sc88pro or system.
+- [midi] soundfont: the path of an SF2 file. Empty (the default) plays
+  GeneralUser GS from the gugs patch, which othpatch gugs installs.
+- [midi] roms: the folder that holds your own SC-88 or SC-88Pro ROMs,
+  for sc88 and sc88pro.
+- [midi] port: the system MIDI out port, for system. Empty (the default)
+  picks the first port.
+
+A synth that fails to open logs a warning in oth03.log, and the game
+plays its FM music instead. The ROMs and the SoundFont do not ship with
+the game.
 
 
 Updates

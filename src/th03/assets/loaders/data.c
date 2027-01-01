@@ -1,5 +1,6 @@
 #include "th03/assets/loaders/data.h"
 
+#include "core/base/assert.h"
 #include "core/base/string.h"
 #include "pc98/zun/pf.h"
 
@@ -76,4 +77,10 @@ RESULT Data_FindMusic(const char *const path, MUSIC_ID *const out)
         }
     }
     return FAIL("Unknown TH03 music: %s", path);
+}
+
+const char *Data_GetMusicPath(const MUSIC_ID id)
+{
+    ASSERT(id >= 0 && id < MUSIC_COUNT);
+    return m_Songs[id];
 }
