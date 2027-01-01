@@ -7,6 +7,7 @@ PLAYER fake_PlayerState;
 FAKE_PLAYER fake_Player;
 const PLAYER *const g_Player = &fake_PlayerState;
 int32_t fake_PlayerSpriteSteps;
+int32_t fake_PlayerUpdates;
 
 void Player_Reset(void)
 {
@@ -35,6 +36,7 @@ void Player_ClearStage(void)
 
 void Player_Update(void)
 {
+    fake_PlayerUpdates++;
 }
 
 void Player_StepSprite(void)
