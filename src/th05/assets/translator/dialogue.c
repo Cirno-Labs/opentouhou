@@ -124,6 +124,9 @@ static RESULT M_Edit(
     TRANSLATOR_SCRIPT *const script, const int32_t character,
     DIALOGUE_SCRIPT *const dialogue)
 {
+    DIALOGUE_SCRIPT *const untranslated =
+        Allocator_Alloc(script->allocator, sizeof(*untranslated));
+    *untranslated = *dialogue;
     COMMAND_ARRAY out;
     Array_Create(&out, script->allocator);
     M_POSITION position = { .character = character, .box = -1 };
@@ -132,6 +135,7 @@ static RESULT M_Edit(
         ARRAY_IMPL_OF(&out)));
     dialogue->commands = out.items;
     dialogue->count = out.count;
+    dialogue->untranslated = untranslated;
     return OK;
 }
 

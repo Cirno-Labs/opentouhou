@@ -21,9 +21,12 @@ typedef struct {
 } DIALOGUE_COMMAND;
 
 // One character's script of one stage.
-typedef struct {
+typedef struct DIALOGUE_SCRIPT {
     const DIALOGUE_COMMAND *commands;
     int32_t count;
+    // The script before a translation edited it, which attract demos play so
+    // that their recorded inputs stay in sync. nullptr when untranslated.
+    const struct DIALOGUE_SCRIPT *untranslated;
 } DIALOGUE_SCRIPT;
 
 typedef struct {

@@ -91,6 +91,7 @@ static DIALOGUE_SCRIPT *M_SetDialogue(
     DIALOGUE_SCRIPT *const script = &m_Assets.dialogue.scripts[character][0];
     script->commands = commands;
     script->count = count;
+    script->untranslated = nullptr;
     return script;
 }
 
@@ -299,6 +300,9 @@ TEST(dialogue_lines_are_keyed_by_character_box_and_line)
     CHECK_EQ_INT(first->commands[4].glyph.selector, 'C');
     CHECK_EQ_INT(second->count, 4);
     CHECK_EQ_INT(second->commands[2].glyph.selector, 'B');
+    CHECK(first->untranslated->commands == m_DialogueCommands[0]);
+    CHECK_EQ_INT(first->untranslated->count, (int32_t)ARRAY_SIZE(reimu));
+    CHECK(first->untranslated->untranslated == nullptr);
     M_CheckWarned("line 7: before.0.0.0.bogus skipped");
     M_CheckWarned("line 7: gaiji skipped: a number outside 0 to 255");
     M_CheckWarned("line 10: after.0.1.0.sprite skipped: a command that");
