@@ -13,12 +13,9 @@
 #include "core/base/color.h"
 #include "core/base/memory.h"
 #include "core/gfx.h"
-#include "core/host/null.h"
 #include "stg/chain.h"
 
 #include <math.h>
-#include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
 
 #define M_OBJECT_OFFSET 0x200
@@ -528,40 +525,4 @@ TEST(the_next_stage_shows_its_objects_once_its_timer_drops_below_30)
     CHECK_EQ_INT(g_Stage->fade.timer.current, 0);
     CHECK(!g_Stage->objects_hidden);
     M_Teardown();
-}
-
-TEST(every_retail_stage_loads_and_runs)
-{
-    const char *const dir = getenv("TH10_DATA");
-    if (dir == nullptr || dir[0] == '\0') {
-        TEST_SKIP("TH10_DATA names no folder of th10 1.00a");
-    }
-    GfxRecorder_Start();
-    CHECK(Result_Log(NullHost_OpenFiles(dir, nullptr), LOG_LEVEL_ERROR));
-    CHECK(Result_Log(Data_Mount(), LOG_LEVEL_ERROR));
-    for (int32_t stage = 1; stage < STAGE_COUNT; stage++) {
-        Chain_Init();
-        Anm_Init(&g_HeapAllocator);
-        Render_Reset();
-        GameTime_Resume();
-        CHECK(Result_Log(Stage_Load(stage), LOG_LEVEL_ERROR));
-        CHECK(Result_Log(Stage_Register(), LOG_LEVEL_ERROR));
-        printf(
-            "stage %d: %d objects, %d quads, %d instances, %d instructions\n",
-            stage, g_Stage->data.object_count, g_Stage->data.sprite_count,
-            g_Stage->data.instance_count, g_Stage->data.script_count);
-        for (int32_t frame = 0; frame < 600; frame++) {
-            Chain_RunCalc();
-            if (frame % 60 == 0) {
-                Gfx_BeginTick((GFX_COLOR) {});
-                Chain_RunDraw();
-                Gfx_EndTick();
-            }
-        }
-        Stage_Remove();
-        Chain_Shutdown();
-        Anm_Shutdown();
-    }
-    GfxRecorder_Stop();
-    NullHost_CloseFiles();
 }

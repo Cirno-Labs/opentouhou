@@ -20,8 +20,6 @@ th10_test_libs = [
   stg_wave_lib, core_audio_lib,
 ]
 th10_tests = {
-    # Builds its ANM files, and also runs the retail ones in $TH10_DATA,
-    # with that test skipped without it.
     'th10/anm': {
       'sources': th10_data + [
         'th10_anm_builder.c',
@@ -71,8 +69,6 @@ th10_tests = {
       ],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
-    # Builds its ECL files, and also loads the retail ones in $TH10_DATA,
-    # with that test skipped without it.
     'th10/enemy/ecl/file': {
       'sources': th10_data + [
         'th10_anm_builder.c',
@@ -132,18 +128,11 @@ th10_tests = {
       ],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
-    # Builds its dialogue files, and also reads the retail ones in
-    # $TH10_DATA, with that test skipped without it.
     'th10/gui/msg': {
       'sources': th10_data + ['th10_msg_builder.c'],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
-    # Also boots the retail data in $TH10_DATA to the title, with that
-    # test skipped without it.
-    'th10/game': {
-      'sources': ['../gfx_recorder.c'],
-      'deps': [test_deps],
-    },
+    'th10/game': {'deps': [test_deps]},
     'th10/harness': {'libs': [th10_harness_lib, harness_lib]},
     'th10/hint': {},
     'th10/item_pool': {
@@ -170,10 +159,6 @@ th10_tests = {
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
     'th10/menu': {'deps': [test_deps]},
-    # Also loads the replays in the folder that $TH10_REPLAYS names, with
-    # that test skipped without it.
-    # Builds its shot types, and also loads the retail ones in $TH10_DATA,
-    # with that test skipped without it.
     'th10/player': {
       'sources': th10_data + [
         'th10_anm_builder.c',
@@ -184,8 +169,6 @@ th10_tests = {
     'th10/progress': {},
     'th10/replay': {},
     'th10/saves': {'env': ['TEST_DIR']},
-    # Builds its scripts, and also loads the retail ones in $TH10_DATA,
-    # with that test skipped without it.
     'th10/scenes/ending': {
       'part': 'th10_ending',
       'sources': th10_menu,
@@ -266,8 +249,6 @@ th10_tests = {
       ],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
-    # Builds its data files, and also runs the retail stages in $TH10_DATA,
-    # with that test skipped without it.
     'th10/stage': {
       'sources': th10_data + [
         'th10_anm_builder.c',

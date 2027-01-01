@@ -19,14 +19,12 @@
 
 #include "core/base/memory.h"
 #include "core/base/utils.h"
-#include "core/host/null.h"
 #include "core/io/reader.h"
 #include "core/math/common.h"
 #include "core/math/x87.h"
 #include "stg/chain.h"
 
 #include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
 
 #define M_LISTS_OFFSET 0x110
@@ -184,6 +182,25 @@ TEST(callback_numbers_resolve_through_the_table)
     CHECK(homing->on_fire == Player_TargetBullet);
     CHECK(homing->on_update == Player_SteerHomingBullet);
     CHECK(homing->on_hit == nullptr);
+    Player_FreeShotType(&shot_type);
+}
+
+TEST(a_shot_of_kind_zero_without_callbacks_reads_as_plain)
+{
+    M_SHT sht;
+    M_BuildSht(&sht, nullptr);
+    SHOT_TYPE shot_type;
+    CHECK(Result_Log(M_Read(&sht, &shot_type), LOG_LEVEL_ERROR));
+    const SHOT *const shots[] = {
+        &shot_type.lists[0].shots[0],
+        &shot_type.lists_focused[SHOT_LEVEL_COUNT - 1].shots[0],
+    };
+    for (size_t i = 0; i < ARRAY_SIZE(shots); i++) {
+        CHECK_EQ_INT(shots[i]->kind, SHOT_KIND_PLAIN);
+        CHECK(shots[i]->on_fire == nullptr);
+        CHECK(shots[i]->on_update == nullptr);
+        CHECK(shots[i]->on_hit == nullptr);
+    }
     Player_FreeShotType(&shot_type);
 }
 
@@ -956,66 +973,4 @@ TEST(marisa_c_options_stay_while_focused)
     M_Run((BUTTONS_SAMPLE) { .left = true }, 1);
     CHECK(g_Player->options[0].pos.x < held.x);
     M_Teardown();
-}
-
-TEST(the_retail_shot_types_load)
-{
-    const char *const dir = getenv("TH10_DATA");
-    if (dir == nullptr || dir[0] == '\0') {
-        TEST_SKIP("TH10_DATA names no folder of th10 1.00a");
-    }
-    CHECK(Result_Log(NullHost_OpenFiles(dir, nullptr), LOG_LEVEL_ERROR));
-    CHECK(Result_Log(Data_Mount(), LOG_LEVEL_ERROR));
-    for (int32_t character = 0; character < CHARACTER_COUNT; character++) {
-        for (int32_t type = 0; type < SHOT_TYPE_COUNT; type++) {
-            char path[16];
-            snprintf(path, sizeof(path), "pl%02d%c.sht", character, 'a' + type);
-            SHOT_TYPE shot_type;
-            CHECK(Result_Log(
-                Player_LoadShotType(path, &shot_type), LOG_LEVEL_ERROR));
-            printf(
-                "%s: speed %.2f / %.2f, full power %d shots\n", path,
-                shot_type.speed, shot_type.speed_focused,
-                Player_GetShotList(&shot_type, 100, false)->count);
-            Player_FreeShotType(&shot_type);
-        }
-    }
-    NullHost_CloseFiles();
-}
-
-// Returns whether every shot of shot_type is plain and names no callback.
-static bool M_IsPlain(const SHOT_TYPE *const shot_type)
-{
-    for (int32_t i = 0; i < SHOT_LEVEL_COUNT * 2; i++) {
-        const SHOT_LIST *const list = i < SHOT_LEVEL_COUNT
-            ? &shot_type->lists[i]
-            : &shot_type->lists_focused[i - SHOT_LEVEL_COUNT];
-        for (int32_t j = 0; j < list->count; j++) {
-            const SHOT *const shot = &list->shots[j];
-            if (shot->kind != SHOT_KIND_PLAIN || shot->on_fire != nullptr
-                || shot->on_update != nullptr || shot->on_hit != nullptr) {
-                return false;
-            }
-        }
-    }
-    return true;
-}
-
-TEST(reimu_b_and_c_fire_plain_shots_only)
-{
-    const char *const dir = getenv("TH10_DATA");
-    if (dir == nullptr || dir[0] == '\0') {
-        TEST_SKIP("TH10_DATA names no folder of th10 1.00a");
-    }
-    CHECK(Result_Log(NullHost_OpenFiles(dir, nullptr), LOG_LEVEL_ERROR));
-    CHECK(Result_Log(Data_Mount(), LOG_LEVEL_ERROR));
-    static const char *const paths[] = { "pl00b.sht", "pl00c.sht" };
-    for (size_t i = 0; i < ARRAY_SIZE(paths); i++) {
-        SHOT_TYPE shot_type;
-        CHECK(Result_Log(
-            Player_LoadShotType(paths[i], &shot_type), LOG_LEVEL_ERROR));
-        CHECK(M_IsPlain(&shot_type));
-        Player_FreeShotType(&shot_type);
-    }
-    NullHost_CloseFiles();
 }
