@@ -4,6 +4,8 @@
 
 #include "core/base/utils.h"
 
+#include <stdio.h>
+
 static const BINDING m_Bindings[] = {
 #define M_BINDING(name, mask, ...) { #name, mask, nullptr, 0 },
 #define M_STICK(...)
@@ -48,9 +50,28 @@ TH11_START Th11_Start(const START_VALUE *const starts, const size_t count)
         case TH11_START_effect_rng_seed:
             start.effect_rng_seed = (uint16_t)starts[i].value;
             break;
+        case TH11_START_stage_states:
+            start.stage_states = starts[i].value;
+            break;
+        case TH11_START_continues:
+            start.continues = starts[i].value;
+            break;
         }
     }
     return start;
+}
+
+RESULT Th11_StageStatesName(
+    const TH11_START *const start, char *const name, const size_t size)
+{
+    FAIL_IF(
+        start->stage_states == 0
+            || start->stage_states > TH11_STAGE_STATES_SLOTS,
+        "stage_states names no replay slot: %u", start->stage_states);
+    const int length =
+        snprintf(name, size, "th11_%02u.rpy", start->stage_states);
+    FAIL_IF(length < 0 || (size_t)length >= size, "replay name too long");
+    return OK;
 }
 
 uint32_t Th11_ReadButtons(const bool ready, uint32_t (*const read)(void))

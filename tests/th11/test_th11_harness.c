@@ -71,6 +71,33 @@ TEST(script_seeds_and_full_width_input)
     CHECK_EQ_INT(none.effect_rng_seed, 0);
 }
 
+TEST(stage_states_names_a_replay_slot)
+{
+    const char script[] =
+        "frames 8\nstart stage_states 1\nstart continues 2\ninput 0 none\n";
+    SCRIPT parsed = {};
+    CHECK(M_Read(script, &parsed));
+    const TH11_START start =
+        Th11_Start(parsed.starts.items, (size_t)parsed.starts.count);
+    CHECK_EQ_INT(start.stage_states, 1);
+    CHECK_EQ_INT(start.continues, 2);
+    char name[32];
+    CHECK(Result_Ignore(Th11_StageStatesName(&start, name, sizeof(name))));
+    CHECK(strcmp(name, "th11_01.rpy") == 0);
+    Script_Free(&parsed);
+}
+
+TEST(stage_states_needs_a_slot)
+{
+    char name[32];
+    const TH11_START none = Th11_Start(nullptr, 0);
+    CHECK_EQ_INT(none.stage_states, 0);
+    CHECK_EQ_INT(none.continues, 0);
+    CHECK(!Result_Ignore(Th11_StageStatesName(&none, name, sizeof(name))));
+    const TH11_START past = { .stage_states = TH11_STAGE_STATES_SLOTS + 1 };
+    CHECK(!Result_Ignore(Th11_StageStatesName(&past, name, sizeof(name))));
+}
+
 TEST(observed_state_is_not_a_start_or_fake_title)
 {
     SCRIPT parsed = {};
