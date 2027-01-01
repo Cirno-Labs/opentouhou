@@ -49,14 +49,15 @@ a list of entries.
   the player presses a key. In th02 and th04 a dialogue key names a box
   and a line in it: `2.1` is the second line of the third box. th05's
   dialogue key puts the character first: `1.2.1`. In the dialogue of
-  th06 to th10, a key names the script, the time in it, the box at
-  that time and the line: `0.120.1.0` is the first line of the second
-  box at time 120 of script 0. In their endings, `N.I` is line I of the
-  text that replaces the block of lines starting at line N. In the
-  other scripts, a span's key is its number in the script. th02's
-  dialogue is not a script: it is a list of boxes, each of two lines.
-  Extra lines are dropped with a warning, and a missing line stays
-  blank.
+  th06 to th10, a key names the script, the time in it, the box at that
+  time and the line: `0.120.1.0` is the first line of the second box at
+  time 120 of script 0. th11 keys its dialogue as th10 does. In th11, a
+  dialogue script that the edits change loses its text offsets. In
+  their endings, `N.I` is line I of the text that replaces the block of
+  lines starting at line N. In the other scripts, a span's key is its
+  number in the script. th02's dialogue is not a script: it is a list
+  of boxes, each of two lines. Extra lines are dropped with a warning,
+  and a missing line stays blank.
 - **Entry**: one item of a fixed list in a data file, such as the
   comment of one music room track or one commentary of the verdict
   screen. Its key is its number. When an entry has several lines, the

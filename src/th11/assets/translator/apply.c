@@ -46,6 +46,11 @@ static bool M_IsDialogueEndOp(const uint8_t opcode)
         || opcode == GUI_MSG_OP_FOCUS_NARRATOR || opcode == GUI_MSG_OP_WAIT;
 }
 
+static bool M_IsDeletedOp(const uint8_t opcode)
+{
+    return opcode == GUI_MSG_OP_TEXT_OFFSET;
+}
+
 static bool M_IsEndingLineOp(const uint8_t opcode)
 {
     return opcode == ENDING_OP_TEXT;
@@ -59,7 +64,8 @@ static bool M_IsEndingEndOp(const uint8_t opcode)
         || opcode == ENDING_OP_TEXT_COLOR;
 }
 
-// A box of dialogue holds the speaker's two lines.
+// A box of dialogue holds the speaker's two lines. An edited script loses
+// its text offsets, which shift the lines to fit the original's text.
 static const TRANSLATOR_SCRIPT_MSG_FORMAT m_MsgFormat = {
     .line = TRANSLATOR_SCRIPT_NO_OPCODE,
     .nameplate = TRANSLATOR_SCRIPT_NO_OPCODE,
@@ -67,6 +73,7 @@ static const TRANSLATOR_SCRIPT_MSG_FORMAT m_MsgFormat = {
     .is_final = M_IsFinalOp,
     .is_auto_line = M_IsDialogueLineOp,
     .is_auto_end = M_IsDialogueEndOp,
+    .is_deleted = M_IsDeletedOp,
 };
 
 // A box of an ending holds at most the five lines of a page.
