@@ -11,7 +11,7 @@ static const uint8_t m_Colors[12] = {
     255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255,
 };
 
-TEST(screen_copies_queue_four_and_use_point_sampling_this_frame)
+TEST(screen_copies_queue_four_and_take_the_floor_pixel_this_frame)
 {
     GfxRecorder_Start();
     Settings_Reset();
@@ -32,7 +32,32 @@ TEST(screen_copies_queue_four_and_use_point_sampling_this_frame)
     CHECK_EQ_INT(GfxRecorder_ReadCount(), 4);
     const uint8_t *const pixels = GfxRecorder_TexturePixels(Anm_GetTexture(0));
     CHECK(memcmp(pixels, m_Colors, 4) == 0);
-    CHECK(memcmp(&pixels[4], &m_Colors[8], 4) == 0);
+    CHECK(memcmp(&pixels[4], &m_Colors[4], 4) == 0);
+    Gfx_EndTick();
+    Image_Free(&screen);
+    Anm_FreeTexture(0);
+    GfxRecorder_Stop();
+}
+
+TEST(a_screen_copy_from_four_to_three_pixels_takes_the_floor_pixels)
+{
+    static const uint8_t colors[16] = {
+        10, 0, 0, 255, 20, 0, 0, 255, 30, 0, 0, 255, 40, 0, 0, 255,
+    };
+    GfxRecorder_Start();
+    Settings_Reset();
+    CHECK(Result_Ignore(Anm_CreateTexture(0, 3, 1, ANM_TEXTURE_RGBA8)));
+    IMAGE screen = Image_Create(640, 480, &g_HeapAllocator);
+    memcpy(screen.pixels, colors, sizeof(colors));
+    GfxRecorder_SetScreen(&screen);
+    Gfx_BeginTick((GFX_COLOR) {});
+    CHECK(Anm_RequestScreenCopy(
+        0, (GFX_RECT) { 0, 0, 4, 1 }, (GFX_RECT) { 0, 0, 3, 1 }));
+    CHECK(Result_Ignore(Anm_FlushScreenCopies()));
+    const uint8_t *const pixels = GfxRecorder_TexturePixels(Anm_GetTexture(0));
+    CHECK_EQ_INT(pixels[0], 10);
+    CHECK_EQ_INT(pixels[4], 20);
+    CHECK_EQ_INT(pixels[8], 30);
     Gfx_EndTick();
     Image_Free(&screen);
     Anm_FreeTexture(0);
