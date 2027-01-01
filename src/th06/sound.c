@@ -4,10 +4,13 @@
 
 #include "core/audio.h"
 #include "core/base/hook.h"
+#include "core/base/memory.h"
 #include "core/base/utils.h"
 #include "core/host.h"
 #include "core/math.h"
 #include "core/vfs.h"
+#include "midi/session.h"
+#include "stg/midi_music.h"
 #include "stg/wave.h"
 
 #include <string.h>
@@ -38,6 +41,10 @@ typedef struct {
     AUDIO_SAMPLE *samples[M_FILE_COUNT];
     AUDIO_PLAYBACK *playbacks[SOUND_EFFECT_COUNT];
     AUDIO_STREAM *music;
+    // Plays SETTINGS_MUSIC_MIDI, from Sound_InitMidi on.
+    MIDI_SESSION *midi;
+    // Counts the ticks since the MIDI session was created.
+    uint64_t midi_ticks;
     bool music_starting;
     bool fading;
     int32_t fade_frames;
@@ -208,19 +215,34 @@ static RESULT M_OpenMusic(const char *const path)
     return result;
 }
 
+// Plays path's .mid song, and reports whether the synth is open.
+static bool M_PlayMidi(const char *const path)
+{
+    return Result_Ignore(MidiMusic_Play(m_Player.midi, path));
+}
+
 static void M_StopMusic(void)
 {
     if (m_Player.music != nullptr) {
         AudioStream_Free(m_Player.music);
         m_Player.music = nullptr;
     }
+    if (m_Player.midi != nullptr) {
+        MidiSession_Stop(m_Player.midi);
+    }
     m_Player.music_starting = false;
     m_Player.fading = false;
 }
 
+// Plays the .mid file in MIDI mode, as Supervisor::PlayAudio at 0x00424B5D
+// does, or the wave file when the synth fails to open.
 static void M_PlayMusic(const char *const path)
 {
     M_StopMusic();
+    if (g_Settings->music == SETTINGS_MUSIC_MIDI && m_Player.midi != nullptr
+        && M_PlayMidi(path)) {
+        return;
+    }
     m_Player.music_starting = Result_Log(M_OpenMusic(path), LOG_LEVEL_WARNING);
 }
 
@@ -245,6 +267,9 @@ static void M_StartMusic(void)
 
 static void M_FadeOut(const float seconds)
 {
+    if (m_Player.midi != nullptr) {
+        MidiSession_FadeOut(m_Player.midi, seconds);
+    }
     if (m_Player.music == nullptr) {
         return;
     }
@@ -369,8 +394,23 @@ RESULT Sound_Init(void)
     return OK;
 }
 
+void Sound_InitMidi(const MIDI_SETTINGS *const settings)
+{
+    MidiSession_Destroy(m_Player.midi);
+    m_Player.midi = nullptr;
+    if (m_Player.enabled) {
+        m_Player.midi =
+            MidiMusic_Create(settings, Host_GetFiles(), &g_HeapAllocator);
+        m_Player.midi_ticks = 0;
+    }
+}
+
 void Sound_Update(void)
 {
+    if (m_Player.midi != nullptr) {
+        m_Player.midi_ticks++;
+        MidiMusic_Advance(m_Player.midi, m_Player.midi_ticks);
+    }
     if (m_Player.enabled) {
         const bool music = g_Settings->music != SETTINGS_MUSIC_OFF;
         M_StepFade();
@@ -395,6 +435,7 @@ void Sound_Update(void)
 void Sound_Shutdown(void)
 {
     M_StopMusic();
+    MidiSession_Destroy(m_Player.midi);
     M_FreeEffects();
     memset(&m_Player, 0, sizeof(m_Player));
 }

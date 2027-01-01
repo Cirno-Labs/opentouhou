@@ -461,6 +461,26 @@ TEST(sound_off_plays_no_effect_and_starts_no_music)
     M_Stop(directory);
 }
 
+TEST(midi_music_with_a_synth_that_fails_to_open_plays_the_wave_file)
+{
+    char *const directory = M_Prepare("music_midi_failed", -1);
+    M_WriteWave(directory, "bgm/th06_01.wav", 4096, M_Half);
+    CHECK(Result_Log(M_Start(directory), LOG_LEVEL_ERROR));
+    const MIDI_SETTINGS midi = {
+        .synth = MIDI_SYNTH_SC88,
+        .roms = "missing",
+    };
+    Sound_InitMidi(&midi);
+    SETTINGS settings = *g_Settings;
+    settings.music = SETTINGS_MUSIC_MIDI;
+    Settings_Set(&settings);
+    Sound_PlayMusic("bgm/th06_01.mid");
+    M_CheckNear(M_StartMusic(), 0.5f);
+    settings.music = SETTINGS_MUSIC_WAVE;
+    Settings_Set(&settings);
+    M_Stop(directory);
+}
+
 TEST(music_off_ignores_the_music_but_plays_effects)
 {
     char *const directory = M_Prepare("music_off", -1);

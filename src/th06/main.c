@@ -24,6 +24,7 @@
 #include "core/host/sdl.h"
 #include "core/text/translation.h"
 #include "core/vfs.h"
+#include "midi/synth.h"
 #include "stg/note.h"
 #include "stg/random.h"
 #include "stg/replay_files.h"
@@ -32,6 +33,7 @@
 
 static bool m_GameInitialized;
 static TRANSLATION *m_Translation;
+static MIDI_SETTINGS m_MidiSettings;
 
 static void M_SetDate(void)
 {
@@ -70,6 +72,7 @@ static RESULT M_Init(void)
     MUST(Anm_InitText(g_EngineConfig->text.font));
     Note_Init(&g_EngineConfig->notes, g_EngineConfig->text.font);
     Result_Log(Sound_Init(), LOG_LEVEL_WARNING);
+    Sound_InitMidi(&m_MidiSettings);
     Saves_Load();
     Result_Log(M_KeepDemo(), LOG_LEVEL_WARNING);
     m_GameInitialized = true;
@@ -126,6 +129,12 @@ static void M_Shutdown(void)
     EngineConfig_Free();
 }
 
+static void M_LoadSettings(const INI *const ini)
+{
+    Settings_Load(ini);
+    MidiSynth_LoadSettings(ini, &m_MidiSettings);
+}
+
 const GAME_DESC g_GameDesc = {
     .id = "th06",
     .title = "東方紅魔郷 ~ the Embodiment of Scarlet Devil",
@@ -133,7 +142,7 @@ const GAME_DESC g_GameDesc = {
     .logical_width = 640,
     .logical_height = 480,
     .input_schema = &g_InputSchema,
-    .load_settings = Settings_Load,
+    .load_settings = M_LoadSettings,
     .save_settings = Settings_Save,
     .data_files = g_DataArchives,
     .data_file_count = DATA_ARCHIVE_COUNT,
