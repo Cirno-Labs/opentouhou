@@ -3,6 +3,7 @@
 #include "core/base/memory.h"
 #include "core/base/result.h"
 #include "core/io/reader.h"
+#include "midi/synth.h"
 
 #include <stdint.h>
 
@@ -220,12 +221,17 @@ void Sound_FreeBgmList(SOUND_BGM_LIST *list);
 int32_t Sound_FindBgmTrack(const SOUND_BGM_LIST *list, const char *path);
 
 // Loads the sound effects (AUDIO_GROUP_EFFECTS) and the track list
-// (bgm/thbgm.fmt, AUDIO_GROUP_MUSIC); MIDI is not ported. Without an
-// initialized core/audio, reports failure, and every other function does
-// nothing but clear the events. A missing sound effect turns off all
-// sound effects, an unreadable track list all music; either reports
-// failure.
+// (bgm/thbgm.fmt, AUDIO_GROUP_MUSIC). Without an initialized core/audio,
+// reports failure, and every other function does nothing but clear the
+// events. A missing sound effect turns off all sound effects, an
+// unreadable track list all music; either reports failure.
 RESULT Sound_Init(void);
+
+// Plays the music of SETTINGS_MUSIC_MIDI, after Sound_Init, on the synth
+// that settings choose. A synth that fails to open logs a warning, and the
+// wave files play instead. Fades in, down and up stay on the wave tracks.
+// settings must stay valid until Sound_Shutdown.
+void Sound_InitMidi(const MIDI_SETTINGS *settings);
 
 // Plays the events of the tick that ran and clears them.
 void Sound_Update(void);

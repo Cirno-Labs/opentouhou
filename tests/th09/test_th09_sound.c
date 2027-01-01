@@ -636,6 +636,25 @@ TEST(play_opens_the_track_in_the_next_update_and_starts_it_once_ready)
     M_Stop(directory);
 }
 
+TEST(midi_music_with_a_synth_that_fails_to_open_plays_the_wave_track)
+{
+    char *const directory = M_Prepare("play_midi_failed", -1, 64, m_Tracks, 3);
+    CHECK(Result_Log(M_Start(directory), LOG_LEVEL_ERROR));
+    const MIDI_SETTINGS midi = {
+        .synth = MIDI_SYNTH_SC88,
+        .roms = "missing",
+    };
+    Sound_InitMidi(&midi);
+    SETTINGS settings = *g_Settings;
+    settings.music = SETTINGS_MUSIC_MIDI;
+    Settings_Set(&settings);
+    Sound_PlayMusic("bgm/th09_02.mid");
+    M_CheckNear(M_StartMusic(), M_MusicValue(32));
+    settings.music = SETTINGS_MUSIC_WAVE;
+    Settings_Set(&settings);
+    M_Stop(directory);
+}
+
 TEST(play_replaces_the_music_that_plays)
 {
     char *const directory = M_Prepare("play_replace", -1, 64, m_Tracks, 3);
