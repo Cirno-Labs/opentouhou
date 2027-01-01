@@ -305,10 +305,9 @@ static RESULT M_Draw(
     if (!IS_OK(crop)) {
         return crop;
     }
-    // A null rank table keeps the triangle conversion free of dithering.
-    Image_ResizeTriangleDithered(
-        &source, rectangle.width, rectangle.height, IMAGE_DEPTH_A4R4G4B4,
-        Anm_GetTextureDepth(vm->sprite_data->texture), nullptr);
+    // The original asks D3DX for a triangle filter, but the Wine D3DX of the
+    // replay captures point-samples, keeping whole pixels of the drawing.
+    Image_ResizePoint(&source, rectangle.width, rectangle.height);
     const RESULT result =
         Anm_UpdateTexture(vm->sprite_data->texture, rectangle, &source);
     Image_Free(&source);
