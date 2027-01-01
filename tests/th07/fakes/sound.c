@@ -41,6 +41,10 @@ void Sound_StopMusic(void)
     }
 }
 
+void Sound_PlayMidiInit(void)
+{
+}
+
 void Sound_PauseMusic(void)
 {
     fake_Sound.music_pauses++;
