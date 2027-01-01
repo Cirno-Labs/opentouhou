@@ -190,6 +190,15 @@ RESULT Replay_SetGame(const REPLAY_GAME *game);
 // without an active replay, a created movement or the stage's record.
 RESULT Replay_StartStage(PLAYER_MOVEMENT *movement, bool new_run);
 
+// Raised as Replay_StartStage starts, before recording keeps the stage's
+// state; data is its PLAYER_MOVEMENT.
+#define REPLAY_EVENT_STAGE_START "replay/stage_start"
+
+// Puts the state of the session's stage in file into the game and
+// movement, as playback does at the stage's first calc, and leaves
+// recording on. Does nothing when file lacks the stage.
+void Replay_PutStage(const REPLAY_FILE *file, PLAYER_MOVEMENT *movement);
+
 // Gives the REPLAY_STAGE_RECORD_SIZE bytes of record of the stage that a
 // recording runs, which hold the spell card completion times. Returns
 // nullptr without a recorded stage.
