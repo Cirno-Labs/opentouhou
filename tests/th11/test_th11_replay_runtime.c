@@ -680,6 +680,22 @@ TEST(the_rate_hides_while_the_auxiliary_is_off)
     M_End();
 }
 
+TEST(a_step_takes_one_input_unless_paused)
+{
+    M_Begin();
+    Replay_Step();
+    CHECK(!g_Replay->active);
+    M_Record(false);
+    M_Physical(2);
+    Replay_Step();
+    CHECK_EQ_INT(g_Replay->frame, 1);
+    CHECK_EQ_INT(g_PlayButtons->word, 2);
+    Replay_SetPaused(true);
+    Replay_Step();
+    CHECK_EQ_INT(g_Replay->frame, 1);
+    M_End();
+}
+
 TEST(live_runtime_auto_focus_flags_and_zero_limit_slowdown)
 {
     M_Begin();

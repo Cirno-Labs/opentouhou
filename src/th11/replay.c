@@ -976,6 +976,13 @@ void Replay_SetPaused(const bool paused)
     m_Runtime.draw.disabled = paused;
 }
 
+void Replay_Step(void)
+{
+    if (m_Replay.active && !m_Runtime.calc.disabled) {
+        m_Runtime.calc.callback(m_Runtime.calc.arg);
+    }
+}
+
 void Replay_SetAuxiliaryEnabled(const bool enabled)
 {
     m_Runtime.pacing.disabled = !enabled;

@@ -425,10 +425,12 @@ TEST(a_next_stage_runs_the_calc_the_original_spends_loading_it)
     const int32_t secondary_time = Anm_Find(secondary)->time.current;
     fake_GuiStageClearTicks = 0;
     const int32_t sprite_steps = fake_PlayerSpriteSteps;
+    const int32_t replay_frame = g_Replay->frame;
     Scene_Notify(SCENE_EVENT_NEXT_STAGE);
     CHECK_EQ_INT(Scene_Apply(), SCENE_APPLY_SWITCHED);
     CHECK_EQ_INT(fake_GuiStageClearTicks, 1);
     CHECK_EQ_INT(fake_PlayerSpriteSteps, sprite_steps + 1);
+    CHECK_EQ_INT(g_Replay->frame, replay_frame + 1);
     CHECK_EQ_INT(Anm_Find(primary)->time.current, primary_time + 1);
     CHECK_EQ_INT(Anm_Find(secondary)->time.current, secondary_time + 1);
     M_Teardown();

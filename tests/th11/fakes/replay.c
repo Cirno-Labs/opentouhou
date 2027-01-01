@@ -65,6 +65,10 @@ void Replay_SetPaused(const bool paused)
 {
 }
 
+void Replay_Step(void)
+{
+}
+
 void Replay_SetAuxiliaryEnabled(const bool enabled)
 {
 }
