@@ -7,6 +7,7 @@
 #include "th11/game_time.h"
 #include "th11/gui.h"
 #include "th11/menu.h"
+#include "th11/player/character.h"
 #include "th11/progress.h"
 #include "th11/render.h"
 #include "th11/replay.h"
@@ -122,9 +123,11 @@ typedef struct {
 
 static void M_Continue(void *arg, void *data);
 static void M_OpenStageClear(void *arg, void *data);
+static void M_OpenGameOver(void *arg, void *data);
 
 static const HOOK_SUBSCRIPTION m_Subscriptions[] = {
     { GUI_EVENT_CONTINUE, M_Continue, nullptr },
+    { PLAYER_EVENT_OUT_OF_LIVES, M_OpenGameOver, nullptr },
     { GUI_EVENT_CLEAR_MENU, M_OpenStageClear, nullptr },
 };
 
@@ -1053,6 +1056,16 @@ static void M_Continue(void *const arg, void *const data)
 static void M_OpenStageClear(void *const arg, void *const data)
 {
     Result_Log(Pause_Open(PAUSE_ENTRY_STAGE_CLEAR), LOG_LEVEL_WARNING);
+}
+
+// Opens the game over menu, or in a replay the menu at its end.
+static void M_OpenGameOver(void *const arg, void *const data)
+{
+    const bool replay =
+        m_Pause.game.mode != nullptr && *m_Pause.game.mode == PAUSE_MODE_REPLAY;
+    const PAUSE_ENTRY entry =
+        replay ? PAUSE_ENTRY_REPLAY_END : PAUSE_ENTRY_GAME_OVER;
+    Result_Log(Pause_Open(entry), LOG_LEVEL_WARNING);
 }
 
 static void M_Deleted(void *const arg)

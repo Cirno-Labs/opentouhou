@@ -20,6 +20,7 @@
 #include "th11/session.h"
 #include "th11/sound.h"
 
+#include "core/base/hook.h"
 #include "core/base/memory.h"
 #include "core/base/utils.h"
 #include "core/gfx/draw.h"
@@ -542,7 +543,6 @@ TEST(a_hit_takes_a_life_after_8_frames_and_the_player_respawns)
     CHECK(g_Player->movement.pos.y == 480.0f);
     CHECK(g_Player->death_pos.y == 400.0f);
     CHECK_EQ_INT(g_Player->invulnerable_timer.current, 279);
-    CHECK(!g_Player->out_of_lives);
     M_Teardown();
 }
 
@@ -701,14 +701,27 @@ TEST(the_hit_sparks_draw_from_the_effect_generator)
     M_Teardown();
 }
 
+static int32_t m_OutOfLives;
+
+static void M_CountOutOfLives(void *const arg, void *const data)
+{
+    m_OutOfLives++;
+}
+
 TEST(a_death_with_no_lives_left_ends_the_run)
 {
     M_SetupDeath(0);
+    m_OutOfLives = 0;
+    CHECK(IS_OK(
+        Hook_Subscribe(PLAYER_EVENT_OUT_OF_LIVES, M_CountOutOfLives, nullptr)));
     Player_BeginCollision();
-    M_Run(41, 0);
+    M_Run(30, 0);
+    CHECK_EQ_INT(m_OutOfLives, 0);
+    M_Run(11, 0);
+    Hook_Unsubscribe(PLAYER_EVENT_OUT_OF_LIVES, M_CountOutOfLives, nullptr);
     CHECK_EQ_INT(g_Session->player.lives, -1);
     CHECK_EQ_INT(g_Player->mode, PLAYER_MODE_DYING);
-    CHECK(g_Player->out_of_lives);
+    CHECK(m_OutOfLives > 0);
     M_Teardown();
 }
 
