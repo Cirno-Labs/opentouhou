@@ -6,6 +6,7 @@ midi_lib = static_library(
   'smf.c',
   'song.c',
   'sf2/bank.c',
+  'sf2/effects.c',
   'sf2/voice.c',
   implicit_include_directories: false,
   dependencies: [cc_libm],
