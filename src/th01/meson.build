@@ -58,10 +58,11 @@ th01_lib = static_library(
   'stage_objects.c',
   'stage.c',
   implicit_include_directories: false,
-  dependencies: [core_dep],
+  dependencies: [core_dep, midi_dep],
   link_with: [
     pc98_dc_filter_lib,
     pc98_mdrv_lib,
+    pc98_midi_override_lib,
     pc98_present_lib,
     pc98_scene_strategy_lib,
     pc98_vsync_lib,

@@ -23,6 +23,11 @@ void Audio_ShutdownDriver(void)
     Fake_Called("Audio_ShutdownDriver");
 }
 
+void Audio_InitMidi(const MIDI_SETTINGS *const settings, VFS *const files)
+{
+    Fake_Called("Audio_InitMidi");
+}
+
 RESULT Audio_Advance(const uint64_t elapsed_nanoseconds)
 {
     Fake_Called("Audio_Advance");

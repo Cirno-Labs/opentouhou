@@ -40,6 +40,9 @@ RESULT Data_MountArchive(VFS *files);
 RESULT Data_LoadMusic(
     VFS *files, const ALLOCATOR *allocator, MUSIC_ASSETS *out);
 
+// Returns a song's file name, such as "ST0.MDT".
+const char *Data_GetMusicPath(MUSIC_ID id);
+
 // Loads ZIGOKU.MDE into the allocator; unlike th02's, it plays on MDRV.
 RESULT Data_LoadEffects(
     VFS *files, const ALLOCATOR *allocator, MDRV_EFFECTS *out);

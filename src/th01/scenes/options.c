@@ -106,6 +106,14 @@ static int32_t M_Top(const int32_t count)
     return 316 - count * 10;
 }
 
+// Returns the value that the music row shows: MIDI, which only config.ini
+// sets, shows as FM.
+static int32_t M_MenuMusic(void)
+{
+    const int32_t music = g_Settings->music;
+    return music == SETTINGS_MUSIC_MIDI ? SETTINGS_MUSIC_FM : music;
+}
+
 static void M_Choice(const int32_t choice, const uint8_t color)
 {
     const bool music = m_Phase == M_MUSIC;
@@ -128,7 +136,7 @@ static void M_Choice(const int32_t choice, const uint8_t color)
     if (choice == 0) {
         value = g_Strings[m_Difficulties[g_Settings->difficulty]];
     } else if (choice == 1) {
-        value = g_Strings[m_MusicModes[g_Settings->music]];
+        value = g_Strings[m_MusicModes[M_MenuMusic()]];
     } else if (choice == 2) {
         value = m_Lives[g_Settings->lives_extra];
     }
@@ -156,7 +164,7 @@ static void M_Horizontal(const int32_t delta)
         if (menu->selection == 0) {
             settings.difficulty = M_Ring(settings.difficulty, delta, 4);
         } else if (menu->selection == 1) {
-            settings.music = M_Ring(settings.music, delta, 2);
+            settings.music = M_Ring(M_MenuMusic(), delta, 2);
         } else if (menu->selection == 2) {
             settings.lives_extra = M_Ring(settings.lives_extra, delta, 5);
         }

@@ -5,6 +5,8 @@
 
 #include "th01/assets/loaders/data.h"
 
+#include "core/vfs.h"
+#include "midi/synth.h"
 #include "pc98/mdrv.h"
 
 #include <stddef.h>
@@ -47,6 +49,11 @@ extern const MUSIC *const g_Music;
 RESULT Audio_InitDriver(
     const ALLOCATOR *allocator, const MDRV_SONG *songs, size_t song_count,
     const MDRV_EFFECTS *effects);
+
+// Opens MIDI for the songs that a mod gives a .mid, on the synth that
+// settings choose, when core audio is initialized. settings and files must
+// stay valid until the next call; nullptr settings closes MIDI.
+void Audio_InitMidi(const MIDI_SETTINGS *settings, VFS *files);
 
 // Releases the live output and drops the driver, before Audio_Shutdown.
 void Audio_ShutdownDriver(void);

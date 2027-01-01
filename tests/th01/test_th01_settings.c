@@ -121,7 +121,7 @@ TEST(native_ini_round_trip_keeps_all_options_and_other_sections)
 TEST(native_ini_rejects_invalid_ranges_and_names)
 {
     static const char *const invalid[] = {
-        ("[game]\ndifficulty = extra\nmusic = midi\nbombs = -1\nlives_extra = "
+        ("[game]\ndifficulty = extra\nmusic = gm\nbombs = -1\nlives_extra = "
          "-1\n"),
         "[game]\ndifficulty = 256\nmusic = none\nbombs = 6\nlives_extra = 5\n",
         "[game]\nbombs = many\nlives_extra = 2more\n",
