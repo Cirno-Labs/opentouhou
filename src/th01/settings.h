@@ -14,6 +14,9 @@ typedef enum {
 typedef enum {
     SETTINGS_MUSIC_OFF,
     SETTINGS_MUSIC_FM,
+    // Plays a mod's midi/<song>.mid in place of the FM song; only
+    // config.ini sets it.
+    SETTINGS_MUSIC_MIDI,
 } SETTINGS_MUSIC;
 
 typedef struct {

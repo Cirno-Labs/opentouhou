@@ -37,6 +37,8 @@ It also fixes two faults of the original, which config.ini can turn off
 - bold_text, on by default: bold text draws the leftmost stroke of a
   letter as thick as the rest, where the original draws it thin.
 
+With music = midi, the program plays only the MIDI songs of mods (see
+MIDI music); the other songs play on FM.
 
 
 Installing
@@ -169,9 +171,9 @@ game changes the [game] settings.
 
 - [game] difficulty: easy, normal, hard or lunatic. It is normal by
   default.
-- [game] music: fm (the default) or off. off silences the music of the
-  menus and the music and sound effects of play; the music room and the
-  endings still play their music.
+- [game] music: fm (the default), midi or off. off silences the music
+  of the menus and the music and sound effects of play; the music room
+  and the endings still play their music.
 - [game] bombs: 0 to 5, 1 by default.
 - [game] lives_extra: the extra lives at the start, 0 to 4, 2 by
   default.
@@ -192,6 +194,30 @@ game changes the [game] settings.
   of a bold letter thin, as the original does.
 - [screenshot] resolution: native (the default) or window. format: png
   (the default) or jpg. jpeg_quality: 1 to 100, 90 by default.
+
+
+MIDI music
+----------
+
+The original's songs play on FM. With music = midi, a mod's
+midi/<name>.mid plays in place of the FM song file of the same name,
+whatever its extension, and the other songs stay on FM.
+
+Turn it on with music = midi under [game] in config.ini. The options
+menu shows midi as FM; changing the music there leaves MIDI. The [midi]
+section chooses the synth:
+
+- [midi] synth: soundfont (the default), sc88, sc88pro or system.
+- [midi] soundfont: the path of an SF2 file. Empty (the default) plays
+  GeneralUser GS from the gugs patch, which othpatch gugs installs.
+- [midi] roms: the folder that holds your own SC-88 or SC-88Pro ROMs,
+  for sc88 and sc88pro.
+- [midi] port: the system MIDI out port, for system. Empty (the default)
+  picks the first port.
+
+A synth that fails to open logs a warning in oth01.log, and the game
+plays its FM music instead. The ROMs and the SoundFont do not ship with
+the game.
 
 
 Updates

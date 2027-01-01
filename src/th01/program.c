@@ -43,6 +43,9 @@ const PROGRAM_ASSETS *const g_Assets = &m_Assets;
 static TRANSLATION *m_Translation;
 static bool m_Initialized;
 
+// Holds the [midi] section of config.ini.
+static MIDI_SETTINGS m_MidiSettings;
+
 static RESULT M_ImportSettings(VFS *const files)
 {
     SETTINGS settings = *g_Settings;
@@ -113,6 +116,7 @@ static RESULT M_Init(void)
     MUST(Audio_InitDriver(
         Arena_Allocator(&m_Arena), gameplay->music.songs, MUSIC_SONG_COUNT,
         &gameplay->effects));
+    Audio_InitMidi(&m_MidiSettings, Host_GetFiles());
     Gameplay_Init(Arena_Allocator(&m_Arena), &m_Assets.gameplay);
     MUST(Scene_Register(SCENE_LOGO, nullptr));
     MUST(Present_Init());
@@ -165,6 +169,7 @@ static void M_Shutdown(void)
     M_Save();
     Scene_Shutdown();
     m_Initialized = false;
+    Audio_InitMidi(nullptr, nullptr);
     Audio_ShutdownDriver();
     Present_Shutdown();
     Gameplay_Shutdown();
@@ -178,6 +183,12 @@ static void M_Shutdown(void)
     m_Translation = nullptr;
 }
 
+static void M_LoadSettings(const INI *const ini)
+{
+    Settings_Load(ini);
+    MidiSynth_LoadSettings(ini, &m_MidiSettings);
+}
+
 const GAME_DESC g_GameDesc = {
     .id = "th01",
     .title = "東方靈異伝 ~ Highly Responsive to Prayers",
@@ -185,7 +196,7 @@ const GAME_DESC g_GameDesc = {
     .logical_width = VIDEO_WIDTH,
     .logical_height = VIDEO_HEIGHT,
     .input_schema = &g_InputSchema,
-    .load_settings = Settings_Load,
+    .load_settings = M_LoadSettings,
     .save_settings = Settings_Save,
     .data_files = m_DataFiles,
     .data_file_count = 1,

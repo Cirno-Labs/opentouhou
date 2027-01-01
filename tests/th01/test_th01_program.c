@@ -144,6 +144,11 @@ RESULT Data_MountArchive(VFS *vfs)
     return M_Asset();
 }
 
+const char *Data_GetMusicPath(MUSIC_ID id)
+{
+    return "ST0.MDT";
+}
+
 RESULT TitleAssets_Load(
     VFS *files, const TEXT_FONT *font, const ALLOCATOR *allocator,
     TITLE_ASSETS *out)

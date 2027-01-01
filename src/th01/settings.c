@@ -13,7 +13,7 @@ static const char *const m_DifficultyNames[] = {
     "easy", "normal", "hard", "lunatic", nullptr,
 };
 
-static const char *const m_MusicNames[] = { "off", "fm", nullptr };
+static const char *const m_MusicNames[] = { "off", "fm", "midi", nullptr };
 
 static const CONFIG_OPTION m_Options[] = {
     CONFIG_ENUM(
