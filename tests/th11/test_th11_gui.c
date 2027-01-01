@@ -831,6 +831,20 @@ TEST(the_stage_clear_holds_the_next_stage_for_120_frames)
     M_End();
 }
 
+TEST(a_loading_calc_steps_the_hud_but_keeps_its_timer_at_zero)
+{
+    M_Begin();
+    M_ClearScript();
+    M_Tick(5);
+    const int32_t gauge_time = g_Gui->gauges[0].time.current;
+    const int32_t transition = g_Gui->transition.current;
+    Gui_UpdateLoading();
+    CHECK_EQ_INT(g_Gui->gauges[0].time.current, gauge_time + 1);
+    CHECK_EQ_INT(g_Gui->transition.current, transition + 1);
+    CHECK_EQ_INT(g_Gui->timer.current, 0);
+    M_End();
+}
+
 TEST(normal_stage_clear_adds_bonus_and_notifies_before_advancing)
 {
     M_Begin();

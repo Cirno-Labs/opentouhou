@@ -740,6 +740,14 @@ void Gui_TickStageClear(void)
     }
 }
 
+void Gui_UpdateLoading(void)
+{
+    Gui_Update();
+    // Sets the timer back, so that the power event at its frame 20 still
+    // comes on the original's calc.
+    FrameTimer_Reset(&m_Gui.timer);
+}
+
 bool Gui_IsStageClearHeld(void)
 {
     return (m_Gui.flags & GUI_FLAG_STAGE_CLEAR) != 0

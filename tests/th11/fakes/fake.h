@@ -50,6 +50,9 @@ extern bool fake_GuiStageClearHeld;
 // Counts the calls of Gui_TickStageClear.
 extern int32_t fake_GuiStageClearTicks;
 
+// Counts the calls of Gui_UpdateLoading.
+extern int32_t fake_GuiLoadingUpdates;
+
 // Counts the calls of BulletPool_Reset.
 extern int32_t fake_BulletPoolResets;
 

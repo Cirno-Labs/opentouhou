@@ -253,6 +253,10 @@ void Gui_EndStageClear(void);
 // the calc in which the original loads the next stage.
 void Gui_TickStageClear(void);
 
+// Runs Gui_Update for the calc in which the original loads a next stage,
+// then sets the HUD's timer back to zero.
+void Gui_UpdateLoading(void);
+
 // Returns whether the stage clear result still holds the next stage back,
 // as it does for its first 120 frames.
 bool Gui_IsStageClearHeld(void);
