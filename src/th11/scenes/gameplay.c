@@ -132,7 +132,11 @@ static const HOOK_SUBSCRIPTION m_Subscriptions[] = {
 static void M_SetPaused(const bool paused)
 {
     m_Paused = paused;
-    Replay_SetPaused(paused);
+    // A pause opened while a stage clear shows leaves the replay running until
+    // the hold ends; M_Update pauses it then.
+    if (!paused || !Gui_IsStageClearHeld()) {
+        Replay_SetPaused(paused);
+    }
 }
 
 static void M_SetAudioState(const int32_t state)
@@ -364,13 +368,16 @@ static void M_RunDemo(void)
 
 static CHAIN_STATUS M_Update(void)
 {
-    if (m_Paused) {
-        Gui_UpdateScore();
-        return CHAIN_STOP;
-    }
     // The stage before holds a next stage back while it shows its result.
+    // The original checks this before its pause, so a pause opened during the
+    // hold stops the game only once the hold ends.
     if (Gui_IsStageClearHeld()) {
         return CHAIN_CONTINUE;
+    }
+    if (m_Paused) {
+        Replay_SetPaused(true);
+        Gui_UpdateScore();
+        return CHAIN_STOP;
     }
     // A first stage begins on its first calc. A next stage fades the stage
     // before it on its first calc, begins on its 30th, and counts its calcs
