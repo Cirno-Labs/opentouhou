@@ -863,19 +863,20 @@ static const int32_t m_PreciseEaseModes[] = {
     1, 2, 3, 4, 5, 6, 9, 10, 11, 12, 13, 14,
 };
 
-// Binary32 results of the pinned StageEasing expressions at 1/10 and 7/10.
+// Binary32 results of the StageEasing expressions at 1/10 and 7/10.
 // clang-format off
 static const uint32_t m_PreciseEaseBits[2][12] = {
-    { 0x3c23d70b, 0x3a83126f, 0x38d1b718, 0x3e428f5c, 0x3e8ac083, 0x3eb013a9,
-      0x3ca3d70b, 0x3b83126f, 0x3a51b718, 0x3e3851ec, 0x3e79db23, 0x3e972474 },
+    { 0x3c23d70b, 0x3a83126f, 0x38d1b718, 0x3e428f60, 0x3e8ac086, 0x3eb013ac,
+      0x3ca3d70b, 0x3b83126f, 0x3a51b718, 0x3e3851ea, 0x3e79db22, 0x3e972474 },
     { 0x3efae147, 0x3eaf9db2, 0x3e75dcc6, 0x3f68f5c2, 0x3f791687, 0x3f7ded29,
       0x3f51eb85, 0x3f645a1c, 0x3f6f6944, 0x3f147ae1, 0x3f083127, 0x3f0346dc },
 };
 // clang-format on
 
-TEST(easing_keeps_double_subtractions_and_float_products)
+TEST(easing_rounds_every_step_to_float)
 {
-    CHECK_EQ_INT(M_F(Anm_Ease(ANM_EASE_OUT2, 1.0f, 67108864.0f)), 0x33000000);
+    // In float, 1 - 1/2^26 rounds to 1, so the curve gives zero.
+    CHECK_EQ_INT(M_F(Anm_Ease(ANM_EASE_OUT2, 1.0f, 67108864.0f)), 0);
     for (int32_t sample = 0; sample < 2; sample++) {
         for (size_t i = 0;
              i < sizeof(m_PreciseEaseModes) / sizeof(*m_PreciseEaseModes);
@@ -886,6 +887,13 @@ TEST(easing_keeps_double_subtractions_and_float_products)
                 m_PreciseEaseBits[sample][i]);
         }
     }
+    // Reimu C's bomb radius, as retail draws it in the normal_reimu_c case.
+    const float frame = 13.0f;
+    const float frames = 60.0f;
+    const float from = 16.0f;
+    const float to = 128.0f;
+    const float rate = Anm_Ease(ANM_EASE_OUT4, frame, frames);
+    CHECK_EQ_INT(M_F(from + (to - from) * rate), 0x42aba8ec);
 }
 
 static const int32_t m_HermiteFrames[] = { 1, 3, 7, 9 };
