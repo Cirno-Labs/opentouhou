@@ -493,19 +493,7 @@ static float M_Power(const float x, const int32_t n)
     return power;
 }
 
-// Raises x to the power n in double. The ease-out curves call it so that
-// they subtract and multiply in double. The mixed curves multiply their
-// ease-in half in float first, and take only the last half step in double.
-// This rounding decides the exact values the curves return.
-static double M_DoublePower(const double x, const int32_t n)
-{
-    double power = x;
-    for (int32_t i = 1; i < n; i++) {
-        power *= x;
-    }
-    return power;
-}
-
+// Computes each step of the curves in float, as retail's 24-bit x87 does.
 float Anm_Ease(const int32_t mode, const float elapsed, const float end)
 {
     float t = elapsed / end;
@@ -517,15 +505,15 @@ float Anm_Ease(const int32_t mode, const float elapsed, const float end)
     case ANM_EASE_OUT2:
     case ANM_EASE_OUT3:
     case ANM_EASE_OUT4:
-        return (float)(1.0 - M_DoublePower(1.0 - t, mode - ANM_EASE_OUT2 + 2));
+        return 1.0f - M_Power(1.0f - t, mode - ANM_EASE_OUT2 + 2);
     case ANM_EASE_IN_OUT2:
     case ANM_EASE_IN_OUT3:
     case ANM_EASE_IN_OUT4: {
-        t = (float)(t * 2.0);
+        t *= 2.0f;
         const int32_t n = mode - ANM_EASE_IN_OUT2 + 2;
         return t < 1.0f //
-            ? (float)(M_Power(t, n) * 0.5)
-            : (float)((2.0 - M_DoublePower(2.0 - t, n)) * 0.5);
+            ? M_Power(t, n) * 0.5f
+            : (2.0f - M_Power(2.0f - t, n)) * 0.5f;
     }
     case ANM_EASE_OUT_IN2:
     case ANM_EASE_OUT_IN3:
@@ -533,8 +521,8 @@ float Anm_Ease(const int32_t mode, const float elapsed, const float end)
         t += t;
         const int32_t n = mode - ANM_EASE_OUT_IN2 + 2;
         return t < 1.0f //
-            ? (float)(0.5 - M_DoublePower(1.0 - t, n) * 0.5)
-            : (float)(M_DoublePower(t - 1.0, n) * 0.5 + 0.5);
+            ? 0.5f - M_Power(1.0f - t, n) * 0.5f
+            : M_Power(t - 1.0f, n) * 0.5f + 0.5f;
     }
     case ANM_EASE_ZERO:
         return 0.0f;
