@@ -114,9 +114,20 @@ th11_main_lib = static_library(
   dependencies: [core_dep],
 )
 
+th11_sources = [files('entry.c')]
+if host_machine.system() == 'windows'
+  th11_sources += import('windows').compile_resources(
+    'th11.rc',
+    args: ['--include-dir', meson.current_build_dir(),
+           '--include-dir', meson.project_source_root() / 'tools/packaging/th11'],
+    depends: th11_version,
+    depend_files: files('../../tools/packaging/th11/icon.ico'),
+  )
+endif
+
 games += {
   'th11': {
-    'sources': [files('entry.c')],
+    'sources': th11_sources,
     'fonts': [
       'fonts/ipag.ttf',
       'fonts/ipagp.ttf',
