@@ -2,6 +2,7 @@
 
 #include "core/base/array.h"
 #include "core/io/reader.h"
+#include "core/vfs.h"
 
 // An SMF file is a chain of chunks: a four-letter type and a big-endian
 // 32-bit size. MThd holds the format, the track count and the division;
@@ -280,5 +281,27 @@ RESULT MidiSmf_Load(
         return result;
     }
     *out = load.song;
+    return OK;
+}
+
+RESULT MidiSmf_Read(
+    VFS *const files, const char *const path,
+    const MIDI_SMF_OPTIONS *const options, const ALLOCATOR *const allocator,
+    MIDI_SONG **const out)
+{
+    *out = nullptr;
+    READER reader;
+    MUST(Vfs_Open(files, path, VFS_IN_MEMORY, &reader));
+    const size_t size = Reader_Remaining(&reader);
+    uint8_t *const data = Reader_ReadAlloc(&reader, size, allocator);
+    RESULT result = Reader_Result(&reader);
+    Reader_Close(&reader);
+    if (IS_OK(result)) {
+        result = MidiSmf_Load(data, size, options, allocator, out);
+    }
+    if (data != nullptr) {
+        Allocator_Free(allocator, data, size);
+    }
+    MUST(result, "%s", path);
     return OK;
 }

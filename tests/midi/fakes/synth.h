@@ -23,3 +23,6 @@ typedef struct {
 // Holds the state of the one synth that MidiSynth_Create returns. Opening
 // clears it.
 extern FAKE_SYNTH fake_Synth;
+
+// Makes MidiSynth_Create fail while set.
+extern bool fake_SynthFails;

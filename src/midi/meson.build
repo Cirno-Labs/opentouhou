@@ -21,6 +21,7 @@ midi_lib = static_library(
   'midi',
   'mmd.c',
   'player.c',
+  'session.c',
   'smf.c',
   'song.c',
   'synth.c',

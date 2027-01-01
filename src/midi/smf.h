@@ -3,6 +3,7 @@
 #include "core/base/allocator.h"
 #include "core/base/result.h"
 #include "core/base/types.h"
+#include "core/vfs.h"
 #include "midi/song.h"
 
 // Reads Standard MIDI Files, formats 0 and 1, into MIDI songs, with the
@@ -26,4 +27,9 @@ typedef struct {
 // changes, and drops the other meta events. On failure, *out is nullptr.
 RESULT MidiSmf_Load(
     const uint8_t *data, size_t size, const MIDI_SMF_OPTIONS *options,
+    const ALLOCATOR *allocator, MIDI_SONG **out);
+
+// Reads the file at path in files, as MidiSmf_Load reads its bytes.
+RESULT MidiSmf_Read(
+    VFS *files, const char *path, const MIDI_SMF_OPTIONS *options,
     const ALLOCATOR *allocator, MIDI_SONG **out);

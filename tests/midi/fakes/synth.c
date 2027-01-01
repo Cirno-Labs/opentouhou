@@ -3,6 +3,7 @@
 #include <string.h>
 
 FAKE_SYNTH fake_Synth;
+bool fake_SynthFails;
 
 void MidiSynth_LoadSettings(
     [[maybe_unused]] const INI *const ini, MIDI_SETTINGS *const out)
@@ -15,6 +16,8 @@ RESULT MidiSynth_Create(
     [[maybe_unused]] VFS *const files,
     [[maybe_unused]] const ALLOCATOR *const allocator, MIDI_SYNTH **const out)
 {
+    *out = nullptr;
+    FAIL_IF(fake_SynthFails, "the fake synth fails");
     memset(&fake_Synth, 0, sizeof(fake_Synth));
     *out = (MIDI_SYNTH *)&fake_Synth;
     return OK;

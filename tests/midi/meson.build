@@ -5,7 +5,7 @@ foreach part : ['song', 'smf', 'mmd']
       'test_midi_' + part,
       'test_' + part + '.c',
       implicit_include_directories: false,
-      link_with: [midi_lib, core_io_lib, core_base_lib],
+      link_with: [midi_lib, core_vfs_lib, core_io_lib, core_base_lib],
       dependencies: [sdl3],
     ),
     suite: 'unit',
@@ -25,6 +25,25 @@ test(
     link_with: [midi_lib, core_audio_lib, core_io_lib, core_base_lib],
     dependencies: [sdl3, avcodec, avutil, avformat, swresample, cc_libm],
   ),
+  suite: 'unit',
+)
+
+# The session plays songs from the test's directory on a fake synth.
+test(
+  'midi/session',
+  executable(
+    'test_midi_session',
+    'test_session.c',
+    'fakes/synth.c',
+    objects: test_audio_backend_fake,
+    implicit_include_directories: false,
+    link_with: [
+      test_lib, midi_lib, core_audio_lib, core_vfs_lib, core_io_lib,
+      core_base_lib,
+    ],
+    dependencies: [test_deps],
+  ),
+  env: {'TEST_DIR': tests_tmp / 'midi_session'},
   suite: 'unit',
 )
 
