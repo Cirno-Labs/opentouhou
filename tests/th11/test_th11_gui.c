@@ -974,6 +974,21 @@ TEST(stage_clear_loads_the_next_stage_logo_and_dialogue)
     M_End();
 }
 
+TEST(spell_bonus_plays_on_into_the_next_stage_without_the_time_box)
+{
+    M_Begin();
+    Gui_SetSpellTime(true, 1067, 0);
+    Gui_ShowSpellCardBonus(670620);
+    Gui_EndStage();
+    Gui_SetSpellTime(false, 0, 0);
+    Gui_SetSpellTime(true, 0, 0);
+    CHECK_EQ_INT(M_Vm(g_Gui->caption)->script_index, 0x24);
+    CHECK_EQ_INT(M_Vm(g_Gui->bonus_digits[7])->sprite, 0xf3);
+    CHECK(!g_Gui->spell_time_shown);
+    CHECK_EQ_INT(g_Gui->spell_time_caption, 0);
+    M_End();
+}
+
 TEST(active_reload_fails_without_dangling_the_script_and_bad_reload_stays_empty)
 {
     M_Begin();
