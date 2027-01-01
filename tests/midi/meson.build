@@ -1,4 +1,4 @@
-foreach part : ['song', 'smf']
+foreach part : ['song', 'smf', 'mmd']
   test(
     'midi/' + part,
     executable(
