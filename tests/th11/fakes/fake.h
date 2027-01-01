@@ -59,6 +59,9 @@ extern int32_t fake_BulletPoolResets;
 // Counts the calls of Player_StepSprite.
 extern int32_t fake_PlayerSpriteSteps;
 
+// Counts the calls of Player_Update.
+extern int32_t fake_PlayerUpdates;
+
 // Holds the new_run of the last Gui_StartStage.
 extern bool fake_GuiNewRun;
 

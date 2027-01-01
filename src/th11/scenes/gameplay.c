@@ -469,22 +469,21 @@ static void M_EndStage(void)
 }
 
 // The original loads each stage in a calc of its own. Its animations and
-// the player's sprite still run in it. After a clear, the HUD runs whole
-// and the replay of the stage before takes that calc's input.
+// the player's sprite still run in it. After a clear, the replay, the
+// player and the HUD of the stage before run whole, in chain order.
 static void M_RunLoadingCalc(void)
 {
     const bool cleared = g_Session->run.stage_cleared;
     Anm_UpdateSecondary();
     if (cleared) {
+        Replay_Step();
+        Player_Update();
         Gui_UpdateLoading();
     } else {
+        Player_StepSprite();
         Gui_TickStageClear();
     }
     Anm_UpdatePrimary();
-    if (cleared) {
-        Replay_Step();
-    }
-    Player_StepSprite();
 }
 
 static RESULT M_Begin(const SCENE from)
