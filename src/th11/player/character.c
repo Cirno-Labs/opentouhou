@@ -17,6 +17,7 @@
 #include "th11/spell_card.h"
 
 #include "core/base/color.h"
+#include "core/base/hook.h"
 #include "core/base/log.h"
 #include "core/math/vec.h"
 
@@ -208,7 +209,7 @@ static void M_UpdateDying(PLAYER *const player)
         return;
     }
     if (g_Session->player.lives < 0) {
-        player->out_of_lives = true;
+        Hook_Call(PLAYER_EVENT_OUT_OF_LIVES, nullptr);
         return;
     }
     player->mode = PLAYER_MODE_RESPAWNING;

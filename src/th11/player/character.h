@@ -16,6 +16,11 @@
 // it in, moves it, fires its shots and draws it. A hit kills the player
 // 8 frames later, and it respawns while lives are left.
 
+// Raised on each calc of a death with no lives left, from the 30th on,
+// with no data. The pause scene opens the game over menu on it, which
+// pauses gameplay and so stops the raising.
+#define PLAYER_EVENT_OUT_OF_LIVES "player/out_of_lives"
+
 // Tells what a collision test found.
 typedef enum {
     PLAYER_CONTACT_NONE = 0,
@@ -65,9 +70,6 @@ typedef struct {
     // Holds where the player died; the bullets around it clear as it
     // respawns.
     VEC3 death_pos;
-    // Marks a death with no lives left, after which the scene opens the
-    // continue or game over menu.
-    bool out_of_lives;
     // Bounds the box in which items are collected.
     VEC3 collect_min;
     VEC3 collect_max;
