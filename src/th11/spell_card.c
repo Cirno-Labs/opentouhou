@@ -231,7 +231,7 @@ static CHAIN_STATUS M_Draw(void *const arg)
         m_Card.banners[2] = 0;
         return CHAIN_CONTINUE;
     }
-    Ascii_SetShadow(true);
+    Ascii_SetOverlay(true);
     Ascii_SetFont(ASCII_FONT_NUMBER);
     Ascii_SetColor(
         (g_AsciiText->color & 0x00ffffffu) | (vm->color & 0xff000000u));
@@ -247,7 +247,7 @@ static CHAIN_STATUS M_Draw(void *const arg)
         (VEC3) { 360, 51, 0 }, "%.2d/%.2d", history->captures,
         history->attempts);
     Ascii_SetFont(ASCII_FONT_NORMAL);
-    Ascii_SetShadow(false);
+    Ascii_SetOverlay(false);
     Ascii_SetColor(g_AsciiText->color | 0xff000000u);
     return CHAIN_CONTINUE;
 }

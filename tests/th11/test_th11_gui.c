@@ -512,6 +512,7 @@ TEST(draw_queues_values_time_and_solid_boss_sections)
     bool current_time = false;
     bool invalid_best = false;
     bool fraction = false;
+    bool point_value = false;
     for (int32_t i = 0; i < g_AsciiText->string_count; i++) {
         const ASCII_STRING *const string = &g_AsciiText->strings[i];
         if (strcmp(string->text, "  2.") == 0) {
@@ -521,10 +522,14 @@ TEST(draw_queues_values_time_and_solid_boss_sections)
             invalid_best = true;
         }
         if (strcmp(string->text, "77") == 0 && string->pos.x == 402) {
-            fraction = true;
+            fraction |= string->overlay && !string->shadow;
+        }
+        // The point item value sits on the bottom line of the HUD.
+        if (string->pos.x == 48 && string->pos.y == 455) {
+            point_value |= string->overlay && !string->shadow;
         }
     }
-    CHECK(current_time && invalid_best && fraction);
+    CHECK(current_time && invalid_best && fraction && point_value);
     Gui_SetSpellTime(false, 0, 0);
     M_Draw();
     CHECK(!g_Gui->spell_time_shown);
