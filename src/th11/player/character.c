@@ -339,11 +339,6 @@ void Player_Update(void)
     Player_UpdateShots(&player->shots, &shot_input);
 }
 
-void Player_StepSprite(void)
-{
-    Anm_Step(&m_Player.primary);
-}
-
 static CHAIN_STATUS M_Calc(void *const arg)
 {
     Player_Update();

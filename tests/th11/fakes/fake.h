@@ -56,9 +56,6 @@ extern int32_t fake_GuiLoadingUpdates;
 // Counts the calls of BulletPool_Reset.
 extern int32_t fake_BulletPoolResets;
 
-// Counts the calls of Player_StepSprite.
-extern int32_t fake_PlayerSpriteSteps;
-
 // Counts the calls of Player_Update.
 extern int32_t fake_PlayerUpdates;
 
