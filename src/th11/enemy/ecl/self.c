@@ -88,9 +88,7 @@ static void M_Rank(ENEMY *const enemy, const ECL_INSTR *const instr)
             const float lower = M_Real(enemy, instr, 1);
             const float upper = M_Real(enemy, instr, 2);
             const float value =
-                (float)(((double)upper - lower) * ((double)rank + 1024.0)
-                            * (1.0 / 2048.0)
-                        + lower);
+                (upper - lower) * (rank + 1024.0f) * (1.0f / 2048.0f) + lower;
             void *const destination =
                 EnemyEcl_GetFloatVar(&enemy->script, instr, 0);
             memcpy(destination, &value, sizeof(value));

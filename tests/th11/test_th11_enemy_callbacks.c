@@ -510,9 +510,8 @@ TEST(arc_damage_widens_with_life_and_caps_the_sum)
     FrameTimer_Set(&fake_PlayerState.state_timer, 1);
     // 31 samples of 10 sum to 310, which the cap brings to 79.
     CHECK_EQ_INT(actor->damage_hook(actor), 79);
-    const double span = 50 * (double)MATH_PI_RATIO(15, 8) / 100;
-    EnemySetup_CheckFloat(
-        vm->rotation.x, (float)(span + (double)MATH_PI_RATIO(1, 8)));
+    const float span = 50 * MATH_PI_RATIO(15, 8) / 100;
+    EnemySetup_CheckFloat(vm->rotation.x, span + MATH_PI_RATIO(1, 8));
     CHECK(vm->rotation_changed);
     EnemySetup_Int(actor, ECL_OP_SET_DAMAGE_HOOK, ENEMY_DAMAGE_NONE);
     CHECK(actor->damage_hook == nullptr);
