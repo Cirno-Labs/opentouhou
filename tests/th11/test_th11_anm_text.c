@@ -384,3 +384,23 @@ TEST(text_reset_consumes_only_gameplay_rng_and_font_io_consumes_none)
     CHECK_EQ_INT(g_Random->generated, 256);
     Anm_ShutdownText();
 }
+
+TEST(text_in_a_16_bit_texture_keeps_four_bits_a_channel)
+{
+    TestFonts_UseBuiltin();
+    GfxRecorder_Start();
+    CHECK(Result_Ignore(Anm_InitText("IPAGothic")));
+    CHECK(Result_Ignore(
+        Anm_CreateTexture(M_TEXTURE, 256, 64, ANM_TEXTURE_A4R4G4B4)));
+    const ANM_SPRITE sprite = M_Sprite();
+    ANM_VM vm = { .sprite_data = &sprite };
+    CHECK(Result_Ignore(M_Render(&vm, ANM_TEXT_LEFT, "東方 A")));
+    const IMAGE *const image = M_Image();
+    int32_t ink = 0;
+    for (size_t i = 0; i < (size_t)image->width * image->height * 4; i++) {
+        CHECK_EQ_INT(image->pixels[i] % 17, 0);
+        ink += i % 4 == 3 && image->pixels[i] != 0;
+    }
+    CHECK(ink > 0);
+    M_Teardown();
+}

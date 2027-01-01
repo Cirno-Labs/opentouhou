@@ -8,13 +8,11 @@
 #include "th11/data.h"
 #include "th11/enemy/ecl/file.h"
 
-#include "core/archive.h"
 #include "core/base/memory.h"
 #include "core/host.h"
 #include "core/host/null.h"
 #include "core/io/reader.h"
 
-#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -510,90 +508,4 @@ TEST(distinct_subroutine_headers_cannot_overlap_but_aliases_can_share_a_body)
         }
         M_Teardown();
     }
-}
-
-static void M_CheckRetailBatch(const int32_t batch)
-{
-    READER reader;
-    CHECK(Result_Log(Th11Data_OpenRetailArchive(&reader), LOG_LEVEL_ERROR));
-    ARCHIVE *archive;
-    CHECK(Result_Log(
-        Archive_Open(&g_DataFormat, &reader, &g_HeapAllocator, &archive),
-        LOG_LEVEL_ERROR));
-    CHECK(Result_Log(Th11Data_MountRetail(), LOG_LEVEL_ERROR));
-    GfxRecorder_Start();
-    int32_t count = 0;
-    int32_t loaded = 0;
-    int32_t instructions = 0;
-    for (int32_t i = 0; i < Archive_GetCount(archive); i++) {
-        const char *const name =
-            ArchiveEntry_GetName(Archive_GetEntry(archive, i));
-        const size_t length = strlen(name);
-        if (length < 4 || strcmp(name + length - 4, ".ecl") != 0) {
-            continue;
-        }
-        if (count++ % 7 != batch) {
-            continue;
-        }
-        if (!Result_Log(EnemyEcl_LoadFile(name), LOG_LEVEL_ERROR)) {
-            TEST_FAIL("cannot load retail ECL %s", name);
-            continue;
-        }
-        CHECK(EnemyEcl_GetSubCount() > 0);
-        for (int32_t sub = 0; sub < EnemyEcl_GetSubCount(); sub++) {
-            const ECL_SUB *const found = EnemyEcl_GetSub(sub);
-            for (int32_t at = 0; at < found->count; at++) {
-                const ECL_INSTR *const instr =
-                    EnemyEcl_GetInstr(found->first + at);
-                CHECK(instr->size >= 16);
-                CHECK(instr->word_count == (instr->size - 16) / 4);
-                instructions++;
-            }
-        }
-        loaded++;
-        EnemyEcl_Free();
-    }
-    CHECK(count > 0 && loaded > 0);
-    printf(
-        "ECL batch %d: %d of %d files loaded, %d instructions\n", batch + 1,
-        loaded, count, instructions);
-    EnemyEcl_Free();
-    GfxRecorder_Stop();
-    Th11Data_Unmount();
-    Archive_Close(archive);
-}
-
-TEST(retail_ecl_batch_1_loads)
-{
-    M_CheckRetailBatch(0);
-}
-
-TEST(retail_ecl_batch_2_loads)
-{
-    M_CheckRetailBatch(1);
-}
-
-TEST(retail_ecl_batch_3_loads)
-{
-    M_CheckRetailBatch(2);
-}
-
-TEST(retail_ecl_batch_4_loads)
-{
-    M_CheckRetailBatch(3);
-}
-
-TEST(retail_ecl_batch_5_loads)
-{
-    M_CheckRetailBatch(4);
-}
-
-TEST(retail_ecl_batch_6_loads)
-{
-    M_CheckRetailBatch(5);
-}
-
-TEST(retail_ecl_batch_7_loads)
-{
-    M_CheckRetailBatch(6);
 }

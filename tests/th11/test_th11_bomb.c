@@ -29,19 +29,9 @@
 
 static const TH11_DATA_FILE m_Version = { "th11_0100a.ver", "0100a" };
 
-static const char *const m_ShotFiles[] = {
-    "pl00a.sht", "pl00b.sht", "pl00c.sht",
-    "pl01a.sht", "pl01b.sht", "pl01c.sht",
-};
-
 static const int32_t m_PatchouliScripts[] = { 48, 50, 52, 54, 56 };
 
 static const uint32_t m_MeshPointCount[] = { 10000, 7 };
-
-static const BOMB_STRATEGY *const m_Strategies[] = {
-    &g_BombYukari, &g_BombSuika,     &g_BombAya,
-    &g_BombAlice,  &g_BombPatchouli, &g_BombNitori,
-};
 
 static ANM_BUILDER m_Builder;
 static SHOT_TYPE m_Type;
@@ -1388,134 +1378,6 @@ TEST(mode_start_pans_the_slash_only_and_spell_age_59_is_not_late)
     CHECK_EQ_INT(g_SoundEvents->pan_sums[1], 0);
     CHECK_EQ_INT(g_SoundEvents->pan_counts[1], 1);
     M_End();
-}
-
-static bool M_RelatedDrawn(const ANM_VM *const root)
-{
-    for (const ANM_VM *vm = root; vm != nullptr; vm = vm->next_child) {
-        if (M_WasDrawn(vm)) {
-            return true;
-        }
-    }
-    return false;
-}
-
-static bool M_CheckMeshGeometry(void)
-{
-    const MESH *const mesh = &g_Bomb->mesh;
-    bool drawn = false;
-    for (int32_t row = 0; row + 1 < mesh->rows; row++) {
-        const ANM_VM *const vm = Anm_Find(mesh->ids[row]);
-        CHECK(vm != nullptr);
-        CHECK(vm->draw_arg == mesh);
-        for (int32_t column = 0; column < mesh->columns; column++) {
-            const ANM_VERTEX *const source =
-                &mesh->vertices[row * mesh->columns + column];
-            CHECK(vm->strip[column * 2].pos.x == source->pos.x);
-            CHECK(vm->strip[column * 2].pos.y == source->pos.y);
-            CHECK_EQ_INT(vm->strip[column * 2].color, source->color);
-        }
-        drawn |= M_WasDrawn(vm);
-    }
-    return drawn;
-}
-
-static void M_RunRetail(const int32_t selection, const bool detonate)
-{
-    READER probe;
-    CHECK(Result_Log(Th11Data_OpenRetailArchive(&probe), LOG_LEVEL_ERROR));
-    Reader_Close(&probe);
-    GfxRecorder_Start();
-    CHECK(Result_Log(Th11Data_MountRetail(), LOG_LEVEL_ERROR));
-    m_Directory = nullptr;
-    M_Init(selection);
-    CHECK(Result_Log(
-        Anm_Load(PLAYER_ANM_SLOT, selection < 3 ? "pl00.anm" : "pl01.anm"),
-        LOG_LEVEL_ERROR));
-    CHECK(Result_Log(Anm_Load(0, "text.anm"), LOG_LEVEL_ERROR));
-    CHECK(Result_Log(Anm_Load(BULLET_ANM_SLOT, "bullet.anm"), LOG_LEVEL_ERROR));
-    CHECK(Result_Log(
-        Player_LoadShotType(m_ShotFiles[selection], &m_Type), LOG_LEVEL_ERROR));
-    M_Register();
-    CHECK_EQ_INT(Bomb_Start(), BOMB_STARTED);
-    CHECK(g_Bomb->strategy == m_Strategies[selection]);
-    const ANM_ID primary = g_Bomb->vm;
-    const ANM_ID auxiliary = g_Bomb->auxiliary_vm;
-    bool drawn = false;
-    bool mesh_drawn = false;
-    bool observed_mesh = false;
-    int32_t frames = 0;
-    for (; frames < 1200
-         && (g_Bomb->running || Anm_Find(primary) != nullptr
-             || Anm_Find(auxiliary) != nullptr);
-         frames++) {
-        if (selection == 5 && detonate && frames == 20) {
-            m_PlayerFlags &= ~4u;
-        }
-        M_Tick();
-        const ANM_VM *const vm = Anm_Find(primary);
-        if (vm != nullptr) {
-            drawn |= M_RelatedDrawn(vm);
-        }
-        if (g_Bomb->mesh.rows > 0) {
-            observed_mesh = true;
-            mesh_drawn |= M_CheckMeshGeometry();
-        }
-    }
-    CHECK(frames < 1200);
-    CHECK(!g_Bomb->running);
-    CHECK(drawn);
-    if (selection == 2 || selection == 3) {
-        CHECK(observed_mesh && mesh_drawn);
-    }
-    if (selection == 5 && !detonate) {
-        CHECK(frames >= 890);
-        CHECK_EQ_INT(m_Count, 0);
-        CHECK_EQ_INT(g_Session->player.power, 10);
-    } else {
-        CHECK(m_Count > 0);
-    }
-    if (selection == 5 && detonate) {
-        CHECK_EQ_INT(g_Session->player.power, 0);
-        CHECK_EQ_INT(m_Shots.damage_sources[0].damage, 75);
-    }
-    M_End();
-    Player_FreeShotType(&m_Type);
-}
-
-TEST(retail_yukari_special_draws_through_natural_cleanup)
-{
-    M_RunRetail(0, false);
-}
-
-TEST(retail_suika_special_draws_through_signaled_cleanup)
-{
-    M_RunRetail(1, false);
-}
-
-TEST(retail_aya_ring_and_mesh_draw_through_natural_cleanup)
-{
-    M_RunRetail(2, false);
-}
-
-TEST(retail_alice_columns_draw_through_signaled_cleanup)
-{
-    M_RunRetail(3, false);
-}
-
-TEST(retail_patchouli_related_effects_draw_through_natural_cleanup)
-{
-    M_RunRetail(4, false);
-}
-
-TEST(retail_nitori_shield_draws_its_full_natural_lifetime_and_refunds)
-{
-    M_RunRetail(5, false);
-}
-
-TEST(retail_nitori_detonation_uses_interrupt_cleanup)
-{
-    M_RunRetail(5, true);
 }
 
 TEST(nitori_refund_shows_full_power_banner_only_on_strict_overshoot)

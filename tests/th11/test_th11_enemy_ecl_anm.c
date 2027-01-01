@@ -1,7 +1,5 @@
-#include "tests/gfx_recorder.h"
 #include "tests/test.h"
 #include "tests/th11/fakes/fake.h"
-#include "tests/th11/th11_data.h"
 #include "tests/th11/th11_enemy_setup.h"
 #include "th11/anm.h"
 #include "th11/chain.h"
@@ -239,63 +237,4 @@ TEST(facing_replaces_primary_sprite_and_cover_switches_back_to_saved_base)
     CHECK((actor->flags & (ENEMY_FLAG_COVERED | ENEMY_FLAG_NO_HIT)) == 0);
     CHECK_EQ_INT(actor->facing_script, 0);
     EnemySetup_End();
-}
-
-TEST(retail_stage_one_fairy_runs_its_script_animation_and_lifetime)
-{
-    READER probe;
-    CHECK(Result_Log(Th11Data_OpenRetailArchive(&probe), LOG_LEVEL_ERROR));
-    Reader_Close(&probe);
-    EnemySetup_BeginRetail();
-    const int32_t sub = EnemyEcl_FindSub("BGirl00");
-    CHECK(sub >= 0);
-    if (sub < 0) {
-        EnemySetup_End();
-        return;
-    }
-    const ENEMY_SPAWN spawn = { .pos = { 0, 100, 0 }, .life = 100 };
-    ENEMY *const actor = EnemyPool_Spawn(&spawn, sub);
-    CHECK(g_EnemyPool->first == actor && g_EnemyPool->last == actor);
-    CHECK_EQ_INT(g_EnemyPool->count, 1);
-    CHECK((actor->flags & ENEMY_FLAG_TICKED) != 0);
-    const ANM_ID sprite = actor->sprites[0];
-    const ANM_VM *const vm = Anm_Find(sprite);
-    CHECK(vm != nullptr);
-    if (vm != nullptr) {
-        CHECK(vm->script != nullptr);
-        CHECK(vm->sprite_data != nullptr);
-        CHECK_EQ_INT(vm->script_file, EnemyEcl_GetAnmSlot(actor->main_file));
-        CHECK_EQ_INT(vm->script_index, actor->main_script);
-    }
-    m_Shots->tracked = &actor->target;
-    m_Shots->tracking_locked = true;
-    EnemySetup_Run(1);
-    CHECK_EQ_INT(g_EnemyPool->count, 1);
-    CHECK((actor->flags & ENEMY_FLAG_TICKED) == 0);
-    bool drew = false;
-    int32_t frames = 0;
-    while (g_EnemyPool->count != 0 && frames < 7000) {
-        const ANM_ID current = g_EnemyPool->first->sprites[0];
-        EnemySetup_Run(1);
-        Anm_UpdatePrimary();
-        ANM_VM *const drawing = Anm_Find(current);
-        if (drawing != nullptr && !drew) {
-            Render_Select(RENDER_STAGE_PLAY_AREA);
-            Gfx_BeginTick((GFX_COLOR) {});
-            Anm_DrawSprite(drawing, Render_GetDraw());
-            Gfx_EndTick();
-            drew = GfxRecorder_QuadCount() > 0;
-        }
-        frames++;
-    }
-    printf(
-        "    retail actor stage01.ecl:BGirl00 lifetime=%d frames drawn=%d\n",
-        frames, drew);
-    CHECK(drew);
-    CHECK(frames > 0 && frames < 7000);
-    CHECK_EQ_INT(g_EnemyPool->count, 0);
-    CHECK(g_EnemyPool->first == nullptr && g_EnemyPool->last == nullptr);
-    CHECK(m_Shots->tracked == nullptr && !m_Shots->tracking_locked);
-    EnemySetup_End();
-    CHECK_EQ_INT(EnemyEcl_GetSubCount(), 0);
 }

@@ -431,89 +431,28 @@ TEST(every_disk_field_round_trips_without_struct_padding)
     Allocator_Free(&g_HeapAllocator, data, size);
 }
 
-TEST(a_supplied_score_file_preserves_every_decoded_section)
+// Writes a file, reads it and writes what it read: the decoded bodies of
+// the two writes match byte for byte.
+TEST(a_read_file_writes_back_the_same_body)
 {
-    const char *const path = getenv("TH11_SCORE_FILE");
-    if (path == nullptr || *path == '\0') {
-        TEST_SKIP("set TH11_SCORE_FILE to a score file");
-    }
-    READER reader;
-    if (!Result_Log(Reader_OpenFile(&reader, path), LOG_LEVEL_ERROR)) {
-        TEST_FAIL("cannot open the supplied score file");
-        return;
-    }
-    const size_t size = Reader_Remaining(&reader);
-    if (size < 0x18 || size > 16u * 1024u * 1024u) {
-        Reader_Close(&reader);
-        TEST_FAIL("the supplied score file must be 24 bytes to 16 MiB");
-        return;
-    }
-    uint8_t *const data = Reader_ReadAlloc(&reader, size, &g_HeapAllocator);
-    const bool read = Result_Log(Reader_Result(&reader), LOG_LEVEL_ERROR);
-    Reader_Close(&reader);
-    if (!read) {
-        Mem_Free(data);
-        TEST_FAIL("cannot read the supplied score file");
-        return;
-    }
-    const bool loaded = Result_Log(M_ReadBytes(data, size), LOG_LEVEL_ERROR);
-    CHECK(loaded);
-    if (!loaded) {
-        Mem_Free(data);
-        return;
-    }
-    CHECK_EQ_INT(M_U32(data), 0x31314854);
-    CHECK_EQ_INT(M_U32(data + 4), size);
-    CHECK_EQ_INT(M_U32(data + 12), m_Read.flags);
-    CHECK_EQ_INT(M_U32(data + 20), M_BODY_SIZE);
+    Saves_ResetScoreFile(&m_File);
+    m_File.records[2].play_count = 41;
+    m_File.records[6].spell_cards[174].captures = 3;
+    m_File.records[6].practice[1][4].open = true;
+    m_File.settings.cleared[1][2] = 0x10;
+    m_File.settings.random[7] = 0x1234;
+    size_t size = 0;
+    uint8_t *const data = M_Write(&size);
+    CHECK(Result_Log(M_ReadBytes(data, size), LOG_LEVEL_ERROR));
     M_Decode(data, size);
-    Mem_Free(data);
-    int32_t open = 0;
-    for (int32_t shot = 0; shot < SCORE_SHOT_SLOT_COUNT; shot++) {
-        const uint8_t *const section = m_Body + shot * M_RECORD_SIZE;
-        CHECK_EQ_INT(M_U32(section), 0x5243);
-        CHECK_EQ_INT(M_U32(section + 8), M_RECORD_SIZE);
-        CHECK_EQ_INT(M_U32(section + 12), shot);
-        uint32_t checksum = 0;
-        for (size_t i = 8; i < M_RECORD_SIZE; i++) {
-            checksum += section[i];
-        }
-        CHECK_EQ_INT(M_U32(section + 4), checksum);
-        const SCORE_RECORD *const record = &m_Read.records[shot];
-        CHECK_EQ_INT(M_U32(section + 0x588), record->play_count);
-        CHECK_EQ_INT(M_U32(section + 0x58c), record->play_frames);
-        CHECK_EQ_INT(
-            M_U32(section + 0x664 + 174 * 0x90 + 0x80),
-            record->spell_cards[174].captures);
-        for (int32_t d = 0; d < SCORE_DIFFICULTY_EXTRA; d++) {
-            for (int32_t s = 0; s < PRACTICE_STAGE_COUNT; s++) {
-                CHECK_EQ_INT(
-                    section[0x5a4 + (d * 6 + s) * 8 + 5] != 0,
-                    record->practice[d][s].open);
-                open += record->practice[d][s].open ? 1 : 0;
-            }
-        }
-    }
-    const uint8_t *const settings = m_Body + 7 * M_RECORD_SIZE;
-    CHECK_EQ_INT(M_U32(settings), 0x5453);
-    CHECK_EQ_INT(M_U32(settings + 8), M_SETTINGS_SIZE);
-    uint32_t checksum = 0;
-    for (size_t i = 8; i < M_SETTINGS_SIZE; i++) {
-        checksum += settings[i];
-    }
-    CHECK_EQ_INT(M_U32(settings + 4), checksum);
-    CHECK_EQ_INT(settings[0x21], m_Read.settings.cleared[1][2]);
-    uint8_t *const original = Mem_Dup(m_Body, sizeof(m_Body));
+    uint8_t *const first = Mem_Dup(m_Body, sizeof(m_Body));
     m_File = m_Read;
     size_t written_size = 0;
     uint8_t *const written = M_Write(&written_size);
-    CHECK(Result_Ignore(M_ReadBytes(written, written_size)));
-    CHECK(memcmp(&m_File, &m_Read, sizeof(m_File)) == 0);
+    CHECK_EQ_INT(written_size, size);
     M_Decode(written, written_size);
-    CHECK(memcmp(original, m_Body, sizeof(m_Body)) == 0);
+    CHECK(memcmp(first, m_Body, sizeof(m_Body)) == 0);
     Allocator_Free(&g_HeapAllocator, written, written_size);
-    Mem_Free(original);
-    printf(
-        "    supplied score: 7 CR sections, 1 ST section, %d open practices\n",
-        open);
+    Allocator_Free(&g_HeapAllocator, data, size);
+    Mem_Free(first);
 }

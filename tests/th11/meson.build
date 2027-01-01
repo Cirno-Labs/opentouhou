@@ -236,7 +236,7 @@ th11_tests = {
     ],
     'env': ['TEST_DIR', 'XDG_DATA_HOME'],
   },
-  'th11/replay': {'sources': th11_data_sources},
+  'th11/replay': {},
   'th11/replay_runtime': {
     'sources': th11_data_sources + [
       'th11_anm_builder.c',
@@ -258,11 +258,6 @@ th11_tests = {
       'th11_anm_builder.c',
       '../gfx_recorder.c',
     ],
-    'env': ['TEST_FONT_DIR'],
-    'libs': [test_fonts_lib],
-  },
-  'th11/anm_text_native': {
-    'sources': ['../gfx_recorder.c'],
     'env': ['TEST_FONT_DIR'],
     'libs': [test_fonts_lib],
   },

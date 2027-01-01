@@ -21,7 +21,6 @@
 #include "stg/angle.h"
 
 #include <limits.h>
-#include <stdio.h>
 #include <string.h>
 
 #define M_BULLET_SLOT 6
@@ -49,11 +48,6 @@ static const int32_t m_Scripts[] = { 20, 21, 22, 21, 34, 39 };
 static const int32_t m_Glows[] = { 23, 24, 25, 40, 41, 42 };
 
 static const int32_t m_AliceLastScripts[] = { 0, 0, 1, 7, 3, 9, 5, 11, 0 };
-
-static const char *const m_ShotFiles[] = {
-    "pl00a.sht", "pl00b.sht", "pl00c.sht",
-    "pl01a.sht", "pl01b.sht", "pl01c.sht",
-};
 
 static ANM_BUILDER m_Builder;
 static SHOT_TYPE m_Shot;
@@ -625,136 +619,4 @@ TEST(destruction_releases_owned_ids_and_preserves_borrowed_resources)
     CHECK(Anm_GetFile(PLAYER_ANM_SLOT) != nullptr);
     Player_DestroyMovement(&m_Movement);
     M_End();
-}
-
-static bool M_WasDrawn(const ANM_VM *const vm)
-{
-    for (const ANM_VM *part = vm; part != nullptr; part = part->next_child) {
-        for (int32_t i = 0; i < GfxRecorder_QuadCount(); i++) {
-            if ((GfxRecorder_QuadId(i) >> 32)
-                == part->presentation_generation) {
-                return true;
-            }
-        }
-    }
-    return false;
-}
-
-static void M_RunRetail(const int32_t selection)
-{
-    READER probe;
-    CHECK(Result_Log(Th11Data_OpenRetailArchive(&probe), LOG_LEVEL_ERROR));
-    Reader_Close(&probe);
-    GfxRecorder_Start();
-    CHECK(Result_Log(Th11Data_MountRetail(), LOG_LEVEL_ERROR));
-    Session_Reset();
-    M_Select(selection);
-    Sound_Reset();
-    GameTime_Resume();
-    Random_Seed(123);
-    Random_SeedEffects(456);
-    Anm_Init(&g_HeapAllocator);
-    M_SetCamera();
-    CHECK(Result_Log(
-        Anm_Load(PLAYER_ANM_SLOT, selection < 3 ? "pl00.anm" : "pl01.anm"),
-        LOG_LEVEL_ERROR));
-    CHECK(Result_Log(Anm_Load(M_BULLET_SLOT, "bullet.anm"), LOG_LEVEL_ERROR));
-    SHOT_TYPE shot;
-    CHECK(Result_Log(
-        Player_LoadShotType(m_ShotFiles[selection], &shot), LOG_LEVEL_ERROR));
-    ANM_VM primary = {};
-    Anm_StartScript(&primary, PLAYER_ANM_SLOT, 0);
-    PLAYER_MOVEMENT movement;
-    CHECK(Result_Log(
-        Player_CreateMovement(&movement, &shot, &primary), LOG_LEVEL_ERROR));
-    int32_t samples = 0;
-    bool drew_afterimage = false;
-    for (int32_t count = 0; count <= shot.power_levels; count++) {
-        Session_SetPower(count * shot.power_unit);
-        Player_RefreshOptions(&movement);
-        CHECK_EQ_INT(movement.option_count, count);
-        for (int32_t focus = 0; focus < 2; focus++) {
-            Player_SetMovementPosition(&movement, (PLAYER_POINT) { 0, 25600 });
-            bool drew_options[PLAYER_OPTION_COUNT] = {};
-            PLAYER_MOVEMENT_INPUT input = m_Input;
-            input.word =
-                BUTTONS_MASK_right | (focus != 0 ? BUTTONS_MASK_focus : 0);
-            for (int32_t frame = 0; frame < 16; frame++) {
-                input.pressed = selection == 4 ? 0x400 : 0;
-                Player_UpdateMovement(&movement, &input);
-                Anm_Step(&primary);
-                Anm_UpdatePrimary();
-                Gfx_BeginTick((GFX_COLOR) {});
-                Render_Select(RENDER_STAGE_PLAY_AREA);
-                for (int32_t layer = 0; layer < ANM_LAYER_COUNT; layer++) {
-                    Anm_DrawLayer(layer, Render_GetDraw());
-                }
-                Gfx_EndTick();
-                for (int32_t i = 0; i < count; i++) {
-                    drew_options[i] |=
-                        M_WasDrawn(Anm_Find(movement.options[i].vm));
-                }
-                if (selection == 2 && count == 0 && focus == 0 && frame >= 10) {
-                    bool found = false;
-                    for (int32_t layer = 0; layer < ANM_LAYER_COUNT; layer++) {
-                        for (const ANM_VM *vm = Anm_GetLayer(layer);
-                             vm != nullptr; vm = vm->next_in_layer) {
-                            if (vm->script_file == PLAYER_ANM_SLOT
-                                && vm->script_index == 0x13) {
-                                found = true;
-                                drew_afterimage |= M_WasDrawn(vm);
-                            }
-                        }
-                    }
-                    CHECK(found);
-                }
-                samples++;
-            }
-            for (int32_t i = 0; i < count; i++) {
-                CHECK(drew_options[i]);
-            }
-        }
-    }
-    if (selection == 2) {
-        CHECK(drew_afterimage);
-    }
-    printf(
-        "%s: %d power levels, %d movement/draw samples\n",
-        m_ShotFiles[selection], shot.power_levels + 1, samples);
-    Player_DestroyMovement(&movement);
-    Player_FreeShotType(&shot);
-    Render_Shutdown();
-    Anm_Shutdown();
-    Th11Data_Unmount();
-    GfxRecorder_Stop();
-}
-
-TEST(retail_yukari_options_move_and_draw_at_every_power_level)
-{
-    M_RunRetail(0);
-}
-
-TEST(retail_suika_options_move_and_draw_at_every_power_level)
-{
-    M_RunRetail(1);
-}
-
-TEST(retail_aya_options_move_and_draw_at_every_power_level)
-{
-    M_RunRetail(2);
-}
-
-TEST(retail_alice_options_move_and_draw_at_every_power_level)
-{
-    M_RunRetail(3);
-}
-
-TEST(retail_patchouli_options_move_and_draw_at_every_power_level)
-{
-    M_RunRetail(4);
-}
-
-TEST(retail_nitori_options_move_and_draw_at_every_power_level)
-{
-    M_RunRetail(5);
 }

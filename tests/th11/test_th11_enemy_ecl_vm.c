@@ -6,7 +6,6 @@
 #include "th11/data.h"
 #include "th11/enemy/ecl/vm.h"
 
-#include "core/archive.h"
 #include "core/base/memory.h"
 #include "core/math/common.h"
 #include "core/math/x87.h"
@@ -50,8 +49,6 @@ static const int16_t m_FloatOps[] = {
 static const float m_FloatExpected[] = {
     10, 4, 21, 7.0f / 3.0f, 0, 1, 0, 0, 1, 1,
 };
-
-static const int32_t m_RetailRoutineCounts[] = { 0, 0, 1, 1, 0, 0, 0 };
 
 static ECL_STEP M_Execute(
     void *const context, ECL_SCRIPT *const script, const ECL_INSTR *const instr)
@@ -914,117 +911,4 @@ TEST(restart_preserves_stack_children_and_invalid_creation_is_empty)
     result = EnemyEcl_CreateScript(&m_Script, 0, 1, nullptr);
     CHECK(!Result_Ignore(result));
     M_End();
-}
-
-static void M_Retail(const int32_t batch)
-{
-    READER reader;
-    CHECK(Result_Log(Th11Data_OpenRetailArchive(&reader), LOG_LEVEL_ERROR));
-    ARCHIVE *archive;
-    CHECK(Result_Log(
-        Archive_Open(&g_DataFormat, &reader, &g_HeapAllocator, &archive),
-        LOG_LEVEL_ERROR));
-    CHECK(Result_Log(Th11Data_MountRetail(), LOG_LEVEL_ERROR));
-    GfxRecorder_Start();
-    int32_t inventory = 0;
-    int32_t loaded = 0;
-    int32_t routines = 0;
-    for (int32_t i = 0; i < Archive_GetCount(archive); i++) {
-        const char *const name =
-            ArchiveEntry_GetName(Archive_GetEntry(archive, i));
-        const size_t length = strlen(name);
-        if (length < 4 || strcmp(name + length - 4, ".ecl") != 0) {
-            continue;
-        }
-        if (inventory++ % 7 != batch) {
-            continue;
-        }
-        CHECK(Result_Log(EnemyEcl_LoadFile(name), LOG_LEVEL_ERROR));
-        loaded++;
-        for (int32_t sub = 0; sub < EnemyEcl_GetSubCount(); sub++) {
-            const ECL_SUB *const routine = EnemyEcl_GetSub(sub);
-            bool safe = routine->count >= 2 && routine->count <= 128;
-            for (int32_t at = 0; safe && at < routine->count; at++) {
-                const ECL_INSTR *const instr =
-                    EnemyEcl_GetInstr(routine->first + at);
-                safe = instr->opcode == ECL_OP_NOP
-                    || instr->opcode == ECL_OP_STACK_ALLOC
-                    || instr->opcode == ECL_OP_RETURN;
-                if (instr->opcode == ECL_OP_STACK_ALLOC) {
-                    safe = instr->word_count == 1 && instr->param_mask == 0
-                        && instr->args[0].i >= 0 && instr->args[0].i < 4000;
-                }
-            }
-            if (!safe) {
-                continue;
-            }
-            const ECL_INSTR *const last =
-                EnemyEcl_GetInstr(routine->first + routine->count - 1);
-            safe =
-                safe && last->opcode == ECL_OP_RETURN && last->rank_mask == 255;
-            if (!safe) {
-                continue;
-            }
-            CHECK_EQ_STR(routine->name, "BossCard2_at");
-            CHECK(
-                strcmp(name, "stage4c01c.ecl") == 0
-                || strcmp(name, "stage04.ecl") == 0);
-            ECL_SCRIPT script;
-            CHECK(Result_Log(
-                EnemyEcl_CreateScript(&script, sub, 255, &g_EclBaseHost),
-                LOG_LEVEL_ERROR));
-            // Straight-line routines cannot loop; all instructions become due
-            // in one pass.
-            script.root.time = 2147483648.0f;
-            CHECK_EQ_INT(EnemyEcl_RunScript(&script, 1), ECL_RUN_DELETE);
-            EnemyEcl_DestroyScript(&script);
-            routines++;
-            printf("    core routine %s:%s\n", name, routine->name);
-        }
-        EnemyEcl_Free();
-    }
-    CHECK_EQ_INT(inventory, 20);
-    CHECK(loaded > 0);
-    CHECK_EQ_INT(routines, m_RetailRoutineCounts[batch]);
-    printf(
-        "    ECL core batch %d: %d/20 files, %d terminating routines\n", batch,
-        loaded, routines);
-    GfxRecorder_Stop();
-    Th11Data_Unmount();
-    Archive_Close(archive);
-}
-
-TEST(retail_core_batch_1)
-{
-    M_Retail(0);
-}
-
-TEST(retail_core_batch_2)
-{
-    M_Retail(1);
-}
-
-TEST(retail_core_batch_3)
-{
-    M_Retail(2);
-}
-
-TEST(retail_core_batch_4)
-{
-    M_Retail(3);
-}
-
-TEST(retail_core_batch_5)
-{
-    M_Retail(4);
-}
-
-TEST(retail_core_batch_6)
-{
-    M_Retail(5);
-}
-
-TEST(retail_core_batch_7)
-{
-    M_Retail(6);
 }

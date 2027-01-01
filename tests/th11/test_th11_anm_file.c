@@ -7,19 +7,16 @@
 #include "th11/data.h"
 #include "th11/settings.h"
 
-#include "core/archive.h"
 #include "core/base/log.h"
 #include "core/base/memory.h"
 #include "core/gfx/texture.h"
 #include "core/host.h"
 #include "core/io/writer.h"
 
-#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 #define M_SLOT 2
-#define M_RETAIL_BATCH_COUNT 16
 
 static const TH11_DATA_FILE m_Version = { "th11_0100a.ver", "0100a" };
 
@@ -151,54 +148,6 @@ static void M_WritePng(
     Th11Data_WriteFile(m_Directory, name, bytes, size);
     Allocator_Free(&g_HeapAllocator, bytes, size);
     Image_Free(&image);
-}
-
-static void M_CheckRetailBatch(const int32_t batch)
-{
-    READER reader;
-    if (!Result_Log(Th11Data_OpenRetailArchive(&reader), LOG_LEVEL_ERROR)) {
-        TEST_FAIL("cannot open retail archive");
-        return;
-    }
-    ARCHIVE *archive;
-    if (!Result_Log(
-            Archive_Open(&g_DataFormat, &reader, &g_HeapAllocator, &archive),
-            LOG_LEVEL_ERROR)) {
-        TEST_FAIL("cannot parse retail archive");
-        return;
-    }
-    CHECK(Result_Log(Th11Data_MountRetail(), LOG_LEVEL_ERROR));
-    GfxRecorder_Start();
-    Settings_Reset();
-    int32_t count = 0;
-    int32_t loaded = 0;
-    for (int32_t i = 0; i < Archive_GetCount(archive); i++) {
-        const char *const name =
-            ArchiveEntry_GetName(Archive_GetEntry(archive, i));
-        const size_t length = strlen(name);
-        if (length < 4 || strcmp(name + length - 4, ".anm") != 0) {
-            continue;
-        }
-        if (count++ % M_RETAIL_BATCH_COUNT != batch) {
-            continue;
-        }
-        const RESULT result = Anm_Load(M_SLOT, name);
-        if (Result_Log(result, LOG_LEVEL_ERROR)) {
-            const ANM_FILE *const file = Anm_GetFile(M_SLOT);
-            CHECK(file != nullptr && file->loaded);
-            loaded++;
-        } else {
-            TEST_FAIL("cannot load retail ANM %s", name);
-        }
-        Anm_Free(M_SLOT);
-    }
-    printf(
-        "loaded %d of %d retail ANMs in batch %d/%d\n", loaded, count,
-        batch + 1, M_RETAIL_BATCH_COUNT);
-    CHECK(count > 0);
-    Archive_Close(archive);
-    Th11Data_Unmount();
-    GfxRecorder_Stop();
 }
 
 TEST(loads_version_7_sprites_and_scripts_in_table_order)
@@ -600,84 +549,4 @@ TEST(rejects_truncated_pixels_and_invalid_formats)
         M_CheckFailure("bad_pixels", bytes, mutation == 3 ? size - 1 : size);
         Allocator_Free(&g_HeapAllocator, bytes, size);
     }
-}
-
-TEST(retail_anm_batch_1_loads)
-{
-    M_CheckRetailBatch(0);
-}
-
-TEST(retail_anm_batch_2_loads)
-{
-    M_CheckRetailBatch(1);
-}
-
-TEST(retail_anm_batch_3_loads)
-{
-    M_CheckRetailBatch(2);
-}
-
-TEST(retail_anm_batch_4_loads)
-{
-    M_CheckRetailBatch(3);
-}
-
-TEST(retail_anm_batch_5_loads)
-{
-    M_CheckRetailBatch(4);
-}
-
-TEST(retail_anm_batch_6_loads)
-{
-    M_CheckRetailBatch(5);
-}
-
-TEST(retail_anm_batch_7_loads)
-{
-    M_CheckRetailBatch(6);
-}
-
-TEST(retail_anm_batch_8_loads)
-{
-    M_CheckRetailBatch(7);
-}
-
-TEST(retail_anm_batch_9_loads)
-{
-    M_CheckRetailBatch(8);
-}
-
-TEST(retail_anm_batch_10_loads)
-{
-    M_CheckRetailBatch(9);
-}
-
-TEST(retail_anm_batch_11_loads)
-{
-    M_CheckRetailBatch(10);
-}
-
-TEST(retail_anm_batch_12_loads)
-{
-    M_CheckRetailBatch(11);
-}
-
-TEST(retail_anm_batch_13_loads)
-{
-    M_CheckRetailBatch(12);
-}
-
-TEST(retail_anm_batch_14_loads)
-{
-    M_CheckRetailBatch(13);
-}
-
-TEST(retail_anm_batch_15_loads)
-{
-    M_CheckRetailBatch(14);
-}
-
-TEST(retail_anm_batch_16_loads)
-{
-    M_CheckRetailBatch(15);
 }

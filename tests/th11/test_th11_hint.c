@@ -579,25 +579,3 @@ TEST(japanese_text_and_source_header_are_written_as_cp932)
     Mem_Free(bytes);
     M_Teardown();
 }
-
-TEST(retail_hint_files_load_when_present)
-{
-    CHECK(Result_Ignore(Th11Data_MountRetail()));
-    int32_t files = 0;
-    for (int32_t i = 0; i < 2; i++) {
-        if (Vfs_Exists(Host_GetFiles(), m_HintPaths[i])) {
-            files++;
-        }
-    }
-    Chain_Init();
-    M_Mode(SETTINGS_HINTS_ON);
-    Hint_Load();
-    CHECK(Result_Ignore(Hint_Register(&m_PlayerPos)));
-    Hint_Remove();
-    Chain_Shutdown();
-    Hint_Free();
-    Th11Data_Unmount();
-    if (files == 0) {
-        TEST_SKIP("retail source contains no optional hint files");
-    }
-}

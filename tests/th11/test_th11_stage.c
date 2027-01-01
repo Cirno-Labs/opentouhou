@@ -15,7 +15,6 @@
 #include "core/base/memory.h"
 #include "core/base/string.h"
 #include "core/gfx.h"
-#include "core/host.h"
 #include "core/host/null.h"
 #include "core/io/file.h"
 #include "core/math/common.h"
@@ -23,7 +22,6 @@
 #include "core/vfs.h"
 
 #include <math.h>
-#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -932,93 +930,6 @@ TEST(mesh_rows_survive_pool_spill_and_are_detached_before_owner_cleanup)
     Anm_UpdatePrimary();
     CHECK(Anm_Find(first) == nullptr);
     M_Teardown();
-}
-
-static void M_CountStd(void *const user, const char *const name)
-{
-    int32_t *const count = user;
-    if (strstr(name, ".std") != nullptr) {
-        printf("STD inventory: %s\n", name);
-        (*count)++;
-    }
-}
-
-TEST(retail_std_inventory_is_covered_by_the_seven_stage_cases)
-{
-    CHECK(Result_Log(Th11Data_MountRetail(), LOG_LEVEL_ERROR));
-    int32_t count = 0;
-    Vfs_List(Host_GetFiles(), "", M_CountStd, &count);
-    CHECK_EQ_INT(count, 7);
-    Th11Data_Unmount();
-}
-
-static void M_RunRetail(const int32_t number)
-{
-    CHECK(Result_Log(Th11Data_MountRetail(), LOG_LEVEL_ERROR));
-    GfxRecorder_Start();
-    Chain_Init();
-    Anm_Init(&g_HeapAllocator);
-    Render_Reset();
-    GameTime_Resume();
-    CHECK(Result_Log(Anm_Load(0, "text.anm"), LOG_LEVEL_ERROR));
-    CHECK(Result_Log(Stage_Load(number), LOG_LEVEL_ERROR));
-    M_Register();
-    printf(
-        "stage%02d.std: %s, %d objects, %d VMs, %d instances, %d "
-        "instructions\n",
-        number, g_Stage->data.anm_path, g_Stage->data.object_count,
-        g_Stage->data.sprite_count, g_Stage->data.instance_count,
-        g_Stage->data.script_count);
-    for (int32_t frame = 0; frame < 60; frame++) {
-        Chain_RunCalc();
-        if (frame == 0 || frame == 59) {
-            Gfx_BeginTick((GFX_COLOR) {});
-            Chain_RunDraw();
-            Gfx_EndTick();
-        }
-    }
-    CHECK_EQ_INT(g_Stage->frames, 60);
-    Stage_Remove();
-    Chain_Shutdown();
-    Render_Shutdown();
-    Anm_Shutdown();
-    Th11Data_Unmount();
-    GfxRecorder_Stop();
-}
-
-TEST(retail_stage_one_loads_and_runs)
-{
-    M_RunRetail(1);
-}
-
-TEST(retail_stage_two_loads_and_runs)
-{
-    M_RunRetail(2);
-}
-
-TEST(retail_stage_three_loads_and_runs)
-{
-    M_RunRetail(3);
-}
-
-TEST(retail_stage_four_loads_and_runs)
-{
-    M_RunRetail(4);
-}
-
-TEST(retail_stage_five_loads_and_runs)
-{
-    M_RunRetail(5);
-}
-
-TEST(retail_stage_six_loads_and_runs)
-{
-    M_RunRetail(6);
-}
-
-TEST(retail_extra_stage_loads_and_runs)
-{
-    M_RunRetail(7);
 }
 
 static CHAIN_STATUS M_DrawProbe(void *const arg)

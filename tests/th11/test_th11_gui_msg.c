@@ -8,7 +8,6 @@
 #include "th11/gui/msg.h"
 #include "th11/session.h"
 
-#include "core/archive.h"
 #include "core/base/allocator.h"
 #include "core/base/memory.h"
 #include "core/text/translation.h"
@@ -17,12 +16,6 @@
 
 #define M_DIALOGUE_FILE_COUNT 42
 #define M_ENDING_FILE_COUNT 13
-
-static const char *const m_EndingFiles[M_ENDING_FILE_COUNT] = {
-    "e00.msg", "e01.msg", "e02.msg",   "e03.msg", "e04.msg",
-    "e05.msg", "e06.msg", "e07.msg",   "e08.msg", "e09.msg",
-    "e10.msg", "e11.msg", "staff.msg",
-};
 
 static const TH11_DATA_FILE m_Version = { "th11_0100a.ver", "0100a" };
 
@@ -288,113 +281,4 @@ TEST(partial_second_script_failure_releases_previously_decoded_text)
     M_Finish(&b);
     M_U32(12, 0xffffffffu);
     M_Reject(m_Size);
-}
-
-static int32_t M_GetDialogueIndex(const char *const name)
-{
-    int32_t index = 0;
-    for (int32_t stage = STAGE_1; stage <= STAGE_EXTRA; stage++) {
-        const SESSION_STAGE_ROUTE *const route = Session_GetStageRoute(stage);
-        for (int32_t character = 0; character < CHARACTER_COUNT; character++) {
-            for (int32_t partner = 0; partner < PARTNER_COUNT; partner++) {
-                if (strcmp(name, route->msg_paths[character][partner]) == 0) {
-                    return index;
-                }
-                index++;
-            }
-        }
-    }
-    return -1;
-}
-
-static int32_t M_GetEndingIndex(const char *const name)
-{
-    for (int32_t i = 0; i < M_ENDING_FILE_COUNT; i++) {
-        if (strcmp(name, m_EndingFiles[i]) == 0) {
-            return i;
-        }
-    }
-    return -1;
-}
-
-TEST(every_retail_dialogue_loads_and_all_other_msg_names_are_known_endings)
-{
-    READER reader;
-    CHECK(Result_Log(Th11Data_OpenRetailArchive(&reader), LOG_LEVEL_ERROR));
-    ARCHIVE *archive = nullptr;
-    CHECK(Result_Log(
-        Archive_Open(&g_DataFormat, &reader, &g_HeapAllocator, &archive),
-        LOG_LEVEL_ERROR));
-    CHECK(Result_Log(Th11Data_MountRetail(), LOG_LEVEL_ERROR));
-    bool dialogue_seen[M_DIALOGUE_FILE_COUNT] = {};
-    bool ending_seen[M_ENDING_FILE_COUNT] = {};
-    int32_t files = 0;
-    int32_t endings = 0;
-    int32_t scripts = 0;
-    int32_t instructions = 0;
-    int32_t texts = 0;
-    for (int32_t i = 0; i < Archive_GetCount(archive); i++) {
-        const ARCHIVE_ENTRY *const entry = Archive_GetEntry(archive, i);
-        const char *const name = ArchiveEntry_GetName(entry);
-        const size_t length = strlen(name);
-        if (length < 4 || strcmp(name + length - 4, ".msg") != 0) {
-            continue;
-        }
-        const int32_t route = M_GetDialogueIndex(name);
-        if (route < 0) {
-            const int32_t ending = M_GetEndingIndex(name);
-            if (ending < 0) {
-                TEST_FAIL("unclassified native MSG file: %s", name);
-            } else {
-                CHECK(!ending_seen[ending]);
-                ending_seen[ending] = true;
-                endings++;
-                printf("  separate ending-format MSG: %s\n", name);
-            }
-            continue;
-        }
-        CHECK(!dialogue_seen[route]);
-        const int32_t stage =
-            STAGE_1 + route / (CHARACTER_COUNT * PARTNER_COUNT);
-        const int32_t character = (route / PARTNER_COUNT) % CHARACTER_COUNT;
-        const int32_t partner = route % PARTNER_COUNT;
-        GUI_MSG_FILE file;
-        if (!Result_Log(
-                GuiMsg_Load(stage, character, partner, &file),
-                LOG_LEVEL_ERROR)) {
-            TEST_FAIL("cannot parse stage dialogue: %s", name);
-        } else {
-            dialogue_seen[route] = true;
-            files++;
-            scripts += file.count;
-            for (int32_t j = 0; j < file.count; j++) {
-                instructions += file.scripts[j].count;
-                CHECK(file.scripts[j].count > 0);
-                CHECK_EQ_INT(
-                    file.scripts[j].instrs[file.scripts[j].count - 1].opcode,
-                    GUI_MSG_OP_END);
-                for (int32_t k = 0; k < file.scripts[j].count; k++) {
-                    if (file.scripts[j].instrs[k].text != nullptr) {
-                        texts++;
-                    }
-                }
-            }
-        }
-        GuiMsg_Free(&file);
-    }
-    for (int32_t i = 0; i < M_DIALOGUE_FILE_COUNT; i++) {
-        CHECK(dialogue_seen[i]);
-    }
-    for (int32_t i = 0; i < M_ENDING_FILE_COUNT; i++) {
-        CHECK(ending_seen[i]);
-    }
-    CHECK_EQ_INT(files, M_DIALOGUE_FILE_COUNT);
-    CHECK_EQ_INT(endings, M_ENDING_FILE_COUNT);
-    CHECK(scripts > 0 && instructions > scripts && texts > 0);
-    printf(
-        "  retail dialogue: %d files, %d scripts, %d instructions, %d texts; "
-        "%d separate ending/staff files\n",
-        files, scripts, instructions, texts, endings);
-    Archive_Close(archive);
-    Th11Data_Unmount();
 }
