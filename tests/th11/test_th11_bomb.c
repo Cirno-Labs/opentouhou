@@ -364,7 +364,7 @@ static void M_End(void)
     BulletPool_Remove();
     ItemPool_Remove();
     Stage_Remove();
-    Gui_EndStage(false);
+    Gui_EndStage();
     Player_DestroyShots(&m_Shots);
     Player_DestroyMovement(&m_Movement);
     Anm_InitVm(&m_Primary);
@@ -1531,7 +1531,7 @@ TEST(nitori_refund_shows_full_power_banner_only_on_strict_overshoot)
     CHECK_EQ_INT(banner->script_index, 38);
     CHECK_EQ_INT(banner->script_file, GUI_SLOT);
     CHECK(M_WasDrawn(banner));
-    Gui_EndStage(false);
+    Gui_EndStage();
     CHECK_EQ_INT(g_Gui->status, 0);
     Session_SetPower(150);
     CHECK_EQ_INT(Bomb_Start(), BOMB_STARTED);

@@ -350,11 +350,32 @@ RESULT Gui_Register(const VEC3 *const player_pos)
     return OK;
 }
 
+static void M_EndStage(const bool keep_logo)
+{
+    if (keep_logo) {
+        Anm_RemoveFile(GUI_LOGO_SLOT);
+    } else {
+        Anm_Free(GUI_LOGO_SLOT);
+    }
+    Gui_EndMsg(&m_Gui);
+    GuiMsg_Free(&m_Gui.msg.file);
+    m_CalcElem.disabled = false;
+    Anm_Remove(&m_Gui.caption);
+    Anm_Remove(&m_Gui.status);
+    Anm_Remove(&m_Gui.boss.name);
+    memset(m_Gui.boss.stars, 0, sizeof(m_Gui.boss.stars));
+    for (int32_t i = 0; i < GUI_BONUS_DIGITS; i++) {
+        Anm_Remove(&m_Gui.bonus_digits[i]);
+    }
+    m_Gui.flags |= M_GAUGE_FLAGS;
+    m_Gui.boss.lives = 0;
+}
+
 void Gui_Remove(const bool keep_stage_resources)
 {
     m_CalcElem.deleted = nullptr;
     if (m_Gui.registered) {
-        Gui_EndStage(keep_stage_resources);
+        M_EndStage(keep_stage_resources);
         Chain_Remove(&m_CalcElem);
         Chain_Remove(&m_FrontElem);
         Chain_Remove(&m_DrawElem);
@@ -372,25 +393,9 @@ void Gui_Remove(const bool keep_stage_resources)
     }
 }
 
-void Gui_EndStage(const bool keep_stage_resources)
+void Gui_EndStage(void)
 {
-    if (keep_stage_resources) {
-        Anm_RemoveFile(GUI_LOGO_SLOT);
-    } else {
-        Anm_Free(GUI_LOGO_SLOT);
-    }
-    Gui_EndMsg(&m_Gui);
-    GuiMsg_Free(&m_Gui.msg.file);
-    m_CalcElem.disabled = false;
-    Anm_Remove(&m_Gui.caption);
-    Anm_Remove(&m_Gui.status);
-    Anm_Remove(&m_Gui.boss.name);
-    memset(m_Gui.boss.stars, 0, sizeof(m_Gui.boss.stars));
-    for (int32_t i = 0; i < GUI_BONUS_DIGITS; i++) {
-        Anm_Remove(&m_Gui.bonus_digits[i]);
-    }
-    m_Gui.flags |= M_GAUGE_FLAGS;
-    m_Gui.boss.lives = 0;
+    M_EndStage(false);
 }
 
 void Gui_ClearStageResources(const bool keep_stage_resources)

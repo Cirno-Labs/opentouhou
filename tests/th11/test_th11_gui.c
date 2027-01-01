@@ -932,22 +932,25 @@ TEST(synchronous_clear_handlers_change_the_speed_seen_by_later_clocks)
     M_End();
 }
 
-TEST(stage_clear_keeps_the_logo_and_loads_the_next_stage_dialogue)
+TEST(stage_clear_loads_the_next_stage_logo_and_dialogue)
 {
     M_Begin();
-    const ANM_FILE *const logo = Anm_GetFile(GUI_LOGO_SLOT);
-    Gui_EndStage(true);
-    CHECK(Anm_GetFile(GUI_LOGO_SLOT) == logo);
+    CHECK(Anm_GetFile(GUI_LOGO_SLOT)->sprites[0].x1 == 16.0f);
+    Gui_EndStage();
+    CHECK(Anm_GetFile(GUI_LOGO_SLOT) == nullptr);
     CHECK(g_Gui->msg.file.scripts == nullptr);
     Session_SetStage(STAGE_2);
+    const SESSION_STAGE_ROUTE *const route = Session_GetRoute();
+    M_BuildAnm(false, true);
+    AnmBuilder_WriteFile(&m_Builder, m_Directory, route->logo_anm_path);
     M_MsgBegin();
     M_Op(7, GUI_MSG_OP_END);
-    const SESSION_STAGE_ROUTE *const route = Session_GetRoute();
     Th11Data_WriteFile(
         m_Directory,
         route->msg_paths[g_Session->run.character][g_Session->run.partner],
         m_Msg, m_MsgSize);
     CHECK(Result_Log(Gui_LoadStage(), LOG_LEVEL_ERROR));
+    CHECK(Anm_GetFile(GUI_LOGO_SLOT)->sprites[0].x1 == 128.0f);
     CHECK_EQ_INT(g_Gui->msg.file.scripts[0].instrs[0].time, 7);
     M_End();
 }
@@ -959,7 +962,7 @@ TEST(active_reload_fails_without_dangling_the_script_and_bad_reload_stays_empty)
     const GUI_MSG_SCRIPT *const script = g_Gui->msg.script;
     CHECK(!Result_Ignore(Gui_LoadStage()));
     CHECK(g_Gui->msg.script == script);
-    Gui_EndStage(false);
+    Gui_EndStage();
     const uint8_t bad[] = { 0xff, 0xff, 0xff, 0xff };
     const char *const path = Session_GetRoute()->msg_paths[0][0];
     Th11Data_WriteFile(m_Directory, path, bad, sizeof(bad));

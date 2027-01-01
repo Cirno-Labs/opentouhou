@@ -429,7 +429,7 @@ static void M_EndStage(void)
     if (cleared) {
         // The replay's frame rate stays hidden until the next stage begins.
         Replay_SetAuxiliaryEnabled(false);
-        Gui_EndStage(true);
+        Gui_EndStage();
     } else {
         for (size_t i = 0; i < ARRAY_SIZE(m_Subscriptions); i++) {
             Hook_Unsubscribe(

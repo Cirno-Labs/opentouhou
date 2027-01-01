@@ -18,7 +18,7 @@ void Gui_Remove(const bool keep_stage_resources)
     Fake_Log("~gui");
 }
 
-void Gui_EndStage(const bool keep_stage_resources)
+void Gui_EndStage(void)
 {
     Fake_Log("gui.end");
 }
