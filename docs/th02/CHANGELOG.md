@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Added the original's MIDI music, played through a SoundFont, the
+  player's own SC-88 or SC-88Pro ROMs, or a system MIDI port.
+- Added MIDI songs from mods, which replace the MMD song of the same
+  name.
 - Added English through othpatch and on the web page.
 - Changed a picture to take the images of every patch, from the
   lowest patch up, instead of only the highest patch's.

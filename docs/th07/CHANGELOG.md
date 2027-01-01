@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added the original's MIDI music, played through a SoundFont, the
+  player's own SC-88 or SC-88Pro ROMs, or a system MIDI port.
 - Fixed Border of Life, which did not start at Yuyuko's last spell
   card, Resurrection Butterfly.
 - Fixed "%%" in English dialogue, endings, the music room and menu
