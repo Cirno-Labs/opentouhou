@@ -108,6 +108,9 @@ void Player_ClearStage(void);
 // Runs the player for one frame: its mode, then the shots.
 void Player_Update(void);
 
+// Steps the player's sprite alone, as a calc that loads a stage does.
+void Player_StepSprite(void);
+
 // Gives the movement that the replay and the pools borrow.
 PLAYER_MOVEMENT *Player_GetMovement(void);
 
