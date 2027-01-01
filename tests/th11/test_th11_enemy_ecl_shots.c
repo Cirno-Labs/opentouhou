@@ -4,6 +4,7 @@
 #include "th11/bullet_pool.h"
 #include "th11/enemy/ecl/host.h"
 #include "th11/enemy/pool.h"
+#include "th11/item_pool.h"
 #include "th11/session.h"
 
 #include "core/math/x87.h"
@@ -277,6 +278,47 @@ TEST(rank_lerps_speeds_in_double_and_counts_in_wrapping_integers)
     CHECK_EQ_INT(shooter->columns, -1);
     CHECK_EQ_INT(shooter->rows, 4);
     EnemySetup_End();
+}
+
+static int32_t M_CancelItems(void)
+{
+    int32_t count = 0;
+    for (int32_t i = 0; i < ITEM_CANCEL_COUNT; i++) {
+        const ITEM *const item = &g_ItemPool->cancel_items[i];
+        count += item->state != ITEM_FREE && item->type == ITEM_CANCEL;
+    }
+    return count;
+}
+
+TEST(radius_clears_take_life_from_the_cancellable_enemies_around)
+{
+    const int16_t clears[] = {
+        ECL_OP_CLEAR_RADIUS_TO_ITEMS,
+        ECL_OP_CLEAR_RADIUS,
+        ECL_OP_CLEAR_RADIUS_TO_ITEMS_BUT_COUNTDOWN,
+        ECL_OP_CLEAR_RADIUS_BUT_COUNTDOWN,
+    };
+    const bool items[] = { true, false, true, false };
+    for (int32_t i = 0; i < 4; i++) {
+        EnemySetup_Begin();
+        ENEMY *const actor = EnemySetup_Spawn();
+        ENEMY *const near = EnemySetup_Spawn();
+        ENEMY *const far = EnemySetup_Spawn();
+        actor->final.pos = (VEC3) { 0.0f, 300.0f, 0.0f };
+        near->final.pos = (VEC3) { 60.0f, 300.0f, 0.0f };
+        far->final.pos = (VEC3) { 70.0f, 300.0f, 0.0f };
+        near->flags |= ENEMY_FLAG_CANCELLABLE;
+        far->flags |= ENEMY_FLAG_CANCELLABLE;
+        near->life = 100000;
+        far->life = 100000;
+        const int32_t before = M_CancelItems();
+        ECL_ARG radius[] = { { .f = 50.0f } };
+        EnemySetup_Exec(actor, clears[i], radius, 1, 0);
+        CHECK_EQ_INT(near->life, 1);
+        CHECK_EQ_INT(far->life, 100000);
+        CHECK_EQ_INT(M_CancelItems(), before + (items[i] ? 1 : 0));
+        EnemySetup_End();
+    }
 }
 
 TEST(radius_clears_free_the_bullets_around_the_enemy)

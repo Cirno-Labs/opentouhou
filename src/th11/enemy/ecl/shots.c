@@ -163,26 +163,26 @@ static void M_ClearRadius(ENEMY *const enemy, const ECL_INSTR *const instr)
 {
     const float radius = M_Real(enemy, instr, 0);
     const VEC3 pos = enemy->final.pos;
+    const bool items = instr->opcode == ECL_OP_CLEAR_RADIUS_TO_ITEMS
+        || instr->opcode == ECL_OP_CLEAR_RADIUS_TO_ITEMS_BUT_COUNTDOWN;
     switch (instr->opcode) {
     case ECL_OP_CLEAR_RADIUS_TO_ITEMS:
         BulletPool_ClearCircleToItems(pos, radius);
-        LaserPool_ClearCircle(pos, radius, LASER_CLEAR_ITEMS, true);
         break;
     case ECL_OP_CLEAR_RADIUS:
         BulletPool_ClearCircle(pos, radius);
-        LaserPool_ClearCircle(pos, radius, 0, true);
         break;
     case ECL_OP_CLEAR_RADIUS_TO_ITEMS_BUT_COUNTDOWN:
-        BulletPool_ClearCircleButCountdown(pos, radius, true);
-        LaserPool_ClearCircle(pos, radius, LASER_CLEAR_ITEMS, true);
-        break;
     case ECL_OP_CLEAR_RADIUS_BUT_COUNTDOWN:
-        BulletPool_ClearCircleButCountdown(pos, radius, false);
-        LaserPool_ClearCircle(pos, radius, 0, true);
+        BulletPool_ClearCircleButCountdown(pos, radius, items);
         break;
     default:
         LOG_FATAL("0x%04x is not a radius clear", (uint16_t)instr->opcode);
     }
+    // Enemies' items take the slots after the bullets' and before the
+    // lasers'.
+    EnemyPool_ClearCircle(pos, BulletPool_ClearRadius(radius), items);
+    LaserPool_ClearCircle(pos, radius, items ? LASER_CLEAR_ITEMS : 0, true);
 }
 
 ECL_STEP EnemyEcl_ExecuteShot(ENEMY *const enemy, const ECL_INSTR *const instr)
