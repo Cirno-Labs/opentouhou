@@ -43,6 +43,9 @@ static TRANSLATION *m_Translation;
 
 const PROGRAM_ASSETS *const g_Assets = &m_Assets;
 
+// Holds the [midi] section of config.ini.
+static MIDI_SETTINGS m_MidiSettings;
+
 static struct {
     uint64_t serviced_time;
     PROGRAM_KIND program;
@@ -83,6 +86,7 @@ static void M_Shutdown(void)
         Arena_Free(&m_Arena);
     }
     if (m_Program.audio_initialized) {
+        Audio_InitMidi(nullptr, nullptr);
         Audio_ShutdownDriver();
     }
     if (m_Program.scores_loaded) {
@@ -134,7 +138,7 @@ static RESULT M_Load(void)
     FAIL_IF(
         settings->difficulty < 0 || settings->difficulty > 3
             || settings->lives < 1 || settings->lives > 6 || settings->bombs < 0
-            || settings->bombs > 3 || settings->music < 0 || settings->music > 2
+            || settings->bombs > 3 || settings->music < 0 || settings->music > 3
             || settings->sound_effects < 0 || settings->sound_effects > 2,
         "Invalid TH05 settings");
     MUST(M_ImportSettings());
@@ -148,6 +152,7 @@ static RESULT M_Load(void)
     MUST(Audio_InitDriver(
         Host_GetFiles(), PMD_BOARD_86, false, Audio_IsInitialized()));
     m_Program.audio_initialized = true;
+    Audio_InitMidi(&m_MidiSettings, Host_GetFiles());
     Session_Init();
     Session_Announce();
     Arena_Create(&m_Arena, "TH05 assets", 64 * 1024 * 1024);
@@ -304,6 +309,12 @@ static bool M_Tick(const void *const input)
     return !quit;
 }
 
+static void M_LoadSettings(const INI *const ini)
+{
+    Settings_Load(ini);
+    MidiSynth_LoadSettings(ini, &m_MidiSettings);
+}
+
 const GAME_DESC g_GameDesc = {
     .id = "th05",
     .title = "東方怪綺談 ~ Mystic Square",
@@ -311,7 +322,7 @@ const GAME_DESC g_GameDesc = {
     .logical_width = 640,
     .logical_height = 400,
     .input_schema = &g_InputSchema,
-    .load_settings = Settings_Load,
+    .load_settings = M_LoadSettings,
     .save_settings = Settings_Save,
     .data_files = m_DataFiles,
     .data_file_count = ARRAY_SIZE(m_DataFiles),
