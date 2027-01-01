@@ -110,6 +110,9 @@ typedef struct {
     MENU_NAME name;
     ANM_ID root;
     ANM_ID backdrop;
+    // Set once the backdrop has its close interrupt, so M_ClearOverlay leaves
+    // it to play out its fade.
+    bool backdrop_closing;
     float saved_speed;
     int32_t saved_audio;
     int64_t timestamp;
@@ -212,16 +215,27 @@ static bool M_MoveVertical(void)
     return old != m_Pause.selection.selection;
 }
 
-static void M_CloseAnimations(void)
+static void M_CloseBackdrop(void)
 {
     Anm_Interrupt(m_Pause.backdrop, M_CLOSE_INTERRUPT);
+    m_Pause.backdrop_closing = true;
+}
+
+static void M_CloseAnimations(void)
+{
+    M_CloseBackdrop();
     Anm_Interrupt(m_Pause.root, M_CLOSE_INTERRUPT);
 }
 
+// A closing backdrop is left to fade out over whatever comes next, as the
+// original never removes it. While the pause stays registered, its draw
+// keeps taking the tint from the fading backdrop.
 static void M_ClearOverlay(void)
 {
     Anm_Remove(&m_Pause.root);
-    Anm_Remove(&m_Pause.backdrop);
+    if (!m_Pause.backdrop_closing) {
+        Anm_Remove(&m_Pause.backdrop);
+    }
     m_Pause.active = false;
     m_Pause.phase = M_IDLE;
 }
@@ -427,7 +441,7 @@ static void M_UpdatePauseChoices(void)
         M_MarkChosen(M_RETRY_CHILD);
         M_SetPhase(M_PAUSE_CLOSE);
         MenuCursor_Select(&m_Pause.selection, M_RETRY);
-        Anm_Interrupt(m_Pause.backdrop, M_CLOSE_INTERRUPT);
+        M_CloseBackdrop();
     }
     if (Buttons_IsPressed(BUTTONS_MASK_quit)) {
         Sound_PlayEffect(SOUND_EFFECT_OK);
@@ -934,6 +948,7 @@ static CHAIN_STATUS M_DrawSession(void *const arg)
     Ascii_SetFont(ASCII_FONT_NORMAL);
     if (Anm_Find(m_Pause.backdrop) == nullptr) {
         m_Pause.backdrop = 0;
+        m_Pause.backdrop_closing = false;
     } else {
         const ANM_VM *const tint =
             M_FindChild(m_Pause.backdrop, M_TEXT_SLOT, M_TINT_SCRIPT);
@@ -998,6 +1013,7 @@ static RESULT M_Begin(const SCENE from)
     m_Pause.selection.depth = 0;
     m_Pause.game.set_paused(true);
     m_Pause.backdrop = M_Spawn(M_TEXT_SLOT, M_BACKDROP_SCRIPT);
+    m_Pause.backdrop_closing = false;
     const ANM_VM *const backdrop = Anm_Find(m_Pause.backdrop);
     if (backdrop != nullptr && backdrop->sprite_data != nullptr) {
         const ANM_SPRITE *const sprite = backdrop->sprite_data;
@@ -1136,6 +1152,8 @@ void Pause_Remove(void)
         Scene_Notify(SCENE_EVENT_RESUME_GAME);
     }
     M_ClearOverlay();
+    m_Pause.backdrop = 0;
+    m_Pause.backdrop_closing = false;
     memset(&m_Pause.game, 0, sizeof(m_Pause.game));
 }
 
