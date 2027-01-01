@@ -294,9 +294,12 @@ static void M_Start(void)
     const SESSION *const session = g_Session;
     const DIALOGUE_ASSETS *const assets = m_Dialogue.assets;
     const BOSS_SURVIVOR survivor = Gameplay_GetSurvivor();
-    const DIALOGUE_SCRIPT *const script = survivor != BOSS_SURVIVOR_NONE
+    const DIALOGUE_SCRIPT *script = survivor != BOSS_SURVIVOR_NONE
         ? &assets->survivors[session->character][survivor == BOSS_SURVIVOR_YUKI]
         : &assets->scripts[session->character][session->stage];
+    if (session->demo != 0 && script->untranslated != nullptr) {
+        script = script->untranslated;
+    }
     if (m_Dialogue.script != script) {
         m_Dialogue.script = script;
         m_Dialogue.cursor = 0;
