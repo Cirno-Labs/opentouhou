@@ -468,14 +468,17 @@ static void M_EndStage(void)
     }
 }
 
-// The original loads each stage in a calc of its own, for which a replay
-// records no input. Its animations, the player's sprite and the stage
-// clear's timer still run in it.
+// The original loads each stage in a calc of its own. Its animations, the
+// player's sprite and the stage clear's timer still run in it. After a
+// clear, the replay of the stage before also takes that calc's input.
 static void M_RunLoadingCalc(void)
 {
     Anm_UpdateSecondary();
     Gui_TickStageClear();
     Anm_UpdatePrimary();
+    if (g_Session->run.stage_cleared) {
+        Replay_Step();
+    }
     Player_StepSprite();
 }
 

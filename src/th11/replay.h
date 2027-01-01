@@ -211,6 +211,11 @@ const uint8_t *Replay_GetReplayedStage(void);
 // Pauses or resumes the replay's elements.
 void Replay_SetPaused(bool paused);
 
+// Runs the replay's inputs for one calc outside the chain, as the calc
+// that loads a next stage does. Does nothing while they are paused or
+// without a replay.
+void Replay_Step(void);
+
 // Turns the frame skipping and the frame rate drawing on or off, but not
 // the inputs.
 void Replay_SetAuxiliaryEnabled(bool enabled);
