@@ -3,6 +3,7 @@
 #include "core/base/assert.h"
 #include "core/base/utils.h"
 #include "midi/mmd.h"
+#include "pc98/midi_override.h"
 #include "pc98/zun/pf.h"
 
 #include <stdio.h>
@@ -114,7 +115,13 @@ RESULT Data_LoadMidi(
     memset(out, 0, sizeof(*out));
     RESULT result = M_LoadMmd(files, "gminit.m", allocator, &out->init);
     for (size_t i = 0; IS_OK(result) && i < MUSIC_SONG_COUNT; i++) {
-        result = M_LoadMmd(files, m_SongPaths[i], allocator, &out->songs[i]);
+        // A mod's midi/<song>.mid takes the place of the MMD song.
+        result = MidiOverride_LoadSong(
+            files, m_SongPaths[i], allocator, &out->songs[i]);
+        if (IS_OK(result) && out->songs[i] == nullptr) {
+            result =
+                M_LoadMmd(files, m_SongPaths[i], allocator, &out->songs[i]);
+        }
     }
     if (!IS_OK(result)) {
         Data_FreeMidi(out);

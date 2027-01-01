@@ -4,7 +4,9 @@
 #include "core/base/assert.h"
 #include "core/base/memory.h"
 #include "core/base/utils.h"
+#include "midi/mmd.h"
 #include "midi/session.h"
+#include "midi/song.h"
 
 #include <string.h>
 
@@ -87,6 +89,8 @@ static struct {
     const MIDI_SONG *loaded;
     // Counts the 48 kHz frames rendered since Audio_InitMidi.
     uint64_t frames;
+    // Is the playing song's ticks per quarter note.
+    uint16_t quarter;
     // Counts the song's ticks up to the last fade step, as 0xcd1 does.
     uint64_t ticks;
     // Is MMD's fade volume at 0xcce, which GET_VOLUME returns.
@@ -140,7 +144,10 @@ static void M_AdvanceMidi(const uint64_t frames)
     if (!m_Midi.playing) {
         return;
     }
-    const uint64_t ticks = MidiSession_GetTicks(m_Midi.session);
+    // A mod's song counts its own ticks; MMD's fade and measure count 48 to
+    // the quarter.
+    const uint64_t ticks = MidiSession_GetTicks(m_Midi.session)
+        * MIDI_MMD_TICKS_PER_QUARTER / m_Midi.quarter;
     const uint64_t fade_ticks = M_MIDI_FADE_TICKS;
     uint64_t steps = ticks / fade_ticks - m_Midi.ticks / fade_ticks;
     m_Midi.ticks = ticks;
@@ -340,6 +347,7 @@ static void M_PlayMidi(void)
 {
     m_Midi.volume = m_Midi.speed = 0;
     m_Midi.ticks = 0;
+    m_Midi.quarter = MidiSong_GetTicksPerQuarter(m_Midi.loaded);
     m_Midi.playing = true;
     MidiSession_SetSong(m_Midi.session, m_Midi.loaded);
     MidiSession_Play(m_Midi.session);
