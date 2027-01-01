@@ -27,3 +27,21 @@ test(
   ),
   suite: 'unit',
 )
+
+# The synth opens a SoundFont that the test writes to its directory.
+test(
+  'midi/synth',
+  executable(
+    'test_midi_synth',
+    'test_synth.c',
+    'sf2/builder.c',
+    implicit_include_directories: false,
+    link_with: [
+      midi_lib, core_vfs_lib, core_config_lib, core_ini_lib, core_json_lib,
+      core_io_lib, core_base_lib,
+    ],
+    dependencies: [sdl3, cc_libm],
+  ),
+  env: {'TEST_DIR': tests_tmp / 'midi_synth'},
+  suite: 'unit',
+)

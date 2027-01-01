@@ -25,7 +25,8 @@ static void M_Open(M_FIXTURE *const fixture)
     const AUDIO_GROUP group = AUDIO_GROUP_MUSIC;
     *fixture = (M_FIXTURE) {};
     M_Check(Audio_Init());
-    M_Check(MidiSynth_Create(nullptr, &g_HeapAllocator, &fixture->synth));
+    M_Check(
+        MidiSynth_Create(nullptr, nullptr, &g_HeapAllocator, &fixture->synth));
     M_Check(MidiPlayer_Create(
         fixture->synth, &group, &g_HeapAllocator, &fixture->player));
     M_Check(MidiSong_Create(480, &g_HeapAllocator, &fixture->song));
