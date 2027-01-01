@@ -7,6 +7,8 @@
   replace, as `images/pointnum.bmp.png`.
 - Changed a picture to take the images of every patch, from the
   lowest patch up, instead of only the highest patch's.
+- Fixed a stop on Easy at low play performance, when an enemy fired
+  a ring that the tuning had cut to no bullets.
 
 ## 1.3.1 (2026-12-28)
 

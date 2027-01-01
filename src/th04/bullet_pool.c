@@ -91,7 +91,6 @@ typedef struct {
     bool turbo;
     bool fixed_speed;
     bool active;
-    bool faulted;
     bool draw_ready;
     const BFNT_PATTERN_BANK *small;
     const BFNT_PATTERN_BANK *large;
@@ -104,7 +103,7 @@ const BULLET_POOL *const g_BulletPool = &m_Bullets.view;
 
 static void M_RequireActive(void)
 {
-    ASSERT(m_Bullets.active && !m_Bullets.faulted);
+    ASSERT(m_Bullets.active);
 }
 
 static bool M_Inside(const MATH16_VECTOR point, const int16_t radius)
@@ -172,7 +171,7 @@ static void M_AddGather(const bool only)
     }
 }
 
-static RESULT M_Group(
+static void M_Group(
     const uint16_t index, const MATH16_VECTOR player, bool *const complete)
 {
     BULLET_TEMPLATE *const value = &m_Bullets.view.template;
@@ -205,15 +204,15 @@ static RESULT M_Group(
         aim = value->group == BULLET_SPREAD_AIMED;
         break;
     case BULLET_RING:
-    case BULLET_RING_AIMED:
-        if (value->count == 0) {
-            m_Bullets.faulted = true;
-            return FAIL("Bullet ring divides by zero");
-        }
-        offset = Math16_Wrap(index * 256) / value->count;
-        *complete = (int16_t)index >= (int16_t)value->count - 1;
+    case BULLET_RING_AIMED: {
+        // Easy's tuning can leave a ring with no bullets. The original then
+        // divides by zero and quits; like th05, this fires one bullet.
+        const uint8_t count = value->count == 0 ? 1 : value->count;
+        offset = Math16_Wrap(index * 256) / count;
+        *complete = (int16_t)index >= (int16_t)count - 1;
         aim = value->group == BULLET_RING_AIMED;
         break;
+    }
     case BULLET_FORCE_RANDOM:
     case BULLET_RANDOM:
     case BULLET_RANDOM_SPEED:
@@ -255,7 +254,6 @@ static RESULT M_Group(
     }
     value->velocity = Math16_ToVector(speed, (uint8_t)(offset + value->angle));
     m_Bullets.angle = (uint8_t)(offset + value->angle);
-    return OK;
 }
 
 static bool M_ClipTemplate(const MATH16_VECTOR player, bool *const player_hit)
@@ -339,7 +337,7 @@ static RESULT M_AddRaw(
         bullet->pattern = value->pattern;
         bullet->spawn_flag = spawn;
         bool complete;
-        MUST(M_Group(index, player, &complete));
+        M_Group(index, player, &complete);
         if (value->pattern >= 76) {
             bullet->pattern += ((m_Bullets.angle + 3) % 128) / 8;
         }
