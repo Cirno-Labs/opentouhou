@@ -354,6 +354,10 @@ void BulletPool_ClearRect(void);
 // ITEM_CANCEL.
 void BulletPool_ClearRectToItems(void);
 
+// Returns radius as the circle clears use it: a third of it during a
+// restricted spell card.
+float BulletPool_ClearRadius(float radius);
+
 // Cancels the bullets that touch a circle at pos of radius. During a
 // restricted spell card, the radius is a third.
 void BulletPool_ClearCircle(VEC3 pos, float radius);

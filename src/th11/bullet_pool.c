@@ -984,13 +984,16 @@ static bool M_IsCancelRestricted(void)
         && *m_Input->spell_id <= BULLET_RESTRICTED_SPELL_LAST;
 }
 
+float BulletPool_ClearRadius(const float radius)
+{
+    return M_IsCancelRestricted() ? (float)(radius / 3.0) : radius;
+}
+
 static void M_ClearCircle(
     const VEC3 pos, float radius, const bool to_items,
     const bool spare_countdown)
 {
-    if (M_IsCancelRestricted()) {
-        radius = (float)(radius / 3.0);
-    }
+    radius = BulletPool_ClearRadius(radius);
     for (int32_t i = 0; i < BULLET_COUNT; i++) {
         BULLET *const bullet = &m_Pool.bullets[i];
         if (!M_IsCancellable(bullet)
