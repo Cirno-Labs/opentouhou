@@ -131,8 +131,8 @@ static void M_BuildBulletAnm(void)
     }
 }
 
-static const bool m_SpellActive = false;
-static const int32_t m_SpellId = 0;
+static bool m_SpellActive;
+static int32_t m_SpellId;
 static BULLET_INPUT m_BulletInput;
 
 // Sets up the player as character with partner, whose shot type is the
@@ -197,6 +197,8 @@ static void M_Teardown(void)
     Mem_Free(m_Directory);
     m_ShotUpdate = SHOT_MOVE_NONE;
     memset(&fake_BombState, 0, sizeof(fake_BombState));
+    m_SpellActive = false;
+    m_SpellId = 0;
 }
 
 static void M_Run(const int32_t frames, const uint16_t word)
@@ -571,6 +573,48 @@ TEST(a_death_in_a_replay_adds_no_caution)
     CHECK_EQ_INT(g_Player->mode, PLAYER_MODE_DYING);
     CHECK_EQ_INT(g_Hint->records[STAGE_1].count, 0);
     Hint_Remove();
+    M_Teardown();
+}
+
+TEST(a_death_clear_takes_life_from_the_cancellable_enemies_around)
+{
+    M_SetupDeath(2);
+    const ENEMY_SPAWN near_spawn = { .pos = { 0.0f, 330.0f, 0.0f } };
+    const ENEMY_SPAWN far_spawn = { .pos = { 0.0f, 300.0f, 0.0f } };
+    ENEMY *const near = EnemyPool_Spawn(&near_spawn, -1);
+    ENEMY *const far = EnemyPool_Spawn(&far_spawn, -1);
+    near->flags |= ENEMY_FLAG_CANCELLABLE;
+    far->flags |= ENEMY_FLAG_CANCELLABLE;
+    near->life = 100000;
+    far->life = 100000;
+    Player_BeginCollision();
+    M_Run(40, 0);
+    CHECK_EQ_INT(g_Player->mode, PLAYER_MODE_RESPAWNING);
+    CHECK(near->life <= 1);
+    CHECK_EQ_INT(far->life, 100000);
+    for (int32_t i = 0; i < ITEM_CANCEL_COUNT; i++) {
+        CHECK_EQ_INT(g_ItemPool->cancel_items[i].state, ITEM_FREE);
+    }
+    M_Teardown();
+}
+
+TEST(a_restricted_spell_card_shrinks_the_respawn_clear_of_enemies)
+{
+    M_SetupDeath(2);
+    const ENEMY_SPAWN spawn = { .pos = { 0.0f, 450.0f, 0.0f } };
+    ENEMY *const enemy = EnemyPool_Spawn(&spawn, -1);
+    enemy->flags |= ENEMY_FLAG_CANCELLABLE;
+    enemy->life = 100000;
+    m_SpellActive = true;
+    m_SpellId = BULLET_RESTRICTED_SPELL_FIRST;
+    Player_BeginCollision();
+    // A third of the first circle, 64 + 512 / 30 pixels, and 16 more
+    // fall short of the enemy 50 pixels away.
+    M_Run(40, 0);
+    CHECK_EQ_INT(enemy->life, 100000);
+    m_SpellActive = false;
+    M_Run(1, 0);
+    CHECK(enemy->life <= 1);
     M_Teardown();
 }
 
