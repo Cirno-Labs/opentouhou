@@ -4,3 +4,4 @@
 // synth that renders it.
 
 #include "midi/sf2/bank.h"
+#include "midi/sf2/voice.h"
