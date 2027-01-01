@@ -29,6 +29,11 @@ void Stage_FreeFaded(void)
 {
 }
 
+void Stage_Step(void)
+{
+    Fake_Log("stage.step");
+}
+
 void Stage_Remove(void)
 {
     Fake_Log("~stage");

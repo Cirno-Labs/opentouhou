@@ -504,6 +504,10 @@ static void M_End(const SCENE to)
     const bool cleared = event == SCENE_EVENT_NEXT_STAGE;
     Session_SetStageCleared(cleared);
     M_EndStage();
+    // The calc that loads the next stage still runs the stage before it.
+    if (cleared) {
+        Stage_Step();
+    }
     // The scene's end shows the loading sprite for the stage that comes
     // next, and for the title.
     if (cleared || event == SCENE_EVENT_RETRY || to == SCENE_TITLE) {
