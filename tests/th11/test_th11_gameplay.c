@@ -272,8 +272,8 @@ TEST(next_stage_keeps_the_player_and_the_pools)
     CHECK(m_InGameplay);
     CHECK_EQ_STR(
         g_FakeLog.text,
-        "gui.end ~spell ~bomb ~enemies stage.load stage gui.load enemies "
-        "bomb spell ");
+        "gui.end ~spell ~bomb ~enemies stage.step stage.load stage gui.load "
+        "enemies bomb spell ");
     CHECK_EQ_INT(g_FakeLog.stage, STAGE_2);
     CHECK(g_Session->run.stage_cleared);
     M_Teardown();
