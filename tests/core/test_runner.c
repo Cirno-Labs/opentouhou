@@ -5,7 +5,7 @@
 
 #include "tests/test.h"
 
-// Skips from below the case, as the retail data helpers do.
+// Skips from a helper below the case.
 static void M_RequireMissingData(void)
 {
     TEST_SKIP("no data");

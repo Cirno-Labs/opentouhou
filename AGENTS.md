@@ -49,6 +49,10 @@ agents.
   - Where thcrap has an English patch for the game, the same holds
     with it: `_en` cases captured from the original running under
     thcrap with lang_en, against the port with the same patches.
+- Unit tests are self-sufficient: they build their inputs in code and
+  never read the original game's files, since CI has no game data. The
+  replay cases and the compare with the original check the port against
+  the real data.
 
 # Safety
 
