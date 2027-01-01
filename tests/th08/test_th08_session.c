@@ -57,6 +57,24 @@ TEST(each_add_takes_two_checksum_numbers)
     CHECK(g_Session->stats.stage_bombs_used == 0.0f);
 }
 
+TEST(a_stage_start_clears_what_the_last_fight_left)
+{
+    M_Setup(SHOT_TYPE_BARRIER_TEAM, STAGE_EXTRA, DIFFICULTY_EXTRA);
+    Session_SetBoss(true);
+    Session_SetBomb(true);
+    Session_SetDeathbombFreeze(true);
+    Session_SetFrozen(true);
+    Session_SetLastSpell(SESSION_LAST_SPELL_RUNNING);
+    Session_SetBossHitAnywhere(true);
+    Session_StartStage();
+    CHECK(!g_Session->fight.boss);
+    CHECK(!g_Session->fight.bomb);
+    CHECK(!g_Session->fight.deathbomb_freeze);
+    CHECK(!g_Session->fight.frozen);
+    CHECK_EQ_INT(g_Session->fight.last_spell, SESSION_LAST_SPELL_NONE);
+    CHECK(!g_Session->fight.boss_hit_anywhere);
+}
+
 TEST(rank_starts_by_difficulty_and_moves_within_its_bounds)
 {
     M_Setup(SHOT_TYPE_BARRIER_TEAM, STAGE_1, DIFFICULTY_HARD);

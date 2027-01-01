@@ -169,8 +169,8 @@ void Session_StartStage(void)
     s->gauge.frames = 0;
     s->gauge.low_frames = 0;
     s->gauge.high_frames = 0;
+    memset(&s->fight, 0, sizeof(s->fight));
     s->fight.last_spell = SESSION_LAST_SPELL_NONE;
-    s->fight.boss_hit_anywhere = false;
     s->night.time_orbs = 0;
     s->night.time_orbs_collected = 0;
     s->night.time_orbs_needed = 0;
