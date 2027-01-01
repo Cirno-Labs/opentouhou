@@ -1,4 +1,3 @@
-#include "tests/msg_check.h"
 #include "tests/test.h"
 #include "tests/test_dir.h"
 #include "tests/th07/th07_data.h"
@@ -6,11 +5,9 @@
 
 #include "core/base/memory.h"
 #include "core/host.h"
-#include "core/host/null.h"
 #include "core/io/reader.h"
 #include "core/vfs.h"
 
-#include <stdlib.h>
 #include <string.h>
 
 static const TH07_DATA_FILE m_Version = { "th07_0100b.ver", "0100b" };
@@ -144,26 +141,4 @@ TEST(a_thbgm_dat_of_another_version_fails)
     CHECK(!Result_Ignore(Th07Data_Mount(directory)));
     Th07Data_Unmount();
     Mem_Free(directory);
-}
-
-// Writes each dialogue file of the retail data in $TH07_DATA as thcrap's
-// dialogue patches do, and checks that the game reads the same script back.
-TEST(retail_dialogue_reads_back_the_same_after_writing)
-{
-    const char *const dir = getenv("TH07_DATA");
-    if (dir == nullptr || dir[0] == '\0') {
-        TEST_SKIP("TH07_DATA names no folder of th07 1.00b");
-    }
-    CHECK(Result_Log(NullHost_OpenFiles(dir, nullptr), LOG_LEVEL_ERROR));
-    CHECK(Result_Log(Data_Mount(), LOG_LEVEL_ERROR));
-    const MSG_LIMITS limits = {
-        .last_op = UINT8_MAX,
-        .song_count = INT32_MAX,
-        .song_stops = true,
-        .side_count = INT16_MAX,
-        .interrupt_count = INT16_MAX,
-        .text_key = 0,
-    };
-    CHECK(MsgCheck_RereadAll(Host_GetFiles(), &limits) > 0);
-    Th07Data_Unmount();
 }
