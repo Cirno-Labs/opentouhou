@@ -627,9 +627,9 @@ void Gui_SetSpellTime(
     m_Gui.spell.encoded_best = encoded_best;
 }
 
-void Gui_SetReplayClear(const bool cleared)
+void Gui_SetReplayPractice(const bool practice)
 {
-    m_Gui.replay_cleared = cleared;
+    m_Gui.replay_practice = practice;
 }
 
 void Gui_SetEnemyAnmSlot(const int32_t slot)

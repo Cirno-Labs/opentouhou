@@ -298,6 +298,7 @@ static RESULT M_StartStage(void)
     }
     MUST(EnemyPool_Register(g_Session->run.stage), "enemies");
     Gui_SetEnemyAnmSlot(EnemyEcl_GetAnmSlot(M_PORTRAIT_ANM_FILE));
+    Gui_SetReplayPractice(in_replay && g_Replay->practice);
     MUST(M_RegisterBomb());
     MUST(SpellCard_Register(&g_Player->movement.pos), "spell card");
     if (!cleared) {
