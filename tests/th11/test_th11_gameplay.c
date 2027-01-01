@@ -237,6 +237,25 @@ TEST(pausing_stops_the_stage_timer)
     M_Teardown();
 }
 
+TEST(a_pause_during_the_stage_clear_stops_the_game_once_it_ends)
+{
+    M_Setup();
+    M_Start(&m_Stage1);
+    M_Run(31);
+    const PAUSE_GAME *const pause = g_FakeLog.pause_game;
+    fake_GuiStageClearHeld = true;
+    pause->set_paused(true);
+    CHECK_EQ_INT(g_SceneGameplay.update(), CHAIN_CONTINUE);
+    CHECK_EQ_INT(*m_Frames, 31);
+    fake_GuiStageClearHeld = false;
+    CHECK_EQ_INT(g_SceneGameplay.update(), CHAIN_STOP);
+    CHECK_EQ_INT(*m_Frames, 31);
+    pause->set_paused(false);
+    M_Run(1);
+    CHECK_EQ_INT(*m_Frames, 32);
+    M_Teardown();
+}
+
 TEST(retry_starts_again_from_the_saved_start)
 {
     M_Setup();
