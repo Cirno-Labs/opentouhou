@@ -34,6 +34,17 @@ TEST(normalize_uses_float_rounded_pi_and_two_pi)
         M_GetBits(Angle_Normalize(-above)), M_GetBits(-above + MATH_TWO_PI));
 }
 
+TEST(wrapped_difference_rounds_each_step_to_float)
+{
+    // In double each wrap would round once, to 0x1.7fdca8p+1 in size.
+    const float difference =
+        Angle_WrappedDifference(0x1.8e4024p+0f, -0x1.ba8566p+0f);
+    CHECK_EQ_INT(M_GetBits(difference), M_GetBits(-0x1.7fdca6p+1f));
+    CHECK_EQ_INT(
+        M_GetBits(Angle_WrappedDifference(-0x1.ba8566p+0f, 0x1.8e4024p+0f)),
+        M_GetBits(0x1.7fdca4p+1f));
+}
+
 TEST(normalize_keeps_ordinary_angles_and_corrects_turns)
 {
     CHECK(Angle_Normalize(1.0f) == 1.0f);
