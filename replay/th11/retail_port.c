@@ -230,12 +230,15 @@ static void M_WaitForLoad(bool (*const loading)(void))
     }
 }
 
-// Tells whether the game's loading thread runs and has yet to set
-// m_GameReady. A thread that fails clears the pending flag without it.
+// Tells whether the game's loading thread has yet to set m_GameReady or
+// fail. It clears the pending flag a few steps before it sets
+// m_GameReady, so a wait on that flag lets a calc tick the loading sprite
+// before the game's tasks are enabled. The game pointer is set, as the
+// caller checked M_IsLoadingGame.
 static bool M_IsGameUnready(void)
 {
-    return *RETAIL_WORKER_PENDING_AT != 0
-        && InterlockedCompareExchange(&m_GameReady, 0, 0) == 0;
+    return InterlockedCompareExchange(&m_GameReady, 0, 0) == 0
+        && (RETAIL_GAME_PTR->flags & RETAIL_GAME_FAILED) == 0;
 }
 
 // Lets the game's loading thread finish before a calc once it runs, so
