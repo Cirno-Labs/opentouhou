@@ -3,6 +3,8 @@
 
 #include "tests/th11/fakes/fake.h"
 
+int32_t fake_BulletPoolResets;
+
 RESULT BulletPool_Register(const BULLET_INPUT *const input)
 {
     Fake_Log("bullets");
@@ -16,6 +18,7 @@ void BulletPool_Remove(void)
 
 void BulletPool_Reset(void)
 {
+    fake_BulletPoolResets++;
 }
 
 void BulletPool_SetEnabled(const bool enabled)
