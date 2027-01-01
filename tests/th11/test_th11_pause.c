@@ -33,6 +33,13 @@
 #include <math.h>
 #include <string.h>
 
+// The pause backdrop's script in the text slot (slot 0).
+#define M_BACKDROP_SCRIPT 75
+// Frames from choosing a row to the pause's exit.
+#define M_CLOSE_FRAMES 12
+// Frames after the exit by which the backdrop's fade has ended.
+#define M_FADE_FRAMES 24
+
 static char *m_Directory;
 static IMAGE m_Screen;
 static ANM_BUILDER m_Builder;
@@ -620,6 +627,24 @@ TEST(hotkey_quit_overrides_retry_and_guarded_title_honors_demo)
     M_Wait(12);
     CHECK_EQ_INT(m_Result, PAUSE_RESULT_DEMO_RETURN);
     CHECK_EQ_INT(m_Exits, 1);
+    M_Teardown();
+}
+
+TEST(a_closing_backdrop_outlives_the_pause)
+{
+    M_Setup();
+    M_Open(PAUSE_ENTRY_NORMAL);
+    Pause_Remove();
+    CHECK(M_Find(0, M_BACKDROP_SCRIPT) == nullptr);
+    CHECK(Result_Ignore(Pause_Register(&m_Game)));
+    M_Open(PAUSE_ENTRY_NORMAL);
+    M_Press(BUTTONS_MASK_quit);
+    M_Wait(M_CLOSE_FRAMES);
+    CHECK_EQ_INT(m_Exits, 1);
+    Pause_Remove();
+    CHECK(M_Find(0, M_BACKDROP_SCRIPT) != nullptr);
+    M_Wait(M_FADE_FRAMES);
+    CHECK(M_Find(0, M_BACKDROP_SCRIPT) == nullptr);
     M_Teardown();
 }
 
