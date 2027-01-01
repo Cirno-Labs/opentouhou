@@ -35,6 +35,8 @@ static bool m_Scan;
 static SCENE_FLOW m_Flow;
 static SCENE_EVENT_START_ARGS m_Launch;
 static int32_t m_Launches;
+// Holds the bytes M_WriteMetadata puts after the 8 name bytes.
+static char m_NameTail[5];
 
 static void M_WriteMetadata(
     const char *const path, const uint32_t stages, const int64_t date,
@@ -44,6 +46,7 @@ static void M_WriteMetadata(
     WRITER body;
     Writer_OpenBuffer(&body, &g_HeapAllocator, nullptr);
     uint8_t header[0x70] = {};
+    memcpy(&header[8], m_NameTail, 4);
     Writer_WriteBytes(&body, header, sizeof(header));
     int32_t count = 0;
     for (int16_t stage = 1; stage <= 7; stage++) {
@@ -277,6 +280,23 @@ TEST(numbered_cache_keeps_bytes_and_rescan_replaces_and_removes)
     CHECK_EQ_STR(Saves_GetSlot(24)->summary.name, "Replaced");
     CHECK(Saves_GetSlot(24)->summary.stages[1]);
     CHECK(!Saves_GetSlot(24)->summary.stages[7]);
+    M_CacheTeardown();
+}
+
+TEST(a_name_without_a_zero_runs_into_the_four_bytes_after_it)
+{
+    M_CacheSetup();
+    strcpy(m_NameTail, "Ai");
+    M_WriteReplay("replay/th11_01.rpy", 2, 0, "Kanfanil");
+    strcpy(m_NameTail, "Long");
+    M_WriteReplay("replay/th11_02.rpy", 2, 0, "Kanfanil");
+    memset(m_NameTail, 0, sizeof(m_NameTail));
+    M_WriteReplay("replay/th11_03.rpy", 2, 0, "Short");
+    Saves_RequestReplayScan();
+    Saves_ScanReplays();
+    CHECK_EQ_STR(Saves_GetSlot(0)->display_name, "KanfanilAi");
+    CHECK_EQ_STR(Saves_GetSlot(1)->display_name, "KanfanilLong");
+    CHECK_EQ_STR(Saves_GetSlot(2)->display_name, "Short   ");
     M_CacheTeardown();
 }
 

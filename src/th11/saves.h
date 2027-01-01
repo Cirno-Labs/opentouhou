@@ -116,6 +116,9 @@ typedef struct {
 // named replay/th11_ud????.rpy.
 #define SAVED_REPLAY_SLOT_COUNT 75
 #define SAVED_REPLAY_PATH_SIZE 0x200
+// Sizes the name a replay shows: the 12 bytes from the start of its
+// summary, and a zero.
+#define SAVED_REPLAY_NAME_BYTES 13
 
 // Holds a replay as the replay menu shows it. valid is false for a missing
 // or invalid file.
@@ -125,8 +128,9 @@ typedef struct {
     // of SCENE_EVENT_START_ARGS takes.
     char path[SAVED_REPLAY_PATH_SIZE];
     REPLAY_SUMMARY summary;
-    // Holds the player's name in CP932 bytes, one ASCII cell each.
-    char display_name[HIGH_SCORE_NAME_BYTES];
+    // Holds the player's name in CP932 bytes, one ASCII cell each, up to
+    // the first zero byte.
+    char display_name[SAVED_REPLAY_NAME_BYTES];
     // Holds the four bytes after "th11_ud" in the file name, for a replay
     // past the numbered ones.
     char user_label[5];
