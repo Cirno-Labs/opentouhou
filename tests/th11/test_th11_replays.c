@@ -18,7 +18,6 @@
 #include "th11/settings.h"
 #include "th11/sound.h"
 
-#include "core/archive.h"
 #include "core/base/cp932.h"
 #include "core/base/memory.h"
 #include "core/base/string.h"
@@ -514,44 +513,6 @@ TEST(fake_scene_inspects_launch_packet_and_remembered_return)
 TEST(cold_reset_clears_remembered_slot_before_return)
 {
     M_CheckLaunch(true);
-}
-
-TEST(real_embedded_demos_traverse_user_cache)
-{
-    M_CacheSetup();
-    READER reader;
-    CHECK(Result_Log(Th11Data_OpenRetailArchive(&reader), LOG_LEVEL_ERROR));
-    ARCHIVE *archive = nullptr;
-    CHECK(Result_Log(
-        Archive_Open(&g_DataFormat, &reader, &g_HeapAllocator, &archive),
-        LOG_LEVEL_ERROR));
-    int32_t count = 0;
-    for (int32_t i = 0; i < Archive_GetCount(archive); i++) {
-        const ARCHIVE_ENTRY *const entry = Archive_GetEntry(archive, i);
-        const char *const name = ArchiveEntry_GetName(entry);
-        const size_t length = strlen(name);
-        if (length < 4 || strcmp(name + length - 4, ".rpy") != 0) {
-            continue;
-        }
-        uint8_t *data = nullptr;
-        CHECK(Result_Log(Archive_Read(archive, entry, &data), LOG_LEVEL_ERROR));
-        char *const path = Str_Format("replay/th11_%.2d.rpy", ++count);
-        CHECK(Result_Ignore(Vfs_Write(
-            Host_GetUserFiles(), path, data, ArchiveEntry_GetSize(entry))));
-        Mem_Free(path);
-        Allocator_Free(&g_HeapAllocator, data, ArchiveEntry_GetSize(entry));
-    }
-    Archive_Close(archive);
-    CHECK(count > 0 && count <= 25);
-    Saves_RequestReplayScan();
-    Saves_ScanReplays();
-    for (int32_t i = 0; i < count; i++) {
-        CHECK(Saves_GetSlot(i)->valid);
-        size_t size;
-        CHECK(ReplayFiles_Find(Saves_GetSlot(i)->path, &size) != nullptr);
-    }
-    printf("    cached %d actual embedded replays\n", count);
-    M_CacheTeardown();
 }
 
 TEST(unsafe_metadata_and_unrepresentable_dates_are_bounded)

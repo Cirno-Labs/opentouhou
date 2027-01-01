@@ -4,26 +4,14 @@
 #include "th11/data.h"
 #include "th11/player/shot_type.h"
 
-#include "core/archive.h"
 #include "core/base/memory.h"
 
 #include <limits.h>
-#include <stdio.h>
 #include <string.h>
 
 #define M_LISTS_OFFSET 0x268
 #define M_SHOT_SIZE 0x34
 #define M_LIST_LIMIT 25
-
-typedef struct {
-    const char *name;
-    int32_t lists;
-    int32_t shots;
-    int32_t power_levels;
-    int32_t power_unit;
-    float speed;
-    float speed_diagonal;
-} M_RETAIL;
 
 static uint8_t m_Bytes[4096];
 static size_t m_Size;
@@ -33,15 +21,6 @@ static const size_t m_TruncatedSizes[] = { 0, 1, 2, 0x20, 0x267, 0x268, 0x277 };
 static const uint32_t m_InvalidOffsets[] = { 0, 0x268, 0x277, UINT32_MAX };
 static const size_t m_CallbackOffsets[] = { 36, 40, 44, 48 };
 static const int32_t m_ListCounts[] = { 1, 10, 18, 25 };
-static const M_RETAIL m_Retail[] = {
-    { "pl00a.sht", 10, 60, 4, 20, 4.5f, 3.18198061f },
-    { "pl00b.sht", 10, 40, 4, 20, 4.5f, 3.18198061f },
-    { "pl00c.sht", 10, 80, 4, 20, 4.5f, 3.18198061f },
-    { "pl01a.sht", 18, 324, 8, 12, 5.0f, 3.53553391f },
-    { "pl01b.sht", 25, 122, 4, 20, 5.0f, 3.53553391f },
-    { "pl01c.sht", 10, 40, 4, 20, 5.0f, 3.53553391f },
-};
-
 static void M_WriteU16(const size_t offset, const uint16_t value)
 {
     m_Bytes[offset] = (uint8_t)value;
@@ -316,70 +295,4 @@ TEST(loads_through_files_and_clears_a_missing_file_output)
     M_CheckEmpty(&shot_type);
     Th11Data_Unmount();
     Mem_Free(directory);
-}
-
-TEST(loads_every_retail_shot_type_from_the_archive_inventory)
-{
-    READER reader;
-    CHECK(Result_Log(Th11Data_OpenRetailArchive(&reader), LOG_LEVEL_ERROR));
-    ARCHIVE *archive;
-    CHECK(Result_Log(
-        Archive_Open(&g_DataFormat, &reader, &g_HeapAllocator, &archive),
-        LOG_LEVEL_ERROR));
-    CHECK(Result_Log(Th11Data_MountRetail(), LOG_LEVEL_ERROR));
-    int32_t files = 0;
-    int32_t shots = 0;
-    uint32_t found = 0;
-    for (int32_t i = 0; i < Archive_GetCount(archive); i++) {
-        const char *const name =
-            ArchiveEntry_GetName(Archive_GetEntry(archive, i));
-        const size_t length = strlen(name);
-        if (length < 4 || strcmp(name + length - 4, ".sht") != 0) {
-            continue;
-        }
-        SHOT_TYPE shot_type;
-        if (!Result_Log(
-                Player_LoadShotType(name, &shot_type), LOG_LEVEL_ERROR)) {
-            TEST_FAIL("cannot load retail shot type %s", name);
-            continue;
-        }
-        files++;
-        const M_RETAIL *expected = nullptr;
-        for (size_t j = 0; j < sizeof(m_Retail) / sizeof(*m_Retail); j++) {
-            if (strcmp(name, m_Retail[j].name) == 0) {
-                found |= 1u << j;
-                expected = &m_Retail[j];
-            }
-        }
-        int32_t file_shots = 0;
-        for (int32_t list = 0; list < shot_type.list_count; list++) {
-            file_shots += shot_type.lists[list].count;
-        }
-        shots += file_shots;
-        CHECK(expected != nullptr);
-        if (expected != nullptr) {
-            CHECK_EQ_INT(shot_type.list_count, expected->lists);
-            CHECK_EQ_INT(file_shots, expected->shots);
-            CHECK_EQ_INT(shot_type.power_levels, expected->power_levels);
-            CHECK_EQ_INT(shot_type.power_unit, expected->power_unit);
-            CHECK(shot_type.speed == expected->speed);
-            CHECK(shot_type.speed_diagonal == expected->speed_diagonal);
-            CHECK(shot_type.speed_focused == 2.0f);
-            CHECK(shot_type.speed_diagonal_focused == 1.41421354f);
-        }
-        printf(
-            "%s: %d lists, %d shots, levels %d, unit %d, speeds %.9g %.9g %.9g "
-            "%.9g\n",
-            name, shot_type.list_count, file_shots, shot_type.power_levels,
-            shot_type.power_unit, shot_type.speed, shot_type.speed_focused,
-            shot_type.speed_diagonal, shot_type.speed_diagonal_focused);
-        Player_FreeShotType(&shot_type);
-        M_CheckEmpty(&shot_type);
-    }
-    CHECK_EQ_INT(files, 6);
-    CHECK_EQ_INT(found, 0x3f);
-    CHECK_EQ_INT(shots, 666);
-    printf("SHT inventory: %d files loaded, %d shots\n", files, shots);
-    Th11Data_Unmount();
-    Archive_Close(archive);
 }

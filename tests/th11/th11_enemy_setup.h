@@ -18,9 +18,6 @@ void EnemySetup_BeginWith(const TH11_ECL_INSTR *initial, int32_t count);
 // Begins with a main that only waits.
 void EnemySetup_Begin(void);
 
-// Begins on the original stage 1 and Reimu A's shot type.
-void EnemySetup_BeginRetail(void);
-
 // Removes what a begin registered.
 void EnemySetup_End(void);
 

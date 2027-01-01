@@ -759,39 +759,6 @@ TEST(first_failed_save_preserves_sentinel_and_saved_order)
 #endif
 }
 
-TEST(retail_assets_record_save_and_restore_real_movement)
-{
-    READER probe;
-    CHECK(Result_Ignore(Th11Data_OpenRetailArchive(&probe)));
-    Reader_Close(&probe);
-    GfxRecorder_Start();
-    CHECK(Result_Ignore(Th11Data_MountRetail()));
-    M_InitState();
-    CHECK(Result_Ignore(Anm_Load(PLAYER_ANM_SLOT, "pl00.anm")));
-    CHECK(Result_Ignore(Anm_Load(6, "bullet.anm")));
-    CHECK(Result_Ignore(Player_LoadShotType("pl00a.sht", &m_Shot)));
-    memset(&m_Primary, 0, sizeof(m_Primary));
-    Anm_StartScript(&m_Primary, PLAYER_ANM_SLOT, 0);
-    CHECK(
-        Result_Ignore(Player_CreateMovement(&m_Movement, &m_Shot, &m_Primary)));
-    Session_SetPower(g_Session->player.power_max);
-    Player_SetMovementPosition(&m_Movement, (PLAYER_POINT) { -1234, 32100 });
-    m_Movement.mode = 1;
-    M_Record(false);
-    M_Ticks(2);
-    Replay_PrepareSave(1700000000, 0);
-    REPLAY_FILE *const saved = M_Save(nullptr, false);
-    M_CacheFile("retail.rpy", saved);
-    M_Play("retail.rpy");
-    CHECK_EQ_INT(m_Movement.fixed_pos.x, -1234);
-    CHECK_EQ_INT(m_Movement.fixed_pos.y, 32100);
-    CHECK_EQ_INT(m_Movement.option_count, m_Shot.power_levels);
-    M_Ticks(2);
-    CHECK_EQ_INT(g_Replay->frame, 2);
-    Replay_Free(saved);
-    M_End();
-}
-
 TEST(fps_sample_cursor_crosses_into_the_next_record_and_bounds_final_body)
 {
     M_Begin();

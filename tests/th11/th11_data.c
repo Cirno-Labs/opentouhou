@@ -1,6 +1,5 @@
 #include "tests/th11/th11_data.h"
 
-#include "tests/test.h"
 #include "tests/tha1_builder.h"
 #include "th11/data.h"
 
@@ -11,39 +10,7 @@
 #include "core/host/null.h"
 
 #include <SDL3/SDL.h>
-#include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
-
-// Returns the folder of the retail data that $TH11_DATA names, or skips
-// the test when it is unset.
-static const char *M_GetRetailDir(void)
-{
-    const char *const dir = getenv("TH11_DATA");
-    if (dir == nullptr || dir[0] == '\0') {
-        TEST_SKIP("TH11_DATA names no folder of th11 1.00a");
-    }
-    return dir;
-}
-
-RESULT Th11Data_OpenRetailArchive(READER *const reader)
-{
-    const char *const directory = M_GetRetailDir();
-    char path[1024];
-    snprintf(path, sizeof(path), "%s/th11.dat", directory);
-    return Reader_OpenFile(reader, path);
-}
-
-RESULT Th11Data_MountRetail(void)
-{
-    const char *const directory = M_GetRetailDir();
-    MUST(NullHost_OpenFiles(directory, nullptr));
-    const RESULT result = Data_Mount();
-    if (!IS_OK(result)) {
-        NullHost_CloseFiles();
-    }
-    return result;
-}
 
 void Th11Data_WriteArchive(
     const char *const directory, const TH11_DATA_FILE *const files,

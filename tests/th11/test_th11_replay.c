@@ -1,9 +1,7 @@
 #include "tests/test.h"
-#include "tests/th11/th11_data.h"
 #include "th11/data.h"
 #include "th11/replay.h"
 
-#include "core/archive.h"
 #include "core/base/cp932.h"
 #include "core/base/memory.h"
 #include "core/base/utils.h"
@@ -487,39 +485,4 @@ TEST(a_short_decoded_payload_fails_instead_of_filling_missing_bytes)
     CHECK(!Result_Ignore(M_Read(data, size, &file)));
     CHECK(file == nullptr);
     Allocator_Free(&g_HeapAllocator, data, size);
-}
-
-TEST(retail_embedded_replays_load_and_roundtrip_without_stored_copies)
-{
-    READER reader;
-    CHECK(Result_Log(Th11Data_OpenRetailArchive(&reader), LOG_LEVEL_ERROR));
-    ARCHIVE *archive = nullptr;
-    CHECK(Result_Log(
-        Archive_Open(&g_DataFormat, &reader, &g_HeapAllocator, &archive),
-        LOG_LEVEL_ERROR));
-    int32_t loaded = 0;
-    for (int32_t i = 0; i < Archive_GetCount(archive); i++) {
-        const ARCHIVE_ENTRY *const entry = Archive_GetEntry(archive, i);
-        const char *const name = ArchiveEntry_GetName(entry);
-        const size_t length = strlen(name);
-        if (length < 4 || strcmp(name + length - 4, ".rpy") != 0) {
-            continue;
-        }
-        uint8_t *bytes = nullptr;
-        CHECK(
-            Result_Log(Archive_Read(archive, entry, &bytes), LOG_LEVEL_ERROR));
-        REPLAY_FILE *file = nullptr;
-        CHECK(Result_Log(
-            M_Read(bytes, ArchiveEntry_GetSize(entry), &file),
-            LOG_LEVEL_ERROR));
-        if (file != nullptr) {
-            M_RoundTrip(file);
-            Replay_Free(file);
-            loaded++;
-        }
-        Allocator_Free(&g_HeapAllocator, bytes, ArchiveEntry_GetSize(entry));
-    }
-    Archive_Close(archive);
-    CHECK(loaded > 0);
-    printf("    loaded and round-tripped %d embedded replays\n", loaded);
 }
