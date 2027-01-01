@@ -92,6 +92,10 @@ void Player_Reset(void);
 // in g_Session. On failure, frees what it loaded.
 RESULT Player_Register(void);
 
+// Lets out the options for the power a new game starts with. Call it
+// after Session_StartGame.
+void Player_StartGame(void);
+
 // Removes the elements, the movement's and shots' animations, and frees the
 // files.
 void Player_Remove(void);

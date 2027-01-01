@@ -395,7 +395,6 @@ RESULT Player_Register(void)
     FrameTimer_Set(&player->invulnerable_timer, M_START_INVULNERABLE);
     const float half = player->sizes.hit_width * 0.5f;
     player->half_size = (VEC3) { half, half, 5.0f };
-    Player_RefreshOptions(&player->movement);
     M_UpdateBounds(player);
     Chain_InitElem(&m_CalcElem, M_Calc, nullptr);
     MUST(Chain_AddCalc(&m_CalcElem, M_CALC_PRIORITY));
@@ -413,6 +412,11 @@ void Player_Remove(void)
     Player_FreeShotType(&player->shot_type);
     Anm_Free(PLAYER_ANM_SLOT);
     Player_Reset();
+}
+
+void Player_StartGame(void)
+{
+    Player_RefreshOptions(&m_Player.movement);
 }
 
 void Player_StartStage(void)
