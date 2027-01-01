@@ -31,8 +31,7 @@ RESULT Gui_LoadStage(void)
     return OK;
 }
 
-void Gui_StartStage(
-    const bool skip_logo, const bool new_run, const int32_t stage_bonus)
+void Gui_StartStage(const bool skip_logo, const bool new_run)
 {
     fake_GuiNewRun = new_run;
     Fake_Log("gui.start");

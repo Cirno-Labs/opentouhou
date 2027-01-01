@@ -345,8 +345,7 @@ static void M_BeginStage(void)
     LaserPool_SetEnabled(true);
     Hint_SetEnabled(true);
     const bool skip_logo = false;
-    const int32_t stage_bonus = 0;
-    Gui_StartStage(skip_logo, first, stage_bonus);
+    Gui_StartStage(skip_logo, first);
     Gui_SetEnabled(true);
     if (!g_Session->run.in_demo) {
         M_PlayMusic();

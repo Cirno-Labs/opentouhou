@@ -425,8 +425,7 @@ RESULT Gui_LoadStage(void)
     return OK;
 }
 
-void Gui_StartStage(
-    const bool skip_logo, const bool new_run, const int32_t stage_bonus)
+void Gui_StartStage(const bool skip_logo, const bool new_run)
 {
     Gui_SetEnabled(false);
     if (m_Gui.frame == 0) {
@@ -453,7 +452,7 @@ void Gui_StartStage(
     }
     Anm_StartScript(&m_Gui.marker, ASCII_SLOT, 0);
     if (g_Session->run.stage == STAGE_1 && !g_Session->run.in_replay
-        && stage_bonus == 0) {
+        && g_Session->player.continues == 0) {
         M_Spawn(GUI_SLOT, 0x2c);
     }
     if (new_run) {

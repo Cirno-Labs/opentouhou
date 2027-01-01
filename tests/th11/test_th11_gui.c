@@ -208,7 +208,7 @@ static void M_Begin(void)
     CHECK(Result_Ignore(Anm_Load(PLAYER_ANM_SLOT, "player.anm")));
     CHECK(Result_Ignore(Anm_Load(M_ENEMY_SLOT, "enemy.anm")));
     CHECK(Result_Log(Gui_Register(&m_PlayerPos), LOG_LEVEL_ERROR));
-    Gui_StartStage(false, false, 0);
+    Gui_StartStage(false, false);
     Gui_SetEnemyAnmSlot(M_ENEMY_SLOT);
     Gui_SetEnabled(true);
     m_EventCount = 0;
@@ -307,7 +307,7 @@ TEST(registration_and_stage_start_match_embedded_scripts_and_pause_callbacks)
     CHECK_EQ_INT(g_Gui->timer_digits[1].script_index, 4);
     CHECK_EQ_INT(g_Gui->marker.script_index, 0);
     CHECK_EQ_INT(M_Vm(g_Gui->frame)->script_index, 0);
-    Gui_StartStage(true, true, 1);
+    Gui_StartStage(true, true);
     CHECK_EQ_INT(M_Vm(g_Gui->start_caption)->pending_interrupt, 3);
     CHECK_EQ_INT(M_Vm(g_Gui->difficulty_caption)->script_index, 0x3f);
     CHECK_EQ_INT(Chain_RunCalc(), CHAIN_RUN_CONTINUE);
@@ -315,6 +315,38 @@ TEST(registration_and_stage_start_match_embedded_scripts_and_pause_callbacks)
     Gui_SetEnabled(true);
     CHECK_EQ_INT(Chain_RunCalc(), CHAIN_RUN_CONTINUE);
     CHECK_EQ_INT(g_Gui->timer.current, 1);
+    M_End();
+}
+
+static void M_SetContinues(const int32_t continues)
+{
+    SESSION state = *g_Session;
+    state.player.continues = continues;
+    Session_Restore(&state);
+}
+
+static int32_t M_CountFirstStageCaptions(void)
+{
+    Anm_UpdatePrimary();
+    int32_t count = 0;
+    for (ANM_VM *vm = Anm_GetLayer(22); vm != nullptr; vm = vm->next_in_layer) {
+        if (vm->file == GUI_SLOT && vm->script_index == 0x2c) {
+            count++;
+        }
+    }
+    return count;
+}
+
+TEST(the_opening_caption_of_stage_one_needs_a_run_without_continues)
+{
+    M_Begin();
+    CHECK_EQ_INT(M_CountFirstStageCaptions(), 1);
+    M_SetContinues(1);
+    Gui_StartStage(true, false);
+    CHECK_EQ_INT(M_CountFirstStageCaptions(), 1);
+    M_SetContinues(0);
+    Gui_StartStage(true, false);
+    CHECK_EQ_INT(M_CountFirstStageCaptions(), 2);
     M_End();
 }
 

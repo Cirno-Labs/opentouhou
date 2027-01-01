@@ -252,7 +252,7 @@ static void M_Begin(void)
     CHECK(Result_Log(EnemyEcl_Load(STAGE_1), LOG_LEVEL_ERROR));
     CHECK(Result_Log(Stage_Load(STAGE_1), LOG_LEVEL_ERROR));
     CHECK(Result_Log(Gui_Register(m_PlayerPos), LOG_LEVEL_ERROR));
-    Gui_StartStage(true, false, 1);
+    Gui_StartStage(true, false);
     Gui_SetEnabled(false);
     CHECK(Result_Log(SpellCard_Register(m_PlayerPos), LOG_LEVEL_ERROR));
     SpellCard_SetEnabled(true);
