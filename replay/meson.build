@@ -132,6 +132,7 @@ bot_lib = static_library(
   'recorder/runner.c',
   'recorder/game.c',
   'recorder/host.c',
+  'recorder/fd.c',
   'recorder/plan.c',
   'recorder/session.c',
   'recorder/snapshot.c',

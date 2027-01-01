@@ -1,5 +1,7 @@
 #include "replay/recorder/snapshot.h"
 
+#include "replay/recorder/fd.h"
+
 #if SNAPSHOT_AVAILABLE
 
     #include "core/base/log.h"
@@ -22,40 +24,6 @@ typedef struct {
 
 static SNAPSHOT_SERVE m_Serve;
 static void *m_Context;
-
-static bool M_Write(const int fd, const void *const data, const size_t size)
-{
-    const uint8_t *at = data;
-    for (size_t left = size; left > 0;) {
-        const ssize_t count = send(fd, at, left, MSG_NOSIGNAL);
-        if (count < 0 && errno == EINTR) {
-            continue;
-        }
-        if (count <= 0) {
-            return false;
-        }
-        at += count;
-        left -= (size_t)count;
-    }
-    return true;
-}
-
-static bool M_Read(const int fd, void *const data, const size_t size)
-{
-    uint8_t *at = data;
-    for (size_t left = size; left > 0;) {
-        const ssize_t count = recv(fd, at, left, 0);
-        if (count < 0 && errno == EINTR) {
-            continue;
-        }
-        if (count <= 0) {
-            return false;
-        }
-        at += count;
-        left -= (size_t)count;
-    }
-    return true;
-}
 
 // Sends header and size bytes of payload in one message, with the socket
 // kept attached when it is not -1.
@@ -97,12 +65,12 @@ static bool M_SendReply(
         return true;
     }
     if ((size_t)count < sizeof(header)) {
-        return M_Write(
+        return RecorderFd_WriteAll(
                    fd, (const uint8_t *)&header + count,
                    sizeof(header) - (size_t)count)
-            && M_Write(fd, payload, (size_t)header.size);
+            && RecorderFd_WriteAll(fd, payload, (size_t)header.size);
     }
-    return M_Write(
+    return RecorderFd_WriteAll(
         fd, (const uint8_t *)payload + ((size_t)count - sizeof(header)),
         total - (size_t)count);
 }
@@ -135,7 +103,7 @@ static bool M_ReceiveReply(const int fd, M_REPLY *const header, int *const kept)
             memcpy(kept, CMSG_DATA(item), sizeof(int));
         }
     }
-    return M_Read(
+    return RecorderFd_ReadAll(
         fd, (uint8_t *)header + count, sizeof(*header) - (size_t)count);
 }
 
@@ -145,9 +113,9 @@ static bool M_ReceiveReply(const int fd, M_REPLY *const header, int *const kept)
 {
     uint8_t *request = nullptr;
     uint64_t size;
-    while (M_Read(fd, &size, sizeof(size))) {
+    while (RecorderFd_ReadAll(fd, &size, sizeof(size))) {
         request = Mem_Realloc(request, size > 0 ? (size_t)size : 1);
-        if (!M_Read(fd, request, (size_t)size)) {
+        if (!RecorderFd_ReadAll(fd, request, (size_t)size)) {
             break;
         }
         const pid_t pid = fork();
@@ -216,8 +184,8 @@ RESULT Snapshot_Request(
     M_Reap();
     const uint64_t size = request_size;
     FAIL_IF(
-        !M_Write(snapshot.fd, &size, sizeof(size))
-            || !M_Write(snapshot.fd, request, request_size),
+        !RecorderFd_WriteAll(snapshot.fd, &size, sizeof(size))
+            || !RecorderFd_WriteAll(snapshot.fd, request, request_size),
         "Cannot send a request to a snapshot: %s", strerror(errno));
     M_REPLY header;
     int fd;
@@ -225,7 +193,7 @@ RESULT Snapshot_Request(
         !M_ReceiveReply(snapshot.fd, &header, &fd),
         "A snapshot closed without a reply");
     const bool read = header.status == 0 && header.size == reply_size
-        && M_Read(snapshot.fd, reply, reply_size);
+        && RecorderFd_ReadAll(snapshot.fd, reply, reply_size);
     if (!read && fd >= 0) {
         close(fd);
     }
