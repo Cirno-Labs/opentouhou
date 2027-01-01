@@ -125,6 +125,7 @@ foreach name, lib : external_libs
 endforeach
 
 subdir('src/core')
+subdir('src/midi')
 
 # The built-in files of the games below data. Each game lists the ones that
 # it carries, and the build packs them into a zip that is linked into that

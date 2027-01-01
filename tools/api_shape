@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Compare the shape of each public symbol across the games.
 
-Reads every header under src/thNN, src/pc98 and src/stg (leaving out
+Reads every header under src/thNN, src/midi, src/pc98 and src/stg (leaving out
 vendored code) and collects what each one declares at file scope:
 functions, extern objects, typedefs, struct, union and enum types, and
 macros. Symbols with the same name form one row, whatever directory
 declares them: Session_Init in th01, th02 and th03 is one row, and so
-is SESSION. The columns are the games, then pc98 and stg.
+is SESSION. The columns are the games, then midi, pc98 and stg.
 
 Each row says where the symbol is present and whether its shape is the
 same everywhere: for a function the return type and each parameter's
@@ -62,7 +62,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SHARED_PLACES = ("pc98", "stg")
+SHARED_PLACES = ("midi", "pc98", "stg")
 NEAR_MISS_RATIO = 0.8
 
 TOKEN_RE = re.compile(

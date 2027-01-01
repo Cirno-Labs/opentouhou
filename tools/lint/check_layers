@@ -3,8 +3,9 @@
 
 Takes the paths of C files. LAYERS gives each directory the patterns of the
 includes that its files may name, from the dependencies between the layers
-in docs/ARCHITECTURE.md: core uses nothing; stg and pc98 use core;
-a game uses core and stg, and a PC-98 game pc98 too. A file belongs to
+in docs/ARCHITECTURE.md: core uses nothing; midi uses core; stg and
+pc98 use core and midi; a game uses core, midi and stg, and a PC-98
+game pc98 too. A file belongs to
 the longest directory of LAYERS that holds it. A quoted include that no
 pattern of its directory matches is an error, and so is a file in a
 directory that LAYERS lacks.
@@ -13,7 +14,7 @@ core serves every game, so a name in its code (not a comment or a string)
 names no game either: no th06_ or Th06 as a word part.
 
 Only src/patches and the programs on it know the patches: a line of
-src/core, src/stg, src/pc98 or a game, comments included, names neither
+src/core, src/midi, src/stg, src/pc98 or a game, comments included, names neither
 them nor thcrap. Vendored code is exempt.
 """
 
@@ -22,11 +23,12 @@ import sys
 from pathlib import PurePosixPath
 
 # The layers that the programs share; .clang-format groups their includes.
-SHARED = ["core", "pc98", "stg"]
+SHARED = ["core", "midi", "pc98", "stg"]
 CORE = ["core/"]
-STG = [*CORE, "stg/"]
-PC98 = [*CORE, "pc98/"]
-GAME = [*CORE, "stg/"]
+MIDI = [*CORE, r"midi[/.]"]
+STG = [*MIDI, "stg/"]
+PC98 = [*MIDI, "pc98/"]
+GAME = [*MIDI, "stg/"]
 PC98_GAME = [*GAME, "pc98/"]
 # What a replay of a Windows game uses beside the game.
 REPLAY = [*GAME, "replay/harness/", "replay/bot/", "replay/recorder", "replay/retail/"]
@@ -38,6 +40,7 @@ TEST_HELPERS = [r"tests/[^/]+$"]
 # repository root for the rest.
 LAYERS = {
     "src/core": CORE,
+    "src/midi": MIDI,
     "src/stg": STG,
     "src/pc98": PC98,
     # The patches use core, without core/host, and their mod loader stg.
@@ -172,6 +175,7 @@ LAYERS = {
     "tests": [*GAME, "replay/harness/", *TEST_HELPERS],
     "tests/compile_fail": CORE,
     "tests/core": [*CORE, *TEST_HELPERS, "tests/core/"],
+    "tests/midi": [*MIDI, *TEST_HELPERS, "tests/midi/"],
     "tests/stg": [*STG, *TEST_HELPERS, "tests/stg/"],
     "tests/pc98": [*PC98, *TEST_HELPERS, "tests/pc98/"],
     "tests/othpatch": [
@@ -271,7 +275,7 @@ MODS_RE = re.compile(
 )
 # The directories that the rule of MODS_RE covers, and the vendored code in
 # them that it leaves out.
-MODS_FREE = re.compile(r"src/(core|stg|pc98|th\d\d)/")
+MODS_FREE = re.compile(r"src/(core|midi|stg|pc98|th\d\d)/")
 VENDOR_RE = re.compile(r"/vendor/")
 # Comments, strings and char literals, which hold no names.
 TEXT_RE = re.compile(
@@ -302,7 +306,10 @@ def game_names(lines: list[str]) -> list[tuple[int, str]]:
 def directory(path: str) -> str | None:
     """Return the longest directory of LAYERS that holds path. The entry
     of tests/ holds only the files directly in it, so that a new area of
-    tests needs its own."""
+    tests needs its own. An umbrella header beside a layer's directory,
+    such as src/midi.h, belongs to that layer."""
+    if str(PurePosixPath(path).with_suffix("")) in LAYERS:
+        return str(PurePosixPath(path).with_suffix(""))
     parent = PurePosixPath(path).parent
     for candidate in (parent, *parent.parents):
         if str(candidate) in LAYERS and (
