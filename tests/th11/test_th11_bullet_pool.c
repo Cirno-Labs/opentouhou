@@ -531,6 +531,25 @@ TEST(random_modes_advance_gameplay_rng_for_angle_then_speed)
     M_End();
 }
 
+TEST(radial_conversion_squares_the_edge_in_float)
+{
+    // The edge squared rounds down in float, so a bullet that is inside
+    // in double counts as outside.
+    M_Begin();
+    const float dx = 0x1.0f3334p+5f;
+    BULLET_SHOOTER shooter = M_Shooter();
+    shooter.pos = (VEC3) { dx, 100.0f, 0.0f };
+    shooter.color = 6;
+    BulletPool_FirePattern(&shooter);
+    CHECK_EQ_INT(M_Bullet(0)->state, BULLET_FLYING);
+    M_CheckFloat(M_Bullet(0)->pos.x, dx);
+    BulletPool_ConvertRadial((VEC3) { 0.0f, 100.0f, 0.0f }, 0x1.07999ap+6f);
+    CHECK(!M_Bullet(0)->converted);
+    BulletPool_ConvertRadial((VEC3) { 0.0f, 100.0f, 0.0f }, 0x1.07999cp+6f);
+    CHECK(M_Bullet(0)->converted);
+    M_End();
+}
+
 TEST(spawn_offset_and_squared_player_cutoff_leave_cursor_on_rejection)
 {
     M_Begin();
