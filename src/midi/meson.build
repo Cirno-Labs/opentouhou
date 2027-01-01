@@ -2,6 +2,7 @@
 # layer.
 midi_lib = static_library(
   'midi',
+  'player.c',
   'smf.c',
   'song.c',
   implicit_include_directories: false,
