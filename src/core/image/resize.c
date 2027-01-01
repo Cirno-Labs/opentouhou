@@ -5,6 +5,7 @@
 
 #include <libswscale/swscale.h>
 #include <math.h>
+#include <string.h>
 
 static int32_t M_ChannelBits(const IMAGE_DEPTH depth, const int32_t channel)
 {
@@ -274,6 +275,25 @@ void Image_ResizeNearest(
     IMAGE *const image, const int32_t width, const int32_t height)
 {
     M_Resize(image, width, height, SWS_POINT | SWS_ACCURATE_RND | SWS_BITEXACT);
+}
+
+void Image_ResizePoint(
+    IMAGE *const image, const int32_t width, const int32_t height)
+{
+    // Not M_Resize: swscale's point filter centres each sample, so it picks
+    // other pixels.
+    IMAGE result = Image_Create(width, height, image->allocator);
+    for (int32_t y = 0; y < height; y++) {
+        const int32_t from_y = (int32_t)((int64_t)y * image->height / height);
+        for (int32_t x = 0; x < width; x++) {
+            const int32_t from_x = (int32_t)((int64_t)x * image->width / width);
+            const size_t from = (size_t)from_y * image->width + from_x;
+            const size_t to = (size_t)y * width + x;
+            memcpy(&result.pixels[to * 4], &image->pixels[from * 4], 4);
+        }
+    }
+    Image_Free(image);
+    *image = result;
 }
 
 void Image_ResizeTriangleDithered(
