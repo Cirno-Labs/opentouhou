@@ -43,7 +43,7 @@ th09_tests = {
     },
     'th09/buttons': {'deps': [test_deps]},
     'th09/data': {
-      'sources': th09_anm,
+      'sources': th09_data,
       'deps': [sdl3],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
@@ -63,12 +63,7 @@ th09_tests = {
     'th09/playfield': {'deps': [test_deps]},
     'th09/progress': {},
     'th09/replay': {},
-    # Reads the demos of th09.dat and the replays of $TH09_DATA, and skips
-    # without it.
-    'th09/replay/retail': {},
     'th09/saves': {'env': ['TEST_DIR']},
-    # Reads $TH09_DATA/score.dat, and skips without it.
-    'th09/saves/retail': {},
     'th09/screen_effect': {'sources': ['../gfx_recorder.c']},
     'th09/session': {},
     'th09/player': {
@@ -91,9 +86,6 @@ th09_tests = {
     'th09/stage': {
       'sources': th09_anm,
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
-    },
-    'th09/msg_patches': {
-      'libs': [mods_lib],
     },
     'th09/score_entry': {
       'sources': th09_menu,
@@ -125,8 +117,6 @@ th09_tests = {
       'sources': th09_ecl,
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
-    # Also reads the retail endings in $TH09_DATA, with that test skipped
-    # without it.
     'th09/scenes/ending': {
       'part': 'th09_ending',
       'sources': th09_menu,

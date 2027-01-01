@@ -17,7 +17,7 @@
 #define ASCII_POPUP_DIGIT_COUNT 12
 // Number the slot of capture.anm and its first sprite and script.
 // text.anm's are numbered from 0x700; capture.anm's follow its 0x24
-// sprites, more than its scripts (test_th09_data.c checks).
+// sprites, more than its scripts.
 #define ASCII_CAPTURE_SLOT 3
 #define ASCII_CAPTURE_SPRITE 0x724
 

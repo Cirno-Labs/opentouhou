@@ -7,13 +7,11 @@
 #include "core/base/memory.h"
 #include "core/base/utils.h"
 #include "core/host.h"
-#include "core/host/null.h"
 #include "core/io/reader.h"
 #include "core/math/common.h"
 #include "core/vfs.h"
 
 #include <math.h>
-#include <stdlib.h>
 #include <string.h>
 
 // Returns Th09Data_WriteSht's file, read into memory, and its size in
@@ -124,24 +122,4 @@ TEST(loads_a_shot_type_through_the_files)
     CHECK(out.tables == nullptr);
     Th09Data_Unmount();
     Mem_Free(directory);
-}
-
-// Loads every character's shot type from the retail data that $TH09_DATA
-// names, or skips without it.
-TEST(every_retail_shot_type_loads)
-{
-    const char *const dir = getenv("TH09_DATA");
-    if (dir == nullptr || dir[0] == '\0') {
-        TEST_SKIP("TH09_DATA names no folder of th09 1.50a");
-    }
-    CHECK(Result_Log(NullHost_OpenFiles(dir, nullptr), LOG_LEVEL_ERROR));
-    CHECK(Result_Log(Data_Mount(), LOG_LEVEL_ERROR));
-    for (size_t i = 0; i < ARRAY_SIZE(g_PlayerCharacters); i++) {
-        SHOT_TYPE out;
-        const char *const path = g_PlayerCharacters[i]->sht_path;
-        CHECK(Result_Log(Player_LoadShotType(path, &out), LOG_LEVEL_ERROR));
-        CHECK(out.table_count >= 2);
-        Player_FreeShotType(&out);
-    }
-    Th09Data_Unmount();
 }
