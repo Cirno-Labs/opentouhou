@@ -370,6 +370,49 @@ TEST(the_first_calc_of_the_stage_ends_the_loading_sprite)
     M_Teardown();
 }
 
+static void M_LogTick(ANM_VM *const vm)
+{
+    Fake_Log("anm.primary");
+}
+
+// Shows the loading sprite, a primary VM that logs each of its steps.
+static void M_LogPrimarySteps(void)
+{
+    Ascii_StartLoadingSprite(16, (VEC3) { 480.0f, 392.0f, 0.0f });
+    ANM_VM *const vm = Anm_Find(g_AsciiText->loading_sprite);
+    CHECK(vm != nullptr);
+    vm->on_tick = M_LogTick;
+}
+
+TEST(a_new_game_steps_the_primary_animations_before_its_load)
+{
+    M_Setup();
+    M_LoadAscii("gameplay_new_game_primary_step");
+    M_LogPrimarySteps();
+    M_Start(&m_Stage1);
+    CHECK_EQ_STR(g_FakeLog.text, "anm.primary " M_REGISTER_LOG);
+    M_Teardown();
+}
+
+TEST(a_cleared_stage_steps_the_primary_animations_after_its_load)
+{
+    M_Setup();
+    M_LoadAscii("gameplay_cleared_primary_step");
+    M_Start(&m_Stage1);
+    const int32_t calcs_before_clear = 100;
+    M_Run(calcs_before_clear);
+    M_LogPrimarySteps();
+    Fake_Clear();
+    Hook_Call(GUI_EVENT_NEXT_STAGE, nullptr);
+    Session_AdvanceStage();
+    CHECK_EQ_INT(Scene_Apply(), SCENE_APPLY_SWITCHED);
+    CHECK_EQ_STR(
+        g_FakeLog.text,
+        "gui.end ~spell ~bomb ~enemies stage.step stage.load stage gui.load "
+        "enemies bomb spell anm.primary ");
+    M_Teardown();
+}
+
 TEST(the_stage_spawns_its_main_sub_on_its_first_calc)
 {
     M_Setup();
