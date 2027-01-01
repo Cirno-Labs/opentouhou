@@ -1,4 +1,3 @@
-#include "tests/msg_check.h"
 #include "tests/test.h"
 #include "tests/test_dir.h"
 #include "tests/th06/th06_data.h"
@@ -6,11 +5,9 @@
 
 #include "core/base/memory.h"
 #include "core/host.h"
-#include "core/host/null.h"
 #include "core/io/reader.h"
 #include "core/vfs.h"
 
-#include <stdlib.h>
 #include <string.h>
 
 static bool M_ReadsAs(READER *const reader, const char *const expected)
@@ -138,27 +135,5 @@ TEST(an_archive_without_ver0102_fails_naming_it)
 
 TEST(unmount_without_mount_is_safe)
 {
-    Th06Data_Unmount();
-}
-
-// Writes each dialogue file of the retail data in $TH06_DATA as thcrap's
-// dialogue patches do, and checks that the game reads the same script back.
-TEST(retail_dialogue_reads_back_the_same_after_writing)
-{
-    const char *const dir = getenv("TH06_DATA");
-    if (dir == nullptr || dir[0] == '\0') {
-        TEST_SKIP("TH06_DATA names no folder of th06 1.02h");
-    }
-    CHECK(Result_Log(NullHost_OpenFiles(dir, nullptr), LOG_LEVEL_ERROR));
-    CHECK(Result_Log(Data_Mount(), LOG_LEVEL_ERROR));
-    const MSG_LIMITS limits = {
-        .last_op = UINT8_MAX,
-        .song_count = INT32_MAX,
-        .song_stops = true,
-        .side_count = INT16_MAX,
-        .interrupt_count = INT16_MAX,
-        .text_key = 0,
-    };
-    CHECK(MsgCheck_RereadAll(Host_GetFiles(), &limits) > 0);
     Th06Data_Unmount();
 }

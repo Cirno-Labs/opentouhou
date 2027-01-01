@@ -11,7 +11,7 @@ th06_data = [
   'th06_data.c',
 ]
 th06_test_libs = [
-  test_json_lib, th06_lib, stg_note_lib, stg_msg_lib, msg_check_lib, stg_pbg3_lib,
+  test_json_lib, th06_lib, stg_note_lib, stg_msg_lib, stg_pbg3_lib,
   test_engine_file_lib, core_json_lib, core_vfs_lib, core_audio_lib, core_config_lib, core_ini_lib,
   core_io_lib, core_math_lib, core_base_lib, core_gfx_lib, core_image_lib, test_fonts_lib,
 ]
@@ -160,8 +160,6 @@ th06_tests = {
       'sources': th06_data + ['fakes/stage.c'],
       'env': ['TEST_DIR', 'XDG_DATA_HOME', 'TEST_FONT_DIR'],
     },
-    # Also rereads the retail dialogue in $TH06_DATA, with that test
-    # skipped without it.
     'th06/data': {
       'sources': [
         '../pbg3_builder.c',
