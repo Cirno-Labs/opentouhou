@@ -58,3 +58,7 @@ void EnemyPool_ClearBand(
 void EnemyPool_CountBomb(void)
 {
 }
+
+void EnemyPool_CountDeath(void)
+{
+}

@@ -61,8 +61,13 @@
 #define M_CLEAR_ITEM_COLOR COLOR_WHITE
 // Names the heading of the item that a cleared enemy drops: up.
 #define M_CLEAR_ITEM_ANGLE (-MATH_HALF_PI)
+// Names the pool variable that counts the deaths (ECL_VAR_G0).
+#define M_DEATH_COUNT_VAR 0
 // Names the pool variable that counts the bombs (ECL_VAR_G1).
 #define M_BOMB_COUNT_VAR 1
+// Names the pool variable that lets a boss attack drop its reward
+// (ECL_VAR_G2).
+#define M_REWARD_VAR 2
 
 // Keeps an enemy from EnemyPool_KillAll unless it is ENEMY_FLAG_SWEPT.
 #define M_KILL_PROTECTED                                                       \
@@ -326,7 +331,7 @@ static int32_t M_Transition(ENEMY *const enemy)
         enemy->flags |= ENEMY_FLAG_TIMED_OUT;
         if (!g_SpellCard->bonus_frozen) {
             SpellCard_TimeOut();
-            enemy->pool->int_vars[2] = 0;
+            enemy->pool->int_vars[M_REWARD_VAR] = 0;
         }
         return interrupt->time_sub;
     }
@@ -963,6 +968,13 @@ void EnemyPool_CountBomb(void)
 {
     int32_t *const count = &m_Pool.int_vars[M_BOMB_COUNT_VAR];
     *count = (int32_t)((uint32_t)*count + 1u);
+}
+
+void EnemyPool_CountDeath(void)
+{
+    int32_t *const count = &m_Pool.int_vars[M_DEATH_COUNT_VAR];
+    *count = (int32_t)((uint32_t)*count + 1u);
+    m_Pool.int_vars[M_REWARD_VAR] = 0;
 }
 
 void Enemy_ShowSprite(ENEMY *const enemy, const int32_t slot, const bool shown)

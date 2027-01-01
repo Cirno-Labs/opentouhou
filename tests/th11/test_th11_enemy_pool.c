@@ -754,3 +754,17 @@ TEST(each_bomb_counts_in_g1)
     CHECK_EQ_INT(g_EnemyPool->int_vars[1], before + 2);
     EnemySetup_End();
 }
+
+TEST(a_death_counts_in_g0_and_withholds_the_reward_in_g2)
+{
+    EnemySetup_Begin();
+    int32_t *const vars = EnemySetup_Spawn()->pool->int_vars;
+    vars[0] = 3;
+    vars[1] = 5;
+    vars[2] = 1;
+    EnemyPool_CountDeath();
+    CHECK_EQ_INT(vars[0], 4);
+    CHECK_EQ_INT(vars[1], 5);
+    CHECK_EQ_INT(vars[2], 0);
+    EnemySetup_End();
+}
