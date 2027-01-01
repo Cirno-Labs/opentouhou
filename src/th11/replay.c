@@ -11,6 +11,7 @@
 
 #include "core/base/color.h"
 #include "core/base/cp932.h"
+#include "core/base/hook.h"
 #include "core/base/memory.h"
 #include "core/base/string.h"
 #include "core/base/utils.h"
@@ -651,6 +652,21 @@ static void M_CreateStage(
     }
 }
 
+// Puts the counters that every stage's record holds into session.
+static void M_PutStageState(SESSION *const session, const uint8_t *const record)
+{
+    session->score.value = M_GetI32(record, M_STAGE_SCORE);
+    session->player.power = M_GetI16(record, M_STAGE_POWER);
+    if (session->player.power > session->player.power_max) {
+        session->player.power = session->player.power_max;
+    }
+    session->point.value = M_Wrap(M_GetU32(record, M_STAGE_POINT) * 100u);
+    session->player.lives = M_GetI16(record, M_STAGE_LIVES);
+    session->rank = M_GetI32(record, M_STAGE_RANK);
+    session->player.continues = M_GetI32(record, M_STAGE_CONTINUES);
+    session->player.extends = M_GetI32(record, M_STAGE_EXTENDS);
+}
+
 static void M_RestoreStage(const int32_t number, const bool first)
 {
     const REPLAY_STAGE *const recorded = &m_Runtime.file->stages[number];
@@ -665,16 +681,7 @@ static void M_RestoreStage(const int32_t number, const bool first)
         state.run.partner = m_Runtime.file->partner;
         state.run.difficulty = m_Runtime.file->difficulty;
     }
-    state.score.value = M_GetI32(record, M_STAGE_SCORE);
-    state.player.power = M_GetI16(record, M_STAGE_POWER);
-    if (state.player.power > state.player.power_max) {
-        state.player.power = state.player.power_max;
-    }
-    state.point.value = M_Wrap(M_GetU32(record, M_STAGE_POINT) * 100u);
-    state.player.lives = M_GetI16(record, M_STAGE_LIVES);
-    state.rank = M_GetI32(record, M_STAGE_RANK);
-    state.player.continues = M_GetI32(record, M_STAGE_CONTINUES);
-    state.player.extends = M_GetI32(record, M_STAGE_EXTENDS);
+    M_PutStageState(&state, record);
     if (first) {
         state.player.fragments = M_GetI16(record, M_STAGE_FRAGMENTS);
         state.graze = M_GetI32(record, M_STAGE_GRAZE);
@@ -875,6 +882,18 @@ RESULT Replay_SetGame(const REPLAY_GAME *const game)
     return OK;
 }
 
+static void M_PutMovement(
+    PLAYER_MOVEMENT *const movement, const uint8_t *const record)
+{
+    const PLAYER_POINT pos = {
+        .x = M_GetI32(record, M_STAGE_X),
+        .y = M_GetI32(record, M_STAGE_Y),
+    };
+    const bool focused = M_GetU32(record, M_STAGE_FOCUS) != 0;
+    const int32_t mode = M_GetI32(record, M_STAGE_OPTION_MODE);
+    Player_RestoreMovement(movement, pos, focused, mode);
+}
+
 RESULT Replay_StartStage(PLAYER_MOVEMENT *const movement, const bool new_run)
 {
     const int32_t number = g_Session->run.stage;
@@ -885,6 +904,7 @@ RESULT Replay_StartStage(PLAYER_MOVEMENT *const movement, const bool new_run)
         movement == nullptr || movement->shot_type == nullptr
             || movement->primary == nullptr,
         "Replay requires created Movement");
+    Hook_Call(REPLAY_EVENT_STAGE_START, movement);
     const uint8_t *const record = m_Replay.mode == REPLAY_RECORD
         ? m_Runtime.stages[number].record
         : m_Runtime.file->stages[number].record;
@@ -905,18 +925,30 @@ RESULT Replay_StartStage(PLAYER_MOVEMENT *const movement, const bool new_run)
         M_PutU32(stage->record, M_STAGE_FOCUS, movement->focused ? 1 : 0);
         M_PutU32(stage->record, M_STAGE_OPTION_MODE, (uint32_t)movement->mode);
     } else {
-        Player_RestoreMovement(
-            movement,
-            (PLAYER_POINT) {
-                .x = M_GetI32(record, M_STAGE_X),
-                .y = M_GetI32(record, M_STAGE_Y),
-            },
-            M_GetU32(record, M_STAGE_FOCUS) != 0,
-            M_GetI32(record, M_STAGE_OPTION_MODE));
+        M_PutMovement(movement, record);
     }
     m_Replay.stage = number;
     m_Replay.frame = 0;
     return OK;
+}
+
+void Replay_PutStage(
+    const REPLAY_FILE *const file, PLAYER_MOVEMENT *const movement)
+{
+    const int32_t number = g_Session->run.stage;
+    if (number < 0 || number >= REPLAY_STAGE_SLOTS) {
+        return;
+    }
+    const REPLAY_STAGE *const stage = &file->stages[number];
+    const uint8_t *const record = stage->record;
+    if (record == nullptr) {
+        return;
+    }
+    SESSION session = *g_Session;
+    M_PutStageState(&session, record);
+    Session_Restore(&session);
+    Random_Seed(stage->rng_seed);
+    M_PutMovement(movement, record);
 }
 
 uint8_t *Replay_GetRecordingStage(void)

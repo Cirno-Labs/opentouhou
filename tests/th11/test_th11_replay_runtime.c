@@ -19,6 +19,7 @@
 #include "th11/session.h"
 #include "th11/sound.h"
 
+#include "core/base/hook.h"
 #include "core/base/memory.h"
 #include "core/base/string.h"
 #include "core/base/utils.h"
@@ -409,6 +410,77 @@ TEST(start_stage_snapshots_movement_and_extends)
     CHECK_EQ_INT(m_Movement.option_count, 4);
     CHECK(Anm_Find(m_Movement.options[0].full_power_vm) != nullptr);
     CHECK(m_Movement.options[0].full_power_vm > m_Movement.options[3].vm);
+    M_End();
+}
+
+static void M_TakeMovement(void *const arg, void *const data)
+{
+    *(void **)arg = data;
+}
+
+TEST(a_live_stage_takes_the_state_of_a_stage_record)
+{
+    M_Begin();
+    Session_SetPower(400);
+    Player_SetMovementPosition(&m_Movement, (PLAYER_POINT) { -111, 22222 });
+    m_Movement.focused = true;
+    m_Movement.mode = 1;
+    SESSION state = *g_Session;
+    state.score.value = 160506;
+    state.player.lives = 3;
+    state.player.continues = 1;
+    state.player.extends = 2;
+    state.rank = 7;
+    state.point.value = 123450;
+    Session_Restore(&state);
+    const uint16_t seed = g_Random->seed;
+    M_Record(false);
+    M_Ticks(1);
+    Replay_PrepareSave(1700000000, 0);
+    REPLAY_FILE *const file = M_Save(nullptr, false);
+    Replay_Discard();
+
+    // A live run of the stage stands elsewhere with other counters.
+    Session_Reset();
+    CHECK(Result_Ignore(Session_SetPowerLimits(300, 100)));
+    Random_Seed(0x5678);
+    Player_SetMovementPosition(&m_Movement, (PLAYER_POINT) { 0, 0 });
+    m_Movement.focused = false;
+    m_Movement.mode = 0;
+    void *raised = nullptr;
+    CHECK(Result_Ignore(
+        Hook_Subscribe(REPLAY_EVENT_STAGE_START, M_TakeMovement, &raised)));
+    M_Record(false);
+    Hook_Unsubscribe(REPLAY_EVENT_STAGE_START, M_TakeMovement, &raised);
+    CHECK(raised == &m_Movement);
+    (void)Random_U16();
+    Replay_PutStage(file, &m_Movement);
+    CHECK_EQ_INT(g_Session->score.value, 160506);
+    // The power stays within the live run's limit.
+    CHECK_EQ_INT(g_Session->player.power, 300);
+    CHECK_EQ_INT(g_Session->player.lives, 3);
+    CHECK_EQ_INT(g_Session->player.continues, 1);
+    CHECK_EQ_INT(g_Session->player.extends, 2);
+    CHECK_EQ_INT(g_Session->rank, 7);
+    CHECK_EQ_INT(g_Session->point.value, 123000);
+    CHECK_EQ_INT(g_Random->seed, seed);
+    CHECK_EQ_INT(g_Random->generated, 0);
+    CHECK_EQ_INT(m_Movement.fixed_pos.x, -111);
+    CHECK_EQ_INT(m_Movement.fixed_pos.y, 22222);
+    CHECK(m_Movement.focused);
+    CHECK_EQ_INT(m_Movement.mode, 1);
+    // The run stays live.
+    CHECK(g_Replay->active);
+    CHECK_EQ_INT(g_Replay->mode, REPLAY_RECORD);
+
+    // A file without the session's stage changes nothing.
+    Session_SetStage(STAGE_2);
+    state = *g_Session;
+    state.score.value = 5;
+    Session_Restore(&state);
+    Replay_PutStage(file, &m_Movement);
+    CHECK_EQ_INT(g_Session->score.value, 5);
+    Replay_Free(file);
     M_End();
 }
 
