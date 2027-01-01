@@ -206,6 +206,23 @@ static void M_EnsureTargets(void)
     Anm_StartScript(&m_State.composites[2], M_TEXT_SLOT, 81);
 }
 
+// Binds texture, or the screen when it is nullptr, as Direct3D 9's
+// SetRenderTarget does: the viewport becomes the whole target until the next
+// camera select.
+static void M_BindTarget(GFX_TEXTURE *const texture)
+{
+    Result_Log(Gfx_SetTarget(texture), LOG_LEVEL_ERROR);
+    int32_t width = 0;
+    int32_t height = 0;
+    if (texture == nullptr) {
+        Gfx_GetScreenSize(&width, &height);
+    } else {
+        width = GfxTexture_GetWidth(texture);
+        height = GfxTexture_GetHeight(texture);
+    }
+    Render_SetViewport((VIEWPORT) { 0, 0, (float)width, (float)height, 0, 1 });
+}
+
 static void M_ClearRegion(void)
 {
     const GFX_VIEW view =
@@ -228,7 +245,7 @@ static CHAIN_STATUS M_BeginFrame(void *const arg)
     m_State.shake = (VEC2) {};
     if (m_State.primary != nullptr) {
         M_ClearScreen(COLOR_WHITE);
-        Result_Log(Gfx_SetTarget(m_State.primary), LOG_LEVEL_ERROR);
+        M_BindTarget(m_State.primary);
         M_ClearRegion();
     } else {
         M_ClearScreen(m_State.clear_color);
@@ -240,7 +257,7 @@ static CHAIN_STATUS M_BeginFrame(void *const arg)
 static CHAIN_STATUS M_BindSecondary(void *const arg)
 {
     if (m_State.primary != nullptr) {
-        Result_Log(Gfx_SetTarget(m_State.secondary), LOG_LEVEL_ERROR);
+        M_BindTarget(m_State.secondary);
         M_ClearRegion();
     }
     return CHAIN_CONTINUE;
@@ -249,7 +266,7 @@ static CHAIN_STATUS M_BindSecondary(void *const arg)
 static CHAIN_STATUS M_BindPrimary(void *const arg)
 {
     if (m_State.primary != nullptr) {
-        Result_Log(Gfx_SetTarget(m_State.primary), LOG_LEVEL_ERROR);
+        M_BindTarget(m_State.primary);
         M_ClearRegion();
     }
     return CHAIN_CONTINUE;
@@ -258,7 +275,7 @@ static CHAIN_STATUS M_BindPrimary(void *const arg)
 static CHAIN_STATUS M_BindScreen(void *const arg)
 {
     if (m_State.primary != nullptr) {
-        Result_Log(Gfx_SetTarget(nullptr), LOG_LEVEL_ERROR);
+        M_BindTarget(nullptr);
         M_ClearScreen(m_State.clear_color);
     }
     return CHAIN_CONTINUE;

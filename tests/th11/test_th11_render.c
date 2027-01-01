@@ -268,9 +268,10 @@ TEST(active_viewport_survives_fog_and_origin_refresh_until_camera_selection)
     M_Teardown();
 }
 
-TEST(composites_use_text_targets_and_survive_unrelated_front_release)
+// Loads a text file whose pages 2 and 3 are render targets, so a frame
+// draws through the primary and secondary targets.
+static void M_LoadTextTargets(void)
 {
-    M_Setup("text-lifetime");
     AnmBuilder_Init(&m_Builder);
     ANM_BUILDER_ANM *const base = AnmBuilder_Add(&m_Builder, 640, 480, "@");
     for (int32_t i = 0; i < 81; i++) {
@@ -290,6 +291,12 @@ TEST(composites_use_text_targets_and_survive_unrelated_front_release)
     CHECK(Result_Log(Th11Data_Mount(m_Directory), LOG_LEVEL_ERROR));
     CHECK(Result_Log(Anm_Load(0, "text-test.anm"), LOG_LEVEL_ERROR));
     CHECK(Result_Log(Anm_Load(5, "test.anm"), LOG_LEVEL_ERROR));
+}
+
+TEST(composites_use_text_targets_and_survive_unrelated_front_release)
+{
+    M_Setup("text-lifetime");
+    M_LoadTextTargets();
     M_Spawn(ANM_SPAWN_PRIMARY_BACK, 0);
     M_Spawn(ANM_SPAWN_PRIMARY_BACK, 5);
     M_Spawn(ANM_SPAWN_PRIMARY_BACK, 19);
@@ -358,6 +365,46 @@ static int32_t M_RedOf(const GFX_TEXTURE *const texture)
         }
     }
     return -1;
+}
+
+static const GFX_RECORDED_QUAD *M_FindQuad(const int32_t red)
+{
+    for (int32_t i = 0; i < GfxRecorder_QuadCount(); i++) {
+        const GFX_RECORDED_QUAD *const quad = GfxRecorder_Quad(i);
+        if (quad->vertices[0].color.red == red) {
+            return quad;
+        }
+    }
+    return nullptr;
+}
+
+static bool M_HasScissor(
+    const GFX_RECORDED_QUAD *const quad, const VIEWPORT *const viewport)
+{
+    return quad != nullptr && quad->view.scissor_x == viewport->x
+        && quad->view.scissor_y == viewport->y
+        && quad->view.scissor_width == viewport->width
+        && quad->view.scissor_height == viewport->height;
+}
+
+TEST(binding_a_target_resets_the_viewport_until_a_camera_select)
+{
+    M_Setup("target-viewport");
+    M_LoadTextTargets();
+    M_Spawn(ANM_SPAWN_PRIMARY_BACK, 3);
+    M_Spawn(ANM_SPAWN_PRIMARY_BACK, 4);
+    M_Spawn(ANM_SPAWN_SECONDARY_BACK, ANM_LAYER_SECONDARY_FRONT);
+    M_RunFrame();
+    const VIEWPORT full = { 0.0f, 0.0f, 640.0f, 480.0f, 0.0f, 1.0f };
+    // Layer 3 draws under the background camera, layer 4 after the
+    // secondary target is bound, and the front layer under the play area.
+    CHECK(M_HasScissor(
+        M_FindQuad(3), &Render_GetCamera(RENDER_STAGE_BACKGROUND)->viewport));
+    CHECK(M_HasScissor(M_FindQuad(4), &full));
+    CHECK(M_HasScissor(
+        M_FindQuad(ANM_LAYER_SECONDARY_FRONT),
+        &Render_GetCamera(RENDER_STAGE_PLAY_AREA)->viewport));
+    M_Teardown();
 }
 
 TEST(primary_composite_takes_interrupts_only_when_stepped)
