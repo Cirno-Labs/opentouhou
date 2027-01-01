@@ -182,7 +182,7 @@ void Gui_ShowBoss(void);
 // Hides the boss bar.
 void Gui_HideBoss(void);
 
-// Hides the boss timer while blocked is set.
+// Hides the boss gauge, name and timer while blocked is set.
 void Gui_SetBossBlocked(bool blocked);
 
 // Shows life out of maximum on the boss bar. maximum must not be 0.

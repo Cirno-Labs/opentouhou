@@ -225,7 +225,7 @@ ECL_STEP EnemyEcl_ExecuteSelf(ENEMY *const enemy, const ECL_INSTR *const instr)
         break;
     case ECL_OP_SET_BOSS: {
         const int32_t slot = M_Integer(enemy, instr, 0);
-        enemy->pool->player_enabled = false;
+        enemy->pool->boss_gauge_hidden = false;
         if (slot < 0) {
             if ((enemy->flags & ENEMY_FLAG_BOSS) != 0) {
                 EnemyPool_AssignBoss(enemy->boss_index, nullptr);
@@ -379,9 +379,9 @@ ECL_STEP EnemyEcl_ExecuteSelf(ENEMY *const enemy, const ECL_INSTR *const instr)
             &enemy->ripple, M_Real(enemy, instr, 0),
             (uint32_t)M_Integer(enemy, instr, 1));
         break;
-    case ECL_OP_SET_PLAYER_ENABLED: {
+    case ECL_OP_HIDE_BOSS_GAUGE: {
         const uint32_t value = (uint32_t)M_Integer(enemy, instr, 0);
-        enemy->pool->player_enabled = (value & 1u) != 0;
+        enemy->pool->boss_gauge_hidden = (value & 1u) != 0;
         break;
     }
     case ECL_OP_SET_UPDATE_HOOK:

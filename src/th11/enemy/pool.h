@@ -319,9 +319,10 @@ struct ENEMY_POOL {
     // (EnemyPool_CountBomb).
     int32_t int_vars[ENEMY_POOL_VAR_COUNT];
     FRAME_TIMER frames;
-    // Holds what the scripts last set with ECL_OP_SET_PLAYER_ENABLED.
-    // Setting a boss clears it.
-    bool player_enabled;
+    // Holds whether the boss gauge, name and timer are hidden, as the
+    // scripts last set with ECL_OP_HIDE_BOSS_GAUGE. Setting a boss clears
+    // it.
+    bool boss_gauge_hidden;
 };
 
 extern const ENEMY_POOL *const g_EnemyPool;

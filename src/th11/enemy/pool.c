@@ -527,9 +527,6 @@ static void M_Present(ENEMY *const enemy)
     const bool spell = g_SpellCard->active;
     if (enemy->flash_frames != 0) {
         vm->use_color2 = false;
-        if ((enemy->flags & ENEMY_FLAG_BOSS) != 0) {
-            Gui_SetBossBlocked(false);
-        }
         enemy->flash_frames = M_Subtract(enemy->flash_frames, 1);
     } else if ((enemy->flags & ENEMY_FLAG_HIT) != 0) {
         vm->use_color2 = true;
@@ -668,6 +665,7 @@ static CHAIN_STATUS M_Calc(void *const arg)
         enemy = next;
     }
     FrameTimer_Tick(&m_Pool.frames, GameTime_GetSpeed());
+    Gui_SetBossBlocked(m_Pool.boss_gauge_hidden);
     const ENEMY *const boss = m_Pool.bosses[0];
     if (boss != nullptr) {
         Gui_ShowBoss();
