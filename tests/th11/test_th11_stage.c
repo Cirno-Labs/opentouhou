@@ -841,6 +841,8 @@ static void M_SetupMesh(const char *const name, const int32_t mode)
     CHECK(Result_Log(M_SetupWith(name, &std), LOG_LEVEL_ERROR));
     CHECK(Result_Log(Anm_Load(0, "stage.anm"), LOG_LEVEL_ERROR));
     M_Register();
+    // Any seed: the test counts draws, not their values.
+    Random_Seed(123);
     Random_SeedEffects(123);
 }
 
@@ -880,13 +882,15 @@ TEST(
     M_SetupMesh("mesh-radial", 2);
     M_Run(1);
     CHECK(g_Stage->mesh.radius == 190);
-    CHECK_EQ_INT(g_EffectRandom->generated, 2);
+    // The game draws the radial mesh's step from the gameplay RNG.
+    CHECK_EQ_INT(g_Random->generated, 2);
+    CHECK_EQ_INT(g_EffectRandom->generated, 0);
     CHECK_EQ_INT(g_Stage->mesh.grid.columns, 17);
     CHECK(g_Stage->mesh.grid.vertices[0].color >> 24 == 0);
     CHECK(g_Stage->mesh.grid.vertices[8 * 17 + 8].color >> 24 == 0x60);
     M_Run(45);
     CHECK(g_Stage->mesh.radius == 112);
-    CHECK_EQ_INT(g_EffectRandom->generated, 92);
+    CHECK_EQ_INT(g_Random->generated, 92);
     M_Teardown();
 }
 
