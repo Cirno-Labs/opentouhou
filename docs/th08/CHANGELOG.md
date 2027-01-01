@@ -5,6 +5,10 @@
 - Fixed "%%" in English text, which showed both percent signs.
 - Fixed the beeps of the spell card timer, which played a frame earlier
   than in the original.
+- Fixed a retry or a new game started during a bomb, which left the
+  shots at a fifth of their damage until the next bomb ended.
+- Fixed a retry or a new game started as the player was hit, which
+  could stop the stage: no background, enemies or bullets.
 
 ## 1.3.0 (2026-12-28)
 

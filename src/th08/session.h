@@ -237,8 +237,9 @@ void Session_SetUpGauge(void);
 void Session_UpdateShotIndex(void);
 
 // Starts the stage: when the one before was cleared, shows the whole
-// score; zeroes the sub rank, the stage's point items and graze; ends the
-// Last Spell and the shots' hits anywhere; zeroes the time orbs and sets
+// score; zeroes the sub rank, the stage's point items and graze; clears
+// the fight state that a retry or a new game left, such as a running bomb
+// or a freeze; zeroes the time orbs and sets
 // their quota for the stage and difficulty, 10 from Extra, or 0 in spell
 // card practice. Session_AdvanceStage moves the stage on.
 void Session_StartStage(void);
