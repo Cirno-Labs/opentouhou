@@ -3,6 +3,7 @@
 #include "core/base/memory.h"
 #include "core/base/result.h"
 #include "core/io/reader.h"
+#include "midi/synth.h"
 
 #include <stdint.h>
 
@@ -112,6 +113,8 @@ typedef struct {
     float fade_seconds;
     // Asks for a pause or a resume, after the fade.
     SOUND_PAUSE_CHANGE pause;
+    // Asks for bgm/init.mid in MIDI mode, after the music change.
+    bool midi_init;
 } SOUND_EVENTS;
 
 #define SOUND_BGM_NAME_SIZE 16
@@ -165,6 +168,10 @@ void Sound_PlayMusic(const char *path);
 // earlier in the tick.
 void Sound_StopMusic(void);
 
+// Asks for bgm/init.mid when the music plays on MIDI. Sound_PlayMusic
+// later in the tick drops it.
+void Sound_PlayMidiInit(void);
+
 // Ask for the music to pause or to resume where it is.
 void Sound_PauseMusic(void);
 void Sound_ResumeMusic(void);
@@ -193,12 +200,17 @@ void Sound_FreeBgmList(SOUND_BGM_LIST *list);
 int32_t Sound_FindBgmTrack(const SOUND_BGM_LIST *list, const char *path);
 
 // Loads the sound effects (AUDIO_GROUP_EFFECTS) and the track list
-// (bgm/thbgm.fmt, AUDIO_GROUP_MUSIC); MIDI is not ported. Without an
-// initialized core/audio, reports failure, and every other function does
-// nothing but clear the events. A missing sound effect turns off all
-// sound effects, and an unreadable track list turns off all music. Either
-// reports failure.
+// (bgm/thbgm.fmt, AUDIO_GROUP_MUSIC). Without an initialized core/audio,
+// reports failure, and every other function does nothing but clear the
+// events. A missing sound effect turns off all sound effects, and an
+// unreadable track list turns off all music. Either reports failure.
 RESULT Sound_Init(void);
+
+// Plays the music of SETTINGS_MUSIC_MIDI, after Sound_Init, on the synth
+// that settings choose. A synth that fails to open logs a warning, and the
+// wave files play instead. Fades in, down and up stay on the wave tracks.
+// settings must stay valid until Sound_Shutdown.
+void Sound_InitMidi(const MIDI_SETTINGS *settings);
 
 // Plays the events asked for since the last call and clears them.
 void Sound_Update(void);
