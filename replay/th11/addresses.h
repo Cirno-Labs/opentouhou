@@ -136,16 +136,22 @@ typedef struct {
 static_assert(sizeof(RETAIL_FRAME_TIMER) == 0x14);
 #endif
 
-// The game, at *0x4a8e88: its update and draw tasks and the stage's timer.
+// The game, at *0x4a8e88: its update and draw tasks, the stage's timer
+// and its flags word.
 typedef struct {
     uint8_t reserved_0000[0x08];
     RETAIL_TASK *update_task;
     RETAIL_TASK *draw_task;
     RETAIL_FRAME_TIMER timer;
+    uint8_t reserved_0024[0x3c];
+    // Holds RETAIL_GAME_FAILED once the loading thread failed.
+    uint32_t flags;
 } RETAIL_GAME;
 #ifdef _WIN32
 static_assert(offsetof(RETAIL_GAME, timer) == 0x10);
+static_assert(offsetof(RETAIL_GAME, flags) == 0x60);
 #endif
+#define RETAIL_GAME_FAILED 8u
 #define RETAIL_GAME_PTR (*(RETAIL_GAME *const volatile *)0x004a8e88)
 
 // The run's counters in the game's globals at 0x4a56e0: the score in
