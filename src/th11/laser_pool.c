@@ -143,17 +143,14 @@ static void M_StartSprites(LASER *const laser)
     laser->flare.draw_mode = ANM_DRAW_MODE_ROTATED;
 }
 
-static VEC3 M_RotatePoint(
-    const VEC3 pos, const VEC3 origin, const float angle, const bool wide_y)
+static VEC3 M_RotatePoint(const VEC3 pos, const VEC3 origin, const float angle)
 {
     const VEC3 delta = Vec3_Sub(pos, origin);
     const float sine = X87_Sin(-angle);
     const float cosine = X87_Cos(-angle);
     return (VEC3) {
         delta.x * cosine - sine * delta.y,
-        wide_y //
-            ? (float)((double)(delta.x * sine) + delta.y * cosine)
-            : delta.y * cosine + delta.x * sine,
+        delta.y * cosine + delta.x * sine,
         delta.z,
     };
 }
@@ -168,7 +165,7 @@ static bool M_Separated(
 static int32_t M_PlayerOverlap(
     const VEC3 pos, const float angle, const float width, const float length)
 {
-    const VEC3 center = M_RotatePoint(*m_Input->player_pos, pos, angle, false);
+    const VEC3 center = M_RotatePoint(*m_Input->player_pos, pos, angle);
     const VEC3 half = *m_Input->player_half_size;
     const VEC3 outer = {
         (float)(half.x * 16.0),
@@ -1207,7 +1204,7 @@ int32_t LaserPool_ClearCircle(
 int32_t Laser_ProbeCircle(
     const LASER *const laser, const VEC3 pos, const float radius)
 {
-    const VEC3 center = M_RotatePoint(pos, laser->pos, laser->angle, true);
+    const VEC3 center = M_RotatePoint(pos, laser->pos, laser->angle);
     const VEC3 extent = { radius, radius, radius };
     const bool separated = M_Separated(
         Vec3_Sub(center, extent), Vec3_Add(center, extent), laser->width,
@@ -1234,13 +1231,13 @@ void LaserPool_AdjustWaitingAim(const float angle_step)
             laser->warning = 0;
             const float difference =
                 Angle_WrappedDifference(laser->spawn.angle, laser->angle);
-            double advance;
-            if (!(fabsf(difference) < (double)M_AIM_THRESHOLD)) {
-                advance = difference * (double)0.1f;
+            float advance;
+            if (!(fabsf(difference) < M_AIM_THRESHOLD)) {
+                advance = difference * 0.1f;
             } else {
                 advance = difference;
             }
-            laser->angle = Angle_Normalize((float)(laser->angle + advance));
+            laser->angle = Angle_Normalize(laser->angle + advance);
         }
     }
 }
