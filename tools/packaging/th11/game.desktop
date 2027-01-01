@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Touhou 11: Subterranean Animism
+Name[ja]=東方地霊殿 ~ Subterranean Animism
+Comment=Runs the original game's data on opentouhou
+Exec=oth11
+Icon=th11
+Categories=Game;ArcadeGame;
+Terminal=false
