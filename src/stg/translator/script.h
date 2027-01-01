@@ -32,13 +32,18 @@ typedef struct {
     // Tells whether an opcode closes a box of such lines; nullptr in other
     // games.
     bool (*is_auto_end)(uint8_t opcode);
+
+    // Tells whether an opcode is left out of the scripts that the edits
+    // change; nullptr in games that keep every opcode.
+    bool (*is_deleted)(uint8_t opcode);
 } TRANSLATOR_SCRIPT_MSG_FORMAT;
 
 // Marks a role of TRANSLATOR_SCRIPT_MSG_FORMAT that no opcode has.
 #define TRANSLATOR_SCRIPT_NO_OPCODE 0xff
 
 // Replaces the text of each box of count scripts with the [lines] and [names]
-// edits of file. Lines keep their markup and translator notes. file may be
+// edits of file. Lines keep their markup and translator notes. A script that
+// the edits change loses the instructions that format deletes. file may be
 // nullptr.
 void TranslatorScript_ApplyMsg(
     MSG_SCRIPT *scripts, int32_t count, const TRANSLATION_FILE *file,

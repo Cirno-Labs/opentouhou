@@ -251,6 +251,11 @@ static void M_EditScript(
             state->time = instr.time;
             state->box = -1;
         }
+        // A deleted instruction leaves the boxes as they were.
+        if (M_IsAuto(format.is_deleted, instr.opcode)) {
+            Mem_Free(instr.text);
+            continue;
+        }
         const bool auto_line = M_IsAuto(format.is_auto_line, instr.opcode);
         const bool after_auto_line = state->last_seen >= 0
             && M_IsAuto(format.is_auto_line, (uint8_t)state->last_seen);
