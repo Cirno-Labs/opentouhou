@@ -71,6 +71,13 @@ static void M_Label(
     }
 }
 
+// Returns the value that the music row shows: MIDI, which only config.ini
+// sets, shows as FM86.
+static int32_t M_MenuMusic(const SETTINGS *const options)
+{
+    return options->music == 3 ? 2 : options->music;
+}
+
 static void M_Description(const uint8_t id)
 {
     const FONTS_TEXT *const text = &m_Menu.assets->descriptions[id];
@@ -102,6 +109,7 @@ static void M_MainRow(const int8_t choice, const uint8_t color)
 static void M_OptionRow(const int8_t choice, const uint8_t color)
 {
     const SETTINGS *const options = &g_Session->options;
+    const int32_t music = M_MenuMusic(options);
     const int16_t top = M_OptionTop(choice);
     int16_t cursor_left = 224;
     uint8_t description = 0;
@@ -124,9 +132,8 @@ static void M_OptionRow(const int8_t choice, const uint8_t color)
         break;
     case OPTION_BGM:
         M_Label(19, 224, top, color);
-        M_Label(
-            options->music == 0 ? 28 : 24 + options->music, 320, top, color);
-        description = 12 + options->music;
+        M_Label(music == 0 ? 28 : 24 + music, 320, top, color);
+        description = 12 + music;
         break;
     case OPTION_EFFECTS:
         M_Label(20, 224, top, color);
@@ -235,7 +242,7 @@ static RESULT M_ChangeOption(const bool right)
         options.bombs = (options.bombs + (right ? 1 : 2)) % 3;
         break;
     case OPTION_BGM:
-        options.music = (options.music + (right ? 1 : 2)) % 3;
+        options.music = (M_MenuMusic(&options) + (right ? 1 : 2)) % 3;
         break;
     case OPTION_EFFECTS:
         options.sound_effects = (options.sound_effects + (right ? 2 : 1)) % 3;

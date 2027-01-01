@@ -3,6 +3,7 @@
 #include "th04/session.h"
 
 #include "core/vfs.h"
+#include "midi/synth.h"
 #include "pc98/pmd.h"
 
 // clang-format off
@@ -69,6 +70,9 @@ typedef enum {
 typedef struct {
     MUSIC_MODE music;
     EFFECTS_MODE effects;
+    // Is set while config.ini picks MIDI: a mod's midi/<song>.mid then
+    // plays in place of the FM song.
+    bool midi;
 } AUDIO;
 
 extern const AUDIO *const g_Audio;
@@ -79,6 +83,11 @@ extern const AUDIO *const g_Audio;
 RESULT Audio_InitDriver(
     VFS *files, PMD_BOARD board, bool clock8, bool live_output);
 void Audio_ShutdownDriver(void);
+
+// Opens MIDI for the songs that a mod gives a .mid, on the synth that
+// settings choose, when core audio is initialized. settings and files must
+// stay valid until the next call; nullptr settings closes MIDI.
+void Audio_InitMidi(const MIDI_SETTINGS *settings, VFS *files);
 
 // Requires OPENING as the first process.
 RESULT Audio_BeginProcess(PROGRAM_KIND program, const SETTINGS *settings);
