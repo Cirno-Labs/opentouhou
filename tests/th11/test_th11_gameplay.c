@@ -73,6 +73,7 @@ static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
     [SCENE_GAMEPLAY] = SCENE_EDGES_OF(
         { .on = SCENE_EVENT_RETRY, .switch_to = SCENE_GAMEPLAY },
         { .on = SCENE_EVENT_NEXT_STAGE, .switch_to = SCENE_GAMEPLAY },
+        { .on = SCENE_EVENT_OPEN_ENDING, .switch_to = SCENE_ENDING },
         { .on = SCENE_EVENT_DONE, .switch_to = SCENE_TITLE }),
 };
 
@@ -275,6 +276,18 @@ TEST(next_stage_keeps_the_player_and_the_pools)
         "bomb spell ");
     CHECK_EQ_INT(g_FakeLog.stage, STAGE_2);
     CHECK(g_Session->run.stage_cleared);
+    M_Teardown();
+}
+
+TEST(the_last_clear_opens_the_ending_once_it_has_faded)
+{
+    M_Setup();
+    M_Start(&m_Stage1);
+    M_Run(100);
+    Hook_Call(GUI_EVENT_CLEAR_FINISHED, nullptr);
+    CHECK_EQ_INT(Scene_Apply(), SCENE_APPLY_SWITCHED);
+    CHECK(!m_InGameplay);
+    CHECK_EQ_INT(g_SceneStack->scenes[g_SceneStack->depth - 1], SCENE_ENDING);
     M_Teardown();
 }
 
