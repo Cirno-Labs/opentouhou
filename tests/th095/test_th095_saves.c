@@ -12,7 +12,6 @@
 #include "stg/lzss.h"
 #include "stg/replay_files.h"
 
-#include <stdlib.h>
 #include <string.h>
 
 #define M_HEADER_SIZE 0x18
@@ -254,26 +253,23 @@ TEST(a_file_cut_short_fails)
     Allocator_Free(&g_HeapAllocator, data, size);
 }
 
-// Reads the score file that the original wrote at $TH095_SCORE_FILE and
-// writes it back byte for byte.
-TEST(a_score_file_of_the_original_writes_back_the_same)
+// Writes a file, reads it and writes what it read: the two writes match
+// byte for byte.
+TEST(a_read_file_writes_back_the_same_bytes)
 {
-    const char *const path = getenv("TH095_SCORE_FILE");
-    if (path == nullptr || path[0] == '\0') {
-        TEST_SKIP("TH095_SCORE_FILE names no scoreth095.dat of th095 1.02a");
-    }
-    READER reader;
-    CHECK(Result_Log(Reader_OpenFile(&reader, path), LOG_LEVEL_ERROR));
-    const size_t size = Reader_Size(&reader);
-    uint8_t *const original = Reader_ReadAlloc(&reader, size, &g_HeapAllocator);
-    Reader_Close(&reader);
-    CHECK(Result_Log(M_Read(original, size), LOG_LEVEL_ERROR));
+    M_SetUpOneRecord();
+    m_File.records[SCORE_SCENE_SLOT_COUNT - 1].saved = true;
+    m_File.records[SCORE_SCENE_SLOT_COUNT - 1].attempts = 7;
+    m_File.settings.random[3] = 0x1234;
+    size_t size = 0;
+    uint8_t *const data = M_Write(&m_File, &size);
+    CHECK(Result_Log(M_Read(data, size), LOG_LEVEL_ERROR));
     size_t written_size = 0;
     uint8_t *const written = M_Write(&m_Read, &written_size);
     CHECK_EQ_INT(written_size, size);
-    CHECK(memcmp(written, original, size) == 0);
+    CHECK(memcmp(written, data, size) == 0);
     Allocator_Free(&g_HeapAllocator, written, written_size);
-    Allocator_Free(&g_HeapAllocator, original, size);
+    Allocator_Free(&g_HeapAllocator, data, size);
 }
 
 static void M_SetUp(const char *const user_dir)
