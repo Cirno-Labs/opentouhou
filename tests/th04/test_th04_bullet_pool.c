@@ -169,7 +169,7 @@ static BULLET_TEMPLATE M_Template(const uint8_t group)
     return value;
 }
 
-TEST(ring_fault_follows_clipping_and_preserves_tuned_speed)
+TEST(empty_ring_fires_one_bullet_after_clipping_and_tuning)
 {
     const MATH16_VECTOR player = { 4800, 4800 };
     M_Begin(0);
@@ -182,9 +182,13 @@ TEST(ring_fault_follows_clipping_and_preserves_tuned_speed)
     CHECK(Result_Ignore(BulletPool_Add(player, false, false, &hit)));
     CHECK_EQ_INT(g_BulletPool->template.speed, 63);
     BulletPool_SetClearTime(0);
-    CHECK(!Result_Ignore(BulletPool_Add(player, false, false, &hit)));
-    CHECK_EQ_INT(g_BulletPool->template.speed, 62);
+    CHECK(Result_Ignore(BulletPool_Add(player, false, false, &hit)));
+    CHECK_EQ_INT(g_BulletPool->template.speed, 63);
     CHECK(!hit);
+    uint8_t slowdown = 1;
+    BulletPool_Update(player, 0, 0, false, &hit, &slowdown);
+    BulletPool_Draw(false);
+    CHECK_EQ_INT(m_TinyCount, 1);
     M_End();
 
     M_Begin(0);
