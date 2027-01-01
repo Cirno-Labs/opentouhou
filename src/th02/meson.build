@@ -59,7 +59,7 @@ th02_lib = static_library(
   'assets/translator/lists.c',
   'display/video.c',
   implicit_include_directories: false,
-  dependencies: [core_dep],
+  dependencies: [core_dep, midi_dep],
   link_with: [
     pc98_pmd_lib,
     pc98_present_lib,

@@ -31,6 +31,20 @@ RESULT Data_LoadMusic(VFS *files, const ALLOCATOR *allocator, MUSIC_ASSETS *out)
         : OK;
 }
 
+RESULT Data_LoadMidi(VFS *files, const ALLOCATOR *allocator, MIDI_ASSETS *out)
+{
+    Fake_Called("Data_LoadMidi");
+    *out = (MIDI_ASSETS) {};
+    return Fake_GetReturn("Data_LoadMidi", 0) != 0
+        ? FAIL("Data_LoadMidi fake failure")
+        : OK;
+}
+
+void Data_FreeMidi(MIDI_ASSETS *assets)
+{
+    Fake_Called("Data_FreeMidi");
+}
+
 // A bank of 127 one-note effects, the smallest Pmd_Create accepts.
 RESULT Data_LoadEffects(
     VFS *files, const ALLOCATOR *allocator, PMD_EFFECTS **out)

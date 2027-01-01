@@ -52,7 +52,7 @@ static void M_Init(FIXTURE *const fixture)
     Reader_Close(&reader);
     CHECK(Result_Ignore(
         Pmd_Create(bank, PMD_BOARD_86, 200, allocator, &fixture->pmd)));
-    Audio_InitMusic(fixture->pmd, nullptr, &fixture->songs, true);
+    Audio_InitMusic(fixture->pmd, nullptr, &fixture->songs, SETTINGS_MUSIC_FM);
     Audio_LoadSong(MUSIC_OP);
 }
 
@@ -156,7 +156,7 @@ static void M_CheckFades(
         CHECK_EQ_INT(
             Pmd_GetMeasure(fixture.pmd),
             m_Boundaries[phase][count].stop_measure);
-        Audio_InitMusic(nullptr, nullptr, nullptr, false);
+        Audio_InitMusic(nullptr, nullptr, nullptr, SETTINGS_MUSIC_OFF);
         Arena_Free(&fixture.arena);
     }
 }
@@ -213,6 +213,6 @@ TEST(scene_wait_releases_at_equality_before_driver_stop)
     CHECK(Audio_IsSongFaded());
     M_Advance(&fixture, 800);
     CHECK_EQ_INT(Pmd_GetMeasure(fixture.pmd), 0);
-    Audio_InitMusic(nullptr, nullptr, nullptr, false);
+    Audio_InitMusic(nullptr, nullptr, nullptr, SETTINGS_MUSIC_OFF);
     Arena_Free(&fixture.arena);
 }

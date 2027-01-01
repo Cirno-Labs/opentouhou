@@ -4,7 +4,9 @@
 #include "core/audio.h"
 #include "core/audio/backend.h"
 #include "core/base/arena.h"
+#include "core/base/memory.h"
 #include "core/io/reader.h"
+#include "core/vfs.h"
 #include "pc98/pmd.h"
 
 #include <SDL3/SDL.h>
@@ -106,9 +108,9 @@ TEST(headless_render_and_failed_preparation_preserve_timeline)
         PmdOutput_Open(Arena_Allocator(&fixture.arena), &output)));
     CHECK(output == nullptr);
     PmdOutput_Close(output);
-    Audio_InitMusic(fixture.pmd, nullptr, nullptr, true);
+    Audio_InitMusic(fixture.pmd, nullptr, nullptr, SETTINGS_MUSIC_FM);
     M_RenderTo(1600);
-    Audio_InitMusic(nullptr, nullptr, nullptr, false);
+    Audio_InitMusic(nullptr, nullptr, nullptr, SETTINGS_MUSIC_OFF);
     OPNA_FRAME skipped[1600];
     OPNA_FRAME actual[800];
     OPNA_FRAME expected[800];
@@ -140,7 +142,7 @@ TEST(shared_pcm_reaches_mixer_with_gain_and_continuous_filter_history)
     float previous_output[2] = {};
     bool fm = false;
     bool ssg = false;
-    Audio_InitMusic(actual.pmd, output, nullptr, true);
+    Audio_InitMusic(actual.pmd, output, nullptr, SETTINGS_MUSIC_FM);
     // The live queue plays only once it holds its prime, so the mix trails
     // the render by that many frames: queue the expected samples.
     enum { PRIME = 3200, EXPECTED = PRIME * 4 * 2 };
@@ -187,7 +189,7 @@ TEST(shared_pcm_reaches_mixer_with_gain_and_continuous_filter_history)
         }
     }
     CHECK(fm && ssg);
-    Audio_InitMusic(nullptr, nullptr, nullptr, false);
+    Audio_InitMusic(nullptr, nullptr, nullptr, SETTINGS_MUSIC_OFF);
     PmdOutput_Close(output);
     Audio_Shutdown();
     M_Close(&actual);
@@ -228,4 +230,29 @@ TEST(synthetic_music_and_effect_pcm_is_stable_through_fades_and_restarts)
     CHECK(fm && ssg);
     CHECK(hash == UINT64_C(16500819778359123827));
     M_Close(&fixture);
+}
+
+TEST(a_synth_that_fails_to_open_leaves_the_music_on_fm)
+{
+    CHECK(Result_Ignore(Audio_Init()));
+    FIXTURE fixture;
+    M_Init(&fixture);
+    const MIDI_ASSETS songs = {};
+    const MIDI_SETTINGS settings = {
+        .synth = MIDI_SYNTH_SC88,
+        .roms = "missing",
+    };
+    VFS *const files = Vfs_Create(&g_HeapAllocator);
+    Audio_InitMidi(&songs, &settings, files);
+    CHECK(Audio_IsMidiPossible());
+    Audio_InitMusic(fixture.pmd, nullptr, nullptr, SETTINGS_MUSIC_MIDI);
+    CHECK(!Audio_IsMidiPossible());
+    CHECK(Audio_IsMusicOn());
+    Audio_RestartMusic(SETTINGS_MUSIC_MIDI);
+    CHECK(!Audio_IsMidiPossible());
+    Audio_InitMusic(nullptr, nullptr, nullptr, SETTINGS_MUSIC_OFF);
+    Audio_InitMidi(nullptr, nullptr, nullptr);
+    Vfs_Destroy(files);
+    M_Close(&fixture);
+    Audio_Shutdown();
 }

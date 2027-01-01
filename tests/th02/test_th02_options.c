@@ -128,13 +128,15 @@ TEST(music_changes_restart_the_music_in_both_directions)
     M_Frame(GAME_KEY_RIGHT | GAME_KEY_LEFT);
     CHECK_EQ_INT(g_Settings->music, SETTINGS_MUSIC_FM);
     CHECK_EQ_INT(Fake_CallCount("Audio_RestartMusic"), 2);
-    CHECK_EQ_INT(Fake_GetReturn("Audio_RestartMusic:on", -1), 1);
+    CHECK_EQ_INT(
+        Fake_GetReturn("Audio_RestartMusic:music", -1), SETTINGS_MUSIC_FM);
     M_SetMusic(SETTINGS_MUSIC_MIDI);
     M_Frame(0);
     M_Frame(GAME_KEY_RIGHT);
     CHECK_EQ_INT(g_Settings->music, SETTINGS_MUSIC_OFF);
     CHECK_EQ_INT(Fake_CallCount("Audio_RestartMusic"), 3);
-    CHECK_EQ_INT(Fake_GetReturn("Audio_RestartMusic:on", -1), 0);
+    CHECK_EQ_INT(
+        Fake_GetReturn("Audio_RestartMusic:music", -1), SETTINGS_MUSIC_OFF);
     M_Free(&f);
 }
 
@@ -156,7 +158,8 @@ TEST(reset_restores_defaults_and_the_resident_reset_marker)
     CHECK_EQ_INT(g_Session->unused_2, 1);
     CHECK_EQ_INT(g_Session->score, 1234);
     CHECK_EQ_INT(Fake_CallCount("Audio_RestartMusic"), 1);
-    CHECK_EQ_INT(Fake_GetReturn("Audio_RestartMusic:on", -1), 1);
+    CHECK_EQ_INT(
+        Fake_GetReturn("Audio_RestartMusic:music", -1), SETTINGS_MUSIC_FM);
     M_Free(&f);
 }
 

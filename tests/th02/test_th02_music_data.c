@@ -9,6 +9,7 @@
 #include "pc98/pmd.h"
 #include "pc98/pmd/data.h"
 
+#include <stdio.h>
 #include <string.h>
 
 #define M_SIZE 161
@@ -229,5 +230,45 @@ TEST(whole_music_cache_survives_namespace_closure_and_failed_load)
         Pmd_Stop(pmd);
     }
     Arena_Free(&arena);
+    Mem_Free(directory);
+}
+
+TEST(loads_every_mmd_song_and_gminit_or_none)
+{
+    char *const directory = TestDir_Prepare("midi-assets");
+    // Is an MMD song whose 18 tracks all end at once.
+    uint8_t bytes[0x4d] = { 120 };
+    for (int i = 0; i < 18; i++) {
+        bytes[2 + 4 * i] = 0x4c;
+    }
+    bytes[0x4c] = 0xfe;
+    char *path = TestDir_Join(directory, "gminit.mmd");
+    TestDir_Write(path, bytes, sizeof(bytes));
+    Mem_Free(path);
+    VFS *files = Vfs_Create(&g_HeapAllocator);
+    CHECK(Result_Ignore(Vfs_MountDir(files, "", directory, 0, true)));
+    TEST_ALLOCATOR allocator;
+    TestAllocator_Init(&allocator);
+    MIDI_ASSETS assets;
+    CHECK(!Result_Ignore(Data_LoadMidi(files, &allocator.allocator, &assets)));
+    const MIDI_ASSETS empty = {};
+    CHECK(memcmp(&assets, &empty, sizeof(assets)) == 0);
+    for (int i = 0; i < MUSIC_SONG_COUNT; i++) {
+        char name[16];
+        snprintf(name, sizeof(name), "%smd", m_Paths[i]);
+        path = TestDir_Join(directory, name);
+        TestDir_Write(path, bytes, sizeof(bytes));
+        Mem_Free(path);
+    }
+    CHECK(Result_Log(
+        Data_LoadMidi(files, &allocator.allocator, &assets), LOG_LEVEL_ERROR));
+    Vfs_Destroy(files);
+    CHECK(assets.init != nullptr);
+    for (size_t i = 0; i < MUSIC_SONG_COUNT; i++) {
+        CHECK_EQ_INT(MidiSong_GetTicksPerQuarter(assets.songs[i]), 48);
+    }
+    Data_FreeMidi(&assets);
+    CHECK(memcmp(&assets, &empty, sizeof(assets)) == 0);
+    CHECK_EQ_INT(allocator.live_blocks, 0);
     Mem_Free(directory);
 }
