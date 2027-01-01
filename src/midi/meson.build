@@ -28,6 +28,7 @@ midi_lib = static_library(
   'sf2/effects.c',
   'sf2/synth.c',
   'sf2/voice.c',
+  'sc88/h8500.c',
   midi_system_source,
   implicit_include_directories: false,
   dependencies: [midi_system, cc_libm],
