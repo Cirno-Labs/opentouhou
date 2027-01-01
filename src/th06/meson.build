@@ -59,11 +59,12 @@ th06_lib = static_library(
   'strings.c',
   'game_time.c',
   implicit_include_directories: false,
-  dependencies: [core_dep],
+  dependencies: [core_dep, midi_dep],
   link_with: [
     stg_angle_lib,
     stg_chain_lib,
     stg_engine_text_lib,
+    stg_midi_music_lib,
     stg_msg_lib,
     stg_note_lib,
     stg_pbg3_lib,

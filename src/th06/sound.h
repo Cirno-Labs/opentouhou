@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core/base/result.h"
+#include "midi/synth.h"
 
 #include <stdint.h>
 
@@ -99,6 +100,11 @@ void Sound_FadeOutMusic(float seconds);
 // unreadable sound effect also reports failure and mutes all effects; the
 // music still plays.
 RESULT Sound_Init(void);
+
+// Plays the music of SETTINGS_MUSIC_MIDI, after Sound_Init, on the synth
+// that settings choose. A synth that fails to open logs a warning, and the
+// wave files play instead. settings must stay valid until Sound_Shutdown.
+void Sound_InitMidi(const MIDI_SETTINGS *settings);
 
 // Plays the events of the tick that ran, then clears them.
 void Sound_Update(void);
