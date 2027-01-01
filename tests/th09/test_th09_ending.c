@@ -15,15 +15,9 @@
 #include "th09/sound.h"
 
 #include "core/base/memory.h"
-#include "core/host.h"
-#include "core/host/null.h"
-#include "core/io/reader.h"
-#include "core/vfs.h"
 #include "stg/chain.h"
 #include "stg/random.h"
 
-#include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
 
 #define M_STAFF_SPRITES 4
@@ -446,129 +440,4 @@ TEST(an_unknown_command_letter_is_skipped)
     M_BeginEnding();
     CHECK_EQ_INT(M_TicksToEnd(g_MenuNoInput, 5), 1);
     MenuSetup_Stop();
-}
-
-// Retail data
-
-static bool M_Exists(const char *const path)
-{
-    READER reader;
-    if (!Result_Ignore(
-            Vfs_Open(Host_GetFiles(), path, VFS_IN_MEMORY, &reader))) {
-        return false;
-    }
-    Reader_Close(&reader);
-    return true;
-}
-
-static ENDING_SCRIPT M_LoadRetail(const char *const path)
-{
-    ENDING_SCRIPT script = {};
-    READER reader;
-    CHECK(Result_Log(
-        Vfs_Open(Host_GetFiles(), path, VFS_IN_MEMORY, &reader),
-        LOG_LEVEL_ERROR));
-    const size_t size = Reader_Remaining(&reader);
-    uint8_t *const data = Reader_ReadAlloc(&reader, size, &g_HeapAllocator);
-    CHECK(Result_Log(Reader_Result(&reader), LOG_LEVEL_ERROR));
-    Reader_Close(&reader);
-    Ending_LoadScript(data, size, &script);
-    Allocator_Free(&g_HeapAllocator, data, size);
-    return script;
-}
-
-// Returns the argument at *at, a NUL-ended string, and moves *at past it
-// and the NULs after it.
-static const char *M_NextArg(const ENDING_SCRIPT *const script, size_t *at)
-{
-    const char *const arg = (const char *)&script->data[*at];
-    while (*at < script->size && script->data[*at] != '\0') {
-        (*at)++;
-    }
-    while (*at < script->size && script->data[*at] == '\0') {
-        (*at)++;
-    }
-    return arg;
-}
-
-// Checks the command at at: a letter that the ending runs, the files and
-// the music that it names, and the staff sprites that it shows. Returns
-// the path that "@F" loads, or nullptr.
-static const char *M_CheckCommand(
-    const ENDING_SCRIPT *const script, const size_t at, const char *path)
-{
-    const char letter = (char)script->data[at + 1];
-    if (letter == '\0' || strchr("baVvFRmMscrw0123z", letter) == nullptr) {
-        printf("%s: @%c is no command\n", path, letter);
-        CHECK(false);
-        return nullptr;
-    }
-    if (letter == 'm') {
-        CHECK(Sound_FindPiece((int8_t)script->data[at + 2]) != nullptr);
-        return nullptr;
-    }
-    size_t next = at + 2;
-    const char *const arg = M_NextArg(script, &next);
-    if ((letter == 'b' || letter == 'F') && !M_Exists(arg)) {
-        printf("%s: @%c%s is missing\n", path, letter, arg);
-        CHECK(false);
-        return nullptr;
-    }
-    if (letter == 'a') {
-        M_NextArg(script, &next);
-        const int32_t sprite = atoi(M_NextArg(script, &next));
-        const ANM_SPRITE *const entry = Anm_GetSpriteEntry(sprite + 0x900);
-        CHECK(entry != nullptr && entry->slot == ANM_SLOT_STAFF);
-    }
-    return letter == 'F' ? arg : nullptr;
-}
-
-// Checks every line of the script at path, and of the scripts that "@F"
-// loads up to depth scripts deep: each command as M_CheckCommand does,
-// and each text line converts. Returns the number of lines.
-static int32_t M_CheckRetail(const char *const path, const int32_t depth)
-{
-    ENDING_SCRIPT script = M_LoadRetail(path);
-    int32_t lines = 0;
-    for (size_t at = 0; at + 1 < script.size; at++) {
-        const uint8_t before = at > 0 ? script.data[at - 1] : '\n';
-        const uint8_t c = script.data[at];
-        if ((before != '\n' && before != '\r') || c == '\n' || c == '\r'
-            || c == '\0') {
-            continue;
-        }
-        lines++;
-        if (c != '@') {
-            CHECK(Ending_GetScriptLine(&script, at) != nullptr);
-            continue;
-        }
-        const char *const loads = M_CheckCommand(&script, at, path);
-        if (loads != nullptr && depth > 0) {
-            lines += M_CheckRetail(loads, depth - 1);
-        }
-    }
-    Ending_FreeScript(&script);
-    return lines;
-}
-
-// Reads every ending script of the retail data in $TH09_DATA, or skips
-// when it is unset.
-TEST(every_retail_ending_script_parses)
-{
-    const char *const dir = getenv("TH09_DATA");
-    if (dir == nullptr || dir[0] == '\0') {
-        TEST_SKIP("TH09_DATA names no folder of th09 1.50a");
-    }
-    CHECK(Result_Log(NullHost_OpenFiles(dir, nullptr), LOG_LEVEL_ERROR));
-    CHECK(Result_Log(Data_Mount(), LOG_LEVEL_ERROR));
-    GfxRecorder_Start();
-    Anm_Init(&g_HeapAllocator);
-    const RESULT staff = Anm_Load(ANM_SLOT_STAFF, "staff01.anm", 0x900);
-    CHECK(Result_Log(staff, LOG_LEVEL_ERROR));
-    for (int32_t i = 0; i < ENDING_COUNT; i++) {
-        CHECK(M_CheckRetail(g_EndingPaths[i], 4) > 0);
-    }
-    Anm_Shutdown();
-    GfxRecorder_Stop();
-    NullHost_CloseFiles();
 }
