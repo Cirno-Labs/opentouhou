@@ -469,13 +469,14 @@ static void M_EndStage(void)
 }
 
 // The original loads each stage in a calc of its own, for which a replay
-// records no input. Its animations and the stage clear's timer still run
-// in it.
+// records no input. Its animations, the player's sprite and the stage
+// clear's timer still run in it.
 static void M_RunLoadingCalc(void)
 {
     Anm_UpdateSecondary();
     Gui_TickStageClear();
     Anm_UpdatePrimary();
+    Player_StepSprite();
 }
 
 static RESULT M_Begin(const SCENE from)
