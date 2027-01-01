@@ -151,6 +151,7 @@ test_host_fake = static_library(
 
 subdir('core/host')
 subdir('midi')
+subdir('midi/sf2')
 subdir('stg')
 subdir('patches')
 subdir('replay')
