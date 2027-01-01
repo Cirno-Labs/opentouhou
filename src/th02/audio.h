@@ -1,11 +1,13 @@
 #pragma once
 
-// Keeps PMD rendering in step with each frame's measured samples. Owns song
-// changes, fades and huuma.efc effect priorities.
+// Keeps PMD and MIDI rendering in step with each frame's measured samples.
+// Owns song changes, fades and huuma.efc effect priorities.
 
 #include "th02/assets/loaders/data.h"
 #include "th02/input.h"
+#include "th02/settings.h"
 
+#include "midi/synth.h"
 #include "pc98/pmd.h"
 
 // clang-format off
@@ -40,12 +42,34 @@ RESULT Audio_Begin(const INPUT_TIME_SAMPLE *samples, size_t count);
 // Ends the tick; fails as Audio_Begin does.
 RESULT Audio_End(void);
 
-// Binds the driver and output to the clock and the songs to the player
-// until the next call, with the music on or off; a null pmd stops both.
-void Audio_InitMusic(
-    PMD *pmd, PMD_OUTPUT *output, const MUSIC_ASSETS *songs, bool on);
+// Binds the MMD songs, and the synth settings and files to open them
+// with, until the next call. Null songs keep the music on FM.
+void Audio_InitMidi(
+    const MIDI_ASSETS *songs, const MIDI_SETTINGS *settings, VFS *files);
 
+// Binds the driver and output to the clock and the songs to the player
+// until the next call, with the music setting; a null pmd stops both.
+// MIDI music that cannot open the synth logs a warning and plays on FM.
+void Audio_InitMusic(
+    PMD *pmd, PMD_OUTPUT *output, const MUSIC_ASSETS *songs,
+    SETTINGS_MUSIC music);
+
+// Reports whether MIDI songs are bound and the synth has not failed.
+bool Audio_IsMidiPossible(void);
+
+// Loads song for the driver the music plays on.
 void Audio_LoadSong(MUSIC_ID song);
+
+// Loads song for MIDI only, or for FM while MIDI is not possible. The
+// song that plays keeps playing.
+void Audio_LoadMidiSong(MUSIC_ID song);
+
+// Loads song for FM only.
+void Audio_LoadFmSong(MUSIC_ID song);
+
+// Loads GMINIT for MIDI and starts it while the music is on, as each OP
+// start does; does nothing while MIDI is not possible.
+void Audio_PlayMidiInit(void);
 
 // Starts the loaded song, or stops the music while off or nothing is loaded.
 void Audio_StartSong(void);
@@ -60,13 +84,15 @@ void Audio_FadeSong(int8_t speed);
 // Reports whether the fade reached silence; true while unbound.
 bool Audio_IsSongFaded(void);
 
-// Returns the driver's measure while the music is on, else 0.
+// Returns the driver's measure while the music is on, else 0. On MIDI a
+// measure is 192 ticks, as th02 asks MMD.
 uint16_t Audio_GetSongMeasure(void);
 
 bool Audio_IsMusicOn(void);
 
-// Stops the song and restarts it if on, as the options music setting does.
-void Audio_RestartMusic(bool on);
+// Stops the song and restarts it on the driver of music, as the options
+// music setting does. It replays what that driver loaded last.
+void Audio_RestartMusic(SETTINGS_MUSIC music);
 
 // Binds the driver; nullptr disables FM effects but not music.
 void Audio_InitEffects(PMD *pmd);

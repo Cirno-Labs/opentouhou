@@ -19,10 +19,40 @@ void PmdOutput_Close(PMD_OUTPUT *output)
     Fake_Called("PmdOutput_Close");
 }
 
+void Audio_InitMidi(
+    const MIDI_ASSETS *songs, const MIDI_SETTINGS *settings, VFS *files)
+{
+    Fake_Called("Audio_InitMidi");
+}
+
 void Audio_InitMusic(
-    PMD *pmd, PMD_OUTPUT *output, const MUSIC_ASSETS *songs, bool on)
+    PMD *pmd, PMD_OUTPUT *output, const MUSIC_ASSETS *songs,
+    SETTINGS_MUSIC music)
 {
     Fake_Called("Audio_InitMusic");
+}
+
+bool Audio_IsMidiPossible(void)
+{
+    Fake_Called("Audio_IsMidiPossible");
+    return Fake_GetReturn("Audio_IsMidiPossible", 0) != 0;
+}
+
+void Audio_LoadMidiSong(MUSIC_ID song)
+{
+    Fake_Called("Audio_LoadMidiSong");
+    Fake_SetReturn("Audio_LoadSong:song", song);
+}
+
+void Audio_LoadFmSong(MUSIC_ID song)
+{
+    Fake_Called("Audio_LoadFmSong");
+    Fake_SetReturn("Audio_LoadSong:song", song);
+}
+
+void Audio_PlayMidiInit(void)
+{
+    Fake_Called("Audio_PlayMidiInit");
 }
 
 void Audio_LoadSong(MUSIC_ID song)
@@ -70,10 +100,10 @@ bool Audio_IsMusicOn(void)
     return Fake_GetReturn("Audio_IsMusicOn", 1) != 0;
 }
 
-void Audio_RestartMusic(bool on)
+void Audio_RestartMusic(SETTINGS_MUSIC music)
 {
     Fake_Called("Audio_RestartMusic");
-    Fake_SetReturn("Audio_RestartMusic:on", on);
+    Fake_SetReturn("Audio_RestartMusic:music", music);
 }
 
 RESULT Audio_Begin(const INPUT_TIME_SAMPLE *samples, size_t count)

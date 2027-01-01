@@ -1,11 +1,21 @@
 #include "th02/audio.h"
 
+#include "core/audio.h"
 #include "core/base/assert.h"
+#include "core/base/memory.h"
+#include "core/base/utils.h"
+#include "midi/session.h"
 
 #include <string.h>
 
 #define M_TIMER_A_PERIOD 737280
 #define M_SAMPLE_PERIOD 832
+// Is the measure length that th02 passes to MMD's GET_MEASURE.
+#define M_MIDI_MEASURE_TICKS 192
+// Is how often MMD steps its fade, in its ticks.
+#define M_MIDI_FADE_TICKS 8
+// Is the fade volume, of PMD and MMD alike, that reports the fade as done.
+#define M_FADED 255
 
 typedef struct {
     uint32_t phase;
@@ -64,7 +74,27 @@ static struct {
     M_FADE fade;
     bool loaded;
     bool on;
+    // Is set while the music plays on MIDI, as snd_midi_active is.
+    bool midi;
 } m_Music;
+
+// Plays MMD songs as MMD.COM 2.2f does; the addresses below are offsets in
+// MMD.COM. Loads only pick the song and leave the playing one running.
+static struct {
+    const MIDI_ASSETS *songs;
+    MIDI_SESSION *session;
+    // Is the song in MMD's buffer, which the next start plays.
+    const MIDI_SONG *loaded;
+    // Counts the 48 kHz frames rendered since Audio_InitMidi.
+    uint64_t frames;
+    // Counts the song's ticks up to the last fade step, as 0xcd1 does.
+    uint64_t ticks;
+    // Is MMD's fade volume at 0xcce, which GET_VOLUME returns.
+    uint8_t volume;
+    // Is MMD's fade speed at 0xccf.
+    uint8_t speed;
+    bool playing;
+} m_Midi;
 
 static bool M_Sample(const uint32_t key, uint64_t *const out)
 {
@@ -77,8 +107,51 @@ static bool M_Sample(const uint32_t key, uint64_t *const out)
     return false;
 }
 
+// Steps MMD's fade at 0x4d1: at bit 7 the volume reads 0xFF and MMD stops
+// its timer. Until then each channel's volume is its own less the fade.
+static void M_StepMidiFade(void)
+{
+    if (m_Midi.speed == 0) {
+        return;
+    }
+    m_Midi.volume += m_Midi.speed;
+    if ((m_Midi.volume & 0x80) != 0) {
+        m_Midi.volume = M_FADED;
+        m_Midi.speed = 0;
+        m_Midi.playing = false;
+        MidiSession_Stop(m_Midi.session);
+        return;
+    }
+    MidiSession_Attenuate(m_Midi.session, m_Midi.volume);
+}
+
+static void M_AdvanceMidi(const uint64_t frames)
+{
+    m_Midi.frames += frames;
+    if (m_Midi.session == nullptr || !IS_OK(m_AudioClock.error)) {
+        return;
+    }
+    MidiSession_Advance(m_Midi.session, m_Midi.frames * 62500 / 3);
+    // A synth that fails to render fails the tick.
+    if (m_Music.midi && MidiSession_HasFailed(m_Midi.session)) {
+        m_AudioClock.error = FAIL("the MIDI synth failed");
+        return;
+    }
+    if (!m_Midi.playing) {
+        return;
+    }
+    const uint64_t ticks = MidiSession_GetTicks(m_Midi.session);
+    const uint64_t fade_ticks = M_MIDI_FADE_TICKS;
+    uint64_t steps = ticks / fade_ticks - m_Midi.ticks / fade_ticks;
+    m_Midi.ticks = ticks;
+    for (; steps > 0 && m_Midi.playing; steps--) {
+        M_StepMidiFade();
+    }
+}
+
 static void M_Render(uint64_t samples)
 {
+    M_AdvanceMidi(samples);
     while (samples != 0 && IS_OK(m_AudioClock.error)) {
         const uint32_t count =
             samples > UINT32_MAX ? UINT32_MAX : (uint32_t)samples;
@@ -181,9 +254,42 @@ RESULT Audio_End(void)
     return M_TakeError();
 }
 
+void Audio_InitMidi(
+    const MIDI_ASSETS *const songs, const MIDI_SETTINGS *const settings,
+    VFS *const files)
+{
+    MidiSession_Destroy(m_Midi.session);
+    memset(&m_Midi, 0, sizeof(m_Midi));
+    m_Midi.songs = songs;
+    if (songs != nullptr) {
+        m_Midi.session = MidiSession_Create(
+            settings, files, nullptr, "MIDI music plays on FM",
+            &g_HeapAllocator);
+    }
+}
+
+bool Audio_IsMidiPossible(void)
+{
+    return m_Midi.session != nullptr && !MidiSession_HasFailed(m_Midi.session)
+        && Audio_IsInitialized();
+}
+
+static bool M_OpenMidi(void)
+{
+    return Audio_IsMidiPossible()
+        && Result_Ignore(MidiSession_Open(m_Midi.session));
+}
+
+static void M_SetMusic(const SETTINGS_MUSIC music)
+{
+    m_Music.on = music != SETTINGS_MUSIC_OFF;
+    m_Music.midi = music == SETTINGS_MUSIC_MIDI && m_AudioClock.pmd != nullptr
+        && M_OpenMidi();
+}
+
 void Audio_InitMusic(
     PMD *const pmd, PMD_OUTPUT *const output, const MUSIC_ASSETS *const songs,
-    const bool on)
+    const SETTINGS_MUSIC music)
 {
     Result_Ignore(m_AudioClock.error);
     memset(&m_AudioClock, 0, sizeof(m_AudioClock));
@@ -191,10 +297,16 @@ void Audio_InitMusic(
     m_AudioClock.output = output;
     memset(&m_Music, 0, sizeof(m_Music));
     m_Music.songs = songs;
-    m_Music.on = on;
+    if (m_Midi.session != nullptr) {
+        MidiSession_Stop(m_Midi.session);
+    }
+    m_Midi.loaded = nullptr;
+    m_Midi.playing = false;
+    m_Midi.volume = m_Midi.speed = 0;
+    M_SetMusic(music);
 }
 
-void Audio_LoadSong(const MUSIC_ID song)
+void Audio_LoadFmSong(const MUSIC_ID song)
 {
     if (m_AudioClock.pmd != nullptr && !M_Failed()) {
         M_AdvanceKind(INPUT_TIME_LOAD);
@@ -204,27 +316,83 @@ void Audio_LoadSong(const MUSIC_ID song)
     }
 }
 
+void Audio_LoadMidiSong(const MUSIC_ID song)
+{
+    if (!Audio_IsMidiPossible()) {
+        Audio_LoadFmSong(song);
+    } else if (m_AudioClock.pmd != nullptr && !M_Failed()) {
+        M_AdvanceKind(INPUT_TIME_LOAD);
+        m_Midi.loaded = m_Midi.songs->songs[song];
+    }
+}
+
+void Audio_LoadSong(const MUSIC_ID song)
+{
+    if (m_Music.midi) {
+        Audio_LoadMidiSong(song);
+    } else {
+        Audio_LoadFmSong(song);
+    }
+}
+
+// Plays the loaded song as MMD's PLAY at 0x24a, which clears the fade.
+static void M_PlayMidi(void)
+{
+    m_Midi.volume = m_Midi.speed = 0;
+    m_Midi.ticks = 0;
+    m_Midi.playing = true;
+    MidiSession_SetSong(m_Midi.session, m_Midi.loaded);
+    MidiSession_Play(m_Midi.session);
+}
+
+void Audio_PlayMidiInit(void)
+{
+    if (!Audio_IsMidiPossible() || m_AudioClock.pmd == nullptr || M_Failed()) {
+        return;
+    }
+    M_AdvanceKind(INPUT_TIME_LOAD);
+    m_Midi.loaded = m_Midi.songs->init;
+    if (m_Music.on) {
+        M_AdvanceKind(INPUT_TIME_START);
+        if (m_Music.midi) {
+            M_PlayMidi();
+        }
+    }
+}
+
 void Audio_StartSong(void)
 {
     if (m_AudioClock.pmd == nullptr || M_Failed()) {
         return;
     }
-    if (m_Music.on && m_Music.loaded) {
-        M_AdvanceKind(INPUT_TIME_START);
-        M_ClearFade(&m_Music.fade);
-        Pmd_Start(m_AudioClock.pmd);
-    } else {
+    const bool loaded =
+        m_Music.midi ? m_Midi.loaded != nullptr : m_Music.loaded;
+    if (!m_Music.on || !loaded) {
         Audio_StopSong();
+        return;
     }
+    M_AdvanceKind(INPUT_TIME_START);
+    if (m_Music.midi) {
+        M_PlayMidi();
+        return;
+    }
+    M_ClearFade(&m_Music.fade);
+    Pmd_Start(m_AudioClock.pmd);
 }
 
 void Audio_StopSong(void)
 {
-    if (m_AudioClock.pmd != nullptr) {
-        M_AdvanceKind(INPUT_TIME_STOP);
-        M_MuteFade(&m_Music.fade);
-        Pmd_Stop(m_AudioClock.pmd);
+    if (m_AudioClock.pmd == nullptr) {
+        return;
     }
+    M_AdvanceKind(INPUT_TIME_STOP);
+    if (m_Music.midi) {
+        m_Midi.playing = false;
+        MidiSession_Stop(m_Midi.session);
+        return;
+    }
+    M_MuteFade(&m_Music.fade);
+    Pmd_Stop(m_AudioClock.pmd);
 }
 
 void Audio_SwitchSong(const MUSIC_ID song)
@@ -239,15 +407,24 @@ void Audio_SwitchSong(const MUSIC_ID song)
 void Audio_FadeSong(const int8_t speed)
 {
     ASSERT(speed > 0);
-    if (m_AudioClock.pmd != nullptr && m_Music.on) {
-        m_Music.fade.speed = (uint8_t)speed;
-        Pmd_Fade(m_AudioClock.pmd, speed);
+    if (m_AudioClock.pmd == nullptr || !m_Music.on) {
+        return;
     }
+    if (m_Music.midi) {
+        m_Midi.speed = (uint8_t)speed;
+        return;
+    }
+    m_Music.fade.speed = (uint8_t)speed;
+    Pmd_Fade(m_AudioClock.pmd, speed);
 }
 
 bool Audio_IsSongFaded(void)
 {
-    return m_AudioClock.pmd == nullptr || m_Music.fade.volume == 255;
+    if (m_AudioClock.pmd == nullptr) {
+        return true;
+    }
+    const uint8_t volume = m_Music.midi ? m_Midi.volume : m_Music.fade.volume;
+    return volume == M_FADED;
 }
 
 uint16_t Audio_GetSongMeasure(void)
@@ -256,6 +433,9 @@ uint16_t Audio_GetSongMeasure(void)
         return 0;
     }
     M_AdvanceKind(INPUT_TIME_MEASURE);
+    if (m_Music.midi) {
+        return (uint16_t)MIN(m_Midi.ticks / M_MIDI_MEASURE_TICKS, UINT16_MAX);
+    }
     return Pmd_GetMeasure(m_AudioClock.pmd);
 }
 
@@ -264,11 +444,11 @@ bool Audio_IsMusicOn(void)
     return m_Music.on;
 }
 
-void Audio_RestartMusic(const bool on)
+void Audio_RestartMusic(const SETTINGS_MUSIC music)
 {
     Audio_StopSong();
-    m_Music.on = on;
-    if (on) {
+    M_SetMusic(music);
+    if (m_Music.on) {
         Audio_StartSong();
     }
 }

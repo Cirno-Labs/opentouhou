@@ -72,6 +72,9 @@ static const char *const m_DataFiles[] = { DATA_ARCHIVE, "TOUHOU.DAT" };
 
 static PROGRAM m_Program;
 static ARENA m_Arena;
+// Holds the MMD songs on the heap, outside the snapshotted arena.
+static MIDI_ASSETS m_MidiAssets;
+static MIDI_SETTINGS m_MidiSettings;
 static PROGRAM_ASSETS m_Assets;
 static TRANSLATION *m_Translation;
 
@@ -183,7 +186,7 @@ static RESULT M_Init(void)
     m_Program.program = PROGRAM_OPENING;
     m_Program.failed = false;
     m_Program.audio.pmd = nullptr;
-    Audio_InitMusic(nullptr, nullptr, nullptr, false);
+    Audio_InitMusic(nullptr, nullptr, nullptr, SETTINGS_MUSIC_OFF);
     m_Program.audio.output = nullptr;
     Audio_InitEffects(nullptr);
     Wait_BeginApplication();
@@ -215,9 +218,13 @@ static RESULT M_Init(void)
             PmdOutput_Open(Arena_Allocator(&m_Arena), &m_Program.audio.output),
             LOG_LEVEL_WARNING);
     }
+    const bool midi = Result_Log(
+        Data_LoadMidi(files, &g_HeapAllocator, &m_MidiAssets),
+        LOG_LEVEL_WARNING);
+    Audio_InitMidi(midi ? &m_MidiAssets : nullptr, &m_MidiSettings, files);
     Audio_InitMusic(
         m_Program.audio.pmd, m_Program.audio.output, &m_Assets.music,
-        g_Settings->music != SETTINGS_MUSIC_OFF);
+        (SETTINGS_MUSIC)g_Settings->music);
     memcpy(
         m_Program.display.saved_gaiji, g_TextGaiji,
         sizeof(m_Program.display.saved_gaiji));
@@ -310,7 +317,9 @@ static void M_Shutdown(void)
     Present_Shutdown();
     Text_SetFallback(nullptr);
     FontAssets_Free(&m_Assets.font);
-    Audio_InitMusic(nullptr, nullptr, nullptr, false);
+    Audio_InitMusic(nullptr, nullptr, nullptr, SETTINGS_MUSIC_OFF);
+    Audio_InitMidi(nullptr, nullptr, nullptr);
+    Data_FreeMidi(&m_MidiAssets);
     PmdOutput_Close(m_Program.audio.output);
     m_Program.audio.output = nullptr;
     if (m_Program.audio.pmd != nullptr) {
@@ -339,6 +348,12 @@ bool Program_Failed(void)
     return m_Program.failed;
 }
 
+static void M_LoadSettings(const INI *const ini)
+{
+    Settings_Load(ini);
+    MidiSynth_LoadSettings(ini, &m_MidiSettings);
+}
+
 const GAME_DESC g_GameDesc = {
     .id = "th02",
     .title = "東方封魔録 ~ the Story of Eastern Wonderland",
@@ -346,7 +361,7 @@ const GAME_DESC g_GameDesc = {
     .logical_width = VIDEO_WIDTH,
     .logical_height = VIDEO_HEIGHT,
     .input_schema = &g_InputSchema,
-    .load_settings = Settings_Load,
+    .load_settings = M_LoadSettings,
     .save_settings = Settings_Save,
     .data_files = m_DataFiles,
     .data_file_count = ARRAY_SIZE(m_DataFiles),

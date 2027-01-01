@@ -181,7 +181,10 @@ static TITLE_EVENTS M_ScreenUpdate(void)
         }
         Palette_SetTone(100);
         if (m_Screen.demo_num == 0) {
-            Audio_LoadSong(MUSIC_OP);
+            if (Audio_IsMidiPossible()) {
+                Audio_LoadMidiSong(MUSIC_OP);
+            }
+            Audio_LoadFmSong(MUSIC_OP);
         }
         events.wait = TITLE_WAIT_FRAMES;
         events.count = 18;
@@ -547,6 +550,9 @@ static void M_EnterTitle(void)
 {
     if (m_Opening.last_demo == 0 && Audio_IsMusicOn()) {
         Audio_StopSong();
+    }
+    if (m_Opening.last_demo == 0) {
+        Audio_PlayMidiInit();
     }
     memset(&m_Opening.clears, 0, sizeof(m_Opening.clears));
     if (m_Opening.high_scores != nullptr) {

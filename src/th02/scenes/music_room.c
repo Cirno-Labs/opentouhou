@@ -299,13 +299,13 @@ static M_EVENTS M_Animate(void)
     return (M_EVENTS) { .wait_frame = true };
 }
 
-// Loads the song twice, both times for FM; retail loads it for MIDI,
-// then for FM.
+// Loads the song for MIDI, then for FM, as retail does, so that a later
+// music setting change plays it too.
 static void M_Play(void)
 {
     if (m_Room.selection < MUSIC_ROOM_TRACK_COUNT) {
-        Audio_LoadSong(m_RoomSongs[m_Room.selection]);
-        Audio_LoadSong(m_RoomSongs[m_Room.selection]);
+        Audio_LoadMidiSong(m_RoomSongs[m_Room.selection]);
+        Audio_LoadFmSong(m_RoomSongs[m_Room.selection]);
         Audio_StartSong();
     }
     m_Room.playing = m_Room.selection;

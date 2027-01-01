@@ -119,7 +119,7 @@ TEST(measured_effect_completions_advance_the_driver_before_playback)
 {
     TEST_SOUND sound;
     TestSound_Init(&sound);
-    Audio_InitMusic(sound.actual, nullptr, nullptr, true);
+    Audio_InitMusic(sound.actual, nullptr, nullptr, SETTINGS_MUSIC_FM);
     const INPUT_TIME_SAMPLE clocks[] = {
         { .key = INPUT_TIME_FRAME, .microseconds = 1000000 },
         { .key = INPUT_TIME_ORIGIN, .microseconds = 1000000 },
@@ -135,7 +135,7 @@ TEST(measured_effect_completions_advance_the_driver_before_playback)
     CHECK(IS_OK(Pmd_PlayEffect(sound.expected, 16)));
     TestSound_Check(&sound, -1);
     CHECK(IS_OK(Audio_End()));
-    Audio_InitMusic(nullptr, nullptr, nullptr, false);
+    Audio_InitMusic(nullptr, nullptr, nullptr, SETTINGS_MUSIC_OFF);
     TestSound_Free(&sound);
 }
 
@@ -143,7 +143,7 @@ TEST(legacy_clocks_do_not_advance_effects_without_completion_samples)
 {
     TEST_SOUND sound;
     TestSound_Init(&sound);
-    Audio_InitMusic(sound.actual, nullptr, nullptr, true);
+    Audio_InitMusic(sound.actual, nullptr, nullptr, SETTINGS_MUSIC_FM);
     const INPUT_TIME_SAMPLE clocks[] = {
         { .key = INPUT_TIME_FRAME, .microseconds = 1000000 },
         { .key = INPUT_TIME_ORIGIN, .microseconds = 1000000 },
@@ -152,7 +152,7 @@ TEST(legacy_clocks_do_not_advance_effects_without_completion_samples)
     Audio_ForceEffect(AUDIO_EFFECT_BOSS_HEAVY_HIT);
     TestSound_Check(&sound, 2);
     CHECK(IS_OK(Audio_End()));
-    Audio_InitMusic(nullptr, nullptr, nullptr, false);
+    Audio_InitMusic(nullptr, nullptr, nullptr, SETTINGS_MUSIC_OFF);
     TestSound_Free(&sound);
 }
 
@@ -160,14 +160,14 @@ TEST(measured_clock_requires_its_origin)
 {
     TEST_SOUND sound;
     TestSound_Init(&sound);
-    Audio_InitMusic(sound.actual, nullptr, nullptr, true);
+    Audio_InitMusic(sound.actual, nullptr, nullptr, SETTINGS_MUSIC_FM);
     const INPUT_TIME_SAMPLE clock = {
         .key = INPUT_TIME_FRAME,
         .microseconds = 1000000,
     };
     CHECK(!Result_Ignore(Audio_Begin(&clock, 1)));
     CHECK(IS_OK(Audio_End()));
-    Audio_InitMusic(nullptr, nullptr, nullptr, false);
+    Audio_InitMusic(nullptr, nullptr, nullptr, SETTINGS_MUSIC_OFF);
     TestSound_Free(&sound);
 }
 
@@ -175,7 +175,7 @@ TEST(effect_entry_precedes_pending_interrupts_in_the_completion_sample)
 {
     TEST_SOUND sound;
     TestSound_Init(&sound);
-    Audio_InitMusic(sound.actual, nullptr, nullptr, true);
+    Audio_InitMusic(sound.actual, nullptr, nullptr, SETTINGS_MUSIC_FM);
     const INPUT_TIME_SAMPLE clocks[] = {
         { .key = INPUT_TIME_FRAME, .microseconds = 1000000 },
         { .key = INPUT_TIME_ORIGIN, .microseconds = 1000000 },
@@ -187,6 +187,6 @@ TEST(effect_entry_precedes_pending_interrupts_in_the_completion_sample)
     Pmd_Render(sound.expected, nullptr, 480);
     TestSound_Check(&sound, 2);
     CHECK(IS_OK(Audio_End()));
-    Audio_InitMusic(nullptr, nullptr, nullptr, false);
+    Audio_InitMusic(nullptr, nullptr, nullptr, SETTINGS_MUSIC_OFF);
     TestSound_Free(&sound);
 }

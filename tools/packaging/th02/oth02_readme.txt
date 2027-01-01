@@ -165,8 +165,7 @@ config.ini holds the video, screenshot, input and game settings.
 The Options menu changes the [game] settings.
 
 - [game] difficulty: easy, normal, hard or lunatic; normal by default.
-- [game] music: fm by default, or off. A legacy midi value uses FM
-  playback.
+- [game] music: fm by default, midi (see MIDI music) or off.
 - [game] bombs: 0 to 3, 3 by default.
 - [game] lives: spare lives at the start, 0 to 4, 2 by default.
 - [game] reduce_effects: reduces visual effects when true; false by
@@ -183,6 +182,29 @@ The Options menu changes the [game] settings.
 - [screenshot] resolution: native or window, native by default.
   format: png or jpg, png by default. jpeg_quality: 1 to 100, 90 by
   default.
+
+
+MIDI music
+----------
+
+With music = midi, the program plays the original's MIDI songs, the MMD
+files of the game. A mod's midi/<name>.mid plays in place of the MMD
+song of the same name, whatever its extension.
+
+Turn it on with music = midi under [game] in config.ini, or in the
+options menu. The [midi] section chooses the synth:
+
+- [midi] synth: soundfont (the default), sc88, sc88pro or system.
+- [midi] soundfont: the path of an SF2 file. Empty (the default) plays
+  GeneralUser GS from the gugs patch, which othpatch gugs installs.
+- [midi] roms: the folder that holds your own SC-88 or SC-88Pro ROMs,
+  for sc88 and sc88pro.
+- [midi] port: the system MIDI out port, for system. Empty (the default)
+  picks the first port.
+
+A synth that fails to open logs a warning in oth02.log, and the game
+plays its FM music instead. The ROMs and the SoundFont do not ship with
+the game.
 
 
 Updates

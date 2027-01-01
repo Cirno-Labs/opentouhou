@@ -114,7 +114,7 @@ static SCENE_EVENT M_Update(const SCENE_STRATEGY *const scene)
         : M_STAY;
 }
 
-// Joins the fake's Audio_ calls, MusicOn queries left out.
+// Joins the fake's Audio_ calls, MusicOn and MidiPossible queries left out.
 static const char *M_Audio(void)
 {
     static char out[256];
@@ -122,7 +122,8 @@ static const char *M_Audio(void)
     for (int i = 0; Fake_CallAt(i) != nullptr; i++) {
         const char *const name = Fake_CallAt(i);
         if (strncmp(name, "Audio_", 6) == 0
-            && strcmp(name, "Audio_IsMusicOn") != 0) {
+            && strcmp(name, "Audio_IsMusicOn") != 0
+            && strcmp(name, "Audio_IsMidiPossible") != 0) {
             if (out[0] != '\0') {
                 strcat(out, ",");
             }
@@ -309,7 +310,8 @@ TEST(logo_title_and_menu_follow_the_clock_and_emit_audio_before_drawing)
     CHECK_EQ_INT(g_WaitVSync->edges, 651);
     CHECK_EQ_INT(g_WaitVSync->count2, 189);
     CHECK_EQ_INT(g_Session->frame, 1);
-    CHECK_EQ_STR(M_Audio(), "StopSong,LoadSong,ForceEffect,StartSong");
+    CHECK_EQ_STR(
+        M_Audio(), "StopSong,PlayMidiInit,LoadFmSong,ForceEffect,StartSong");
     CHECK_EQ_INT(
         Fake_GetReturn("Audio_ForceEffect:id", -1), AUDIO_EFFECT_PILLAR);
     CHECK_EQ_INT(g_Menu->selection, 0);
@@ -522,7 +524,7 @@ TEST(music_room_waits_for_release_and_keeps_playing_track_across_visits)
     M_Edge(GAME_KEY_DOWN);
     M_Edge(0);
     M_Edge(GAME_KEY_OK);
-    CHECK_EQ_STR(M_Audio(), "LoadSong,LoadSong,StartSong");
+    CHECK_EQ_STR(M_Audio(), "LoadMidiSong,LoadFmSong,StartSong");
     CHECK_EQ_INT(Fake_GetReturn("Audio_LoadSong:song", -1), MUSIC_STAGE0);
     M_Edge(0);
     M_Edge(GAME_KEY_CANCEL);
@@ -535,7 +537,7 @@ TEST(music_room_waits_for_release_and_keeps_playing_track_across_visits)
     M_Edge(0);
     CHECK_EQ_INT(M_Edge(GAME_KEY_OK), SCENE_EVENT_OPEN_MUSIC_ROOM);
     CHECK(!M_InMenu());
-    CHECK_EQ_STR(M_Audio(), "LoadSong,LoadSong,StartSong");
+    CHECK_EQ_STR(M_Audio(), "LoadMidiSong,LoadFmSong,StartSong");
     M_Free(&f);
 }
 
@@ -616,7 +618,7 @@ TEST(program_return_resets_the_display_for_the_title)
     CHECK_EQ_INT(g_Video->first_lines, 400);
     CHECK_EQ_INT(g_Video->first_address, 0);
     CHECK_EQ_INT(g_Video->second_address, 0);
-    CHECK_EQ_STR(M_Audio(), "StopSong");
+    CHECK_EQ_STR(M_Audio(), "StopSong,PlayMidiInit");
     M_Free(&f);
 }
 

@@ -1,8 +1,11 @@
 #include "th02/assets/loaders/data.h"
 
 #include "core/base/assert.h"
+#include "core/base/utils.h"
+#include "midi/mmd.h"
 #include "pc98/zun/pf.h"
 
+#include <stdio.h>
 #include <string.h>
 
 static const char *const m_SongPaths[MUSIC_SONG_COUNT] = {
@@ -84,6 +87,48 @@ RESULT Data_LoadMusic(
     }
     *out = assets;
     return OK;
+}
+
+// Loads path + "md", the name under which MMD finds a song's MIDI version.
+static RESULT M_LoadMmd(
+    VFS *const files, const char *const path, const ALLOCATOR *const allocator,
+    MIDI_SONG **const out)
+{
+    char name[16];
+    snprintf(name, sizeof(name), "%smd", path);
+    READER reader;
+    MUST(Vfs_Open(files, name, VFS_IN_MEMORY, &reader));
+    const size_t size = Reader_Size(&reader);
+    const uint8_t *const data = Reader_Borrow(&reader, size);
+    RESULT result = Reader_Result(&reader);
+    if (IS_OK(result)) {
+        result = MidiMmd_Load(data, size, allocator, out);
+    }
+    Reader_Close(&reader);
+    return Result_Prefix(result, "%s", name);
+}
+
+RESULT Data_LoadMidi(
+    VFS *const files, const ALLOCATOR *const allocator, MIDI_ASSETS *const out)
+{
+    memset(out, 0, sizeof(*out));
+    RESULT result = M_LoadMmd(files, "gminit.m", allocator, &out->init);
+    for (size_t i = 0; IS_OK(result) && i < MUSIC_SONG_COUNT; i++) {
+        result = M_LoadMmd(files, m_SongPaths[i], allocator, &out->songs[i]);
+    }
+    if (!IS_OK(result)) {
+        Data_FreeMidi(out);
+    }
+    return result;
+}
+
+void Data_FreeMidi(MIDI_ASSETS *const assets)
+{
+    for (size_t i = 0; i < MUSIC_SONG_COUNT; i++) {
+        MidiSong_Free(assets->songs[i]);
+    }
+    MidiSong_Free(assets->init);
+    memset(assets, 0, sizeof(*assets));
 }
 
 RESULT Data_LoadEffects(

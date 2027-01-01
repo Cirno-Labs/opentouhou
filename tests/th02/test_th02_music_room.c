@@ -54,7 +54,9 @@ static bool M_Frame(const uint16_t keys)
 
 static int M_SongCalls(void)
 {
-    return Fake_CallCount("Audio_LoadSong") + Fake_CallCount("Audio_StartSong");
+    return Fake_CallCount("Audio_LoadMidiSong")
+        + Fake_CallCount("Audio_LoadFmSong")
+        + Fake_CallCount("Audio_StartSong");
 }
 
 static FIXTURE *M_Init(void)
@@ -161,7 +163,8 @@ TEST(play_loads_the_song_twice_before_playing_it)
     M_Frame(GAME_KEY_DOWN);
     M_Frame(0);
     CHECK(!M_Frame(GAME_KEY_OK));
-    CHECK_EQ_INT(Fake_CallCount("Audio_LoadSong"), 2);
+    CHECK_EQ_INT(Fake_CallCount("Audio_LoadMidiSong"), 1);
+    CHECK_EQ_INT(Fake_CallCount("Audio_LoadFmSong"), 1);
     CHECK_EQ_INT(Fake_GetReturn("Audio_LoadSong:song", -1), MUSIC_STAGE0);
     CHECK_EQ_STR(Fake_CallAt(2), "Audio_StartSong");
     M_Frame(0);

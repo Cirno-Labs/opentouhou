@@ -155,7 +155,7 @@ static void M_Put(const int8_t selection, const uint16_t attribute)
 
 static void M_Restart(void)
 {
-    Audio_RestartMusic(g_Settings->music != SETTINGS_MUSIC_OFF);
+    Audio_RestartMusic((SETTINGS_MUSIC)g_Settings->music);
 }
 
 static int32_t M_Ring(
