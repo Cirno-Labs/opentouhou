@@ -3,6 +3,7 @@
 #include "th11/anm.h"
 #include "th11/chain.h"
 #include "th11/playfield.h"
+#include "th11/session.h"
 #include "th11/settings.h"
 
 #include "core/base/color.h"
@@ -43,11 +44,6 @@ typedef struct {
     VEC3 text_pos[HINT_TEXT_COUNT];
     float text_width[HINT_TEXT_COUNT];
     int32_t next_text; // the oldest
-    int32_t stage;
-    VEC3 player;
-    int32_t base;
-    int32_t stage_frames;
-    int32_t base_frames; // since the base changed
 } M_HINT;
 
 typedef struct {
@@ -64,6 +60,7 @@ typedef struct {
 } M_PARSER;
 
 static M_HINT m_Hint;
+static const VEC3 *m_PlayerPos;
 
 const HINT *const g_Hint = &m_Hint.lists;
 
@@ -432,7 +429,7 @@ static void M_ShowDue(HINT_STAGE *const list)
     int32_t kept = 0;
     for (int32_t i = 0; i < list->count; i++) {
         HINT_TIP *const tip = &list->tips[i];
-        if (tip->base == 0 || tip->base == m_Hint.base) {
+        if (tip->base == 0 || tip->base == g_Session->timeline.base) {
             tip->delay = (int32_t)((uint32_t)tip->delay - 1);
         }
         if (tip->delay > 0) {
@@ -471,11 +468,11 @@ static void M_Fade(const int32_t slot, const VEC3 player)
 
 static void M_Update(void)
 {
-    const int32_t stage = m_Hint.stage;
+    const int32_t stage = g_Session->run.stage;
     if (stage > 0 && stage < HINT_STAGE_COUNT) {
         M_ShowDue(&m_Hint.lists.stages[stage]);
     }
-    VEC3 player = Playfield_ToScreen(m_Hint.player);
+    VEC3 player = Playfield_ToScreen(*m_PlayerPos);
     player.z = 0;
     for (int32_t i = 0; i < HINT_TEXT_COUNT; i++) {
         M_Fade(i, player);
@@ -625,24 +622,9 @@ static void M_LoadFile(const int32_t index)
     Reader_Close(&reader);
 }
 
-void Hint_SetTimeline(
-    const int32_t stage, const int32_t base, const int32_t stage_frames,
-    const int32_t base_frames)
-{
-    m_Hint.stage = stage;
-    m_Hint.base = base;
-    m_Hint.stage_frames = stage_frames;
-    m_Hint.base_frames = base_frames;
-}
-
-void Hint_SetPlayerPosition(const VEC3 pos)
-{
-    m_Hint.player = pos;
-}
-
 void Hint_AddCaution(const VEC3 pos)
 {
-    const int32_t stage = m_Hint.stage;
+    const int32_t stage = g_Session->run.stage;
     if (stage <= 0 || stage >= HINT_STAGE_COUNT) {
         return;
     }
@@ -652,14 +634,17 @@ void Hint_AddCaution(const VEC3 pos)
             list->tips[i].remain--;
         }
     }
-    const int32_t frames =
-        m_Hint.base == 0 ? m_Hint.stage_frames : m_Hint.base_frames;
+    const int32_t base = g_Session->timeline.base;
+    int32_t frames = g_Session->timeline.base_frames;
+    if (base == 0) {
+        frames = g_Session->timeline.stage_frames;
+    }
     HINT_TIP tip = {
         .pos = pos,
         .text = M_CAUTION_TEXT,
         .delay = MAX((int32_t)((uint32_t)frames - M_CAUTION_LEAD), 1),
         .align = HINT_ALIGN_CENTER,
-        .base = m_Hint.base,
+        .base = base,
         .time = M_CAUTION_TIME,
         .scale = 1.0f,
         .color = M_CAUTION_COLOR,
@@ -689,10 +674,12 @@ void Hint_Free(void)
     m_PendingSize = 0;
 }
 
-RESULT Hint_Register(void)
+RESULT Hint_Register(const VEC3 *const player_pos)
 {
+    FAIL_IF(player_pos == nullptr, "hint player position is missing");
     Hint_Remove();
     M_Reset();
+    m_PlayerPos = player_pos;
     if (g_Settings->hints != SETTINGS_HINTS_OFF) {
         for (int32_t i = 0; i < (int32_t)ARRAY_SIZE(m_Files); i++) {
             if (m_Files[i].data == nullptr) {

@@ -3,7 +3,7 @@
 
 #include "tests/th11/fakes/fake.h"
 
-RESULT Hint_Register(void)
+RESULT Hint_Register(const VEC3 *const player_pos)
 {
     Fake_Log("hint");
     return OK;
