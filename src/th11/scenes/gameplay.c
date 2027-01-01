@@ -207,6 +207,7 @@ static RESULT M_NewGame(void)
     const HIGH_SCORE *const best =
         &record->high_scores[g_Session->run.difficulty][0];
     MUST(Session_StartGame(best->score, best->continues), "run counters");
+    Player_StartGame();
     if (!g_Session->run.in_replay) {
         Progress_CountPlay(character, partner);
     }

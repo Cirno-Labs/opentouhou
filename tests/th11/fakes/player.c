@@ -23,6 +23,12 @@ void Player_Remove(void)
     Fake_Log("~player");
 }
 
+void Player_StartGame(void)
+{
+    Fake_Log("player.game");
+    fake_Player.game_power = g_Session->player.power;
+}
+
 void Player_StartStage(void)
 {
     Fake_Log("player.start");

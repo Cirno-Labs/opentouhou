@@ -34,6 +34,8 @@ typedef struct {
     float last_radius;
     // Counts the calls of Player_TakeHit.
     int32_t hits;
+    // Holds the session's power at the last Player_StartGame.
+    int32_t game_power;
 } FAKE_PLAYER;
 
 // Shows as g_Player; a test creates its movement and shots and sets its

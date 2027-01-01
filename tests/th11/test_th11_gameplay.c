@@ -30,8 +30,8 @@
 #include <string.h>
 
 #define M_REGISTER_LOG                                                         \
-    "player stage.load stage gui bullets items lasers popups enemies bomb "    \
-    "spell pause hint "
+    "player player.game stage.load stage gui bullets items lasers popups "     \
+    "enemies bomb spell pause hint "
 #define M_FIRST_CALC_LOG "player.start enemies.main gui.start "
 #define M_REMOVE_LOG                                                           \
     "~hint ~pause ~spell ~bomb ~enemies ~popups ~lasers ~items ~bullets ~gui " \
@@ -279,6 +279,18 @@ TEST(retry_starts_again_from_the_saved_start)
     M_Teardown();
 }
 
+TEST(a_new_game_lets_out_the_options_with_its_starting_power)
+{
+    M_Setup();
+    SCENE_EVENT_START_ARGS practice = m_Stage1;
+    practice.stage = STAGE_3;
+    practice.practice = true;
+    M_Start(&practice);
+    CHECK(g_Session->player.power > 0);
+    CHECK_EQ_INT(fake_Player.game_power, g_Session->player.power);
+    M_Teardown();
+}
+
 TEST(continue_starts_again_on_the_stage_it_ended_on)
 {
     M_Setup();
@@ -507,7 +519,7 @@ TEST(a_missing_replay_removes_what_the_start_registered)
     Scene_Apply();
     CHECK(!m_InGameplay);
     CHECK(g_Session->run.in_replay);
-    CHECK_EQ_STR(g_FakeLog.text, "player " M_REMOVE_LOG);
+    CHECK_EQ_STR(g_FakeLog.text, "player player.game " M_REMOVE_LOG);
     M_Shutdown();
 }
 
