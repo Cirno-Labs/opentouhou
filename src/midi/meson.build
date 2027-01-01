@@ -1,0 +1,10 @@
+# MIDI songs and the synths that play them, one library for the
+# layer.
+midi_lib = static_library(
+  'midi',
+  'song.c',
+  implicit_include_directories: false,
+  dependencies: [cc_libm],
+)
+
+midi_dep = declare_dependency(link_with: [midi_lib])

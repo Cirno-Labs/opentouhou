@@ -196,7 +196,8 @@ Rules:
   library. A game's `meson.build` links each shared library it uses,
   one per line; no umbrella library or dependency hands a game modules
   it does not name. `tools/lint/check_shared_modules` enforces this,
-  and its `--table` prints which game uses which module.
+  and its `--table` prints which game uses which module. `src/midi`
+  is one library, which its users link through `midi_dep`.
 - Shared code never branches on the game that calls it. The game
   passes the difference in as a value, table or callback named for
   what it is (`PF_KEY_12`, not `PF_TH03`).

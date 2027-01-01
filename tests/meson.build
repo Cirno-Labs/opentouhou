@@ -150,6 +150,7 @@ test_host_fake = static_library(
 # own test_<part>.c.
 
 subdir('core/host')
+subdir('midi')
 subdir('stg')
 subdir('patches')
 subdir('replay')

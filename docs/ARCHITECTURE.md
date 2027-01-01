@@ -44,6 +44,7 @@ public header describes the module itself.
 src/core/      every game: platform, rendering, audio, input, text,
                files, maths, the scene driver, and the host that runs
                a game
+src/midi/      MIDI songs and the synths that play them
 src/stg/       what the shooting games share beyond core
 src/pc98/      PC-98 audio chips, music formats, driver playback and
                the scene stack
@@ -53,19 +54,32 @@ src/patches/   the patches: install, update, choose, and lay them
 src/othpatch/  the patch downloader and updater, a program on core
 ```
 
-- `core` depends on no other layer, has no game concepts and holds no
-  program code.
-- `stg` depends on `core`. A game depends on `core` and `stg`. othpatch
-  depends on `core`, but not on `core/host`. Games never depend on each
-  other.
-- `patches` depends on `core`, and its mod loader on `stg`; the loader
-  defines `Mods_Open` of `core/mods.h`. Only `src/othpatch` includes
-  `patches` too, and no other directory under `src/` names thcrap or
-  patches.
+An arrow points from a layer to one it depends on:
+
+```mermaid
+graph BT
+  midi --> core
+  stg --> core
+  stg --> midi
+  pc98 --> core
+  pc98 --> midi
+  thXX --> stg
+  thXX --> pc98
+  thXX --> midi
+  thXX --> core
+  patches --> core
+  patches -. mod loader .-> stg
+  othpatch --> patches
+  othpatch --> core
+```
+
+- `core` has no game concepts and holds no program code.
+- Games never depend on each other. othpatch does not use `core/host`.
+- The mod loader in `patches` defines `Mods_Open` of `core/mods.h`.
+  No other directory under `src/` names thcrap or patches.
 - Code moves into `stg` when a second game needs it, not before.
-- `pc98` depends only on `core`. Games can depend on `pc98`; `core`,
-  and `stg` never depend on it. Game-specific audio controls and
-  balance settings belong to the game.
+- Game-specific audio controls and balance settings belong to the
+  game, not to `pc98`.
 - `tools/lint/check_layers` enforces this: each directory includes only
   the headers of its own layer and its dependencies. Code includes
   `core/host.h`, from `src/`.

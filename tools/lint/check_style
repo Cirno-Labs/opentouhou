@@ -27,7 +27,7 @@ CHECKS = [
     ("check_header_order", r"\.h$", None),
     ("check_umbrella_header", r"\.h$", None),
     ("check_umbrella_includes", r"\.[ch]$", None),
-    ("check_module_intro", r"^src/(core|stg|pc98|othpatch)/.*\.h$", None),
+    ("check_module_intro", r"^src/(core|midi|stg|pc98|othpatch)/.*\.h$", None),
     ("check_module_intro", r"^(src/th\d\d|replay)/.*\.h$", None, "--max-only"),
     ("check_global_reset", r"^(src|tests)/.*\.[ch]$", None),
     ("check_single_declaration", r"\.[ch]$", None),
