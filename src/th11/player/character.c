@@ -101,6 +101,7 @@ static void M_Move(PLAYER *const player)
         .age = player->age_timer.current,
         .enabled = M_HasEnemies(),
         .blocked = Gui_IsMsgRunning(),
+        .alternate_animation = (player->flags & PLAYER_FLAG_SPARED) != 0,
         .collapse_options = (player->flags & PLAYER_FLAG_CLEARED) != 0,
     };
     if (Player_UpdateMovement(&player->movement, &input)) {

@@ -99,7 +99,8 @@ typedef struct {
     bool enabled;
     // Stops wraps and Patchouli's mode changes, as dialogue does.
     bool blocked;
-    // Leans with the other set of the character's scripts.
+    // Leans with the other set of the character's scripts; the player sets
+    // it while PLAYER_FLAG_SPARED is on.
     bool alternate_animation;
     // Pulls the options into the player; they go after 30 frames.
     bool collapse_options;
