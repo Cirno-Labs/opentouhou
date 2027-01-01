@@ -459,7 +459,7 @@ TEST(firing_adds_positive_zero_to_the_stored_angle_but_preserves_velocity_sign)
     M_End();
 }
 
-TEST(rings_and_offsets_turn_in_double_then_store_float)
+TEST(rings_and_offsets_round_each_step_to_float)
 {
     M_Begin();
     for (int32_t aim = 2; aim <= 5; aim++) {
@@ -469,13 +469,28 @@ TEST(rings_and_offsets_turn_in_double_then_store_float)
         shooter.angle1 = 0.125f;
         BulletPool_FirePattern(&shooter);
         const float initial = (aim & 1) == 0 ? MATH_HALF_PI : 0;
-        const float half =
-            aim >= 4 ? (float)((double)MATH_PI / 3 + initial) : initial;
-        const float ring = (float)((double)MATH_TWO_PI / 3 + half);
+        const float half = aim >= 4 ? MATH_PI / 3 + initial : initial;
+        const float ring = MATH_TWO_PI / 3 + half;
         M_CheckFloat(
             M_Bullet((aim - 2) * 3 + 1)->angle,
             Angle_AddNormalizeWide(shooter.angle1 + ring, 0));
     }
+    M_End();
+}
+
+TEST(ring_column_angle_matches_retail_rounding)
+{
+    // A 16-column ring aimed at the player in stage 5 of normal_reimu_b.
+    // Its 12th bullet takes the angle the retail trace shows.
+    M_Begin();
+    BULLET_SHOOTER shooter = M_Shooter();
+    shooter.pos = (VEC3) { -0x1.dfc29p+6f, 0x1.82c29p+7f, 0 };
+    m_PlayerPos.x = -137.921875f;
+    m_PlayerPos.y = 184.21875f;
+    shooter.columns = 16;
+    shooter.aim = BULLET_AIM_RING_AT_PLAYER;
+    BulletPool_FirePattern(&shooter);
+    M_CheckFloat(M_Bullet(11)->angle, 0x1.a6382p+0f);
     M_End();
 }
 
