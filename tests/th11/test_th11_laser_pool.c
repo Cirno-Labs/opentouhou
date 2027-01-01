@@ -1329,7 +1329,12 @@ TEST(waiting_aim_steers_or_warns_with_player_overlap)
     LASER *const laser = M_Spawn(&spawn);
     Laser_SetAngle(laser, 0);
     LaserPool_AdjustWaitingAim(0);
-    M_CheckFloat(laser->angle, (float)(0.25f * (double)0.1f));
+    M_CheckFloat(laser->angle, 0.25f * 0.1f);
+    // The fifth step shows the float rounding of the product.
+    for (int32_t i = 0; i < 4; i++) {
+        LaserPool_AdjustWaitingAim(0);
+    }
+    M_CheckFloat(laser->angle, 0x1.a35698p-4f);
     CHECK(!laser->sprite.use_color2);
     M_SetVector(&m_PlayerPos, 20, 100, 0);
     LaserPool_AdjustWaitingAim(0);
