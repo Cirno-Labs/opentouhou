@@ -21,6 +21,7 @@ static SCENE m_From;
 static SCENE m_Next;
 static bool m_EndsInUpdate;
 static bool m_RemovesItself;
+static bool m_UpdatesTop;
 
 static RESULT M_InitMenu(void);
 static RESULT M_BeginMenu(SCENE from);
@@ -126,6 +127,9 @@ static CHAIN_STATUS M_UpdateMenu(void)
 static CHAIN_STATUS M_UpdatePause(void)
 {
     M_Log('u', 'U');
+    if (m_UpdatesTop) {
+        SceneStrategy_UpdateTop();
+    }
     if (m_EndsInUpdate) {
         SceneStrategy_End(SCENE_MENU);
         M_Log('.', 'U');
@@ -161,6 +165,7 @@ static void M_Setup(void)
     m_FailingBegin = (SCENE)0;
     m_EndsInUpdate = false;
     m_RemovesItself = false;
+    m_UpdatesTop = false;
     CHECK(IS_OK(SceneStrategy_InitAll(m_Scenes, SCENE_COUNT)));
     m_Log[0] = '\0';
 }
@@ -227,6 +232,44 @@ TEST(a_scene_ended_in_its_update_ends_as_the_update_returns)
     Chain_RunCalc();
     CHECK_EQ_STR(m_Log, "+M+UuU.U-UuM");
     CHECK_EQ_INT(m_Next, SCENE_MENU);
+    Chain_Shutdown();
+}
+
+TEST(update_top_runs_the_top_scene_at_once)
+{
+    M_Setup();
+    CHECK(IS_OK(SceneStrategy_Begin(&m_Menu, (SCENE)0)));
+    CHECK(IS_OK(SceneStrategy_Begin(&m_Pause, SCENE_MENU)));
+    SceneStrategy_UpdateTop();
+    CHECK_EQ_STR(m_Log, "+M+UuU");
+    Chain_RunCalc();
+    CHECK_EQ_STR(m_Log, "+M+UuUuUuM");
+    Chain_Shutdown();
+}
+
+TEST(update_top_does_nothing_while_the_top_scene_updates)
+{
+    M_Setup();
+    CHECK(IS_OK(SceneStrategy_Begin(&m_Pause, (SCENE)0)));
+    m_UpdatesTop = true;
+    SceneStrategy_UpdateTop();
+    CHECK_EQ_STR(m_Log, "+UuU");
+    Chain_RunCalc();
+    CHECK_EQ_STR(m_Log, "+UuUuU");
+    Chain_Shutdown();
+}
+
+TEST(a_scene_ended_in_update_top_ends_there)
+{
+    M_Setup();
+    CHECK(IS_OK(SceneStrategy_Begin(&m_Menu, (SCENE)0)));
+    CHECK(IS_OK(SceneStrategy_Begin(&m_Pause, SCENE_MENU)));
+    m_EndsInUpdate = true;
+    SceneStrategy_UpdateTop();
+    CHECK_EQ_STR(m_Log, "+M+UuU.U-U");
+    CHECK_EQ_INT(m_Next, SCENE_MENU);
+    Chain_RunCalc();
+    CHECK_EQ_STR(m_Log, "+M+UuU.U-UuM");
     Chain_Shutdown();
 }
 
