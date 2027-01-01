@@ -320,6 +320,8 @@ static void M_PlayMusic(void)
 // it has given way.
 static void M_BeginStage(void)
 {
+    // Also ends the effects on bullet.anm, which stay alive through a stage
+    // clear until this reset.
     BulletPool_Reset();
     Player_StartStage();
     LaserPool_Reset();
@@ -444,7 +446,6 @@ static void M_EndStage(void)
     Bomb_Remove();
     EnemyPool_Remove();
     if (cleared) {
-        BulletPool_Reset();
         LaserPool_Reset();
     } else {
         PopupPool_Remove();

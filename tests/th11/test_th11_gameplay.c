@@ -393,6 +393,22 @@ TEST(a_next_stage_begins_on_its_30th_calc_as_the_stage_before_fades)
     M_Teardown();
 }
 
+TEST(a_next_stage_resets_the_bullets_only_as_it_begins)
+{
+    M_Setup();
+    M_LoadAscii("gameplay_bullet_effects");
+    M_Start(&m_Stage1);
+    M_Run(100);
+    const int32_t resets = fake_BulletPoolResets;
+    Scene_Notify(SCENE_EVENT_NEXT_STAGE);
+    CHECK_EQ_INT(Scene_Apply(), SCENE_APPLY_SWITCHED);
+    M_Run(30);
+    CHECK_EQ_INT(fake_BulletPoolResets, resets);
+    M_Run(1);
+    CHECK_EQ_INT(fake_BulletPoolResets, resets + 1);
+    M_Teardown();
+}
+
 TEST(a_next_stage_runs_the_calc_the_original_spends_loading_it)
 {
     M_Setup();
