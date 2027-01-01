@@ -46,7 +46,7 @@
 // is.
 #define M_ANGULAR_FIELD_SCALE 1.6f
 // Holds how far inside the ripple's radius the radial conversion stops.
-#define M_RADIAL_INSET 32.0
+#define M_RADIAL_INSET 32.0f
 #define M_SPRITE_FLY 2
 #define M_SPRITE_CANCEL 1
 #define M_SPRITE_SPAWN_1 7
@@ -121,17 +121,6 @@ static void M_DropItem(const VEC3 pos)
 {
     ItemPool_Spawn(
         pos, ITEM_CANCEL, 0xffffffff, -MATH_HALF_PI, M_CANCEL_ITEM_SPEED);
-}
-
-static float M_AngleDifference(const float first, const float second)
-{
-    if (first - second > MATH_PI) {
-        return (float)(first - (second + (double)MATH_TWO_PI));
-    }
-    if (second - first > MATH_PI) {
-        return (float)(first - (second - (double)MATH_TWO_PI));
-    }
-    return first - second;
 }
 
 static void M_PlaySound(const int32_t sound)
@@ -573,7 +562,7 @@ static void M_StepHome(BULLET *const bullet, const float speed)
     } else {
         const float aim = M_AngleTo(bullet->pos, *m_Input->player_pos);
         const float target = Angle_AddNormalizeWide(bullet->home.angle, aim);
-        const float turn = M_AngleDifference(target, bullet->angle)
+        const float turn = Angle_WrappedDifference(target, bullet->angle)
             * bullet->home.rate * speed;
         bullet->angle = Angle_AddNormalizeWide(bullet->angle, turn);
         M_SetPolar(&bullet->velocity, bullet->angle, bullet->speed);
@@ -891,7 +880,6 @@ static float M_CellAngle(
         if (shooter->aim == BULLET_AIM_RING_RANDOM_SPEED) {
             *speed = M_RandomBetween(shooter->speed1, shooter->speed2);
         }
-        // Computes each step in float, as retail's 24-bit x87 does.
         const float ring = column * MATH_TWO_PI / shooter->columns + angle;
         angle = shooter->angle2 * row + shooter->angle1 + ring;
         break;
@@ -1406,7 +1394,7 @@ static int16_t M_RadialColor(const int16_t color, const bool to_field)
 
 void BulletPool_ConvertRadial(const VEC3 center, const float radius)
 {
-    const double edge = (double)radius - M_RADIAL_INSET;
+    const float edge = radius - M_RADIAL_INSET;
     for (int32_t i = 0; i < BULLET_COUNT; i++) {
         BULLET *const bullet = &m_Pool.bullets[i];
         if (!M_FliesHarmful(bullet)) {
