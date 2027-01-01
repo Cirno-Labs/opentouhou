@@ -30,7 +30,7 @@ static void M_ResetText(void)
     Ascii_SetColor(COLOR_WHITE);
     Ascii_SetScale(1, 1);
     Ascii_SetFont(ASCII_FONT_NORMAL);
-    Ascii_SetShadow(false);
+    Ascii_SetOverlay(false);
 }
 
 static void M_DrawClearBonus(GUI *const gui)
@@ -44,12 +44,12 @@ static void M_DrawClearBonus(GUI *const gui)
     const float length = (float)strlen(text);
     const VEC3 pos = { (float)(224.0 - length * 0.5 * 12.0), 200, 0 };
     M_SetTextAlpha(vm->color);
-    Ascii_SetShadow(true);
+    Ascii_SetOverlay(true);
     Ascii_SetFont(ASCII_FONT_RATE);
     Ascii_AddString(pos, text);
     M_SetTextAlpha(0xff000000);
     Ascii_SetFont(ASCII_FONT_NORMAL);
-    Ascii_SetShadow(false);
+    Ascii_SetOverlay(false);
 }
 
 static void M_DrawSpellTime(GUI *const gui)
@@ -65,7 +65,7 @@ static void M_DrawSpellTime(GUI *const gui)
         gui->spell_time_shown = false;
     } else {
         M_SetTextAlpha(vm->color);
-        Ascii_SetShadow(true);
+        Ascii_SetOverlay(true);
         Ascii_SetFont(ASCII_FONT_RATE);
         const int32_t seconds = gui->spell.frames / 60;
         Ascii_AddFormat(
@@ -164,7 +164,7 @@ static void M_DrawValues(const GUI *const gui)
     Ascii_AddFormat((VEC3) { 520, 152, 0 }, "%d", g_Session->graze);
     Ascii_SetColor(COLOR_WHITE);
     Ascii_SetFont(ASCII_FONT_NUMBER);
-    Ascii_SetShadow(true);
+    Ascii_SetOverlay(true);
     M_SetTextAlpha(gui->gauges[0].color);
     const int32_t percent = g_Session->gauge.value >= 10000
         ? 100
@@ -197,7 +197,7 @@ void Gui_Draw(GUI *const gui)
         }
         Ascii_SetColor(gui->timer_digits[0].color);
         Ascii_SetFont(ASCII_FONT_RATE);
-        Ascii_SetShadow(true);
+        Ascii_SetOverlay(true);
         Ascii_AddString((VEC3) { 394, 16, 0 }, ".");
         Ascii_SetScale(0.6f, 0.6f);
         Ascii_AddFormat((VEC3) { 402, 22, 0 }, "%.2d", gui->boss.hundredths);

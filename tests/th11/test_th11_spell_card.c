@@ -695,10 +695,11 @@ TEST(draw_queues_bonus_and_uncapped_history_then_restores_ascii_style)
     CHECK_EQ_STR(g_AsciiText->strings[1].text, "100/101");
     CHECK_EQ_INT(g_AsciiText->strings[0].color, 0x7f123456);
     CHECK_EQ_INT(g_AsciiText->strings[0].font, ASCII_FONT_NUMBER);
-    CHECK(g_AsciiText->strings[0].shadow);
+    CHECK(g_AsciiText->strings[0].overlay);
+    CHECK(!g_AsciiText->strings[0].shadow);
     CHECK_EQ_INT(g_AsciiText->color, 0xff123456);
     CHECK_EQ_INT(g_AsciiText->font, ASCII_FONT_NORMAL);
-    CHECK(!g_AsciiText->shadow);
+    CHECK(!g_AsciiText->overlay);
     M_End();
 }
 
