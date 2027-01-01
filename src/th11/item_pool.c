@@ -563,6 +563,14 @@ void ItemPool_Remove(void)
     Chain_Remove(&m_CalcElem);
 }
 
+void ItemPool_Reset(void)
+{
+    // The original zeroes the items, VMs and all, when a cleared stage hands
+    // its pools to the next one. The next cancel slot stays.
+    memset(m_Pool.items, 0, sizeof(m_Pool.items));
+    memset(m_Pool.cancel_items, 0, sizeof(m_Pool.cancel_items));
+}
+
 void ItemPool_SetEnabled(const bool enabled)
 {
     m_CalcElem.disabled = !enabled;

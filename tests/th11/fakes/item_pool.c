@@ -15,6 +15,11 @@ void ItemPool_Remove(void)
     Fake_Log("~items");
 }
 
+void ItemPool_Reset(void)
+{
+    Fake_Log("items.clear");
+}
+
 void ItemPool_SetEnabled(const bool enabled)
 {
 }
