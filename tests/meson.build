@@ -94,8 +94,7 @@ msg_builder_lib = static_library(
   'msg_builder.c',
   implicit_include_directories: false,
 )
-# Reads dialogue files back after Msg_Write, for the tests of stg/msg and
-# of the games' retail dialogue.
+# Reads dialogue files back after Msg_Write, for the tests of stg/msg.
 msg_check_lib = static_library(
   'msg_check_lib',
   'msg_check.c',

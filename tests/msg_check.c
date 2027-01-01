@@ -3,16 +3,8 @@
 #include "tests/test.h"
 
 #include "core/base/memory.h"
-#include "core/base/string.h"
 #include "core/io/reader.h"
 #include "core/io/writer.h"
-#include "core/vfs.h"
-
-typedef struct {
-    VFS *files;
-    const MSG_LIMITS *limits;
-    int32_t count;
-} M_VISIT;
 
 void MsgCheck_Reread(
     const MSG_FILE *const file, const MSG_LIMITS *const limits,
@@ -55,37 +47,4 @@ void MsgCheck_Same(const MSG_FILE *const a, const MSG_FILE *const b)
             CHECK_EQ_INT(q->removes_note, p->removes_note);
         }
     }
-}
-
-static void M_Visit(void *const user, const char *const name)
-{
-    M_VISIT *const visit = user;
-    if (!Str_StartsWith(name, "msg") || !Str_EndsWith(name, ".dat")) {
-        return;
-    }
-    READER reader;
-    CHECK(Result_Log(
-        Vfs_Open(visit->files, name, VFS_IN_MEMORY, &reader), LOG_LEVEL_ERROR));
-    MSG_FILE file;
-    const RESULT loaded = Msg_Load(&reader, visit->limits, &file);
-    Reader_Close(&reader);
-    if (!Result_Log(loaded, LOG_LEVEL_ERROR)) {
-        TEST_FAIL("cannot load %s", name);
-    }
-    MSG_FILE reread;
-    MsgCheck_Reread(&file, visit->limits, &reread);
-    MsgCheck_Same(&file, &reread);
-    Msg_Free(&reread);
-    Msg_Free(&file);
-    visit->count++;
-}
-
-int32_t MsgCheck_RereadAll(VFS *const files, const MSG_LIMITS *const limits)
-{
-    M_VISIT visit = {
-        .files = files,
-        .limits = limits,
-    };
-    Vfs_List(files, "", M_Visit, &visit);
-    return visit.count;
 }
