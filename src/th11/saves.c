@@ -437,8 +437,13 @@ static RESULT M_ParseReplay(
         && summary->last_stage >= 0 && summary->last_stage < 10;
     if (out->valid) {
         strcpy(out->path, path);
-        const uint8_t *const end = memchr(file->body, 0, 8);
-        const size_t length = end != nullptr ? (size_t)(end - file->body) : 8;
+        // Shows the name up to its first zero, within its 8 bytes and the
+        // 4 after them: the original prints it with %s, which runs on
+        // past the 8. The port stops after 12.
+        const size_t limit = SAVED_REPLAY_NAME_BYTES - 1;
+        const uint8_t *const end = memchr(file->body, 0, limit);
+        const size_t length =
+            end != nullptr ? (size_t)(end - file->body) : limit;
         memcpy(out->display_name, file->body, length);
         out->calendar = *calendar;
     }
