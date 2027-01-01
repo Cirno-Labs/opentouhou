@@ -87,6 +87,10 @@ TEST(fm86_request_plays_fm26_on_board_26)
     CHECK(!Audio_IsMusicOn());
     CHECK(!Audio_AreEffectsOn());
     settings.music = 3;
+    CHECK(Result_Ignore(Audio_Configure(&settings)));
+    CHECK(g_Audio->midi);
+    CHECK_EQ_INT(g_Audio->music, MUSIC_FM26);
+    settings.music = 4;
     CHECK(!Result_Ignore(Audio_Configure(&settings)));
     Audio_ShutdownDriver();
 }

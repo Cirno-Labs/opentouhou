@@ -35,8 +35,8 @@ It also fixes one fault of the original, which config.ini can turn off
   the original repeats a part of each letter 15 pixels to its right,
   as in the song titles of the music room.
 
-The program has no MIDI output: choose an FM music setting to hear
-music.
+With music = midi, the program plays only the MIDI songs of mods (see
+MIDI music); the other songs play on FM.
 
 
 Installing
@@ -181,7 +181,7 @@ The Options menu changes the [game] settings.
 - [game] bombs: 0 to 3, 3 by default.
 - [game] music: fm86 by default, as on the PC-9801-86 board with six
   FM voices and rhythm; fm26, as on the PC-9801-26K board with three
-  FM voices and SSG drums; or off.
+  FM voices and SSG drums; midi (see MIDI music); or off.
 - [game] sound_effects: fm by default, beep for the PC-98 beeper, or
   off.
 - [game] turbo: true by default; false selects the original's slow
@@ -197,6 +197,30 @@ The Options menu changes the [game] settings.
 - [screenshot] resolution: native or window, native by default.
   format: png or jpg, png by default. jpeg_quality: 1 to 100, 90 by
   default.
+
+
+MIDI music
+----------
+
+The original's songs play on FM. With music = midi, a mod's
+midi/<name>.mid plays in place of the FM song file of the same name,
+whatever its extension, and the other songs stay on FM.
+
+Turn it on with music = midi under [game] in config.ini. The options
+menu shows midi as FM86; changing the music there leaves MIDI. The
+[midi] section chooses the synth:
+
+- [midi] synth: soundfont (the default), sc88, sc88pro or system.
+- [midi] soundfont: the path of an SF2 file. Empty (the default) plays
+  GeneralUser GS from the gugs patch, which othpatch gugs installs.
+- [midi] roms: the folder that holds your own SC-88 or SC-88Pro ROMs,
+  for sc88 and sc88pro.
+- [midi] port: the system MIDI out port, for system. Empty (the default)
+  picks the first port.
+
+A synth that fails to open logs a warning in oth05.log, and the game
+plays its FM music instead. The ROMs and the SoundFont do not ship with
+the game.
 
 
 Updates

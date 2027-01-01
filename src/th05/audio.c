@@ -3,13 +3,17 @@
 #include "th05/assets/loaders/data.h"
 #include "th05/beeper.h"
 
+#include "core/audio/device.h"
 #include "core/audio/live.h"
 #include "core/base/arena.h"
 #include "core/base/array.h"
 #include "core/base/assert.h"
 #include "core/base/log.h"
+#include "core/base/memory.h"
 #include "core/base/string.h"
 #include "core/base/utils.h"
+#include "midi/session.h"
+#include "pc98/midi_override.h"
 #include "pc98/pmd/output.h"
 
 #include <stdio.h>
@@ -54,7 +58,12 @@ static struct {
     bool clock8;
     bool process;
     bool started;
+    // Is set while the loaded song is a mod's .mid.
+    bool midi_song;
 } m_Driver;
+
+// Plays the mod songs while MIDI is open.
+static MIDI_SESSION *m_Midi;
 
 static const char *const m_SongNames[MUSIC_COUNT] = {
     "op",    "st00",  "st00b", "st01", "st01b", "st02",  "st02b", "st03",
@@ -213,12 +222,27 @@ static RESULT M_Render(const size_t frames)
     return OK;
 }
 
+// Loads the mod's song in place of the FM song base, and reports whether
+// there is one.
+static bool M_LoadMidiSong(const char *const base)
+{
+    if (m_Midi == nullptr) {
+        return false;
+    }
+    Result_Log(MidiOverride_Load(m_Midi, base), LOG_LEVEL_WARNING);
+    return MidiSession_GetSong(m_Midi) != nullptr;
+}
+
 static void M_LoadSong(const char *const prefix, const char *const base)
 {
     if (m_Audio.music == MUSIC_OFF) {
         return;
     }
     Audio_StopSong();
+    m_Driver.midi_song = m_Audio.midi && M_LoadMidiSong(base);
+    if (m_Driver.midi_song) {
+        return;
+    }
     char path[18];
     const bool fm26 = m_Audio.music == MUSIC_FM26;
     M_Path(path, prefix, base, fm26 ? "m" : "m2");
@@ -262,6 +286,16 @@ void Audio_ShutdownDriver(void)
     memset(&m_Driver, 0, sizeof(m_Driver));
 }
 
+void Audio_InitMidi(const MIDI_SETTINGS *const settings, VFS *const files)
+{
+    MidiSession_Destroy(m_Midi);
+    m_Midi = nullptr;
+    m_Driver.midi_song = false;
+    if (settings != nullptr && Audio_IsInitialized()) {
+        m_Midi = MidiOverride_Create(settings, files, &g_HeapAllocator);
+    }
+}
+
 RESULT Audio_BeginProcess(
     const PROGRAM_KIND program, const SETTINGS *const settings)
 {
@@ -298,7 +332,7 @@ RESULT Audio_Configure(const SETTINGS *const settings)
 {
     ASSERT(m_Driver.pmd != nullptr);
     FAIL_IF(
-        settings == nullptr || settings->music < 0 || settings->music > 2
+        settings == nullptr || settings->music < 0 || settings->music > 3
             || settings->sound_effects < 0 || settings->sound_effects > 2,
         "Invalid TH05 sound modes");
     m_Audio.music = settings->music == 0 //
@@ -307,6 +341,7 @@ RESULT Audio_Configure(const SETTINGS *const settings)
             ? MUSIC_FM26
             : MUSIC_FM86;
     m_Audio.effects = (EFFECTS_MODE)settings->sound_effects;
+    m_Audio.midi = settings->music == 3;
     return OK;
 }
 
@@ -333,6 +368,9 @@ RESULT Audio_Advance(const uint64_t elapsed_nanoseconds)
         }
     }
     Pmd_AdvanceTo(m_Driver.pmd, units);
+    if (m_Midi != nullptr) {
+        MidiSession_Advance(m_Midi, elapsed_nanoseconds);
+    }
     m_Driver.elapsed = elapsed_nanoseconds;
     return result;
 }
@@ -376,13 +414,18 @@ void Audio_LoadMusicRoomSong(const char *const name)
 
 void Audio_StartSong(void)
 {
-    if (m_Audio.music != MUSIC_OFF) {
+    if (m_Driver.midi_song) {
+        MidiSession_Play(m_Midi);
+    } else if (m_Audio.music != MUSIC_OFF) {
         Pmd_Start(m_Driver.pmd);
     }
 }
 
 void Audio_StopSong(void)
 {
+    if (m_Midi != nullptr) {
+        MidiSession_Stop(m_Midi);
+    }
     if (m_Audio.music != MUSIC_OFF) {
         Pmd_Stop(m_Driver.pmd);
     }
@@ -390,7 +433,9 @@ void Audio_StopSong(void)
 
 void Audio_FadeSong(const int8_t speed)
 {
-    if (m_Audio.music != MUSIC_OFF) {
+    if (m_Driver.midi_song) {
+        MidiOverride_FadePmd(m_Midi, speed);
+    } else if (m_Audio.music != MUSIC_OFF) {
         Pmd_Fade(m_Driver.pmd, speed);
     }
 }
@@ -424,6 +469,9 @@ void Audio_GetPartNotes(uint8_t out[AUDIO_NOTE_PARTS])
 uint16_t Audio_GetSongMeasure(void)
 {
     ASSERT(m_Audio.music != MUSIC_OFF);
+    if (m_Driver.midi_song) {
+        return MidiOverride_GetMeasure(m_Midi);
+    }
     return Pmd_GetMeasure(m_Driver.pmd);
 }
 
