@@ -19,6 +19,7 @@ endif
 # layer.
 midi_lib = static_library(
   'midi',
+  'mmd.c',
   'player.c',
   'smf.c',
   'song.c',
