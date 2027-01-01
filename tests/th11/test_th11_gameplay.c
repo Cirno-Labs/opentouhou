@@ -260,6 +260,24 @@ TEST(retry_starts_again_from_the_saved_start)
     M_Teardown();
 }
 
+TEST(continue_starts_again_on_the_stage_it_ended_on)
+{
+    M_Setup();
+    M_Start(&m_Stage1);
+    M_Run(100);
+    Session_SetStage(STAGE_3);
+    const PAUSE_GAME *const pause = g_FakeLog.pause_game;
+    Fake_Clear();
+    pause->exit(PAUSE_RESULT_CONTINUE);
+    CHECK_EQ_INT(Scene_Apply(), SCENE_APPLY_SWITCHED);
+    CHECK(m_InGameplay);
+    CHECK_EQ_STR(g_FakeLog.text, M_REMOVE_LOG M_REGISTER_LOG);
+    CHECK_EQ_INT(g_FakeLog.stage, STAGE_3);
+    CHECK_EQ_INT(g_Session->player.continues, 1);
+    CHECK_EQ_INT(*m_Frames, 0);
+    M_Teardown();
+}
+
 TEST(next_stage_keeps_the_player_and_the_pools)
 {
     M_Setup();

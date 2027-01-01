@@ -143,17 +143,15 @@ static void M_SetAudioState(const int32_t state)
 static void M_Exit(const PAUSE_RESULT result)
 {
     switch (result) {
+    case PAUSE_RESULT_CONTINUE:
+        // A continue starts the stage it ended on again, as a retry starts
+        // the first one.
+        Session_Continue();
+        [[fallthrough]];
     case PAUSE_RESULT_RETRY:
     case PAUSE_RESULT_REPLAY_RETRY:
         Scene_NotifyWith(
             SCENE_EVENT_RETRY, &m_Gameplay.start, sizeof(m_Gameplay.start));
-        break;
-    case PAUSE_RESULT_CONTINUE:
-        Session_Continue();
-        M_SetPaused(false);
-        if (Scene_IsOpen(SCENE_PAUSE) || Scene_IsOpen(SCENE_GAME_OVER)) {
-            Scene_Notify(SCENE_EVENT_RESUME_GAME);
-        }
         break;
     case PAUSE_RESULT_TITLE:
     case PAUSE_RESULT_DEMO_RETURN:
@@ -419,7 +417,10 @@ static void M_Start(const SCENE_EVENT_START_ARGS *const start)
     Session_SetPractice(start->practice);
     Session_SetReplay(start->kind != SCENE_EVENT_START_GAME);
     Session_SetDemo(start->kind == SCENE_EVENT_START_DEMO);
-    Session_SetStage(start->stage);
+    // A continue keeps the stage the run ended on.
+    if (!g_Session->run.continuing) {
+        Session_SetStage(start->stage);
+    }
 }
 
 static void M_EndStage(void)
