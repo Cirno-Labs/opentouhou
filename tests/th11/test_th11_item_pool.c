@@ -569,8 +569,7 @@ TEST(falling_motion_uses_raw_game_speed_and_timer_uses_near_one_snapping)
         M_Run(1);
         const ITEM *const item = &g_ItemPool->items[0];
         M_CheckFloat(item->pos.y, 200.0f - 2.0f * m_GameSpeeds[i]);
-        M_CheckFloat(
-            item->velocity.y, (float)(-2.0f + m_GameSpeeds[i] * (double)0.03f));
+        M_CheckFloat(item->velocity.y, -2.0f + m_GameSpeeds[i] * 0.03f);
         const float timer = m_GameSpeeds[i] > 0.99f && m_GameSpeeds[i] < 1.01f
             ? 1.0f
             : m_GameSpeeds[i];
@@ -1064,6 +1063,26 @@ TEST(full_life_stock_discards_fragments_and_no_extend_sound_is_queued)
     CHECK_EQ_INT(g_Session->player.lives, 9);
     M_CheckSound(0, SOUND_EFFECT_ITEM);
     M_CheckSound(1, -1);
+    M_End();
+}
+
+TEST(death_fan_directions_round_each_step_to_float)
+{
+    M_Begin();
+    CHECK(
+        Result_Log(ItemPool_Register(&m_Movement, &m_Player), LOG_LEVEL_ERROR));
+    ItemPool_SetEnabled(true);
+    ItemPool_DropDeathItems((VEC3) { 10, 400, 0 }, 0);
+    const float angle = X87_Atan2(-224.0f, -10.0f);
+    const float step = 2 * MATH_PI / 28.0f + angle - MATH_PI_RATIO(1, 8);
+    const double eighth = MATH_PI_RATIO(1, 8);
+    const float once = (float)(2 * (double)MATH_PI / 28.0 + angle - eighth);
+    CHECK(step != once);
+    float x;
+    float y;
+    X87_SinCosScale(step, 3.0f, &x, &y);
+    M_CheckFloat(g_ItemPool->items[2].velocity.x, x);
+    M_CheckFloat(g_ItemPool->items[2].velocity.y, y);
     M_End();
 }
 

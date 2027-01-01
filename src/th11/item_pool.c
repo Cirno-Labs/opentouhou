@@ -228,8 +228,7 @@ static bool M_MoveItem(ITEM *const item)
             return true;
         }
         M_Move(item);
-        item->velocity.y =
-            (float)(item->velocity.y + GameTime_GetSpeed() * (double)M_GRAVITY);
+        item->velocity.y = item->velocity.y + GameTime_GetSpeed() * M_GRAVITY;
         if (item->velocity.y >= 0.0f) {
             item->velocity.x = 0.0f;
         }
@@ -244,8 +243,7 @@ static bool M_MoveItem(ITEM *const item)
     }
     case ITEM_LAUNCHED:
         M_Move(item);
-        item->velocity.y =
-            (float)(item->velocity.y + GameTime_GetSpeed() * (double)M_GRAVITY);
+        item->velocity.y = item->velocity.y + GameTime_GetSpeed() * M_GRAVITY;
         if (item->velocity.y >= 0.0f) {
             M_StartSeeking(item);
             return true;
@@ -666,8 +664,8 @@ void ItemPool_DropDeathItems(const VEC3 pos, const int32_t previous_power)
     const float angle =
         dy == 0.0f && -pos.x == 0.0f ? MATH_HALF_PI : X87_Atan2(dy, -pos.x);
     for (int32_t i = 0; i < M_DEATH_ITEM_COUNT; i++) {
-        const float direction = (float)(i * (double)MATH_PI / 28.0 + angle
-                                        - (double)MATH_PI_RATIO(1, 8));
+        const float direction =
+            i * MATH_PI / 28.0f + angle - MATH_PI_RATIO(1, 8);
         ItemPool_Spawn(pos, types[i], 0xffffff, direction, 3.0f);
     }
 }
