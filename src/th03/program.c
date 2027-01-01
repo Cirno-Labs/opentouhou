@@ -52,6 +52,9 @@ static ARENA m_Arena;
 static PROGRAM_ASSETS m_Assets;
 static TRANSLATION *m_Translation;
 
+// Holds the [midi] section of config.ini.
+static MIDI_SETTINGS m_MidiSettings;
+
 const PROGRAM_KIND *const g_ProgramKind = &m_Program.program;
 
 const PROGRAM_ASSETS *const g_Assets = &m_Assets;
@@ -195,9 +198,9 @@ static bool M_Tick(const void *const input)
         Session_Announce();
         Audio_InitMusic(
             m_Program.pmd, m_Program.audio, &m_Assets.music,
-            g_Session->options.music == 1);
+            g_Session->options.music != 0);
         if (g_Session->options.music == 2) {
-            LOG_WARNING("TH03 MIDI playback is unavailable");
+            Audio_InitMidi(&m_MidiSettings, Host_GetFiles());
         }
     }
     if (!Result_Log(Audio_Advance(elapsed * 1000), LOG_LEVEL_ERROR)) {
@@ -227,6 +230,7 @@ static bool M_Tick(const void *const input)
 static void M_Shutdown(void)
 {
     Scene_Shutdown();
+    Audio_InitMidi(nullptr, nullptr);
     Audio_InitMusic(nullptr, nullptr, nullptr, false);
     Audio_InitEffects(nullptr);
     PmdOutput_Close(m_Program.audio);
@@ -245,6 +249,12 @@ static void M_Shutdown(void)
     m_Translation = nullptr;
 }
 
+static void M_LoadSettings(const INI *const ini)
+{
+    Settings_Load(ini);
+    MidiSynth_LoadSettings(ini, &m_MidiSettings);
+}
+
 const GAME_DESC g_GameDesc = {
     .id = "th03",
     .title = "東方夢時空 ~ Phantasmagoria of Dim.Dream",
@@ -252,7 +262,7 @@ const GAME_DESC g_GameDesc = {
     .logical_width = 640,
     .logical_height = 400,
     .input_schema = &g_InputSchema,
-    .load_settings = Settings_Load,
+    .load_settings = M_LoadSettings,
     .save_settings = Settings_Save,
     .data_files = m_DataFiles,
     .data_file_count = ARRAY_SIZE(m_DataFiles),

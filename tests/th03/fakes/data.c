@@ -28,3 +28,8 @@ RESULT Data_FindMusic(const char *const path, MUSIC_ID *const out)
     *out = 0;
     return OK;
 }
+
+const char *Data_GetMusicPath(const MUSIC_ID id)
+{
+    return "op.m";
+}

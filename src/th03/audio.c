@@ -1,6 +1,10 @@
 #include "th03/audio.h"
 
+#include "core/audio/device.h"
 #include "core/base/assert.h"
+#include "core/base/memory.h"
+#include "midi/session.h"
+#include "pc98/midi_override.h"
 
 #include <string.h>
 
@@ -19,7 +23,12 @@ static struct {
     uint8_t speed;
     bool on;
     bool loaded;
+    // Is set while the loaded song is a mod's .mid.
+    bool midi_song;
 } m_Music;
+
+// Plays the mod songs while MIDI is open.
+static MIDI_SESSION *m_Midi;
 
 static const uint8_t m_Priorities[33] = {
     0,  0,  32, 16, 2,  18, 18, 18, 64, 16, 17, 2,
@@ -46,8 +55,21 @@ void Audio_InitMusic(
     m_Music.on = on;
 }
 
+void Audio_InitMidi(const MIDI_SETTINGS *const settings, VFS *const files)
+{
+    MidiSession_Destroy(m_Midi);
+    m_Midi = nullptr;
+    m_Music.midi_song = false;
+    if (settings != nullptr && Audio_IsInitialized()) {
+        m_Midi = MidiOverride_Create(settings, files, &g_HeapAllocator);
+    }
+}
+
 RESULT Audio_Advance(const uint64_t elapsed_nanoseconds)
 {
+    if (m_Midi != nullptr) {
+        MidiSession_Advance(m_Midi, elapsed_nanoseconds);
+    }
     if (m_Music.pmd == nullptr) {
         return OK;
     }
@@ -83,6 +105,17 @@ RESULT Audio_Advance(const uint64_t elapsed_nanoseconds)
     return OK;
 }
 
+// Loads the mod's song in place of song, and reports whether there is one.
+static bool M_LoadMidiSong(const MUSIC_ID song)
+{
+    if (m_Midi == nullptr) {
+        return false;
+    }
+    const char *const name = Data_GetMusicPath(song);
+    Result_Log(MidiOverride_Load(m_Midi, name), LOG_LEVEL_WARNING);
+    return MidiSession_GetSong(m_Midi) != nullptr;
+}
+
 void Audio_LoadSong(const MUSIC_ID song)
 {
     if (m_Music.pmd != nullptr) {
@@ -90,6 +123,7 @@ void Audio_LoadSong(const MUSIC_ID song)
         m_Music.volume = 255;
         m_Music.speed = 0;
         Pmd_SetSong(m_Music.pmd, m_Music.songs->songs[song]);
+        m_Music.midi_song = M_LoadMidiSong(song);
         m_Music.loaded = true;
     }
 }
@@ -98,7 +132,11 @@ void Audio_StartSong(void)
 {
     if (m_Music.pmd != nullptr && m_Music.on && m_Music.loaded) {
         m_Music.timer_a = m_Music.volume = m_Music.speed = 0;
-        Pmd_Start(m_Music.pmd);
+        if (m_Music.midi_song) {
+            MidiSession_Play(m_Midi);
+        } else {
+            Pmd_Start(m_Music.pmd);
+        }
     }
 }
 
@@ -108,6 +146,9 @@ void Audio_StopSong(void)
         m_Music.volume = 255;
         m_Music.speed = 0;
         Pmd_Stop(m_Music.pmd);
+        if (m_Midi != nullptr) {
+            MidiSession_Stop(m_Midi);
+        }
     }
 }
 
@@ -122,6 +163,8 @@ void Audio_RestartMusic(const bool on)
 {
     Audio_StopSong();
     m_Music.on = on;
+    // The toggle cycles off and FM only.
+    m_Music.midi_song = false;
     Audio_StartSong();
 }
 
@@ -130,12 +173,19 @@ void Audio_FadeSong(const int8_t speed)
     ASSERT(speed > 0);
     if (m_Music.pmd != nullptr && m_Music.on) {
         m_Music.speed = (uint8_t)speed;
-        Pmd_Fade(m_Music.pmd, speed);
+        if (m_Music.midi_song) {
+            MidiOverride_FadePmd(m_Midi, speed);
+        } else {
+            Pmd_Fade(m_Music.pmd, speed);
+        }
     }
 }
 
 bool Audio_IsSongFaded(void)
 {
+    if (m_Music.midi_song && m_Music.on) {
+        return MidiSession_GetVolume(m_Midi) <= 0.0f;
+    }
     return m_Music.pmd == nullptr || !m_Music.on || m_Music.volume == 255;
 }
 
@@ -146,7 +196,13 @@ bool Audio_IsMusicOn(void)
 
 uint16_t Audio_GetSongMeasure(void)
 {
-    return Audio_IsMusicOn() ? Pmd_GetMeasure(m_Music.pmd) : 0;
+    if (!Audio_IsMusicOn()) {
+        return 0;
+    }
+    if (m_Music.midi_song) {
+        return MidiOverride_GetMeasure(m_Midi);
+    }
+    return Pmd_GetMeasure(m_Music.pmd);
 }
 
 void Audio_InitEffects(PMD *const pmd)

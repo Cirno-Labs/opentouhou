@@ -48,3 +48,6 @@ RESULT Data_LoadMusic(
 
 // Resolves a script's resource name to a preloaded music ID.
 RESULT Data_FindMusic(const char *path, MUSIC_ID *out);
+
+// Returns a song's file name, such as "op.m".
+const char *Data_GetMusicPath(MUSIC_ID id);

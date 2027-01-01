@@ -5,6 +5,8 @@
 
 #include "th03/assets/loaders/data.h"
 
+#include "core/vfs.h"
+#include "midi/synth.h"
 #include "pc98/pmd.h"
 
 // Effects are named by their game events; shared sounds list the other
@@ -40,6 +42,11 @@ typedef enum {
 void Audio_InitMusic(
     PMD *pmd, PMD_OUTPUT *output, const MUSIC_ASSETS *songs, bool on);
 
+// Opens MIDI for the songs that a mod gives a .mid, on the synth that
+// settings choose, when core audio is initialized. settings and files must
+// stay valid until the next call; nullptr settings closes MIDI.
+void Audio_InitMidi(const MIDI_SETTINGS *settings, VFS *files);
+
 // Advances synthesis and fade observations to elapsed nanoseconds from
 // the sampled host origin. Repeated or earlier times do not advance twice.
 RESULT Audio_Advance(uint64_t elapsed_nanoseconds);
@@ -51,6 +58,7 @@ void Audio_StopSong(void);
 void Audio_SwitchSong(MUSIC_ID song);
 
 // Applies each options toggle in call order, restarting the loaded song.
+// A toggle leaves MIDI.
 void Audio_RestartMusic(bool on);
 
 // Fades at speed 1..127.
