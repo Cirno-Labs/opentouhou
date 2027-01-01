@@ -416,6 +416,26 @@ TEST(a_next_stage_runs_the_calc_the_original_spends_loading_it)
     M_Teardown();
 }
 
+TEST(a_first_stage_runs_the_calc_the_original_spends_loading_it)
+{
+    M_Setup();
+    M_LoadAscii("gameplay_first_loading_calc");
+    // Script 17 waits, so its time counts each step.
+    const VEC3 pos = {};
+    const ANM_ID primary =
+        Anm_SpawnAt(ANM_SPAWN_PRIMARY_BACK, ASCII_SLOT, 17, 22, pos);
+    const ANM_ID secondary =
+        Anm_SpawnAt(ANM_SPAWN_SECONDARY_BACK, ASCII_SLOT, 17, 22, pos);
+    const int32_t primary_time = Anm_Find(primary)->time.current;
+    const int32_t secondary_time = Anm_Find(secondary)->time.current;
+    fake_GuiStageClearTicks = 0;
+    M_Start(&m_Stage1);
+    CHECK_EQ_INT(fake_GuiStageClearTicks, 1);
+    CHECK_EQ_INT(Anm_Find(primary)->time.current, primary_time + 1);
+    CHECK_EQ_INT(Anm_Find(secondary)->time.current, secondary_time + 1);
+    M_Teardown();
+}
+
 TEST(a_next_stage_waits_while_the_stage_clear_shows)
 {
     M_Setup();

@@ -467,9 +467,9 @@ static void M_EndStage(void)
     }
 }
 
-// The original loads the next stage, or the first one again on a retry,
-// in a calc of its own, which replays leave out. Its animations and the
-// stage clear's timer still run in it.
+// The original loads each stage in a calc of its own, for which a replay
+// records no input. Its animations and the stage clear's timer still run
+// in it.
 static void M_RunLoadingCalc(void)
 {
     Anm_UpdateSecondary();
@@ -489,14 +489,11 @@ static RESULT M_Begin(const SCENE from)
             *(const SCENE_EVENT_START_ARGS *)g_SceneStack->payload;
         M_Start(&m_Gameplay.start);
     }
-    const SCENE_EVENT event = g_SceneStack->event;
-    const bool loading =
-        event == SCENE_EVENT_NEXT_STAGE || event == SCENE_EVENT_RETRY;
     const RESULT started = M_StartStage();
     if (!IS_OK(started)) {
         Session_SetStageCleared(false);
         M_EndStage();
-    } else if (loading) {
+    } else {
         M_RunLoadingCalc();
     }
     return started;
