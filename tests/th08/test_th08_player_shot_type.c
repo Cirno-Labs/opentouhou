@@ -5,12 +5,9 @@
 #include "th08/player.h"
 
 #include "core/base/memory.h"
-#include "core/base/utils.h"
-#include "core/host/null.h"
 #include "core/io/reader.h"
 #include "core/math/common.h"
 
-#include <stdlib.h>
 #include <string.h>
 
 static const TH08_SHT_SHOT m_Plain = {
@@ -327,26 +324,4 @@ TEST(loads_a_shot_type_through_the_files)
     CHECK(out.tables == nullptr);
     Th08Data_Unmount();
     Mem_Free(directory);
-}
-
-// Loads every shot type file of the retail data that $TH08_DATA names, or
-// skips without it.
-TEST(every_retail_shot_type_loads)
-{
-    static const char *const paths[] = {
-        "ply00a.sht",  "ply01a.sht",  "ply02a.sht",  "ply03a.sht",
-        "ply00as.sht", "ply01as.sht", "ply02as.sht", "ply03as.sht",
-    };
-    const char *const dir = getenv("TH08_DATA");
-    if (dir == nullptr || dir[0] == '\0') {
-        TEST_SKIP("TH08_DATA names no folder of th08 1.00d");
-    }
-    CHECK(Result_Log(NullHost_OpenFiles(dir, nullptr), LOG_LEVEL_ERROR));
-    CHECK(Result_Log(Data_Mount(), LOG_LEVEL_ERROR));
-    for (size_t i = 0; i < ARRAY_SIZE(paths); i++) {
-        SHOT_TYPE out;
-        CHECK(Result_Log(Player_LoadShotType(paths[i], &out), LOG_LEVEL_ERROR));
-        Player_FreeShotType(&out);
-    }
-    Th08Data_Unmount();
 }

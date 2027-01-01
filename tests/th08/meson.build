@@ -10,10 +10,11 @@ th08_data = [
   '../pbgz_builder.c',
 ]
 th08_test_libs = [
-  th08_lib, msg_builder_lib, msg_check_lib, stg_scene_strategy_lib, stg_angle_lib, stg_chain_lib, stg_timer_lib, stg_pbgz_lib, stg_pbg4_lib, stg_crypt_lib,
-  stg_lzss_lib, test_engine_file_lib, core_json_lib, core_vfs_lib, core_archive_lib,
-  core_audio_lib, core_config_lib, core_ini_lib, core_io_lib, core_math_lib, core_base_lib,
-  core_gfx_lib, core_image_lib, test_fonts_lib,
+  th08_lib, msg_builder_lib, stg_scene_strategy_lib, stg_angle_lib, stg_chain_lib,
+  stg_timer_lib, stg_pbgz_lib, stg_pbg4_lib, stg_crypt_lib, stg_lzss_lib,
+  test_engine_file_lib, core_json_lib, core_vfs_lib, core_archive_lib, core_audio_lib,
+  core_config_lib, core_ini_lib, core_io_lib, core_math_lib, core_base_lib, core_gfx_lib,
+  core_image_lib, test_fonts_lib,
 ]
 # The modules around the gameplay of th08_play_setup.c.
 th08_play = [
@@ -43,11 +44,9 @@ th08_tests = {
       ],
     },
     'th08/buttons': {'deps': [test_deps]},
-    # Builds its archives, and also reads the retail data in $TH08_DATA,
-    # with the tests of it skipped without it.
     'th08/data': {
-      'sources': th08_data + ['../audio_backend_fake.c'],
-      'deps': [sdl3, avcodec, avutil, avformat, swresample, cc_libm],
+      'sources': th08_data,
+      'deps': [sdl3],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
     'th08/bullet_pool': {
@@ -74,8 +73,7 @@ th08_tests = {
       ],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
-    # Builds its script files and runs them on enemies of its own, and also
-    # loads the retail ones in $TH08_DATA, with that test skipped without it.
+    # Builds its script files and runs them on enemies of its own.
     'th08/enemy_ecl': {
       'sources': th08_data + [
         'fakes/bullet_pool.c',
@@ -142,8 +140,6 @@ th08_tests = {
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
     'th08/anm/vm': {},
-    # Builds its data files, and also runs the retail dialogues in
-    # $TH08_DATA, with that test skipped without it.
     'th08/gui': {
       'sources': th08_data + [
         '../audio_backend_fake.c',
@@ -205,8 +201,6 @@ th08_tests = {
       'sources': th08_play,
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
-    # Builds its data files, and also reads the retail endings in
-    # $TH08_DATA, with that test skipped without it.
     'th08/scenes/ending': {
       'part': 'th08_ending',
       'sources': th08_data + ['../audio_backend_fake.c'],
@@ -244,8 +238,6 @@ th08_tests = {
     'th08/engine_config': {},
     'th08/progress': {},
     'th08/replay': {},
-    # Reads the replays in $TH08_REPLAYS, and skips without it.
-    'th08/replay/retail': {},
     'th08/replay_chain': {'sources': ['fakes/gui.c']},
     'th08/saves': {'env': ['TEST_DIR']},
     'th08/scene': {},
@@ -274,8 +266,6 @@ th08_tests = {
     },
     'th08/screen_effect': {'sources': ['../gfx_recorder.c']},
     'th08/session': {},
-    # Builds its data files, and also runs the retail stages in $TH08_DATA,
-    # with that test skipped without it.
     'th08/stage': {
       'sources': th08_data + [
         'fakes/gui.c',

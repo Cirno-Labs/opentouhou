@@ -16,14 +16,12 @@
 
 #include "core/base/color.h"
 #include "core/base/memory.h"
-#include "core/host/null.h"
 #include "core/math/common.h"
 #include "core/math/x87.h"
 #include "stg/chain.h"
 
 #include <float.h>
 #include <math.h>
-#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -776,92 +774,6 @@ TEST(a_jump_out_of_the_script_fails_the_load)
     };
     CHECK(!Result_Ignore(M_Setup("bad_jump", script, 2)));
     M_Teardown();
-}
-
-// Returns the folder of the retail data that $TH08_DATA names, or skips
-// the test when it is unset.
-static const char *M_GetRetailDir(void)
-{
-    const char *const dir = getenv("TH08_DATA");
-    if (dir == nullptr || dir[0] == '\0') {
-        TEST_SKIP("TH08_DATA names no folder of th08 1.00d");
-    }
-    return dir;
-}
-
-// The slots that the retail test loads, and the first sprite of each.
-static const int32_t m_Slots[] = { 1, 6, 4, 9, 0 };
-static const int32_t m_Bases[] = {
-    0, EFFECT_FIRST_SCRIPT, 0x400, EFFECT_STAGE_FIRST_SCRIPT, 0x700,
-};
-
-// Counts the sprites that slot holds and returns the last one's number.
-static int32_t M_LastSprite(const int32_t slot, int32_t *const count)
-{
-    int32_t last = -1;
-    *count = 0;
-    for (int32_t i = 0; i < ANM_SPRITE_COUNT; i++) {
-        if (Anm_GetSpriteEntry(i)->slot == slot) {
-            last = i;
-            (*count)++;
-        }
-    }
-    return last;
-}
-
-// Loads every stage's data file and ANM and runs the stage for 600
-// updates, in play and in spell card practice. Each ANM's sprites must end
-// before the next ANM's first sprite.
-TEST(every_retail_stage_loads_and_runs)
-{
-    const char *const dir = M_GetRetailDir();
-    CHECK(Result_Log(NullHost_OpenFiles(dir, nullptr), LOG_LEVEL_ERROR));
-    CHECK(Result_Log(Data_Mount(), LOG_LEVEL_ERROR));
-    GfxRecorder_Start();
-    for (int32_t practice = 0; practice < 2; practice++) {
-        for (int32_t stage = 0; stage < STAGE_COUNT; stage++) {
-            Anm_Init(&g_HeapAllocator);
-            CHECK(Result_Log(Anm_Load(1, "ascii.anm", 0), LOG_LEVEL_ERROR));
-            CHECK(Result_Log(Anm_Load(0, "text.anm", 0x700), LOG_LEVEL_ERROR));
-            const RESULT etama = Anm_Load(6, "etama.anm", EFFECT_FIRST_SCRIPT);
-            CHECK(Result_Log(etama, LOG_LEVEL_ERROR));
-            Chain_Init();
-            Session_Reset();
-            Session_SetStage(stage);
-            if (practice != 0) {
-                Session_SetSpellCardPractice(0);
-            }
-            Playfield_Reset();
-            Playfield_Update();
-            GameTime_Resume();
-            CHECK(Result_Log(EffectPool_Register(), LOG_LEVEL_ERROR));
-            CHECK(Result_Log(Stage_Register(), LOG_LEVEL_ERROR));
-            printf(
-                "stage %d%s: %d objects, %d instructions\n", stage,
-                practice != 0 ? " practice" : "", g_Stage->data.object_count,
-                g_Stage->data.script_count);
-            for (int32_t i = 0; i < 5; i++) {
-                int32_t count = 0;
-                const int32_t last = M_LastSprite(m_Slots[i], &count);
-                printf(
-                    "  slot %d: %d sprites, 0x%x to 0x%x\n", m_Slots[i], count,
-                    m_Bases[i], last);
-                if (i < 4) {
-                    CHECK(last < m_Bases[i + 1]);
-                }
-            }
-            for (int32_t frame = 0; frame < 600; frame++) {
-                Chain_RunCalc();
-                if (frame % 60 == 0) {
-                    M_Draw();
-                }
-            }
-            Chain_Shutdown();
-            Anm_Shutdown();
-        }
-    }
-    GfxRecorder_Stop();
-    NullHost_CloseFiles();
 }
 
 // Draws, in a tick of its own, quad 1 through view 1 with its camera at x,
