@@ -386,6 +386,34 @@ static RESULT M_SeedRestart(RECORDER_SESSION *const session)
     return OK;
 }
 
+// Fills a result larger than a pipe holds, so the fork writes it in parts.
+#define M_LARGE_PROBE_BYTES (256 * 1024)
+
+static void M_ProbeLarge(void *const arg [[maybe_unused]], void *const result)
+{
+    uint8_t *const bytes = result;
+    for (size_t i = 0; i < M_LARGE_PROBE_BYTES; i++) {
+        bytes[i] = (uint8_t)(i % 251);
+    }
+}
+
+TEST(a_probe_returns_a_result_larger_than_a_pipe)
+{
+    if (!SNAPSHOT_AVAILABLE) {
+        TEST_SKIP("probes need fork");
+    }
+    uint8_t *const result = Mem_AllocArr(M_LARGE_PROBE_BYTES, 1);
+    memset(result, 0xff, M_LARGE_PROBE_BYTES);
+    CHECK(RecorderSteer_Probe(
+        M_ProbeLarge, nullptr, result, M_LARGE_PROBE_BYTES));
+    bool same = true;
+    for (size_t i = 0; i < M_LARGE_PROBE_BYTES; i++) {
+        same = same && result[i] == (uint8_t)(i % 251);
+    }
+    CHECK(same);
+    Mem_Free(result);
+}
+
 static RECORDER_SESSION *M_SeedSession(char **const dir)
 {
     static const BOT bot = {

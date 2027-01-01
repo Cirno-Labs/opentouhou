@@ -1,4 +1,5 @@
 #include "replay/recorder.h"
+#include "replay/recorder/fd.h"
 #include "replay/recorder/snapshot.h"
 #include "replay/recorder/steps.h"
 
@@ -365,7 +366,7 @@ static int32_t M_PlayTailsForked(
                 bool quit = false;
                 const int32_t length =
                     M_PlayTail(search, at, request->tails[t], &quit);
-                write(pipes[t][1], &length, sizeof(length));
+                RecorderFd_WriteAll(pipes[t][1], &length, sizeof(length));
                 _exit(0);
             }
             close(pipes[t][1]);
@@ -383,8 +384,7 @@ static int32_t M_PlayTailsForked(
             continue;
         }
         int32_t length = 0;
-        if (read(pipes[t][0], &length, sizeof(length))
-            == (ssize_t)sizeof(length)) {
+        if (RecorderFd_ReadAll(pipes[t][0], &length, sizeof(length))) {
             best = MAX(best, length);
         }
         close(pipes[t][0]);

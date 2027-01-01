@@ -1,5 +1,6 @@
 #include "replay/recorder/steer.h"
 
+#include "replay/recorder/fd.h"
 #include "replay/recorder/snapshot.h"
 
 #include "core/base/memory.h"
@@ -279,7 +280,7 @@ bool RecorderSteer_Probe(
     if (pid == 0) {
         close(pipes[0]);
         probe(arg, result);
-        (void)!write(pipes[1], result, size);
+        RecorderFd_WriteAll(pipes[1], result, size);
         close(pipes[1]);
         _exit(0);
     }
@@ -287,7 +288,7 @@ bool RecorderSteer_Probe(
     bool read_back = false;
     if (pid > 0) {
         uint8_t *const buffer = Mem_AllocArr(size, 1);
-        read_back = read(pipes[0], buffer, size) == (ssize_t)size;
+        read_back = RecorderFd_ReadAll(pipes[0], buffer, size);
         if (read_back) {
             memcpy(result, buffer, size);
         }
