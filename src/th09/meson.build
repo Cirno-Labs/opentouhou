@@ -81,6 +81,7 @@ th09_lib = static_library(
     stg_crypt_lib,
     stg_engine_text_lib,
     stg_lzss_lib,
+    stg_midi_music_lib,
     stg_note_lib,
     stg_pbgz_lib,
     stg_random_lib,
@@ -110,7 +111,7 @@ th09_main_lib = static_library(
   'main.c',
   th09_version,
   implicit_include_directories: false,
-  dependencies: [core_dep],
+  dependencies: [core_dep, midi_dep],
   link_with: [
     stg_random_lib,
   ],

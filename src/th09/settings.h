@@ -11,7 +11,7 @@
 typedef enum {
     SETTINGS_MUSIC_OFF = 0,
     SETTINGS_MUSIC_WAVE = 1,
-    // Plays the wave files: MIDI music is not ported.
+    // Plays the .mid files on the synth of the [midi] section.
     SETTINGS_MUSIC_MIDI = 2,
 } SETTINGS_MUSIC;
 

@@ -29,9 +29,7 @@ replays keep the format of the original. Beyond the original, it has:
   start.
 
 Network matches use a protocol of their own over UDP in place of the
-DirectPlay of the original, so both players need oth09. The program
-has no MIDI output: the MIDI music setting plays the recorded music,
-as the default setting does.
+DirectPlay of the original, so both players need oth09.
 
 
 Installing
@@ -234,8 +232,7 @@ changes most of the [game] settings.
 
 - [game] show_fps: shows the frame rate. It is enabled by default. Set
   it to false to hide the counter.
-- [game] music: off, wave (the default) or midi. midi plays the
-  recorded music, as wave does.
+- [game] music: off, wave (the default) or midi (see MIDI music).
 - [game] color: 32 (the default) or 16, the color depth of the
   screen. It applies in a window too, not only in full screen as in
   the original.
@@ -260,6 +257,30 @@ changes most of the [game] settings.
   disabled: the names of patches to leave out, separated by commas.
   language: the code of the language pack to use, as othpatch --list
   shows it, or ja for the original game without a translation.
+
+
+MIDI music
+----------
+
+With music = midi, the program plays the original's MIDI songs, the .mid
+files of the game. A mod's midi/<name>.mid plays in place of the song of
+the same name, whatever its extension. Version 1.50a lacks some of the
+.mid files, and those songs play silence, as in the original.
+
+Turn it on with music = midi under [game] in config.ini. The options
+menu offers only off and wave. The [midi] section chooses the synth:
+
+- [midi] synth: soundfont (the default), sc88, sc88pro or system.
+- [midi] soundfont: the path of an SF2 file. Empty (the default) plays
+  GeneralUser GS from the gugs patch, which othpatch gugs installs.
+- [midi] roms: the folder that holds your own SC-88 or SC-88Pro ROMs,
+  for sc88 and sc88pro.
+- [midi] port: the system MIDI out port, for system. Empty (the default)
+  picks the first port.
+
+A synth that fails to open logs a warning in oth09.log, and the game
+plays its recorded music instead. The ROMs and the SoundFont do not ship
+with the game.
 
 
 Translations and updates
