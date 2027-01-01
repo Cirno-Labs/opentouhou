@@ -4,7 +4,7 @@ static const char *const m_Ranks[] = {
     "easy", "normal", "hard", "lunatic", nullptr,
 };
 
-static const char *const m_Music[] = { "off", "fm26", "fm86", nullptr };
+static const char *const m_Music[] = { "off", "fm26", "fm86", "midi", nullptr };
 
 static const char *const m_Effects[] = { "off", "fm", "beep", nullptr };
 

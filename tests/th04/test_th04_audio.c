@@ -352,7 +352,7 @@ TEST(failed_loads_release_resources_and_allow_retry)
     CHECK(!Result_Ignore(Audio_FindSong("missing", &song)));
     Audio_LoadSong(MUSIC_NAME);
     SETTINGS bad = m_Settings;
-    bad.music = 3;
+    bad.music = 4;
     CHECK(!Result_Ignore(Audio_Configure(&bad)));
     CHECK_EQ_INT(g_Audio->music, MUSIC_FM86);
     Audio_ShutdownDriver();
