@@ -3,6 +3,7 @@
 #include "tests/test_dir.h"
 #include "tests/th11/th11_anm_builder.h"
 #include "tests/th11/th11_data.h"
+#include "th11/angle.h"
 #include "th11/anm.h"
 #include "th11/buttons.h"
 #include "th11/game_time.h"
@@ -567,6 +568,19 @@ TEST(aya_aim_turns_from_remembered_motion_then_holds_while_idle)
     CHECK(
         m_Movement.options[0].angle
         == Angle_AddNormalizeWide((float)MATH_HALF_PI + angle, 0));
+    M_End();
+}
+
+TEST(ring_option_angles_round_each_step_to_float)
+{
+    M_Begin(0, 4);
+    Session_SetPower(80);
+    Player_RefreshOptions(&m_Movement);
+    CHECK_EQ_INT(m_Movement.option_count, 4);
+    const float step = 3 * MATH_TWO_PI / 4 - MATH_HALF_PI;
+    const double half = MATH_HALF_PI;
+    CHECK(step != (float)(3 * (double)MATH_TWO_PI / 4 - half));
+    CHECK(m_Movement.options[3].angle == Angle_Normalize(step));
     M_End();
 }
 

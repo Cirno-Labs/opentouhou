@@ -146,9 +146,8 @@ static void M_RefreshOptions(PLAYER_MOVEMENT *const movement)
                 M_GetPlace(movement, row + (selection == 3 ? 36 : 10));
         }
         if (selection == 0) {
-            const double angle = i * (double)(float)MATH_TWO_PI / count
-                - (double)(float)MATH_HALF_PI;
-            option->angle = Angle_Normalize((float)angle);
+            const float angle = i * MATH_TWO_PI / count - MATH_HALF_PI;
+            option->angle = Angle_Normalize(angle);
         } else if (selection == 3) {
             script += m_AliceScripts[count][i];
         } else if (selection == 4) {
@@ -376,17 +375,6 @@ static void M_OrbitOption(
     }
 }
 
-static float M_GetAngleDifference(const float target, const float current)
-{
-    if (target - current > (double)(float)MATH_PI) {
-        return (float)(target - (current + (double)(float)MATH_TWO_PI));
-    }
-    if (current - target > (double)(float)MATH_PI) {
-        return (float)(target - (current - (double)(float)MATH_TWO_PI));
-    }
-    return target - current;
-}
-
 static void M_AimOption(
     PLAYER_MOVEMENT *const movement, PLAYER_OPTION *const option)
 {
@@ -395,13 +383,13 @@ static void M_AimOption(
             || Math_Abs(movement->velocity.y) > 0.001f)) {
         const float target = X87_Atan2(
             movement->remembered_velocity.y, movement->remembered_velocity.x);
-        const float magnitude = Math_Abs(
-            Angle_Normalize(M_GetAngleDifference(target, movement->aim_angle)));
+        const float magnitude = Math_Abs(Angle_Normalize(
+            Angle_WrappedDifference(target, movement->aim_angle)));
         if (magnitude < (double)(float)MATH_PI_RATIO(1, 16)) {
             movement->aim_angle = target;
         } else {
             const float difference = Angle_Normalize(
-                M_GetAngleDifference(target, movement->aim_angle));
+                Angle_WrappedDifference(target, movement->aim_angle));
             const float absolute = Math_Abs(difference);
             const double divisor =
                 absolute < (double)(float)MATH_QUARTER_PI ? 3.0 : 5.0;
