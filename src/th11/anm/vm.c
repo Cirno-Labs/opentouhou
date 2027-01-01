@@ -533,21 +533,14 @@ float Anm_Ease(const int32_t mode, const float elapsed, const float end)
     }
 }
 
-// Computes the four Hermite coefficients at t. With vector set, for stage
-// vectors and animation pairs, the first product is grouped in another
-// order than for scalar and integer tweens. The order changes the rounding.
-// Each coefficient is narrowed to float.
-static void M_Hermite(const float t, const bool vector, float h[4])
+// Computes the four Hermite coefficients at t, rounding each step to float.
+static void M_Hermite(const float t, float h[4])
 {
-    const double squared = (t - 1.0) * (t - 1.0);
-    h[0] = vector //
-        ? (float)((2.0 * t + 1.0) * squared)
-        : (float)(squared * (2.0 * t + 1.0));
-    h[1] = vector //
-        ? (float)((3.0 - 2.0 * t) * (t * t))
-        : (float)((t * t) * (3.0 - 2.0 * t));
-    h[2] = (float)((1.0 - t) * (1.0 - t) * t);
-    h[3] = (float)((t - 1.0) * t * t);
+    const float squared = (t - 1.0f) * (t - 1.0f);
+    h[0] = (2.0f * t + 1.0f) * squared;
+    h[1] = (3.0f - 2.0f * t) * (t * t);
+    h[2] = (1.0f - t) * (1.0f - t) * t;
+    h[3] = (t - 1.0f) * t * t;
 }
 
 static bool M_InterpReachedEnd(
@@ -579,7 +572,7 @@ static void M_StepFloat(
     float rate = 0.0f;
     if (interp->mode == ANM_EASE_HERMITE) {
         const float t = interp->timer.elapsed / (float)interp->end_time;
-        M_Hermite(t, count != 1, h);
+        M_Hermite(t, h);
     } else {
         rate = Anm_Ease(
             interp->mode, interp->timer.elapsed, (float)interp->end_time);
@@ -622,7 +615,7 @@ static void M_StepInt(
     float rate = 0.0f;
     if (interp->mode == ANM_EASE_HERMITE) {
         const float t = interp->timer.elapsed / (float)interp->end_time;
-        M_Hermite(t, false, h);
+        M_Hermite(t, h);
     } else {
         rate = Anm_Ease(
             interp->mode, interp->timer.elapsed, (float)interp->end_time);

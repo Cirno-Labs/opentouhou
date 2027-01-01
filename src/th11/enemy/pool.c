@@ -190,12 +190,11 @@ static VEC2 M_StepPair(ENEMY_PAIR *const pair, const float speed)
         return pair->start;
     }
     if (pair->mode == ANM_EASE_HERMITE) {
-        const float progress = pair->timer.elapsed / (float)pair->end_time;
-        const double t = progress;
-        const float a = (float)((t - 1.0) * (t - 1.0) * (t + t + 1.0));
-        const float b = (float)((3.0 - (t + t)) * (t * t));
-        const float c = (float)((1.0 - t) * (1.0 - t) * t);
-        const float d = (float)((t - 1.0) * t * t);
+        const float t = pair->timer.elapsed / (float)pair->end_time;
+        const float a = (t - 1.0f) * (t - 1.0f) * (t + t + 1.0f);
+        const float b = (3.0f - (t + t)) * (t * t);
+        const float c = (1.0f - t) * (1.0f - t) * t;
+        const float d = (t - 1.0f) * t * t;
         return (VEC2) {
             pair->start.x * a + pair->goal.x * b + pair->control.x * c
                 + pair->velocity.x * d,

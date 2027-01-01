@@ -613,10 +613,10 @@ static void M_Hermite(
     const FRAME_TIMER *const timer, const int32_t frames, float h[4])
 {
     const float t = timer->elapsed / (float)frames;
-    h[0] = (float)((2.0 * t + 1.0) * ((t - 1.0) * (t - 1.0)));
-    h[1] = (float)((3.0 - 2.0 * t) * (t * t));
-    h[2] = (float)((1.0 - t) * (1.0 - t) * t);
-    h[3] = (float)((t - 1.0) * t * t);
+    h[0] = (2.0f * t + 1.0f) * ((t - 1.0f) * (t - 1.0f));
+    h[1] = (3.0f - 2.0f * t) * (t * t);
+    h[2] = (1.0f - t) * (1.0f - t) * t;
+    h[3] = (t - 1.0f) * t * t;
 }
 
 static VEC3 M_StepMove(STAGE_MOVE *const move)
