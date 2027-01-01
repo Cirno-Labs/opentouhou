@@ -177,7 +177,12 @@ LAYERS = {
     "tests/core": [*CORE, *TEST_HELPERS, "tests/core/"],
     "tests/midi": [*MIDI, *TEST_HELPERS, "tests/midi/"],
     "tests/stg": [*STG, *TEST_HELPERS, "tests/midi/fakes/", "tests/stg/"],
-    "tests/pc98": [*PC98, *TEST_HELPERS, "tests/pc98/"],
+    "tests/pc98": [
+        *PC98,
+        *TEST_HELPERS,
+        "tests/midi/fakes/",
+        "tests/pc98/",
+    ],
     "tests/othpatch": [
         *CORE,
         "patches/",

@@ -17,6 +17,13 @@ pc98_dc_filter_lib = static_library(
   dependencies: [core_dep],
 )
 
+pc98_midi_override_lib = static_library(
+  'pc98_midi_override',
+  'midi_override.c',
+  implicit_include_directories: false,
+  dependencies: [core_dep, midi_dep],
+)
+
 pc98_mdrv_lib = static_library(
   'pc98_mdrv',
   'mdrv/chip.c',

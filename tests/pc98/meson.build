@@ -43,6 +43,26 @@ foreach part, part_lib : pc98_tests
     env: {'TEST_DIR': tests_tmp / 'pc98' / part},
   )
 endforeach
+# The MIDI override plays the song that the test writes into its
+# directory on a fake synth.
+test(
+  'pc98/midi_override',
+  executable(
+    'test_pc98_midi_override',
+    'test_pc98_midi_override.c',
+    '../midi/fakes/synth.c',
+    objects: test_audio_backend_fake,
+    implicit_include_directories: false,
+    link_with: [
+      test_lib, pc98_midi_override_lib, midi_lib, core_audio_lib, core_vfs_lib,
+      core_io_lib, core_base_lib,
+    ],
+    dependencies: [test_deps],
+  ),
+  env: {'TEST_DIR': tests_tmp / 'pc98_midi_override'},
+  suite: 'unit',
+)
+
 test(
   'pc98/mdrv_malformed',
   python,
