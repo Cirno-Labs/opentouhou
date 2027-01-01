@@ -377,7 +377,7 @@ void Render_Reset(void)
         (VIEWPORT) { 13.0f, 0.0f, 422.0f, 480.0f, 0.0f, 1.0f };
     m_State.clear_color = COLOR_ARGB(0xff, 0, 0, 0);
     m_State.device_fog.enabled = true;
-    m_State.device_fog.mode = GFX_FOG_PER_PIXEL;
+    m_State.device_fog.mode = GFX_FOG_PER_VERTEX;
     Render_SetFogParameters(1000.0f, 5000.0f, COLOR_ARGB(0xff, 160, 160, 160));
     Anm_ResetDrawState();
     Anm_SetDepthWrite(true);
