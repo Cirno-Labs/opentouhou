@@ -42,6 +42,17 @@
 #define TH11_COLUMNS(X) TH11_CALC_FIELDS(X)
 
 // The seeds that a case's [start] sets as the title starts.
+//
+// stage_states, from 1 to 25, names the replay slot replay/th11_NN.rpy,
+// staged with the case, whose stage records a live run takes at each
+// stage's first calc, as the original's playback puts them; 0, the
+// default, takes none.
+//
+// continues: the count of continues that a live run holds from each
+// stage's first calc on, which picks the ending; 0, the default, leaves
+// the run's own count.
 #define TH11_START_FIELDS(X)                                                   \
     X(rng_seed, U32)                                                           \
-    X(effect_rng_seed, U32)
+    X(effect_rng_seed, U32)                                                    \
+    X(stage_states, U32)                                                       \
+    X(continues, U32)

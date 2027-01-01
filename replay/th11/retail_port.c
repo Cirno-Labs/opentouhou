@@ -5,12 +5,15 @@
 #include "replay/th11/retail_state.h"
 #include "th11/buttons.h"
 
+#include "core/base/log.h"
 #include "core/base/utils.h"
 
 #include <windows.h>
 #include <string.h>
 
 typedef RETAIL_PAD_BUTTONS *(*M_GET_PAD_BUTTONS_FN)(void);
+typedef int(__attribute__((stdcall)) * M_REPLAY_LOAD_FN)(
+    RETAIL_REPLAY_STATE *state, const char *name);
 
 // Starts recording rows once the title is ready.
 
@@ -456,8 +459,109 @@ static void M_ShowFps(const char **const format, double *const rate)
         "    jmp *%eax\n");
 }
 
+// Holds the replay state that reads the case's stage_states replay, and
+// whether it has read it, or failed to.
+static RETAIL_REPLAY_STATE m_StageStates;
+static bool m_StageStatesRead;
+
+static int32_t M_RecordI32(const uint8_t *const record, const size_t at)
+{
+    int32_t value;
+    memcpy(&value, record + at, sizeof(value));
+    return value;
+}
+
+static int16_t M_RecordI16(const uint8_t *const record, const size_t at)
+{
+    int16_t value;
+    memcpy(&value, record + at, sizeof(value));
+    return value;
+}
+
+// Reads the case's stage_states replay with the original's
+// LoadReplayStageData, once; returns whether the state holds it.
+static bool M_ReadStageStates(const TH11_START *const start)
+{
+    if (m_StageStatesRead) {
+        return m_StageStates.mode == RETAIL_REPLAY_PLAYBACK;
+    }
+    m_StageStatesRead = true;
+    char name[32];
+    if (!Result_Log(
+            Th11_StageStatesName(start, name, sizeof(name)), LOG_LEVEL_ERROR)) {
+        return false;
+    }
+    const M_REPLAY_LOAD_FN load = (M_REPLAY_LOAD_FN)RETAIL_REPLAY_LOAD;
+    if (load(&m_StageStates, name) != 0) {
+        LOG_ERROR("cannot read replay/%s for stage_states", name);
+        return false;
+    }
+    m_StageStates.mode = RETAIL_REPLAY_PLAYBACK;
+    return true;
+}
+
+// Puts the stage record of the case's stage_states replay into the game,
+// as the original's playback does, while the run stays live: the values
+// that playback sets as the stage's scene starts, then the player through
+// the playback branch of UpdateSecondaryReplayStage on m_StageStates.
+// Does nothing without the stage.
+static void M_PutStageStates(void)
+{
+    RETAIL_GLOBALS *const globals = RETAIL_MUTABLE_GLOBALS_AT;
+    const int32_t number = globals->stage;
+    if (number < 0 || number >= (int32_t)ARRAY_SIZE(m_StageStates.stages)) {
+        return;
+    }
+    const uint8_t *const record = m_StageStates.stages[number].record;
+    if (record == nullptr) {
+        return;
+    }
+    globals->score = M_RecordI32(record, RETAIL_STAGE_SCORE);
+    globals->power = M_RecordI16(record, RETAIL_STAGE_POWER);
+    if (globals->power > globals->power_max) {
+        globals->power = globals->power_max;
+    }
+    const uint32_t point = (uint32_t)M_RecordI32(record, RETAIL_STAGE_POINT);
+    globals->point = (int32_t)(point * 100u);
+    globals->lives = M_RecordI16(record, RETAIL_STAGE_LIVES);
+    globals->rank = M_RecordI32(record, RETAIL_STAGE_RANK);
+    globals->continues = M_RecordI32(record, RETAIL_STAGE_CONTINUES);
+    globals->extends = M_RecordI32(record, RETAIL_STAGE_EXTENDS);
+    uint16_t seed;
+    memcpy(&seed, record + RETAIL_STAGE_RNG_SEED, sizeof(seed));
+    RETAIL_RNG_AT->seed = seed;
+    RETAIL_RNG_AT->generated = 0;
+    void *const live = RETAIL_REPLAY_STATE_PTR;
+    RETAIL_REPLAY_STATE_PTR = &m_StageStates;
+    ((void (*)(void))RETAIL_REPLAY_START_STAGE)();
+    RETAIL_REPLAY_STATE_PTR = live;
+}
+
+// Takes the game's calls of UpdateSecondaryReplayStage: puts the
+// stage_states replay's stage and the case's continues into the game,
+// then the original runs, so that recording keeps the state put.
+static void M_StartStage(void)
+{
+    size_t count;
+    const START_VALUE *const starts = Retail_Starts(&count);
+    const TH11_START start = Th11_Start(starts, count);
+    if (start.stage_states != 0 && M_ReadStageStates(&start)) {
+        M_PutStageStates();
+    }
+    if (start.continues != 0) {
+        RETAIL_MUTABLE_GLOBALS_AT->continues = (int32_t)start.continues;
+    }
+    ((void (*)(void))RETAIL_REPLAY_START_STAGE)();
+}
+
 static RESULT M_Hook(void *const context)
 {
+    MUST(Patch_Call(
+        RETAIL_START_STAGE_CALL, RETAIL_REPLAY_START_STAGE,
+        (uintptr_t)M_StartStage));
+    MUST(Patch_Call(
+        RETAIL_SWITCH_START_STAGE_CALL, RETAIL_REPLAY_START_STAGE,
+        (uintptr_t)M_StartStage));
     MUST(Patch_Call(
         RETAIL_GAME_READY_CALL, RETAIL_ENABLE_GAME_TASKS,
         (uintptr_t)M_MarkGameReady));

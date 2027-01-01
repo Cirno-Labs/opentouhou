@@ -5,13 +5,19 @@
 #include "th11/game.h"
 #include "th11/main.h"
 #include "th11/random.h"
+#include "th11/replay.h"
 #include "th11/scenes/title.h"
+#include "th11/session.h"
 #include "th11/settings.h"
 
 #include "core/base/hook.h"
 #include "core/base/log.h"
 #include "core/base/utils.h"
 #include "core/host.h"
+#include "core/io/reader.h"
+
+#include <stdio.h>
+#include <string.h>
 
 static const char *const m_Private[] = { "scoreth11.dat", "replay", "hint" };
 
@@ -21,6 +27,10 @@ static bool m_InCalc;
 static bool m_Ready;
 static bool m_Seeded;
 static uint64_t m_FrameTime;
+
+// Holds the replay whose stage records the run takes, read as the first
+// stage starts, or nullptr.
+static REPLAY_FILE *m_StageStates;
 
 static void M_CalcStart(void *const arg, void *const data)
 {
@@ -96,6 +106,54 @@ static void M_TitleStart(void *const arg, void *const data)
     m_Ready = true;
 }
 
+// Reads the replay that the case's stage_states names among its staged
+// files.
+static RESULT M_ReadStageStates(const DRIVER *const driver)
+{
+    size_t count;
+    const START_VALUE *const starts = Driver_Starts(driver, &count);
+    const TH11_START start = Th11_Start(starts, count);
+    char name[32];
+    MUST(Th11_StageStatesName(&start, name, sizeof(name)));
+    char path[48];
+    snprintf(path, sizeof(path), "replay/%s", name);
+    const STAGED_FILE *const files = Driver_Staged(driver, &count);
+    const STAGED_FILE *file = nullptr;
+    for (size_t i = 0; i < count; i++) {
+        if (strcmp(files[i].path, path) == 0) {
+            file = &files[i];
+        }
+    }
+    FAIL_IF(file == nullptr, "no staged %s for stage_states", path);
+    READER reader;
+    Reader_OpenBuffer(&reader, file->data, file->size, nullptr);
+    const RESULT result = Replay_Load(&reader, &m_StageStates);
+    Reader_Close(&reader);
+    return result;
+}
+
+// Puts the stage records of the case's stage_states replay into the game
+// and the player's movement, data, at each stage's first calc, as the
+// original's playback does, while the run stays live. Then sets the
+// case's continues. Does nothing without either start field.
+static void M_StageStart(void *const arg, void *const data)
+{
+    DRIVER *const *const driver = arg;
+    size_t count;
+    const START_VALUE *const starts = Driver_Starts(*driver, &count);
+    const TH11_START start = Th11_Start(starts, count);
+    if (start.stage_states != 0
+        && (m_StageStates != nullptr
+            || Result_Log(M_ReadStageStates(*driver), LOG_LEVEL_ERROR))) {
+        Replay_PutStage(m_StageStates, data);
+    }
+    if (start.continues != 0) {
+        SESSION session = *g_Session;
+        session.player.continues = (int32_t)start.continues;
+        Session_Restore(&session);
+    }
+}
+
 static bool M_InFrameLoop(void *const context)
 {
     return !m_Ready;
@@ -124,12 +182,16 @@ int main(int argc, char **argv)
         { GAME_EVENT_CALC_START, M_CalcStart, nullptr },
         { GAME_EVENT_CALC_END, M_CalcStop, nullptr },
         { CHAIN_EVENT_CALC_END, M_CalcEnd, &driver },
+        { REPLAY_EVENT_STAGE_START, M_StageStart, &driver },
     };
     if (!Result_Log(
             Hook_SubscribeAll(hooks, ARRAY_SIZE(hooks)), LOG_LEVEL_ERROR)) {
         return 2;
     }
     const int result = Native_Main(&port, argc, argv);
+    if (m_StageStates != nullptr) {
+        Replay_Free(m_StageStates);
+    }
     Hook_Clear();
     return result;
 }

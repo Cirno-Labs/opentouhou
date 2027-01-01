@@ -164,14 +164,70 @@ typedef struct {
     int32_t fragments;
     uint8_t reserved_0040[0x08];
     int32_t stage;
-    uint8_t reserved_004c[0x28];
+    uint8_t reserved_004c[0x10];
+    int32_t continues;
+    uint8_t reserved_0060[0x04];
+    int32_t rank;
+    int32_t power_max;
+    uint8_t reserved_006c[0x04];
+    // Counts the extends that the score gave.
+    int32_t extends;
     int32_t graze;
 } RETAIL_GLOBALS;
 static_assert(offsetof(RETAIL_GLOBALS, point) == 0x10);
 static_assert(offsetof(RETAIL_GLOBALS, lives) == 0x38);
 static_assert(offsetof(RETAIL_GLOBALS, stage) == 0x48);
+static_assert(offsetof(RETAIL_GLOBALS, continues) == 0x5c);
+static_assert(offsetof(RETAIL_GLOBALS, rank) == 0x64);
+static_assert(offsetof(RETAIL_GLOBALS, extends) == 0x70);
 static_assert(offsetof(RETAIL_GLOBALS, graze) == 0x74);
 #define RETAIL_GLOBALS_AT ((const RETAIL_GLOBALS *)0x004a56e0)
+#define RETAIL_MUTABLE_GLOBALS_AT ((RETAIL_GLOBALS *)0x004a56e0)
+
+// The game's two calls of UpdateSecondaryReplayStage, a cdecl that runs
+// on the replay state that RETAIL_REPLAY_STATE_PTR points to at a stage's
+// first calc: playback puts the stage record's player there, recording
+// keeps the stage's state. The first starts a stage as its scene starts,
+// the second a next stage after the one before it gave way.
+#define RETAIL_START_STAGE_CALL 0x00420480
+#define RETAIL_SWITCH_START_STAGE_CALL 0x004205bd
+#define RETAIL_REPLAY_START_STAGE 0x00436da0
+#define RETAIL_REPLAY_STATE_PTR (*(void *volatile *)0x004a8eb8)
+// LoadReplayStageData, a stdcall that takes a replay state and a file name
+// in the replay folder; it reads the file and points the state's stage
+// records at its body, and returns 0, or -1 when it cannot read it.
+#define RETAIL_REPLAY_LOAD 0x00436b60
+
+// The replay state's fields that LoadReplayStageData sets and that the
+// playback branch of UpdateSecondaryReplayStage reads: the mode, 1 for
+// playback, and per stage number the pointer to its record. A stage
+// record holds the stage's state, at the offsets of src/th11/replay.c.
+typedef struct {
+    uint8_t reserved_0000[0x10];
+    int32_t mode;
+    uint8_t reserved_0014[0x90];
+    struct {
+        uint8_t reserved_0000[0x10];
+        const uint8_t *record;
+        uint8_t reserved_0014[0x10];
+    } stages[8];
+    // Holds the body pointer at 0x1c4 and the file name at 0x1dc.
+    uint8_t reserved_01c4[0x118];
+} RETAIL_REPLAY_STATE;
+#ifdef _WIN32
+static_assert(offsetof(RETAIL_REPLAY_STATE, stages[0].record) == 0xb4);
+static_assert(offsetof(RETAIL_REPLAY_STATE, stages[1].record) == 0xd8);
+static_assert(sizeof(RETAIL_REPLAY_STATE) == 0x2dc);
+#endif
+#define RETAIL_REPLAY_PLAYBACK 1
+#define RETAIL_STAGE_RNG_SEED 0x02
+#define RETAIL_STAGE_SCORE 0x0c
+#define RETAIL_STAGE_POWER 0x10
+#define RETAIL_STAGE_POINT 0x14
+#define RETAIL_STAGE_LIVES 0x18
+#define RETAIL_STAGE_RANK 0x1c
+#define RETAIL_STAGE_CONTINUES 0x28
+#define RETAIL_STAGE_EXTENDS 0x2c
 
 // The ending's text player, at *0x4a8d78 + 0x18: its flags, of which
 // RETAIL_ENDING_LOADING is set while the thread of its opcode 7 loads an
