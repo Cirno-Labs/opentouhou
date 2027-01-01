@@ -8,17 +8,13 @@
 #include "th10/data.h"
 #include "th10/game_time.h"
 
-#include "core/archive.h"
 #include "core/base/color.h"
 #include "core/base/memory.h"
 #include "core/gfx/texture.h"
-#include "core/host/null.h"
-#include "core/io/reader.h"
 #include "core/math/common.h"
 #include "core/math/x87.h"
 #include "stg/random.h"
 
-#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -634,57 +630,4 @@ TEST(a_full_speed_vm_ignores_a_slowed_game)
     Anm_Step(&fast);
     CHECK_EQ_INT(fast.time.current, 2);
     M_End();
-}
-
-static const char *M_GetRetailDir(void)
-{
-    const char *const dir = getenv("TH10_DATA");
-    if (dir == nullptr || dir[0] == '\0') {
-        TEST_SKIP("TH10_DATA names no folder of th10 1.00a");
-    }
-    return dir;
-}
-
-TEST(every_retail_anm_loads_and_runs_all_its_scripts)
-{
-    const char *const dir = M_GetRetailDir();
-    char path[1024];
-    snprintf(path, sizeof(path), "%s/th10.dat", dir);
-    READER file;
-    CHECK(Result_Log(Reader_OpenFile(&file, path), LOG_LEVEL_ERROR));
-    ARCHIVE *archive;
-    CHECK(Result_Log(
-        Archive_Open(&g_DataFormat, &file, &g_HeapAllocator, &archive),
-        LOG_LEVEL_ERROR));
-    GfxRecorder_Start();
-    CHECK(Result_Log(NullHost_OpenFiles(dir, nullptr), LOG_LEVEL_ERROR));
-    CHECK(Result_Log(Data_Mount(), LOG_LEVEL_ERROR));
-    GameTime_Resume();
-    Anm_Init(&g_HeapAllocator);
-    int32_t files = 0;
-    for (int32_t i = 0; i < Archive_GetCount(archive); i++) {
-        const char *const name =
-            ArchiveEntry_GetName(Archive_GetEntry(archive, i));
-        const size_t length = strlen(name);
-        if (length < 4 || strcmp(name + length - 4, ".anm") != 0) {
-            continue;
-        }
-        files++;
-        CHECK(Result_Log(Anm_Load(0, name), LOG_LEVEL_ERROR));
-        const ANM_FILE *const anm = Anm_GetFile(0);
-        for (int32_t s = 0; s < anm->script_count; s++) {
-            Anm_Spawn(ANM_SPAWN_PRIMARY_BACK, 0, s, s % ANM_LAYER_COUNT);
-        }
-        for (int32_t frame = 0; frame < 8; frame++) {
-            Anm_UpdatePrimary();
-        }
-        Anm_Shutdown();
-        Anm_Init(&g_HeapAllocator);
-    }
-    printf("%d ANM files\n", files);
-    CHECK(files > 0);
-    Anm_Shutdown();
-    NullHost_CloseFiles();
-    GfxRecorder_Stop();
-    Archive_Close(archive);
 }

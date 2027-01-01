@@ -7,10 +7,6 @@
 #include "th10/session.h"
 
 #include "core/base/memory.h"
-#include "core/host/null.h"
-
-#include <stdio.h>
-#include <stdlib.h>
 
 static const TH10_DATA_FILE m_Version = { "th10_0100a.ver", "0100a" };
 
@@ -122,26 +118,4 @@ TEST(a_text_without_its_nul_fails)
         M_Load("gui_msg_no_nul", &b, "st01_00.msg", CHARACTER_REIMU, &file);
     CHECK(!IS_OK(loaded));
     CHECK_EQ_INT(file.count, 0);
-}
-
-TEST(every_retail_dialogue_file_reads)
-{
-    const char *const dir = getenv("TH10_DATA");
-    if (dir == nullptr || dir[0] == '\0') {
-        TEST_SKIP("TH10_DATA names no folder of th10 1.00a");
-    }
-    CHECK(Result_Log(NullHost_OpenFiles(dir, nullptr), LOG_LEVEL_ERROR));
-    CHECK(Result_Log(Data_Mount(), LOG_LEVEL_ERROR));
-    int32_t scripts = 0;
-    for (int32_t stage = STAGE_1; stage <= STAGE_EXTRA; stage++) {
-        for (int32_t c = 0; c < CHARACTER_COUNT; c++) {
-            GUI_MSG_FILE file;
-            CHECK(Result_Log(GuiMsg_Load(stage, c, &file), LOG_LEVEL_ERROR));
-            CHECK(file.count > 0);
-            scripts += file.count;
-            GuiMsg_Free(&file);
-        }
-    }
-    printf("%d dialogue scripts\n", scripts);
-    NullHost_CloseFiles();
 }

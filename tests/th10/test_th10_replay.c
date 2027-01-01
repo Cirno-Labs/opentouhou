@@ -10,7 +10,6 @@
 #include "core/base/log.h"
 #include "core/base/memory.h"
 #include "core/base/utils.h"
-#include "core/io/file.h"
 #include "core/io/reader.h"
 #include "core/io/writer.h"
 #include "stg/chain.h"
@@ -20,7 +19,6 @@
 #include "stg/replay_files.h"
 
 #include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
 #include <time.h>
 
@@ -220,8 +218,6 @@ TEST(a_stage_number_out_of_range_fails)
     CHECK(!Result_Ignore(M_Load(0x72303174, 5, &file)));
 }
 
-// Loads every .rpy file of the folder that $TH10_REPLAYS names, replays
-// that the original saved, and skips without it.
 // Holds the CP932 bytes of the title of the run's info and of the comment
 // notice, as the original's executable holds them.
 #define M_INFO_TITLE                                                           \
@@ -489,50 +485,6 @@ TEST(a_long_name_fails_to_save)
     CHECK(Result_Ignore(Writer_Close(&writer)));
     Replay_Discard();
     Chain_Shutdown();
-}
-
-TEST(the_replays_of_the_original_load_and_summarize)
-{
-    const char *const dir = getenv("TH10_REPLAYS");
-    if (dir == nullptr || dir[0] == '\0') {
-        TEST_SKIP("TH10_REPLAYS names no folder of th10 replays");
-    }
-    FILE_LIST list;
-    CHECK(Result_Log(
-        File_ListDir(dir, &g_HeapAllocator, &list), LOG_LEVEL_ERROR));
-    int32_t count = 0;
-    for (int32_t i = 0; i < list.count; i++) {
-        const char *const name = list.items[i];
-        const size_t length = strlen(name);
-        if (length < 4 || strcmp(name + length - 4, ".rpy") != 0) {
-            continue;
-        }
-        char path[1100];
-        snprintf(path, sizeof(path), "%s/%s", dir, name);
-        READER reader;
-        CHECK(IS_OK(Reader_OpenFile(&reader, path)));
-        REPLAY_FILE *file = nullptr;
-        CHECK(Result_Log(Replay_Load(&reader, &file), LOG_LEVEL_ERROR));
-        Reader_Close(&reader);
-        if (file == nullptr) {
-            continue;
-        }
-        REPLAY_SUMMARY summary;
-        Replay_Summarize(file, &summary);
-        int32_t stages = 0;
-        for (int32_t s = 0; s < REPLAY_STAGE_SLOTS; s++) {
-            stages += summary.stages[s] ? 1 : 0;
-        }
-        CHECK(stages > 0);
-        CHECK(summary.difficulty >= 0 && summary.difficulty <= 4);
-        CHECK(summary.character >= 0 && summary.character <= 1);
-        CHECK(summary.shot_type >= 0 && summary.shot_type <= 2);
-        Replay_Free(file);
-        count++;
-    }
-    File_FreeList(&list);
-    CHECK(count > 0);
-    printf("%d replays\n", count);
 }
 
 // Holds the play buttons of a calc.

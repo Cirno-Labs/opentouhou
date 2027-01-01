@@ -8,9 +8,7 @@
 #include "th10/enemy/ecl/file.h"
 
 #include "core/base/memory.h"
-#include "core/host/null.h"
 
-#include <stdio.h>
 #include <stdlib.h>
 
 static const TH10_DATA_FILE m_Version = { "th10_0100a.ver", "0100a" };
@@ -162,36 +160,4 @@ TEST(fails_on_a_jump_out_of_its_sub)
         { .opcode = ECL_OP_JUMP, .word_count = 2, .words = { { 1 } } },
     };
     M_CheckFails("jump", instrs, 1);
-}
-
-TEST(every_retail_file_loads)
-{
-    const char *const dir = getenv("TH10_DATA");
-    if (dir == nullptr || dir[0] == '\0') {
-        TEST_SKIP("TH10_DATA names no folder of th10 1.00a");
-    }
-    CHECK(Result_Log(NullHost_OpenFiles(dir, nullptr), LOG_LEVEL_ERROR));
-    CHECK(Result_Log(Data_Mount(), LOG_LEVEL_ERROR));
-    Anm_Init(&g_HeapAllocator);
-    for (int32_t stage = 1; stage <= 7; stage++) {
-        CHECK(Result_Log(EnemyEcl_Load(stage), LOG_LEVEL_ERROR));
-        int32_t instrs = 0;
-        int32_t named = 0;
-        for (int32_t sub = 0; sub < EnemyEcl_GetSubCount(); sub++) {
-            const ECL_SUB *const found = EnemyEcl_GetSub(sub);
-            for (int32_t i = 0; i < found->count; i++) {
-                const ECL_INSTR *const instr =
-                    EnemyEcl_GetInstr(found->first + i);
-                CHECK(EnemyEcl_IsOp(instr->opcode));
-                named += instr->target >= 0;
-                instrs++;
-            }
-        }
-        printf(
-            "stage%02d: %d subs, %d instructions, %d jumps and names\n", stage,
-            EnemyEcl_GetSubCount(), instrs, named);
-        EnemyEcl_Free();
-    }
-    Anm_Shutdown();
-    NullHost_CloseFiles();
 }

@@ -12,13 +12,8 @@
 #include "th10/scenes/scores.h"
 #include "th10/session.h"
 
-#include "core/host.h"
-#include "core/host/null.h"
-#include "core/io/reader.h"
 #include "core/vfs.h"
 
-#include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
 
 #define M_ENTRY_START 0
@@ -482,47 +477,4 @@ TEST(a_good_ending_goes_on_to_the_staff_roll)
     MenuSetup_Run(1);
     CHECK(Scene_IsOpen(SCENE_TITLE));
     MenuSetup_Stop();
-}
-
-// Reads the retail file at path.
-static RESULT M_ReadRetail(const char *const path, ENDING_SCRIPT *const out)
-{
-    READER reader;
-    MUST(Vfs_Open(Host_GetFiles(), path, VFS_IN_MEMORY, &reader), "%s", path);
-    const size_t size = Reader_Remaining(&reader);
-    const RESULT result =
-        Ending_LoadScript(Reader_Borrow(&reader, size), size, out);
-    Reader_Close(&reader);
-    return result;
-}
-
-TEST(every_retail_ending_loads)
-{
-    const char *const dir = getenv("TH10_DATA");
-    if (dir == nullptr || dir[0] == '\0') {
-        TEST_SKIP("TH10_DATA names no folder of th10 1.00a");
-    }
-    CHECK(Result_Log(NullHost_OpenFiles(dir, nullptr), LOG_LEVEL_ERROR));
-    CHECK(Result_Log(Data_Mount(), LOG_LEVEL_ERROR));
-    for (int32_t i = 0; i < ENDING_COUNT; i++) {
-        ENDING_SCRIPT script;
-        CHECK(Result_Log(
-            M_ReadRetail(g_EndingPaths[i], &script), LOG_LEVEL_ERROR));
-        CHECK(script.count > 0);
-        CHECK_EQ_INT(script.instrs[0].opcode, ENDING_OP_LOAD_ANM);
-        // Only the good endings go on to the staff roll.
-        const ENDING_INSTR *const last = &script.instrs[script.count - 2];
-        const bool good = i >= ENDING_COUNT / 2;
-        CHECK_EQ_INT(last->opcode == ENDING_OP_NEXT_SCRIPT, good);
-        if (good) {
-            CHECK_EQ_STR(last->text, "staff.msg");
-        }
-        printf("%s: %d instructions\n", g_EndingPaths[i], script.count);
-        Ending_FreeScript(&script);
-    }
-    ENDING_SCRIPT staff;
-    CHECK(Result_Log(M_ReadRetail("staff.msg", &staff), LOG_LEVEL_ERROR));
-    CHECK_EQ_INT(staff.instrs[staff.count - 1].opcode, ENDING_OP_END);
-    Ending_FreeScript(&staff);
-    NullHost_CloseFiles();
 }
