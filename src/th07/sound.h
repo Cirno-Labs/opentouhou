@@ -3,6 +3,7 @@
 #include "core/base/memory.h"
 #include "core/base/result.h"
 #include "core/io/reader.h"
+#include "midi/synth.h"
 
 #include <stdint.h>
 
@@ -83,6 +84,8 @@ typedef struct {
     int32_t fade_seconds;
     // Asks for a pause or a resume, after the fade.
     SOUND_PAUSE_CHANGE pause;
+    // Asks for bgm/init.mid in MIDI mode, after the music change.
+    bool midi_init;
 } SOUND_EVENTS;
 
 #define SOUND_BGM_NAME_SIZE 16
@@ -132,6 +135,10 @@ void Sound_PlayMusic(const char *path);
 // earlier in the tick.
 void Sound_StopMusic(void);
 
+// Asks for bgm/init.mid when the music plays on MIDI. Sound_PlayMusic
+// later in the tick drops it.
+void Sound_PlayMidiInit(void);
+
 // Ask for the music to pause or to resume where it is.
 void Sound_PauseMusic(void);
 void Sound_ResumeMusic(void);
@@ -152,11 +159,16 @@ void Sound_FreeBgmList(SOUND_BGM_LIST *list);
 // last '/' or '\', or 0 when no track has that name.
 int32_t Sound_FindBgmTrack(const SOUND_BGM_LIST *list, const char *path);
 
-// Loads the sound effects and the track list; MIDI is not ported. Without
+// Loads the sound effects and the track list. Without
 // an initialized core/audio, reports failure and every other function does
 // nothing but clear the events. When a sound effect or the track list
 // cannot be read, reports failure and leaves that part silent.
 RESULT Sound_Init(void);
+
+// Plays the music of SETTINGS_MUSIC_MIDI, after Sound_Init, on the synth
+// that settings choose. A synth that fails to open logs a warning, and the
+// wave files play instead. settings must stay valid until Sound_Shutdown.
+void Sound_InitMidi(const MIDI_SETTINGS *settings);
 
 // Plays the events of the tick that ran and clears them: steps the fade,
 // applies the music change, the fade and the pause asked for, and plays

@@ -198,6 +198,29 @@ and key settings, and the options of the game.
   shows it, or ja for the original game without a translation.
 
 
+MIDI music
+----------
+
+With music = midi, the program plays the original's MIDI songs, the .mid
+files of the game. A mod's midi/<name>.mid plays in place of the song of
+the same name, whatever its extension.
+
+Turn it on with music = midi under [game] in config.ini, or in the
+options menu. The [midi] section chooses the synth:
+
+- [midi] synth: soundfont (the default), sc88, sc88pro or system.
+- [midi] soundfont: the path of an SF2 file. Empty (the default) plays
+  GeneralUser GS from the gugs patch, which othpatch gugs installs.
+- [midi] roms: the folder that holds your own SC-88 or SC-88Pro ROMs,
+  for sc88 and sc88pro.
+- [midi] port: the system MIDI out port, for system. Empty (the default)
+  picks the first port.
+
+A synth that fails to open logs a warning in oth07.log, and the game
+plays its recorded music instead. The ROMs and the SoundFont do not ship
+with the game.
+
+
 Translations and updates
 ------------------------
 

@@ -232,6 +232,7 @@ static RESULT M_StartStage(void)
 static void M_EndStage(void)
 {
     Sound_StopMusic();
+    Sound_PlayMidiInit();
     Stage_Remove();
     BulletPool_Remove();
     Player_Remove();
