@@ -1531,13 +1531,12 @@ TEST(nitori_refund_shows_full_power_banner_only_on_strict_overshoot)
     CHECK_EQ_INT(banner->script_index, 38);
     CHECK_EQ_INT(banner->script_file, GUI_SLOT);
     CHECK(M_WasDrawn(banner));
-    Gui_EndStage();
-    CHECK_EQ_INT(g_Gui->status, 0);
+    const ANM_ID shown = g_Gui->status;
     Session_SetPower(150);
     CHECK_EQ_INT(Bomb_Start(), BOMB_STARTED);
     M_StopVm();
     CHECK_EQ_INT(g_Session->player.power, 160);
-    CHECK_EQ_INT(g_Gui->status, 0);
+    CHECK_EQ_INT(g_Gui->status, shown);
     M_End();
 }
 

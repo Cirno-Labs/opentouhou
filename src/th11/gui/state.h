@@ -146,10 +146,9 @@ RESULT Gui_Register(const VEC3 *player_pos);
 // for the next Gui_LoadStage.
 void Gui_Remove(bool keep_stage_resources);
 
-// Removes the stage's captions and dialogue, frees the dialogue file and
-// marks the gauge for a reset. Frees the logo file too, so that the next
-// Gui_LoadStage loads the next stage's. The elements stay, and the update
-// runs again.
+// Removes the stage's dialogue and boss name, frees the dialogue and logo
+// files and marks the gauge for a reset. The spell card bonus plays on
+// into the next stage. The elements stay, and the update runs again.
 void Gui_EndStage(void);
 
 // Removes the dialogue's sprites. Without keep_stage_resources, also frees
@@ -208,8 +207,8 @@ void Gui_ShowBossMarker(float x, int32_t life_to_interrupt, bool spell_card);
 // Hides the boss marker.
 void Gui_HideBossMarker(void);
 
-// Sets the spell timer and the encoded best time. The next draw after
-// present becomes false removes the spell time caption.
+// Sets the spell timer and the encoded best time. Without a present spell
+// card, removes the spell time caption.
 void Gui_SetSpellTime(bool present, int32_t frames, int32_t encoded_best);
 
 // Sets whether the replay that plays back is a stage practice, whose
