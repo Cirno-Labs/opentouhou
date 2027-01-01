@@ -558,6 +558,64 @@ TEST(an_auto_line_after_a_line_starts_its_own_box)
     M_Teardown();
 }
 
+// th08's dialogue format, with 25 left out of edited scripts as a
+// game leaves out its text offset.
+enum {
+    M_OP_TEXT_OFFSET = 25,
+};
+
+static bool M_IsDeleted(const uint8_t opcode)
+{
+    return opcode == M_OP_TEXT_OFFSET;
+}
+
+static const TRANSLATOR_SCRIPT_MSG_FORMAT m_DeletingFormat = {
+    .line = M_OP_LINE,
+    .nameplate = TRANSLATOR_SCRIPT_NO_OPCODE,
+    .line_count = 2,
+    .is_final = M_IsFinal,
+    .is_auto_line = M_IsAutoLine,
+    .is_auto_end = M_IsAutoEnd,
+    .is_deleted = M_IsDeleted,
+};
+
+TEST(an_edited_script_loses_its_deleted_instructions)
+{
+    M_AddInstr(10, M_OP_AUTO_LINE, 0, "a");
+    M_AddInstr(10, M_OP_TEXT_OFFSET, 0, nullptr);
+    M_AddInstr(10, M_OP_AUTO_LINE, 0, "b");
+    M_AddInstr(10, M_OP_WAIT, 0, nullptr);
+    M_AddInstr(20, M_OP_TEXT_OFFSET, 0, nullptr);
+    M_End(20);
+    M_EditLine("0.10.0.0", "A");
+    M_EditLine("0.10.0.1", "B");
+    M_ApplyMsgAs(m_DeletingFormat);
+    static const M_EXPECTED expected[] = {
+        { M_OP_AUTO_LINE, "A" },
+        { M_OP_AUTO_LINE, "B" },
+        { M_OP_WAIT, nullptr },
+        { M_OP_END, nullptr },
+    };
+    M_CheckInstrs(expected, ARRAY_SIZE(expected));
+    M_Teardown();
+}
+
+TEST(a_script_without_edits_keeps_its_deleted_instructions)
+{
+    M_AddInstr(10, M_OP_AUTO_LINE, 0, "a");
+    M_AddInstr(10, M_OP_TEXT_OFFSET, 0, nullptr);
+    M_End(10);
+    M_EditLine("1.10.0.0", "A");
+    M_ApplyMsgAs(m_DeletingFormat);
+    static const M_EXPECTED expected[] = {
+        { M_OP_AUTO_LINE, "a" },
+        { M_OP_TEXT_OFFSET, nullptr },
+        { M_OP_END, nullptr },
+    };
+    M_CheckInstrs(expected, ARRAY_SIZE(expected));
+    M_Teardown();
+}
+
 static const uint8_t m_Msg09Fixture[] = { MSG09_FIXTURE_BYTES };
 
 // th09's dialogue format, as the fixture has it: opcode 16 is an auto line,
