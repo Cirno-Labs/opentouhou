@@ -12,6 +12,10 @@ void Image_Resize(IMAGE *image, int32_t width, int32_t height);
 // Scales image by taking the nearest source pixel for each destination pixel.
 void Image_ResizeNearest(IMAGE *image, int32_t width, int32_t height);
 
+// Scales image as D3DX's point filter does, taking the source pixel at the
+// floor of each scaled position.
+void Image_ResizePoint(IMAGE *image, int32_t width, int32_t height);
+
 // Downsamples quantized pixels bit for bit as D3DX 8's triangle filter
 // does, with wrapped edges.
 void Image_DownsampleTriangle(

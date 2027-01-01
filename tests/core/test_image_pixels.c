@@ -718,3 +718,16 @@ TEST(same_size_conversion_applies_the_supplied_surface_dither_ranks)
     CHECK_EQ_INT(image.pixels[4 * 4 + 2], 198);
     Image_Free(&image);
 }
+
+TEST(point_resize_takes_the_pixel_at_the_floor_of_each_position)
+{
+    IMAGE image = Image_Create(3, 1, &g_HeapAllocator);
+    for (int32_t i = 0; i < 3; i++) {
+        image.pixels[i * 4] = (uint8_t)(10 + i);
+    }
+    Image_ResizePoint(&image, 2, 1);
+    CHECK_EQ_INT(image.width, 2);
+    CHECK_EQ_INT(image.pixels[0], 10);
+    CHECK_EQ_INT(image.pixels[4], 11);
+    Image_Free(&image);
+}

@@ -299,23 +299,6 @@ bool Anm_HasScreenCopy(void)
     return m_PendingCopy.slot >= 0;
 }
 
-static IMAGE M_PointResize(
-    const IMAGE *const source, const int32_t width, const int32_t height)
-{
-    IMAGE image = Image_Create(width, height, source->allocator);
-    for (int32_t y = 0; y < height; y++) {
-        const int32_t from_y = (int32_t)((int64_t)y * source->height / height);
-        for (int32_t x = 0; x < width; x++) {
-            const int32_t from_x =
-                (int32_t)((int64_t)x * source->width / width);
-            const size_t from = (size_t)from_y * source->width + from_x;
-            const size_t to = (size_t)y * width + x;
-            memcpy(&image.pixels[to * 4], &source->pixels[from * 4], 4);
-        }
-    }
-    return image;
-}
-
 RESULT Anm_ReadScreenCopy(void)
 {
     if (m_PendingCopy.slot < 0 || m_PendingCopy.screen.pixels != nullptr) {
@@ -339,9 +322,8 @@ RESULT Anm_MakeScreenCopy(void)
         Image_Free(&copy.screen);
         return FAIL("Invalid screen copy rectangle");
     }
-    IMAGE pixels =
-        M_PointResize(&copy.screen, copy.dest.width, copy.dest.height);
-    Image_Free(&copy.screen);
+    IMAGE pixels = copy.screen;
+    Image_ResizePoint(&pixels, copy.dest.width, copy.dest.height);
     Image_Quantize(&pixels, Anm_GetTextureDepth(copy.slot));
     const RESULT result = Anm_UpdateTexture(copy.slot, copy.dest, &pixels);
     Image_Free(&pixels);

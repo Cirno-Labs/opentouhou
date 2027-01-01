@@ -339,26 +339,6 @@ static RESULT M_ReadTextureImage(const int32_t slot, IMAGE *const out)
         image, 0, 0, image->width, image->height, &g_HeapAllocator, out);
 }
 
-// Scales as D3DX's point filter does: each destination pixel takes the
-// source pixel at the floor of its scaled position. swscale's point
-// filter centres the sample, so it picks other pixels.
-static IMAGE M_PointResize(
-    const IMAGE *const source, const int32_t width, const int32_t height)
-{
-    IMAGE image = Image_Create(width, height, source->allocator);
-    for (int32_t y = 0; y < height; y++) {
-        const int32_t from_y = (int32_t)((int64_t)y * source->height / height);
-        for (int32_t x = 0; x < width; x++) {
-            const int32_t from_x =
-                (int32_t)((int64_t)x * source->width / width);
-            const size_t from = (size_t)from_y * source->width + from_x;
-            const size_t to = (size_t)y * width + x;
-            memcpy(&image.pixels[to * 4], &source->pixels[from * 4], 4);
-        }
-    }
-    return image;
-}
-
 static RESULT M_CopyScreen(const M_SCREEN_COPY *const copy)
 {
     if (Anm_GetTexture(copy->slot) == nullptr) {
@@ -369,12 +349,11 @@ static RESULT M_CopyScreen(const M_SCREEN_COPY *const copy)
         "Invalid screen copy destination");
     IMAGE pixels = {};
     MUST(Gfx_ReadScreenRect(copy->source, &g_HeapAllocator, &pixels));
-    IMAGE scaled = M_PointResize(
+    Image_ResizePoint(
         &pixels, copy->destination.width, copy->destination.height);
-    Image_Free(&pixels);
     const RESULT result =
-        Anm_UpdateTexture(copy->slot, copy->destination, &scaled);
-    Image_Free(&scaled);
+        Anm_UpdateTexture(copy->slot, copy->destination, &pixels);
+    Image_Free(&pixels);
     return result;
 }
 
