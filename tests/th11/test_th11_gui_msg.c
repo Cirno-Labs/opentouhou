@@ -139,6 +139,32 @@ TEST(a_translation_replaces_the_lines_of_its_box)
     Translation_Free(translation);
 }
 
+TEST(a_translated_script_loses_its_text_offsets)
+{
+    TRANSLATION *const translation = TestStrings_ReadFile(
+        "msg/st01_00a.toml", "[lines]\n\"0.0.0.0\" = \"Why?\"\n");
+    Translator_Init(translation);
+    TH11_MSG_BUILDER b;
+    MsgBuilder_Init(&b, 2);
+    MsgBuilder_Value(&b, 0, GUI_MSG_OP_TEXT_OFFSET, 8);
+    MsgBuilder_Text(&b, GUI_MSG_OP_TEXT, "地霊殿");
+    MsgBuilder_Instr(&b, 100, GUI_MSG_OP_END, nullptr, 0);
+    MsgBuilder_NextScript(&b);
+    MsgBuilder_Value(&b, 0, GUI_MSG_OP_TEXT_OFFSET, 8);
+    MsgBuilder_Instr(&b, 100, GUI_MSG_OP_END, nullptr, 0);
+    M_Finish(&b);
+    GUI_MSG_FILE file;
+    CHECK(Result_Log(M_Load(m_Size, &file), LOG_LEVEL_ERROR));
+    CHECK_EQ_INT(file.scripts[0].count, 2);
+    CHECK_EQ_INT(file.scripts[0].instrs[0].opcode, GUI_MSG_OP_TEXT);
+    CHECK_EQ_STR(file.scripts[0].instrs[0].text, "Why?");
+    CHECK_EQ_INT(file.scripts[1].count, 2);
+    CHECK_EQ_INT(file.scripts[1].instrs[0].opcode, GUI_MSG_OP_TEXT_OFFSET);
+    GuiMsg_Free(&file);
+    Translator_Free();
+    Translation_Free(translation);
+}
+
 TEST(all_known_argument_types_keep_signed_values)
 {
     TH11_MSG_BUILDER b;
