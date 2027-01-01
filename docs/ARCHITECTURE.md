@@ -251,6 +251,19 @@ core/host     the HOST table of what a game asks of its host, the
               null host, and the SDL host: the GAME_DESC driver and
               main loop (run), the built-in fonts, and the game's
               files, settings, input, window and clock
+midi/song     MIDI songs: events in ticks and their tempo map
+midi/smf      Standard MIDI Files, read into MIDI songs
+midi/mmd      th02's MMD songs, read into MIDI songs
+midi/player   plays a MIDI song on a synth into a live bus of
+              core/audio
+midi/synth    the synth the [midi] settings pick: SoundFont, SC-88
+              or system MIDI out
+midi/sf2      the SoundFont 2 synth
+midi/sc88     the Roland SC-88 and SC-88Pro, emulated from the user's
+              ROMs
+midi/system   system MIDI out on Windows, macOS, Linux and the web
+midi/session  a game's MIDI music: a player on the chosen synth,
+              opened on first use
 pc98/opna     YM2608 register, timer and sample synthesis
 pc98/dc_filter
               the DC-blocking filter on the PC-98 sound output
@@ -303,6 +316,28 @@ ECL.
 - Each game's text is the `STRINGS` list of `src/thNN/strings.h`, in
   the code; a mod's `strings.toml` replaces the keys it has (see
   [Translations](#translations)).
+
+### MIDI music
+
+th02 and th06-th09 can play their MIDI music, picked by `music = midi`
+in the `[game]` section of `config.ini` or, where the original had one,
+the options menu. The `[midi]` section chooses the synth:
+
+| Key         | Values                                  | Default     |
+|-------------|-----------------------------------------|-------------|
+| `synth`     | `soundfont`, `sc88`, `sc88pro`, `system` | `soundfont` |
+| `soundfont` | path of an SF2 file, or empty           | empty       |
+| `roms`      | folder of the user's SC-88 or SC-88Pro ROMs | empty   |
+| `port`      | name of a system MIDI out port, or empty | empty      |
+
+An empty `soundfont` plays GeneralUser GS from the `gugs` patch, which
+`othpatch gugs` installs, and an empty `port` the first port. A synth
+that fails to open logs one warning, and the game plays its FM or wave
+music instead.
+The ROMs and the SoundFont never ship with the port.
+
+In th06-th09, a mod's `midi/<name>.mid` replaces the song whose wave
+track is `<name>`, in MIDI mode.
 
 ## Translations
 

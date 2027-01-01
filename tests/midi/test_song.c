@@ -112,6 +112,7 @@ TEST(repeats_the_whole_song)
     CHECK_EQ_INT(loop.start_event, 0);
     CHECK_EQ_INT(loop.end_tick, 720);
     CHECK_EQ_INT(loop.end_event, 2);
+    CHECK(loop.restarts);
     MidiSong_Free(song);
     CHECK_EQ_INT(allocator.live_blocks, 0);
 }

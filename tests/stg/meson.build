@@ -138,6 +138,26 @@ test(
   suite: 'unit',
 )
 
+# MIDI music plays the songs that the test writes into its directory
+# on a fake synth.
+test(
+  'stg/midi_music',
+  executable(
+    'test_stg_midi_music',
+    'test_stg_midi_music.c',
+    '../midi/fakes/synth.c',
+    objects: test_audio_backend_fake,
+    implicit_include_directories: false,
+    link_with: [
+      test_lib, stg_midi_music_lib, midi_lib, core_audio_lib, core_vfs_lib,
+      core_io_lib, core_base_lib,
+    ],
+    dependencies: [test_deps],
+  ),
+  env: {'TEST_DIR': tests_tmp / 'stg_midi_music'},
+  suite: 'unit',
+)
+
 test(
   'stg/timer',
   executable(

@@ -129,6 +129,12 @@ static void M_Loop(MIDI_PLAYER *const player, const MIDI_LOOP *const loop)
         player->next_tempo++;
     }
     player->next_event = loop->start_event;
+    // A restart resets the fade, but sends no volume until the song's own
+    // controllers.
+    if (loop->restarts) {
+        player->volume = 1.0f;
+        player->fading = false;
+    }
 }
 
 // Plays everything due at the current frame, in tick order: tempo changes,
