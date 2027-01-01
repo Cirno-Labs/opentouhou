@@ -144,8 +144,13 @@ static void M_Respawn(PLAYER *const player)
     }
     const float radius = (float)(frame * M_CLEAR_GROWTH + M_CLEAR_RADIUS);
     const float inner = (float)(radius * 0.25);
+    // Enemies in the circle lose their life but drop no item.
     BulletPool_ClearCircleButCountdown(player->death_pos, radius, false);
+    EnemyPool_ClearCircle(
+        player->death_pos, BulletPool_ClearRadius(radius), false);
     BulletPool_ClearCircle(player->death_pos, inner);
+    EnemyPool_ClearCircle(
+        player->death_pos, BulletPool_ClearRadius(inner), false);
     LaserPool_ClearCircle(player->death_pos, radius, 0, true);
     LaserPool_ClearCircle(player->death_pos, inner, 0, false);
 }
