@@ -26,8 +26,9 @@ typedef struct SCENE_STRATEGY {
     // Returns CHAIN_REMOVE to end the scene.
     CHAIN_STATUS (*update)(void);
 
-    // Runs before the scene flow applies a switch, so that a scene can leave
-    // in the calc whose buttons it reads. Most scenes leave it nullptr.
+    // Runs at the start of a calc, before the scene flow applies a switch,
+    // so that a scene can leave in the calc whose buttons it reads or reset
+    // what it counts per calc. Most scenes leave it nullptr.
     void (*begin_calc)(void);
     void (*draw)(void);
 
@@ -51,3 +52,7 @@ void SceneStrategy_BeginCalc(void);
 
 // Ends the top scene once its update returns.
 void SceneStrategy_End(SCENE next);
+
+// Runs the update of the top scene at once, in the calc that pushed it.
+// Does nothing while that scene is already updating.
+void SceneStrategy_UpdateTop(void);

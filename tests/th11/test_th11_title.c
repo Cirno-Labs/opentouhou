@@ -426,6 +426,45 @@ TEST(return_from_a_game_runs_the_loading_sprite_one_frame)
     M_Teardown();
 }
 
+static int32_t M_CountMusicPrepares(void)
+{
+    int32_t count = 0;
+    for (int32_t i = 0; i < g_SoundEvents->command_count; i++) {
+        count += g_SoundEvents->commands[i].kind == SOUND_MUSIC_PREPARE;
+    }
+    return count;
+}
+
+TEST(replay_return_updates_the_replay_list_in_the_enter_calc)
+{
+    M_Setup();
+    M_AllowGameplay();
+    M_Ready();
+    MENU_CHOICES choices = *g_MenuChoices;
+    M_OpenPage(MENU_SCREEN_PARTNER, &choices, 0);
+    M_ActivePage();
+    CHECK(M_Tick(BUTTONS_MASK_ok));
+    M_Frames(42);
+    CHECK_EQ_INT(m_Launches, 1);
+    Title_SetReplayReturn();
+    Scene_Notify(SCENE_EVENT_DONE);
+    M_Frames(1);
+    CHECK(!Scene_IsOpen(SCENE_REPLAYS));
+    M_Frames(1);
+    CHECK(Scene_IsOpen(SCENE_REPLAYS));
+    CHECK_EQ_INT(g_Menu->screen, MENU_SCREEN_REPLAYS);
+    CHECK_EQ_INT(g_Menu->phase, 1);
+    CHECK_EQ_INT(g_Menu->timer.current, 1);
+    // The music waits five calcs after the enter calc, so the timers ran
+    // once in it.
+    const int32_t prepares = M_CountMusicPrepares();
+    M_Frames(4);
+    CHECK_EQ_INT(M_CountMusicPrepares(), prepares);
+    M_Frames(1);
+    CHECK_EQ_INT(M_CountMusicPrepares(), prepares + 1);
+    M_Teardown();
+}
+
 static void M_KeepDemo(void)
 {
     uint8_t body[0x100] = {};

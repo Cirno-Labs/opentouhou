@@ -48,6 +48,8 @@ typedef struct {
     bool started;
     // Holds the menu back for one frame after another scene.
     bool held_back;
+    // Set once the timers have run in the current calc.
+    bool timed;
     bool opening;
     bool music;
     int32_t music_delay;
@@ -330,12 +332,21 @@ static void M_Enter(void)
     if (m_Persistent.entry == M_ENTRY_NAME
         || m_Persistent.entry == M_ENTRY_REPLAY_RETURN) {
         const bool name = m_Persistent.entry == M_ENTRY_NAME;
+        const MENU_SCREEN screen =
+            name ? MENU_SCREEN_NAME_ENTRY : MENU_SCREEN_REPLAYS;
+        const SCENE_EVENT event =
+            name ? SCENE_EVENT_ENTER_NAME : SCENE_EVENT_OPEN_REPLAYS;
+        const SCENE scene = name ? SCENE_SCORE_ENTRY : SCENE_REPLAYS;
         Menu_SetCount(MENU_CURSOR_PRIMARY, 10);
         Menu_Select(MENU_CURSOR_PRIMARY, name ? 0 : 3);
         Menu_Push(MENU_CURSOR_PRIMARY);
-        Menu_SetScreen(name ? MENU_SCREEN_NAME_ENTRY : MENU_SCREEN_REPLAYS);
+        Menu_SetScreen(screen);
         m_Persistent.entry = M_ENTRY_RETURN;
-        Scene_Notify(name ? SCENE_EVENT_ENTER_NAME : SCENE_EVENT_OPEN_REPLAYS);
+        Scene_Notify(event);
+        // Runs the opened screen's update in this calc.
+        if (Scene_IsOpen(scene)) {
+            SceneStrategy_UpdateTop();
+        }
         return;
     }
     m_Title.opening = m_Persistent.entry == M_ENTRY_COLD;
@@ -408,6 +419,11 @@ static CHAIN_STATUS M_Update(void)
     return CHAIN_CONTINUE;
 }
 
+static void M_BeginCalc(void)
+{
+    m_Title.timed = false;
+}
+
 static void M_End(const SCENE next)
 {
     Menu_Shutdown();
@@ -419,6 +435,7 @@ static void M_End(const SCENE next)
 const SCENE_STRATEGY g_SceneTitle = {
     .begin = M_Begin,
     .update = M_Update,
+    .begin_calc = M_BeginCalc,
     .end = M_End,
     .calc_priority = 6,
 };
@@ -441,9 +458,10 @@ void Title_Poll(void)
 
 void Title_UpdateTimers(void)
 {
-    if (!m_Title.started || g_Menu->ran) {
+    if (!m_Title.started || g_Menu->ran || m_Title.timed) {
         return;
     }
+    m_Title.timed = true;
     M_CountIdle();
     if (m_Title.music && ++m_Title.music_delay >= 5) {
         Sound_PrepareMusic(0, "bgm/th11_00.wav");

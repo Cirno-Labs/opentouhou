@@ -118,3 +118,15 @@ void SceneStrategy_End(const SCENE next)
         running->strategy->end(next);
     }
 }
+
+void SceneStrategy_UpdateTop(void)
+{
+    ASSERT(m_Depth > 0);
+    M_RUNNING *const running = &m_Stack[m_Depth - 1];
+    if (running->strategy->update == nullptr || running->updating) {
+        return;
+    }
+    if (M_Update(running) == CHAIN_REMOVE) {
+        Chain_Remove(&running->calc);
+    }
+}
