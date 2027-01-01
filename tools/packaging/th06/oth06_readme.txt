@@ -249,6 +249,8 @@ Credits
 - SDL, SDL_ttf, FreeType, HarfBuzz, FFmpeg, libjpeg-turbo, zlib, curl
   and Mbed TLS: libraries.
 - IPAGothic and IPAPGothic: the bundled fonts, IPA fonts by the IPA.
+- MAME: the SC-88 and SC-88Pro emulation is ported from MAME.
+  https://github.com/mamedev/mame
 
 Source and documentation:
 https://github.com/Cirno-Labs/opentouhou

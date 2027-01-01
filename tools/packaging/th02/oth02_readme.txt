@@ -228,6 +228,8 @@ Special thanks to the projects behind this port:
   https://github.com/nmlgc/ReC98
 - Koizuka and contributors: master.lib; やなぎさわ and BERO: PiLoad.
   The port reproduces both.
+- MAME: the SC-88 and SC-88Pro emulation is ported from MAME.
+  https://github.com/mamedev/mame
 
 Source and documentation:
 https://github.com/Cirno-Labs/opentouhou
