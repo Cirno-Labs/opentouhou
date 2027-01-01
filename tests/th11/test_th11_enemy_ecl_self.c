@@ -98,6 +98,23 @@ TEST(frozen_timeout_keeps_the_pool_variable_and_spell_bonus)
     EnemySetup_End();
 }
 
+TEST(hiding_the_boss_gauge_blocks_it_until_a_boss_is_set)
+{
+    EnemySetup_Begin();
+    ENEMY *const actor = EnemySetup_Spawn();
+    EnemySetup_Int(actor, ECL_OP_SET_BOSS, 0);
+    EnemySetup_Run(1);
+    CHECK(g_Gui->boss.present);
+    CHECK(!g_Gui->boss.blocked);
+    EnemySetup_Int(actor, ECL_OP_HIDE_BOSS_GAUGE, 1);
+    EnemySetup_Run(1);
+    CHECK(g_Gui->boss.blocked);
+    EnemySetup_Int(actor, ECL_OP_SET_BOSS, 0);
+    EnemySetup_Run(1);
+    CHECK(!g_Gui->boss.blocked);
+    EnemySetup_End();
+}
+
 TEST(boss_guard_follows_the_spell_card_and_player_special)
 {
     EnemySetup_Begin();
@@ -225,12 +242,12 @@ TEST(rank_selectors_keep_masks_thresholds_and_wrapped_integer_interpolation)
     EnemySetup_End();
 }
 
-TEST(self_flags_score_player_enable_and_unknown_opcodes_do_not_alias_pause)
+TEST(self_flags_score_boss_gauge_and_unknown_opcodes_do_not_alias_pause)
 {
     EnemySetup_Begin();
     ENEMY *const actor = EnemySetup_Spawn();
-    EnemySetup_Int(actor, ECL_OP_SET_PLAYER_ENABLED, 1);
-    CHECK(g_EnemyPool->player_enabled);
+    EnemySetup_Int(actor, ECL_OP_HIDE_BOSS_GAUGE, 1);
+    CHECK(g_EnemyPool->boss_gauge_hidden);
     Chain_RunCalc();
     CHECK_EQ_INT(g_EnemyPool->frames.current, 0);
     EnemySetup_Int(actor, ECL_OP_SET_PURPLE_FLASH, 1);
