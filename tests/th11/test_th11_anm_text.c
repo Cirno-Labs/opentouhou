@@ -404,3 +404,23 @@ TEST(text_in_a_16_bit_texture_keeps_four_bits_a_channel)
     CHECK(ink > 0);
     M_Teardown();
 }
+
+TEST(text_takes_whole_pixels_of_its_doubled_drawing)
+{
+    M_Setup();
+    const ANM_SPRITE sprite = M_Sprite();
+    ANM_VM vm = { .sprite_data = &sprite };
+    CHECK(Result_Ignore(M_Render(&vm, ANM_TEXT_LEFT, "東方 A")));
+    const IMAGE *const image = M_Image();
+    int32_t ink = 0;
+    for (int32_t y = 16; y < 33; y++) {
+        for (int32_t x = 0; x < 128; x++) {
+            const uint8_t alpha =
+                image->pixels[((size_t)y * image->width + x) * 4 + 3];
+            CHECK(alpha == 0 || alpha == 255);
+            ink += alpha != 0;
+        }
+    }
+    CHECK(ink > 0);
+    M_Teardown();
+}
