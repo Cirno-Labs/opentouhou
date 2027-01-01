@@ -5,6 +5,7 @@ midi_lib = static_library(
   'player.c',
   'smf.c',
   'song.c',
+  'synth.c',
   'sf2/bank.c',
   'sf2/effects.c',
   'sf2/synth.c',

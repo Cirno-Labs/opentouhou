@@ -4,7 +4,16 @@
 
 FAKE_SYNTH fake_Synth;
 
-RESULT MidiSynth_Create(VFS *, const ALLOCATOR *, MIDI_SYNTH **const out)
+void MidiSynth_LoadSettings(
+    [[maybe_unused]] const INI *const ini, MIDI_SETTINGS *const out)
+{
+    memset(out, 0, sizeof(*out));
+}
+
+RESULT MidiSynth_Create(
+    [[maybe_unused]] const MIDI_SETTINGS *const settings,
+    [[maybe_unused]] VFS *const files,
+    [[maybe_unused]] const ALLOCATOR *const allocator, MIDI_SYNTH **const out)
 {
     memset(&fake_Synth, 0, sizeof(fake_Synth));
     *out = (MIDI_SYNTH *)&fake_Synth;
@@ -12,7 +21,8 @@ RESULT MidiSynth_Create(VFS *, const ALLOCATOR *, MIDI_SYNTH **const out)
 }
 
 void MidiSynth_Send(
-    MIDI_SYNTH *, const uint8_t *const data, const uint32_t size)
+    [[maybe_unused]] MIDI_SYNTH *const synth, const uint8_t *const data,
+    const uint32_t size)
 {
     if (fake_Synth.message_count == FAKE_SYNTH_MESSAGES) {
         return;
@@ -24,17 +34,19 @@ void MidiSynth_Send(
     memcpy(message->data, data, size < 4 ? size : 4);
 }
 
-void MidiSynth_Render(MIDI_SYNTH *, float *const out, const size_t frames)
+void MidiSynth_Render(
+    [[maybe_unused]] MIDI_SYNTH *const synth, float *const out,
+    const size_t frames)
 {
     memset(out, 0, frames * 2 * sizeof(float));
     fake_Synth.rendered_frames += frames;
 }
 
-void MidiSynth_Reset(MIDI_SYNTH *)
+void MidiSynth_Reset([[maybe_unused]] MIDI_SYNTH *const synth)
 {
     fake_Synth.resets++;
 }
 
-void MidiSynth_Destroy(MIDI_SYNTH *)
+void MidiSynth_Destroy([[maybe_unused]] MIDI_SYNTH *const synth)
 {
 }
