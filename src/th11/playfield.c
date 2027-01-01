@@ -11,8 +11,8 @@ const PLAYFIELD *const g_Playfield = &m_Playfield;
 VEC3 Playfield_ToScreen(const VEC3 pos)
 {
     return (VEC3) {
-        (float)(pos.x + (double)m_Playfield.viewport.x - m_Playfield.area.x),
-        (float)(pos.y + (double)m_Playfield.viewport.y - m_Playfield.area.y),
+        pos.x + m_Playfield.viewport.x - m_Playfield.area.x,
+        pos.y + m_Playfield.viewport.y - m_Playfield.area.y,
         pos.z,
     };
 }
@@ -20,8 +20,8 @@ VEC3 Playfield_ToScreen(const VEC3 pos)
 VEC3 Playfield_FromScreen(const VEC3 pos)
 {
     return (VEC3) {
-        (float)(pos.x - (double)m_Playfield.viewport.x + m_Playfield.area.x),
-        (float)(pos.y - (double)m_Playfield.viewport.y + m_Playfield.area.y),
+        pos.x - m_Playfield.viewport.x + m_Playfield.area.x,
+        pos.y - m_Playfield.viewport.y + m_Playfield.area.y,
         pos.z,
     };
 }
