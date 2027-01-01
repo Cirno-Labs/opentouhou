@@ -574,7 +574,7 @@ static void M_StepMesh(STAGE *const stage)
         Angle_Normalize((float)(mesh->phase_x + (double)MATH_PI_RATIO(1, 64)));
     double step = (double)MATH_PI_RATIO(1, 80);
     if (mesh->mode == 2) {
-        const float random = Random_EffectF32();
+        const float random = Random_F32();
         step = (float)(random * (double)MATH_PI / 40.0 + step);
     }
     mesh->phase_y = Angle_Normalize((float)(step + mesh->phase_y));
