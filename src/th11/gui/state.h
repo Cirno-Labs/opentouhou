@@ -140,15 +140,16 @@ extern const GUI *const g_Gui;
 // the interface. On failure, frees what it loaded.
 RESULT Gui_Register(const VEC3 *player_pos);
 
-// Ends the stage as Gui_EndStage does, removes the elements and the
-// sprites of front.anm, and clears the interface.
+// Ends the stage, removes the elements and the sprites of front.anm, and
+// clears the interface. With keep_stage_resources, keeps the logo file
+// for the next Gui_LoadStage.
 void Gui_Remove(bool keep_stage_resources);
 
 // Removes the stage's captions and dialogue, frees the dialogue file and
-// marks the gauge for a reset. The elements stay, and the update runs
-// again. With keep_stage_resources, keeps the logo file for the next
-// Gui_LoadStage; without, frees it.
-void Gui_EndStage(bool keep_stage_resources);
+// marks the gauge for a reset. Frees the logo file too, so that the next
+// Gui_LoadStage loads the next stage's. The elements stay, and the update
+// runs again.
+void Gui_EndStage(void);
 
 // Removes the dialogue's sprites. Without keep_stage_resources, also frees
 // the logo file and the dialogue file.
