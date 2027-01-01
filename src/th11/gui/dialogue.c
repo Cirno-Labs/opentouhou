@@ -257,7 +257,7 @@ static void M_ClearStage(GUI *const gui)
         Hook_Call(GUI_EVENT_CLEAR_MENU, nullptr);
         return;
     }
-    if (g_Session->run.in_replay && gui->replay_cleared) {
+    if (g_Session->run.in_replay && gui->replay_practice) {
         Hook_Call(GUI_EVENT_CONTINUE, nullptr);
         return;
     }

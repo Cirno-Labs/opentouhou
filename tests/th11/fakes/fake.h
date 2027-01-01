@@ -64,6 +64,9 @@ extern int32_t fake_PlayerUpdates;
 // Holds the new_run of the last Gui_StartStage.
 extern bool fake_GuiNewRun;
 
+// Holds the practice of the last Gui_SetReplayPractice.
+extern bool fake_GuiReplayPractice;
+
 typedef struct {
     // Holds what Replay_GetRecordingStage returns.
     uint8_t *recording_stage;

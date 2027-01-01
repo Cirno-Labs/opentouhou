@@ -868,7 +868,7 @@ TEST(normal_stage_clear_adds_bonus_and_notifies_before_advancing)
     M_End();
 }
 
-TEST(practice_and_recorded_clear_header_take_the_menu_gates)
+TEST(practice_and_a_practice_replay_take_the_menu_gates)
 {
     M_Begin();
     Session_SetPractice(true);
@@ -880,7 +880,7 @@ TEST(practice_and_recorded_clear_header_take_the_menu_gates)
     Gui_ClearStageResources(false);
     Session_SetPractice(false);
     Session_SetReplay(true);
-    Gui_SetReplayClear(true);
+    Gui_SetReplayPractice(true);
     m_EventCount = 0;
     M_ClearScript();
     CHECK_EQ_INT(m_Events[2], 4);

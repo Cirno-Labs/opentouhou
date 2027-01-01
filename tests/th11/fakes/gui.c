@@ -7,6 +7,7 @@ bool fake_GuiStageClearHeld;
 int32_t fake_GuiStageClearTicks;
 int32_t fake_GuiLoadingUpdates;
 bool fake_GuiNewRun;
+bool fake_GuiReplayPractice;
 
 RESULT Gui_Register(const VEC3 *const player_pos)
 {
@@ -39,6 +40,11 @@ void Gui_StartStage(
 
 void Gui_SetEnabled(const bool enabled)
 {
+}
+
+void Gui_SetReplayPractice(const bool practice)
+{
+    fake_GuiReplayPractice = practice;
 }
 
 void Gui_SetEnemyAnmSlot(const int32_t slot)

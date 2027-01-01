@@ -523,12 +523,14 @@ TEST(a_missing_replay_removes_what_the_start_registered)
     M_Shutdown();
 }
 
-// Records a few calcs of stage 1 as demo.rpy, back on the title.
-static void M_KeepDemo(void)
+// Records a few calcs of the run that args starts as path, back on the
+// title.
+static void M_KeepReplay(
+    const SCENE_EVENT_START_ARGS *const args, const char *const path)
 {
     fake_PlayerState.movement.shot_type = &m_Shot;
     fake_PlayerState.movement.primary = &m_Primary;
-    M_Start(&m_Stage1);
+    M_Start(args);
     M_Run(10);
     Replay_PrepareSave(1700000000, 0);
     WRITER writer;
@@ -538,14 +540,14 @@ static void M_KeepDemo(void)
     size_t size;
     uint8_t *const bytes = Writer_TakeBuffer(&writer, &size);
     CHECK(Result_Ignore(Writer_Close(&writer)));
-    ReplayFiles_Add("demo.rpy", bytes, size);
+    ReplayFiles_Add(path, bytes, size);
     Scene_Notify(SCENE_EVENT_DONE);
     CHECK_EQ_INT(Scene_Apply(), SCENE_APPLY_SWITCHED);
 }
 
 static void M_StartDemo(void)
 {
-    M_KeepDemo();
+    M_KeepReplay(&m_Stage1, "demo.rpy");
     SCENE_EVENT_START_ARGS demo = m_Stage1;
     demo.kind = SCENE_EVENT_START_DEMO;
     strcpy(demo.replay_path, "demo.rpy");
@@ -583,4 +585,33 @@ TEST(the_demo_ends_after_its_last_calc)
     CHECK_EQ_INT(Scene_Apply(), SCENE_APPLY_SWITCHED);
     CHECK(!m_InGameplay);
     M_Shutdown();
+}
+
+TEST(a_practice_replay_tells_the_interface_it_plays_a_practice)
+{
+    M_Setup();
+    SCENE_EVENT_START_ARGS practice = m_Stage1;
+    practice.practice = true;
+    M_KeepReplay(&practice, "practice.rpy");
+    CHECK(!fake_GuiReplayPractice);
+    SCENE_EVENT_START_ARGS replay = m_Stage1;
+    replay.kind = SCENE_EVENT_START_REPLAY;
+    strcpy(replay.replay_path, "practice.rpy");
+    M_Start(&replay);
+    CHECK(fake_GuiReplayPractice);
+    CHECK(!g_Session->run.practice);
+    M_Teardown();
+}
+
+TEST(a_story_replay_tells_the_interface_it_plays_no_practice)
+{
+    M_Setup();
+    M_KeepReplay(&m_Stage1, "story.rpy");
+    fake_GuiReplayPractice = true;
+    SCENE_EVENT_START_ARGS replay = m_Stage1;
+    replay.kind = SCENE_EVENT_START_REPLAY;
+    strcpy(replay.replay_path, "story.rpy");
+    M_Start(&replay);
+    CHECK(!fake_GuiReplayPractice);
+    M_Teardown();
 }

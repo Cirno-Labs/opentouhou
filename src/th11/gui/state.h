@@ -127,7 +127,8 @@ typedef struct {
     int32_t clear_bonus;
     int32_t clear_frames;
     int32_t enemy_anm_slot;
-    bool replay_cleared;
+    // The replay that plays back is a stage practice.
+    bool replay_practice;
     bool registered;
     GUI_MSG msg;
 } GUI;
@@ -211,8 +212,9 @@ void Gui_HideBossMarker(void);
 // present becomes false removes the spell time caption.
 void Gui_SetSpellTime(bool present, int32_t frames, int32_t encoded_best);
 
-// Sets whether replay playback has cleared the game.
-void Gui_SetReplayClear(bool cleared);
+// Sets whether the replay that plays back is a stage practice, whose
+// stage clear opens the continue menu.
+void Gui_SetReplayPractice(bool practice);
 
 // Sets the ANM slot of the enemy file that the dialogue portraits use.
 void Gui_SetEnemyAnmSlot(int32_t slot);
