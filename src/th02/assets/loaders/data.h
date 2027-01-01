@@ -55,8 +55,9 @@ RESULT Data_LoadDemos(VFS *files, DEMO_RECORD out[3]);
 RESULT Data_LoadMusic(
     VFS *files, const ALLOCATOR *allocator, MUSIC_ASSETS *out);
 
-// Loads the MMD version of every song, and GMINIT. Fails with nothing
-// loaded; Data_FreeMidi releases the songs.
+// Loads the MMD version of every song, and GMINIT. A mod's
+// midi/<song>.mid replaces the MMD song. Fails with nothing loaded;
+// Data_FreeMidi releases the songs.
 RESULT Data_LoadMidi(VFS *files, const ALLOCATOR *allocator, MIDI_ASSETS *out);
 
 // Releases the songs of Data_LoadMidi and clears assets.
