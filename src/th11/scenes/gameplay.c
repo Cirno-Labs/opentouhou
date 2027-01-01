@@ -115,11 +115,18 @@ static void M_NextStage(void *const arg, void *const data)
     Scene_Notify(SCENE_EVENT_NEXT_STAGE);
 }
 
+// Opens the ending once the last stage's clear has faded out.
+static void M_OpenEnding(void *const arg, void *const data)
+{
+    Scene_Notify(SCENE_EVENT_OPEN_ENDING);
+}
+
 // Holds the dialogue events that gameplay answers while a stage runs.
 static const HOOK_SUBSCRIPTION m_Subscriptions[] = {
     { GUI_EVENT_MSG_START, M_StartMsg, nullptr },
     { GUI_EVENT_STAGE_CLEAR_PLAYER, M_ClearPlayer, nullptr },
     { GUI_EVENT_NEXT_STAGE, M_NextStage, nullptr },
+    { GUI_EVENT_CLEAR_FINISHED, M_OpenEnding, nullptr },
 };
 
 static void M_SetPaused(const bool paused)
