@@ -5,8 +5,12 @@
 - Added English through othpatch and on the web page.
 - Added the point numbers to the pictures that a translation can
   replace, as `images/pointnum.bmp.png`.
+- Changed the attract demos to play the original dialogue under a
+  translation, so that their recorded inputs stay in step.
 - Changed a picture to take the images of every patch, from the
   lowest patch up, instead of only the highest patch's.
+- Fixed a stop while loading with English, whose pictures needed more
+  room than the assets had.
 
 ## 1.2.1 (2026-12-28)
 
