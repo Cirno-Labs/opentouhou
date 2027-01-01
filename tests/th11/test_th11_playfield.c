@@ -33,3 +33,10 @@ TEST(centered_positions_map_to_screen_with_fractional_coordinates_and_z_kept)
         CHECK(centered.z == m_Positions[i].z);
     }
 }
+
+TEST(screen_mapping_rounds_each_step_to_float)
+{
+    // One rounding in double would give 0x1.d7502ep+7.
+    const VEC3 screen = Playfield_ToScreen((VEC3) { 0x1.7502d4p+3f, 0, 0 });
+    CHECK(screen.x == 0x1.d7502cp+7f);
+}
