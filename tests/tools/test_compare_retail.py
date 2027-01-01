@@ -639,6 +639,45 @@ class LockstepRetriedTest(unittest.TestCase):
         self.assertTrue((self.args.grid / "a.native.try2.log").exists())
 
 
+class CaseResultTest(unittest.TestCase):
+    def setUp(self) -> None:
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.out = Path(temp.name)
+        (self.out / "native").mkdir()
+        (self.out / "native" / "report.ini").write_text(
+            "[lockstep]\nframes = 9\ndifferent_frames = 2\n"
+        )
+        self.logs = {side: self.out / f"{side}.log" for side in MODULE.SIDES}
+
+    def result(self) -> str:
+        # The harness exits 1 when a row or a pair differs.
+        statuses = {side: 1 for side in MODULE.SIDES}
+        return MODULE.case_result("a", self.out, statuses, self.logs, 3.0)
+
+    def test_counts_the_frames_of_a_run_that_kept_the_case(self) -> None:
+        (self.out / "retail").mkdir()
+        (self.out / "retail" / "report.ini").write_text("[report]\nrows = 9\n")
+
+        self.assertEqual(self.result(), "a: 9 frames, 2 differ, 3 fps")
+
+    def test_counts_the_frames_without_a_retail_report(self) -> None:
+        self.assertEqual(self.result(), "a: 9 frames, 2 differ, 3 fps")
+
+    def test_fails_a_case_that_the_original_left(self) -> None:
+        (self.out / "retail").mkdir()
+        (self.out / "retail" / "report.ini").write_text(
+            "[difference]\nrow = 14732\nframe = 14732\n"
+            "effect_rng_seed = expected 1, actual 2\n"
+        )
+
+        self.assertEqual(
+            self.result(),
+            "FAIL a: the original left the case at row 14732"
+            " (effect_rng_seed expected 1, actual 2)",
+        )
+
+
 class KillTreeTest(unittest.TestCase):
     def test_kills_the_programs_a_run_started_on_windows(self) -> None:
         process = mock.Mock(pid=42)

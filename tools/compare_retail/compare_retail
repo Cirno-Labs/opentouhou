@@ -289,7 +289,7 @@ def case_result(
     seconds: float,
 ) -> str:
     """Returns the result line of a case from the exit status of each side,
-    None when it timed out, and the native side's report."""
+    None when it timed out, and the two sides' reports."""
     # The harness returns 1 when a state row or a pair differs.
     failed = [
         f"{side} {'timed out' if status is None else f'exit status {status}'}"
@@ -299,6 +299,9 @@ def case_result(
     ]
     if failed:
         return f"FAIL {name}: {', '.join(failed)}"
+    left = original_left_case(out)
+    if left:
+        return f"FAIL {name}: {left}"
     report_path = out / "native" / "report.ini"
     report = ConfigParser()
     report.read(report_path)
@@ -310,6 +313,25 @@ def case_result(
     differ = int(lockstep_sec.get("different_frames", 0))
     fps = frames / seconds if seconds > 0 else 0
     return f"{name}: {frames} frames, {differ} differ, {fps:.0f} fps"
+
+
+def original_left_case(out: Path) -> str:
+    """Returns a description of the row where the original's state left
+    the case, or "" when its report has no difference. Such a run plays on
+    from another state, so its frames are not the case's. A stored case has
+    no retail report, which reads as no difference."""
+    report = ConfigParser()
+    report.read(out / "retail" / "report.ini")
+    if "difference" not in report:
+        return ""
+    difference = report["difference"]
+    fields = ", ".join(
+        f"{key} {value}"
+        for key, value in difference.items()
+        if key not in ("row", "frame")
+    )
+    row = difference.get("row", "?")
+    return f"the original left the case at row {row} ({fields})"
 
 
 def run_process(argv: list[str], log: Path, env: dict, timeout: float) -> int | None:
