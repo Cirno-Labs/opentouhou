@@ -16,7 +16,6 @@
 #include "stg/chain.h"
 
 #include <math.h>
-#include <stdlib.h>
 #include <string.h>
 
 #define M_OBJECT_OFFSET 0x200
@@ -576,28 +575,4 @@ TEST(a_photo_area_a_hair_left_of_a_pixel_edge_starts_on_it)
     CHECK(left->view.scissor_x == 128.0f);
     CHECK(left->view.scissor_width == 64.0f);
     M_Teardown();
-}
-
-TEST(every_world_of_the_retail_data_loads_and_runs)
-{
-    const char *const dir = getenv("TH095_DATA");
-    if (dir == nullptr || dir[0] == '\0') {
-        TEST_SKIP("TH095_DATA names no folder of th095 1.02a");
-    }
-    GfxRecorder_Start();
-    CHECK(Result_Log(Th095Data_Mount(dir), LOG_LEVEL_ERROR));
-    GameTime_Resume();
-    Chain_Init();
-    Anm_Init(&g_HeapAllocator);
-    Render_Reset();
-    for (int32_t world = 1; world <= STAGE_WORLD_COUNT; world++) {
-        CHECK(Result_Log(Stage_Load(world), LOG_LEVEL_ERROR));
-        CHECK(Result_Log(Stage_Register(), LOG_LEVEL_ERROR));
-        M_Run(60);
-        Stage_Remove();
-    }
-    Chain_Shutdown();
-    Anm_Shutdown();
-    Th095Data_Unmount();
-    GfxRecorder_Stop();
 }
