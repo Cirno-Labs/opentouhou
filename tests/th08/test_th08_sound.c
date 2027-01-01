@@ -423,6 +423,17 @@ TEST(play_and_stop_drop_an_earlier_fade_and_pause)
     CHECK_EQ_INT(g_SoundEvents->fade, SOUND_FADE_KEEP);
 }
 
+TEST(play_drops_an_earlier_midi_init)
+{
+    Sound_Reset();
+    Sound_StopMusic();
+    Sound_PlayMidiInit();
+    CHECK(g_SoundEvents->midi_init);
+    Sound_PlayMusic("bgm/th08_01.mid");
+    CHECK(!g_SoundEvents->midi_init);
+    Sound_Reset();
+}
+
 TEST(the_later_of_pause_and_resume_wins)
 {
     Sound_Reset();
@@ -619,6 +630,25 @@ TEST(play_opens_the_track_in_the_next_update_and_starts_it_once_ready)
     CHECK_EQ_INT(g_SoundEvents->music, SOUND_MUSIC_KEEP);
     M_CheckNear(M_StartMusic(), M_MusicValue(32));
     M_CheckNear(M_Mix(), M_MusicValue(33));
+    M_Stop(directory);
+}
+
+TEST(midi_music_with_a_synth_that_fails_to_open_plays_the_wave_track)
+{
+    char *const directory = M_Prepare("play_midi_failed", -1, 64, m_Tracks, 3);
+    CHECK(Result_Log(M_Start(directory), LOG_LEVEL_ERROR));
+    const MIDI_SETTINGS midi = {
+        .synth = MIDI_SYNTH_SC88,
+        .roms = "missing",
+    };
+    Sound_InitMidi(&midi);
+    SETTINGS settings = *g_Settings;
+    settings.music = SETTINGS_MUSIC_MIDI;
+    Settings_Set(&settings);
+    Sound_PlayMusic("bgm/th08_02.mid");
+    M_CheckNear(M_StartMusic(), M_MusicValue(32));
+    settings.music = SETTINGS_MUSIC_WAVE;
+    Settings_Set(&settings);
     M_Stop(directory);
 }
 

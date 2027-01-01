@@ -224,6 +224,7 @@ static void M_EndStage(void)
 {
     if (!g_Session->run.in_spell_card_practice || !g_Session->run.retried) {
         Sound_StopMusic();
+        Sound_PlayMidiInit();
     }
     SpellCard_Remove();
     Stage_Remove();

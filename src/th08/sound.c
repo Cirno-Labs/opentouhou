@@ -9,6 +9,8 @@
 #include "core/host.h"
 #include "core/math.h"
 #include "core/vfs.h"
+#include "midi/session.h"
+#include "stg/midi_music.h"
 #include "stg/wave.h"
 
 #include <stdlib.h>
@@ -24,6 +26,7 @@ const SOUND_EVENTS *const g_SoundEvents = &m_SoundEvents;
 
 #define M_BGM_PATH "thbgm.dat"
 #define M_BGM_LIST_PATH "bgm/thbgm.fmt"
+#define M_MIDI_INIT_PATH "bgm/init.mid"
 
 #define M_ENTRY_SIZE 0x34
 #define M_FORMAT_PCM 1
@@ -50,6 +53,10 @@ typedef struct {
     AUDIO_PLAYBACK *playbacks[SOUND_EFFECT_COUNT];
     SOUND_BGM_LIST tracks;
     AUDIO_STREAM *music;
+    // Plays SETTINGS_MUSIC_MIDI, from Sound_InitMidi on.
+    MIDI_SESSION *midi;
+    // Counts the ticks since the MIDI session was created.
+    uint64_t midi_ticks;
     bool music_starting;
     int32_t music_volume;
     int32_t bgm_volume;
@@ -254,10 +261,19 @@ static void M_SetVolume(const int32_t hundredths_of_db)
     M_ApplyMusicVolume();
 }
 
+// Plays path's .mid song, and reports whether the synth is open.
+static bool M_PlayMidi(const char *const path)
+{
+    return Result_Ignore(MidiMusic_Play(m_Player.midi, path));
+}
+
 static void M_StopMusic(void)
 {
     if (m_Player.music != nullptr) {
         AudioStream_Stop(m_Player.music);
+    }
+    if (m_Player.midi != nullptr) {
+        MidiSession_Stop(m_Player.midi);
     }
     m_Player.music_starting = false;
     m_Player.fading = SOUND_FADE_KEEP;
@@ -274,10 +290,19 @@ static RESULT M_OpenMusic(const char *const path)
     return result;
 }
 
+// Plays the .mid file in MIDI mode, as App::PlayMusic at 0x00447f21 does,
+// or the wave track when the synth fails to open.
 static void M_PlayMusic(const char *const path)
 {
+    M_StopMusic();
     M_FreeMusic();
-    m_Player.fading = SOUND_FADE_KEEP;
+    if (g_Settings->music == SETTINGS_MUSIC_MIDI && m_Player.midi != nullptr
+        && M_PlayMidi(path)) {
+        return;
+    }
+    if (m_Player.tracks.count == 0) {
+        return;
+    }
     m_Player.music_starting = Result_Log(M_OpenMusic(path), LOG_LEVEL_WARNING);
     M_SetVolume(0);
 }
@@ -336,8 +361,12 @@ static void M_StepFade(void)
     }
 }
 
+// Fades MIDI music only out, as App::FadeOutMusic at 0x004480f8 does.
 static void M_StartFade(const SOUND_FADE_CHANGE fade, const float seconds)
 {
+    if (fade == SOUND_FADE_OUT && m_Player.midi != nullptr) {
+        MidiSession_FadeOut(m_Player.midi, seconds);
+    }
     if (m_Player.music == nullptr) {
         return;
     }
@@ -371,13 +400,17 @@ static void M_ApplyMusic(void)
     case SOUND_MUSIC_KEEP:
         break;
     case SOUND_MUSIC_PLAY:
-        if (m_Player.tracks.count != 0) {
-            M_PlayMusic(m_SoundEvents.music_path);
-        }
+        M_PlayMusic(m_SoundEvents.music_path);
         break;
     case SOUND_MUSIC_STOP:
         M_StopMusic();
         break;
+    }
+    // GameManager::DeletedCallback at 0x0043be2c plays init.mid after it
+    // stops the music, in MIDI mode only.
+    if (m_SoundEvents.midi_init && g_Settings->music == SETTINGS_MUSIC_MIDI
+        && m_Player.midi != nullptr) {
+        M_PlayMidi(M_MIDI_INIT_PATH);
     }
     if (m_SoundEvents.fade != SOUND_FADE_KEEP) {
         M_StartFade(m_SoundEvents.fade, m_SoundEvents.fade_seconds);
@@ -491,6 +524,7 @@ void Sound_PlayMusic(const char *const path)
     Hook_Call(SOUND_EVENT_MUSIC, &request);
     if (M_WavePath(path, m_SoundEvents.music_path)) {
         m_SoundEvents.music = SOUND_MUSIC_PLAY;
+        m_SoundEvents.midi_init = false;
         m_SoundEvents.fade = SOUND_FADE_KEEP;
         m_SoundEvents.pause = SOUND_PAUSE_KEEP;
     }
@@ -503,6 +537,11 @@ void Sound_StopMusic(void)
     m_SoundEvents.music = SOUND_MUSIC_STOP;
     m_SoundEvents.fade = SOUND_FADE_KEEP;
     m_SoundEvents.pause = SOUND_PAUSE_KEEP;
+}
+
+void Sound_PlayMidiInit(void)
+{
+    m_SoundEvents.midi_init = true;
 }
 
 void Sound_PauseMusic(void)
@@ -620,8 +659,23 @@ RESULT Sound_Init(void)
     return tracks;
 }
 
+void Sound_InitMidi(const MIDI_SETTINGS *const settings)
+{
+    MidiSession_Destroy(m_Player.midi);
+    m_Player.midi = nullptr;
+    if (m_Player.enabled) {
+        m_Player.midi =
+            MidiMusic_Create(settings, Host_GetFiles(), &g_HeapAllocator);
+        m_Player.midi_ticks = 0;
+    }
+}
+
 void Sound_Update(void)
 {
+    if (m_Player.midi != nullptr) {
+        m_Player.midi_ticks++;
+        MidiMusic_Advance(m_Player.midi, m_Player.midi_ticks);
+    }
     if (!m_Player.enabled) {
         Sound_Reset();
         return;
@@ -633,6 +687,7 @@ void Sound_Update(void)
     m_SoundEvents.music = SOUND_MUSIC_KEEP;
     m_SoundEvents.fade = SOUND_FADE_KEEP;
     m_SoundEvents.pause = SOUND_PAUSE_KEEP;
+    m_SoundEvents.midi_init = false;
     if (g_Settings->bgm_volume != m_Player.bgm_volume) {
         M_ApplyMusicVolume();
     }
@@ -645,6 +700,7 @@ void Sound_Update(void)
 void Sound_Shutdown(void)
 {
     M_FreeMusic();
+    MidiSession_Destroy(m_Player.midi);
     M_FreeEffects();
     Sound_FreeBgmList(&m_Player.tracks);
     memset(&m_Player, 0, sizeof(m_Player));
