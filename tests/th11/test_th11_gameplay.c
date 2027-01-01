@@ -221,16 +221,18 @@ TEST(title_from_pause_leaves_the_stage)
     M_Shutdown();
 }
 
-TEST(pausing_stops_the_stage_timer)
+TEST(pausing_stops_the_stage_timer_and_the_score)
 {
     M_Setup();
     M_Start(&m_Stage1);
     M_Run(31);
     const PAUSE_GAME *const pause = g_FakeLog.pause_game;
+    fake_GuiScoreUpdates = 0;
     pause->set_paused(true);
     M_Run(5);
     CHECK_EQ_INT(*m_Frames, 31);
     CHECK_EQ_INT(g_Session->timeline.stage_frames, 31);
+    CHECK_EQ_INT(fake_GuiScoreUpdates, 0);
     pause->set_paused(false);
     M_Run(1);
     CHECK_EQ_INT(*m_Frames, 32);

@@ -375,9 +375,9 @@ static CHAIN_STATUS M_Update(void)
     if (Gui_IsStageClearHeld()) {
         return CHAIN_CONTINUE;
     }
+    // Unlike th10's, the original returns here before the shown score climbs.
     if (m_Paused) {
         Replay_SetPaused(true);
-        Gui_UpdateScore();
         return CHAIN_STOP;
     }
     // A first stage begins on its first calc. A next stage fades the stage

@@ -6,6 +6,7 @@ bool fake_GuiMsgRunning;
 bool fake_GuiStageClearHeld;
 int32_t fake_GuiStageClearTicks;
 int32_t fake_GuiLoadingUpdates;
+int32_t fake_GuiScoreUpdates;
 bool fake_GuiNewRun;
 bool fake_GuiReplayPractice;
 
@@ -53,6 +54,7 @@ void Gui_SetEnemyAnmSlot(const int32_t slot)
 
 void Gui_UpdateScore(void)
 {
+    fake_GuiScoreUpdates++;
 }
 
 void Gui_EndCaption(void)
