@@ -476,9 +476,10 @@ static void M_EndStage(void)
     }
 }
 
-// The original loads each stage in a calc of its own, in which its
-// animations still run. After a clear, the replay, the player and the HUD
-// of the stage before run whole too, in chain order.
+// The original loads each stage in a calc of its own, in which the
+// secondary animations still run. After a clear, the replay, the player,
+// the HUD and the primary animations of the stage before run too, in
+// chain order.
 static void M_RunLoadingCalc(void)
 {
     const bool cleared = g_Session->run.stage_cleared;
@@ -487,10 +488,10 @@ static void M_RunLoadingCalc(void)
         Replay_Step();
         Player_Update();
         Gui_UpdateLoading();
+        Anm_UpdatePrimary();
     } else {
         Gui_TickStageClear();
     }
-    Anm_UpdatePrimary();
 }
 
 static RESULT M_Begin(const SCENE from)
@@ -504,6 +505,11 @@ static RESULT M_Begin(const SCENE from)
         m_Gameplay.start =
             *(const SCENE_EVENT_START_ARGS *)g_SceneStack->payload;
         M_Start(&m_Gameplay.start);
+    }
+    // A new game steps the primary animations before its load, so the
+    // ones the load creates first step on the stage's frame 0.
+    if (!g_Session->run.stage_cleared) {
+        Anm_UpdatePrimary();
     }
     const RESULT started = M_StartStage();
     if (!IS_OK(started)) {
