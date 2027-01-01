@@ -22,3 +22,15 @@ test(
   ),
   suite: 'unit',
 )
+
+test(
+  'midi/sf2/effects',
+  executable(
+    'test_sf2_effects',
+    'test_effects.c',
+    implicit_include_directories: false,
+    link_with: [midi_lib, core_base_lib],
+    dependencies: [sdl3, cc_libm],
+  ),
+  suite: 'unit',
+)
