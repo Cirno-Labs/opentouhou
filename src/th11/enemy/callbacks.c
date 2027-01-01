@@ -411,8 +411,8 @@ static int32_t M_ArcDamage(ENEMY *const enemy)
         enemy->sprites[0] = 0;
         return 0;
     }
-    const double span = enemy->life * (double)M_ARC_LIFE_SPAN / enemy->max_life;
-    vm->rotation.x = (float)(span + (double)M_ARC_MIN_SPAN);
+    const float span = (float)enemy->life * M_ARC_LIFE_SPAN / enemy->max_life;
+    vm->rotation.x = span + M_ARC_MIN_SPAN;
     vm->rotation_changed = true;
     const VEC2 size = { M_ARC_DAMAGE_SIZE, M_ARC_DAMAGE_SIZE };
     float angle = M_ArcStart(vm);

@@ -51,10 +51,10 @@
 // Names the life that a bomb's clear takes from an enemy.
 #define M_CLEAR_DAMAGE 99999
 // Names how far past a cleared enemy's position the clear circle reaches.
-#define M_CLEAR_REACH 16.0
+#define M_CLEAR_REACH 16.0f
 // Names the margin that an enemy may be past the play area's edge and
 // still count as inside it for a clear.
-#define M_CLEAR_AREA_MARGIN 2.0
+#define M_CLEAR_AREA_MARGIN 2.0f
 // Names the speed of the item that a cleared enemy drops.
 #define M_CLEAR_ITEM_SPEED 0.6f
 // Names the color of the item that a cleared enemy drops.
@@ -872,16 +872,15 @@ void EnemyPool_KillGroup(const int32_t group)
 static bool M_InClearArea(const ENEMY *const enemy)
 {
     const PLAY_RECT *const area = &g_Playfield->area;
-    const double left = area->x;
-    const double right = (double)area->x + area->width;
-    const double top = area->y;
-    const double bottom = (double)area->y + area->height;
-    const double x = enemy->final.pos.x;
-    const double y = enemy->final.pos.y;
+    const float right = area->x + area->width;
+    const float bottom = area->y + area->height;
+    const float x = enemy->final.pos.x;
+    const float y = enemy->final.pos.y;
     // Written as a negation so that a NaN position counts as inside.
     return !(
-        x + M_CLEAR_AREA_MARGIN <= left || x - M_CLEAR_AREA_MARGIN >= right
-        || y + M_CLEAR_AREA_MARGIN <= top || y - M_CLEAR_AREA_MARGIN >= bottom);
+        x + M_CLEAR_AREA_MARGIN <= area->x || x - M_CLEAR_AREA_MARGIN >= right
+        || y + M_CLEAR_AREA_MARGIN <= area->y
+        || y - M_CLEAR_AREA_MARGIN >= bottom);
 }
 
 // Takes the clear's life from enemy and returns whether it is in the play
@@ -899,7 +898,7 @@ static bool M_InCircle(
 {
     const float dx = enemy->final.pos.x - pos.x;
     const float dy = enemy->final.pos.y - pos.y;
-    const float reach = (float)(radius + M_CLEAR_REACH);
+    const float reach = radius + M_CLEAR_REACH;
     return dx * dx + dy * dy <= reach * reach;
 }
 
@@ -1008,26 +1007,24 @@ void Enemy_DropItems(ENEMY *const enemy)
             enemy->final.pos, (ITEM_TYPE)drops->main, 0xffffffff, -MATH_HALF_PI,
             2.2f);
     }
-    float angle = (float)(Random_F32Signed() * (double)MATH_PI);
+    float angle = Random_F32Signed() * MATH_PI;
     for (int32_t category = 0; category < 11; category++) {
         for (int32_t count = 0; count < drops->counts[category]; count++) {
             VEC3 pos = {};
             float unused = 0.0f;
             X87_SinCosScale(angle, drops->spread.x, &pos.x, &unused);
             X87_SinCosScale(angle, drops->spread.y, &unused, &pos.y);
-            const float scale = (float)(0.5 + Random_F32() * 0.5);
+            const float scale = 0.5f + Random_F32() * 0.5f;
             pos.x = scale * pos.x;
             pos.y = scale * pos.y;
             pos.x = enemy->final.pos.x + pos.x;
             pos.y = enemy->final.pos.y + pos.y;
-            pos.z = (float)(enemy->final.pos.z + 0.0);
+            pos.z = enemy->final.pos.z + 0.0f;
             ItemPool_Spawn(
                 pos, (ITEM_TYPE)(category + 1), 0xffffffff, -MATH_HALF_PI,
                 2.2f);
-            const float variation =
-                (float)(Random_F32Signed() * (double)MATH_PI);
-            const float adjusted =
-                (float)(angle + (double)MATH_HALF_PI + variation * 0.25);
+            const float variation = Random_F32Signed() * MATH_PI;
+            const float adjusted = angle + MATH_HALF_PI + variation * 0.25f;
             angle = Angle_Normalize(adjusted);
         }
     }

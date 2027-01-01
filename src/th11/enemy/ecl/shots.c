@@ -94,9 +94,9 @@ static int32_t M_RankPair5(void)
 
 static float M_LerpReal(const float lower, const float upper)
 {
-    const double rank = (double)g_Session->rank + M_RANK_LERP_BASE;
-    const double step = ((double)upper - lower) * rank;
-    return (float)(step * (1.0 / M_RANK_LERP_RANGE) + lower);
+    const float rank = (float)(g_Session->rank + M_RANK_LERP_BASE);
+    const float step = (upper - lower) * rank;
+    return step * (1.0f / M_RANK_LERP_RANGE) + lower;
 }
 
 // Wraps the product in 32 bits as the original does.

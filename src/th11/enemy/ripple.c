@@ -68,8 +68,8 @@ static uint8_t M_FaintAlpha(const float radius)
         return 0;
     }
     if (radius < M_FAINT_FADE_TO) {
-        const double scale = 1.0 / (M_FAINT_FADE_TO - M_FAINT_FADE_FROM);
-        const double faded = (radius - (double)M_FAINT_FADE_FROM) * 255.0;
+        const float scale = 1.0f / (M_FAINT_FADE_TO - M_FAINT_FADE_FROM);
+        const float faded = (radius - M_FAINT_FADE_FROM) * 255.0f;
         return (uint8_t)(int32_t)(faded * scale);
     }
     return 255;

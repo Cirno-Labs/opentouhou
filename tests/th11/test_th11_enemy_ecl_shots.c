@@ -269,6 +269,14 @@ TEST(rank_lerps_speeds_in_double_and_counts_in_wrapping_integers)
     EnemySetup_Exec(actor, ECL_OP_LERP_SHOT_SPEED_BY_RANK, speeds, 5, 0);
     EnemySetup_CheckFloat(shooter->speed1, 2.0f);
     EnemySetup_CheckFloat(shooter->speed2, 4.0f);
+    // Each step rounds to float, which differs from one rounding in double.
+    M_SetRank(100);
+    ECL_ARG uneven[] = {
+        { .i = 1 }, { .f = 0.3f }, { .f = 1.7f }, { .f = 2.9f }, { .f = 4.3f },
+    };
+    EnemySetup_Exec(actor, ECL_OP_LERP_SHOT_SPEED_BY_RANK, uneven, 5, 0);
+    EnemySetup_CheckFloat(shooter->speed1, 0x1.ba199cp+0f);
+    EnemySetup_CheckFloat(shooter->speed2, 0x1.904p+1f);
     M_SetRank(1024);
     ECL_ARG counts[] = {
         { .i = 1 }, { .i = 0 }, { .i = 0 }, { .i = INT32_MAX }, { .i = 4 },
