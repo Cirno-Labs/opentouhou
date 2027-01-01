@@ -5,4 +5,5 @@
 
 #include "midi/sf2/bank.h"
 #include "midi/sf2/effects.h"
+#include "midi/sf2/synth.h"
 #include "midi/sf2/voice.h"

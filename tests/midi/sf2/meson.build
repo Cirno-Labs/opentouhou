@@ -34,3 +34,16 @@ test(
   ),
   suite: 'unit',
 )
+
+test(
+  'midi/sf2/synth',
+  executable(
+    'test_sf2_synth',
+    'test_synth.c',
+    'builder.c',
+    implicit_include_directories: false,
+    link_with: [midi_lib, core_io_lib, core_base_lib],
+    dependencies: [sdl3, cc_libm],
+  ),
+  suite: 'unit',
+)
