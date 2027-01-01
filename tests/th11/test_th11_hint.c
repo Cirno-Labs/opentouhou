@@ -11,6 +11,7 @@
 #include "th11/game_time.h"
 #include "th11/hint.h"
 #include "th11/random.h"
+#include "th11/session.h"
 #include "th11/settings.h"
 
 #include "core/base/cp932.h"
@@ -27,6 +28,7 @@
 static ANM_BUILDER m_Builder;
 static char *m_Original;
 static char *m_User;
+static VEC3 m_PlayerPos;
 
 static const TH11_DATA_FILE m_Version = { "th11_0100a.ver", "0100a" };
 static const char *const m_HintPaths[] = {
@@ -48,7 +50,7 @@ static void M_Read(const char *const text, const bool record)
     Hint_Remove();
     M_UserFile(m_HintPaths[record ? 0 : 1], text);
     Hint_Load();
-    CHECK(Result_Ignore(Hint_Register()));
+    CHECK(Result_Ignore(Hint_Register(&m_PlayerPos)));
 }
 
 static const HINT_TIP *M_Tips(const int32_t stage, int32_t *const count)
@@ -61,6 +63,23 @@ static const HINT_TIP *M_Records(const int32_t stage, int32_t *const count)
 {
     *count = g_Hint->records[stage].count;
     return g_Hint->records[stage].tips;
+}
+
+static void M_SetTimeline(
+    const int32_t stage, const int32_t base, const int32_t stage_frames,
+    const int32_t base_frames)
+{
+    SESSION session = *g_Session;
+    session.run.stage = stage;
+    session.timeline.base = base;
+    session.timeline.stage_frames = stage_frames;
+    session.timeline.base_frames = base_frames;
+    Session_Restore(&session);
+}
+
+static void M_MovePlayer(const VEC3 pos)
+{
+    m_PlayerPos = pos;
 }
 
 static void M_Advance(void)
@@ -108,6 +127,8 @@ static void M_Setup(const char *const name)
     Chain_Init();
     Anm_Init(&g_HeapAllocator);
     CHECK(Result_Ignore(Anm_Load(0, "text.anm")));
+    Session_Reset();
+    memset(&m_PlayerPos, 0, sizeof(m_PlayerPos));
     Settings_Reset();
     SETTINGS settings = *g_Settings;
     settings.hints = SETTINGS_HINTS_ON;
@@ -187,7 +208,7 @@ TEST(fields_defaults_and_banks_follow_the_file)
     CHECK_EQ_INT(count, 4);
     M_Records(2, &count);
     CHECK_EQ_INT(count, 2);
-    Hint_SetTimeline(-1, 0, 0, 0);
+    M_SetTimeline(-1, 0, 0, 0);
     Hint_AddCaution((VEC3) {});
     CHECK_EQ_INT(g_Hint->records[0].count, 0);
     M_Teardown();
@@ -263,12 +284,12 @@ TEST(base_selection_counts_down_without_using_host_frames)
     M_Read(
         "Stage: 2\nTips\nText: \"x\"\nCount: 2\nBase: boss_card_12\nEnd\n",
         false);
-    Hint_SetTimeline(2, 0, 500, 300);
+    M_SetTimeline(2, 0, 500, 300);
     M_Advance();
     int32_t count;
     const HINT_TIP *tips = M_Tips(2, &count);
     CHECK_EQ_INT(tips[0].delay, 2);
-    Hint_SetTimeline(2, 53, 500, 300);
+    M_SetTimeline(2, 53, 500, 300);
     M_Advance();
     tips = M_Tips(2, &count);
     CHECK_EQ_INT(tips[0].delay, 1);
@@ -291,7 +312,7 @@ TEST(text_spawn_uses_screen_offset_game_rng_and_source_tween)
         "Stage: 1\nTips\nPos: -20, 40\nText: \"%%\"\nTime: 90\nAlpha: "
         "128\nEnd\n",
         false);
-    Hint_SetTimeline(1, 0, 0, 0);
+    M_SetTimeline(1, 0, 0, 0);
     M_Advance();
     ANM_VM *const vm = M_First();
     CHECK(vm->pos_offset.x == 204 && vm->pos_offset.y == 64);
@@ -316,7 +337,7 @@ TEST(large_text_sizes_and_alignments_use_their_own_scripts)
         "Stage: 1\nTips\nText: \"abc\"\nScale: 1.5\nAlign: left\nEnd\n"
         "Tips\nText: \"def\"\nScale: 3\nAlign: right\nEnd\n",
         false);
-    Hint_SetTimeline(1, 0, 0, 0);
+    M_SetTimeline(1, 0, 0, 0);
     M_Advance();
     ANM_VM *const left = M_First();
     ANM_VM *const right = left->next_in_layer;
@@ -336,26 +357,26 @@ TEST(overlap_fades_only_inside_axis_strips_and_without_alpha_tween)
 {
     M_Setup("fade");
     M_Read("Stage: 1\nTips\nText: \"abcdefgh\"\nAlpha: 255\nEnd\n", false);
-    Hint_SetTimeline(1, 0, 0, 0);
+    M_SetTimeline(1, 0, 0, 0);
     M_Advance();
     ANM_VM *const vm = M_First();
     vm->scale_y = 1;
     vm->sprite_height = 32;
     vm->alpha_interp.end_time = 0;
-    Hint_SetPlayerPosition((VEC3) { 0, 8, 1234 });
+    M_MovePlayer((VEC3) { 0, 8, 1234 });
     M_Advance();
     CHECK_EQ_INT(vm->color >> 24, 63);
-    Hint_SetPlayerPosition((VEC3) { 46, 8, 0 });
+    M_MovePlayer((VEC3) { 46, 8, 0 });
     M_Advance();
     CHECK_EQ_INT(vm->color >> 24, 159);
-    Hint_SetPlayerPosition((VEC3) { 0, 40, 0 });
+    M_MovePlayer((VEC3) { 0, 40, 0 });
     M_Advance();
     CHECK_EQ_INT(vm->color >> 24, 159);
-    Hint_SetPlayerPosition((VEC3) { 46, 40, 0 });
+    M_MovePlayer((VEC3) { 46, 40, 0 });
     M_Advance();
     CHECK_EQ_INT(vm->color >> 24, 255);
     vm->alpha_interp.end_time = 8;
-    Hint_SetPlayerPosition((VEC3) { 0, 8, 0 });
+    M_MovePlayer((VEC3) { 0, 8, 0 });
     M_Advance();
     CHECK_EQ_INT(vm->color >> 24, 255);
     vm->alpha_interp.end_time = 0;
@@ -376,7 +397,7 @@ TEST(replacement_and_remove_retire_children)
         Mem_Free(tip);
     }
     M_Read(text, false);
-    Hint_SetTimeline(1, 0, 0, 0);
+    M_SetTimeline(1, 0, 0, 0);
     M_Advance();
     ANM_VM *const first = M_First();
     ANM_VM *const child =
@@ -398,7 +419,7 @@ TEST(cautions_use_supplied_timelines_and_age_only_saved_positive_remain)
         "Stage: 2\nTips\nRemain: 1\nEnd\nTips\nEnd\n"
         "Stage: 3\nTips\nRemain: 4\nEnd\n",
         true);
-    Hint_SetTimeline(2, 0, 100, 800);
+    M_SetTimeline(2, 0, 100, 800);
     Hint_AddCaution((VEC3) { -10, 20, 0 });
     int32_t count;
     const HINT_TIP *tips = M_Records(2, &count);
@@ -410,12 +431,12 @@ TEST(cautions_use_supplied_timelines_and_age_only_saved_positive_remain)
     CHECK_EQ_INT(tips[2].time, 90);
     CHECK_EQ_INT(tips[2].color, 0xffff8080u);
     CHECK(tips[2].width == 0 && tips[2].scale == 1);
-    Hint_SetTimeline(2, 7, 1000, 70);
+    M_SetTimeline(2, 7, 1000, 70);
     Hint_AddCaution((VEC3) {});
     tips = M_Records(2, &count);
     CHECK_EQ_INT(tips[2].remain, 29);
     CHECK_EQ_INT(tips[3].delay, 10);
-    Hint_SetTimeline(2, 1, 0, INT32_MIN);
+    M_SetTimeline(2, 1, 0, INT32_MIN);
     Hint_AddCaution((VEC3) {});
     tips = M_Records(2, &count);
     CHECK_EQ_INT(tips[4].delay, INT32_MAX - 59);
@@ -437,14 +458,14 @@ TEST(cached_files_modes_enable_and_paused_chain_are_separate)
         "Stage: 1\nTips\nText: \"user\"\nCount: 3\nEnd\n");
     Hint_Load();
     M_Mode(SETTINGS_HINTS_OFF);
-    CHECK(Result_Ignore(Hint_Register()));
+    CHECK(Result_Ignore(Hint_Register(&m_PlayerPos)));
     int32_t count;
     M_Tips(1, &count);
     CHECK_EQ_INT(count, 0);
     Hint_Remove();
     M_Mode(SETTINGS_HINTS_ON);
-    CHECK(Result_Ignore(Hint_Register()));
-    Hint_SetTimeline(1, 0, 0, 0);
+    CHECK(Result_Ignore(Hint_Register(&m_PlayerPos)));
+    M_SetTimeline(1, 0, 0, 0);
     M_Tips(1, &count);
     CHECK_EQ_INT(count, 2);
     M_Records(1, &count);
@@ -475,8 +496,8 @@ TEST(record_snapshot_survives_chain_shutdown_and_writes_only_user_files)
         "hint/hint_auto.txt", "Stage: 1\nTips\nText: \"persist\"\nEnd\n");
     Hint_Load();
     M_Mode(SETTINGS_HINTS_RECORD);
-    CHECK(Result_Ignore(Hint_Register()));
-    Hint_SetTimeline(1, 0, 100, 0);
+    CHECK(Result_Ignore(Hint_Register(&m_PlayerPos)));
+    M_SetTimeline(1, 0, 100, 0);
     Hint_AddCaution((VEC3) { -12, 20, 0 });
     Chain_Shutdown();
     char *before = M_ReadUser();
@@ -495,7 +516,7 @@ TEST(record_snapshot_survives_chain_shutdown_and_writes_only_user_files)
     Mem_Free(saved);
     CHECK(Result_Ignore(Hint_Write()));
     Chain_Init();
-    CHECK(Result_Ignore(Hint_Register()));
+    CHECK(Result_Ignore(Hint_Register(&m_PlayerPos)));
     int32_t count;
     const HINT_TIP *const tips = M_Tips(1, &count);
     CHECK_EQ_INT(count, 2);
@@ -507,15 +528,15 @@ TEST(serialization_skips_expired_records_and_caps_written_records_at_255)
 {
     M_Setup("write-limit");
     M_Mode(SETTINGS_HINTS_RECORD);
-    CHECK(Result_Ignore(Hint_Register()));
+    CHECK(Result_Ignore(Hint_Register(&m_PlayerPos)));
     char text[12000] = "Stage: 1\nTips\nText: \"expired\"\nRemain: 1\nEnd\n";
     for (int32_t i = 0; i < 254; i++) {
         strcat(text, "Tips\nText: \"keep\"\nEnd\n");
     }
     M_Read(text, true);
-    Hint_SetTimeline(1, 0, 100, 0);
+    M_SetTimeline(1, 0, 100, 0);
     Hint_AddCaution((VEC3) {});
-    Hint_SetTimeline(1, 0, 200, 0);
+    M_SetTimeline(1, 0, 200, 0);
     Hint_AddCaution((VEC3) {});
     Hint_Remove();
     CHECK(Result_Ignore(Hint_Write()));
@@ -538,7 +559,7 @@ TEST(japanese_text_and_source_header_are_written_as_cp932)
 {
     M_Setup("cp932-write");
     M_Mode(SETTINGS_HINTS_RECORD);
-    CHECK(Result_Ignore(Hint_Register()));
+    CHECK(Result_Ignore(Hint_Register(&m_PlayerPos)));
     M_ReadUtf8("Stage: 1\nTips\nText: \"警告 あ\"\nEnd\n", true);
     Hint_Remove();
     CHECK(Result_Ignore(Hint_Write()));
@@ -571,7 +592,7 @@ TEST(retail_hint_files_load_when_present)
     Chain_Init();
     M_Mode(SETTINGS_HINTS_ON);
     Hint_Load();
-    CHECK(Result_Ignore(Hint_Register()));
+    CHECK(Result_Ignore(Hint_Register(&m_PlayerPos)));
     Hint_Remove();
     Chain_Shutdown();
     Hint_Free();

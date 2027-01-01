@@ -13,6 +13,7 @@
 #include "th11/main.h"
 #include "th11/progress.h"
 #include "th11/random.h"
+#include "th11/session.h"
 #include "th11/settings.h"
 
 #include "core/base/hook.h"
@@ -175,8 +176,9 @@ TEST(host_reset_flushes_hint_records_before_recreated_loading_draws)
     CHECK(Result_Ignore(Vfs_Write(
         Host_GetUserFiles(), "hint/hint_auto.txt", text, sizeof(text) - 1)));
     CHECK(Result_Ignore(g_GameDesc.init()));
-    CHECK(Result_Ignore(Hint_Register()));
-    Hint_SetTimeline(1, 0, 100, 0);
+    const VEC3 player_pos = {};
+    CHECK(Result_Ignore(Hint_Register(&player_pos)));
+    Session_Reset();
     Hint_AddCaution((VEC3) { -12, 20, 0 });
     CHAIN_ELEM reset;
     Chain_InitElem(&reset, M_Reset, nullptr);

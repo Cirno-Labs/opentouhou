@@ -68,8 +68,10 @@ void Hint_Free(void);
 
 // Reads the tips of the files Hint_Load read when the hints are on, and
 // adds the update element at calc priority 25 and the draw element at 51.
-// Both stay off until Hint_SetEnabled turns them on.
-RESULT Hint_Register(void);
+// Both stay off until Hint_SetEnabled turns them on. The texts fade around
+// player_pos, which must outlive the elements. The tips follow the stage
+// and timeline of g_Session.
+RESULT Hint_Register(const VEC3 *player_pos);
 
 // Removes the elements and the texts, and frees the tips. In record mode,
 // queues the record for Hint_Write first.
@@ -78,18 +80,9 @@ void Hint_Remove(void);
 // Turns the update and draw elements on or off.
 void Hint_SetEnabled(bool enabled);
 
-// Sets the stage, the base that runs and the frames each has counted, as
-// the stage script counts them.
-void Hint_SetTimeline(
-    int32_t stage, int32_t base, int32_t stage_frames, int32_t base_frames);
-
-// Sets the player's position, in centered play coordinates, that the texts
-// fade around.
-void Hint_SetPlayerPosition(VEC3 pos);
-
 // Takes one from the Remain of each tip in the record of the stage that
 // has some left, and adds a red "Caution!" tip to the record at pos, due
-// 60 frames before the frame counted now.
+// 60 frames before the frame that g_Session's timeline counts now.
 void Hint_AddCaution(VEC3 pos);
 
 // Writes a queued record to hint/hint_auto.txt in the user's files, under

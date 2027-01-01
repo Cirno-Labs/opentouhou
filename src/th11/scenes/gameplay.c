@@ -292,7 +292,7 @@ static RESULT M_StartStage(void)
     MUST(SpellCard_Register(&g_Player->movement.pos), "spell card");
     if (!cleared) {
         MUST(Pause_Register(&m_PauseGame), "pause menu");
-        MUST(Hint_Register(), "hints");
+        MUST(Hint_Register(&g_Player->movement.pos), "hints");
         MUST(Hook_SubscribeAll(m_Subscriptions, ARRAY_SIZE(m_Subscriptions)));
     }
     MUST(FrameTiming_SetGame(&m_FrameTimingGame), "frame timing");

@@ -12,6 +12,7 @@
 #include "th11/enemy/pool.h"
 #include "th11/game_time.h"
 #include "th11/gui/state.h"
+#include "th11/hint.h"
 #include "th11/item_pool.h"
 #include "th11/player/character.h"
 #include "th11/random.h"
@@ -540,6 +541,36 @@ TEST(a_hit_takes_a_life_after_8_frames_and_the_player_respawns)
     CHECK(g_Player->death_pos.y == 400.0f);
     CHECK_EQ_INT(g_Player->invulnerable_timer.current, 279);
     CHECK(!g_Player->out_of_lives);
+    M_Teardown();
+}
+
+TEST(a_death_adds_a_caution_to_the_hint_record_where_the_player_was)
+{
+    M_SetupDeath(2);
+    // Earlier deaths in this file leave their cautions behind.
+    Hint_Remove();
+    Player_BeginCollision();
+    M_Run(9, 0);
+    CHECK_EQ_INT(g_Player->mode, PLAYER_MODE_DYING);
+    CHECK_EQ_INT(g_Hint->records[STAGE_1].count, 1);
+    const HINT_TIP *const tip = &g_Hint->records[STAGE_1].tips[0];
+    CHECK_EQ_STR(tip->text, "Caution!");
+    CHECK(tip->pos.x == g_Player->movement.pos.x);
+    CHECK(tip->pos.y == g_Player->movement.pos.y);
+    Hint_Remove();
+    M_Teardown();
+}
+
+TEST(a_death_in_a_replay_adds_no_caution)
+{
+    M_SetupDeath(2);
+    Hint_Remove();
+    Session_SetReplay(true);
+    Player_BeginCollision();
+    M_Run(9, 0);
+    CHECK_EQ_INT(g_Player->mode, PLAYER_MODE_DYING);
+    CHECK_EQ_INT(g_Hint->records[STAGE_1].count, 0);
+    Hint_Remove();
     M_Teardown();
 }
 
