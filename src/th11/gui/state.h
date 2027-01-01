@@ -162,9 +162,10 @@ RESULT Gui_LoadStage(void);
 
 // Spawns the panel and the captions of a stage, and disables the elements.
 // The stage logo shows unless skip_logo is set or a demo runs. On the run's
-// first stage, new_run shows the difficulty at the top of the playfield. A
-// zero stage_bonus on stage 1 outside a replay shows the opening caption.
-void Gui_StartStage(bool skip_logo, bool new_run, int32_t stage_bonus);
+// first stage, new_run shows the difficulty at the top of the playfield. The
+// opening caption shows on stage 1 outside a replay when no continues were
+// used.
+void Gui_StartStage(bool skip_logo, bool new_run);
 
 // Enables or disables the update element and both draw elements.
 void Gui_SetEnabled(bool enabled);

@@ -274,7 +274,7 @@ static void M_Begin(void)
     CHECK(Result_Log(Session_StartGame(0, 0), LOG_LEVEL_ERROR));
     M_InitPlayerView();
     CHECK(Result_Log(Gui_Register(&m_Movement.pos), LOG_LEVEL_ERROR));
-    Gui_StartStage(true, false, 1);
+    Gui_StartStage(true, false);
     Gui_SetEnabled(false);
     CHECK(Result_Log(PopupPool_Register(&m_Movement.pos), LOG_LEVEL_ERROR));
     CHECK(
