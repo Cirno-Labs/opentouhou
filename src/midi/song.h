@@ -32,6 +32,9 @@ typedef struct {
     uint32_t end_tick;
     // Is the number of leading events played before the jump.
     size_t end_event;
+    // Is set for MidiSong_SetRepeat: the jump also ends a fade and restores
+    // full volume.
+    bool restarts;
 } MIDI_LOOP;
 
 typedef struct MIDI_SONG MIDI_SONG;
@@ -65,8 +68,8 @@ RESULT MidiSong_AddTempo(
 void MidiSong_SetLoop(
     MIDI_SONG *song, uint32_t start_event, uint32_t end_event);
 
-// Makes the song start over from tick 0 at end_tick, once every event has
-// played. MidiSong_Finish fails when end_tick is 0.
+// Makes the song start over from tick 0 at full volume at end_tick, once
+// every event has played. MidiSong_Finish fails when end_tick is 0.
 void MidiSong_SetRepeat(MIDI_SONG *song, uint32_t end_tick);
 
 // Makes the song jump back to start_tick on reaching end_tick. The jump

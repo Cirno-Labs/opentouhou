@@ -113,7 +113,7 @@ void MidiSong_SetRepeat(MIDI_SONG *const song, const uint32_t end_tick)
     song->loops_by_tick = false;
     song->start_order = MIDI_SONG_NO_EVENT;
     song->end_order = MIDI_SONG_NO_EVENT;
-    song->loop = (MIDI_LOOP) { .end_tick = end_tick };
+    song->loop = (MIDI_LOOP) { .end_tick = end_tick, .restarts = true };
 }
 
 void MidiSong_SetLoopTicks(

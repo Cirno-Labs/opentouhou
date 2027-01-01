@@ -138,3 +138,11 @@ stg_wave_lib = static_library(
   implicit_include_directories: false,
   dependencies: [core_dep],
 )
+
+stg_midi_music_lib = static_library(
+  'stg_midi_music',
+  'midi_music.c',
+  implicit_include_directories: false,
+  link_with: [core_audio_lib, core_vfs_lib],
+  dependencies: [midi_dep],
+)
