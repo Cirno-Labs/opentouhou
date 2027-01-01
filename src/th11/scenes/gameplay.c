@@ -427,6 +427,8 @@ static void M_EndStage(void)
     const bool cleared = g_Session->run.stage_cleared;
     Result_Ignore(FrameTiming_SetGame(nullptr));
     if (cleared) {
+        // The replay's frame rate stays hidden until the next stage begins.
+        Replay_SetAuxiliaryEnabled(false);
         Gui_EndStage(true);
     } else {
         for (size_t i = 0; i < ARRAY_SIZE(m_Subscriptions); i++) {

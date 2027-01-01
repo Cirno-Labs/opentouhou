@@ -553,7 +553,7 @@ TEST(transactional_registration_and_detached_game_gates)
     Replay_SetPaused(true);
     M_Ticks(1);
     CHECK_EQ_INT(g_Replay->frame, 2);
-    Replay_EnableAuxiliary();
+    Replay_SetAuxiliaryEnabled(true);
     M_Ticks(1);
     CHECK_EQ_INT(g_Replay->frame, 2);
     Replay_SetPaused(false);
@@ -658,6 +658,25 @@ TEST(skip_six_restarts_and_draw_thresholds)
     CHECK_EQ_INT(g_Replay->fps, 29);
     Chain_RunDraw();
     CHECK_EQ_INT(g_AsciiText->strings[before + 2].color, 0xff5050ffu);
+    M_End();
+}
+
+TEST(the_rate_hides_while_the_auxiliary_is_off)
+{
+    M_Begin();
+    M_Record(false);
+    M_Ticks(30);
+    Replay_PrepareSave(1700000000, 0);
+    Replay_Free(M_Save("auxiliary.rpy", false));
+    M_Play("auxiliary.rpy");
+    M_Ticks(1);
+    Replay_SetAuxiliaryEnabled(false);
+    const int32_t before = g_AsciiText->string_count;
+    Chain_RunDraw();
+    CHECK_EQ_INT(g_AsciiText->string_count, before);
+    Replay_SetAuxiliaryEnabled(true);
+    Chain_RunDraw();
+    CHECK_EQ_INT(g_AsciiText->string_count, before + 1);
     M_End();
 }
 

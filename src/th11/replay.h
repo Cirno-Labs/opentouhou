@@ -211,9 +211,9 @@ const uint8_t *Replay_GetReplayedStage(void);
 // Pauses or resumes the replay's elements.
 void Replay_SetPaused(bool paused);
 
-// Resumes the frame skipping and the frame rate drawing, but not the
-// inputs.
-void Replay_EnableAuxiliary(void);
+// Turns the frame skipping and the frame rate drawing on or off, but not
+// the inputs.
+void Replay_SetAuxiliaryEnabled(bool enabled);
 
 // Stops adding inputs to the recording, which Replay_Save can still write
 // until Replay_Discard. Does nothing without a recording.

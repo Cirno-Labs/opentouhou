@@ -976,10 +976,10 @@ void Replay_SetPaused(const bool paused)
     m_Runtime.draw.disabled = paused;
 }
 
-void Replay_EnableAuxiliary(void)
+void Replay_SetAuxiliaryEnabled(const bool enabled)
 {
-    m_Runtime.pacing.disabled = false;
-    m_Runtime.draw.disabled = false;
+    m_Runtime.pacing.disabled = !enabled;
+    m_Runtime.draw.disabled = !enabled;
 }
 
 void Replay_StopRecording(void)
