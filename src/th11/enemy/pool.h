@@ -314,8 +314,9 @@ struct ENEMY_POOL {
     int32_t spawned;
     // Holds the bosses that ECL sets; nullptr for none.
     ENEMY *bosses[ENEMY_BOSS_COUNT];
-    // Holds the G variables (ecl/vars.h), which every enemy shares. G1
-    // also counts the bombs (EnemyPool_CountBomb).
+    // Holds the G variables (ecl/vars.h), which every enemy shares. G0
+    // also counts the deaths (EnemyPool_CountDeath) and G1 the bombs
+    // (EnemyPool_CountBomb).
     int32_t int_vars[ENEMY_POOL_VAR_COUNT];
     FRAME_TIMER frames;
     // Holds what the scripts last set with ECL_OP_SET_PLAYER_ENABLED.
@@ -377,6 +378,10 @@ void EnemyPool_ClearBand(VEC3 pos, float half_width, bool items);
 
 // Adds one to the bomb count in G1.
 void EnemyPool_CountBomb(void);
+
+// Adds one to the death count in G0 and clears G2, which withholds the
+// current boss attack's reward.
+void EnemyPool_CountDeath(void);
 
 // Shows or hides sprite slot of enemy, and the children of its VM unless
 // that VM is a child itself.

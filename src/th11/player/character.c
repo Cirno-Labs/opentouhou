@@ -185,6 +185,7 @@ static void M_Die(PLAYER *const player)
         Hint_AddCaution(movement->pos);
     }
     SpellCard_LoseCapture();
+    EnemyPool_CountDeath();
 }
 
 static void M_UpdateDying(PLAYER *const player)
