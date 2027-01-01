@@ -555,6 +555,25 @@ TEST(waiting_draw_binds_the_bullet_sprite_without_activating_or_showing_the_vm)
     M_End();
 }
 
+TEST(reset_frees_the_items_but_keeps_the_cancel_slot)
+{
+    M_Begin();
+    ItemPool_Spawn((VEC3) { 0, 200, 0 }, ITEM_POWER, 0, 0, 0);
+    ItemPool_Spawn((VEC3) { 20, 200, 0 }, ITEM_CANCEL, 0, 0, 0);
+    M_Run(2);
+    CHECK(g_ItemPool->items[0].vm.visible);
+    CHECK(g_ItemPool->cancel_items[0].vm.visible);
+    ItemPool_Reset();
+    CHECK_EQ_INT(g_ItemPool->items[0].state, ITEM_FREE);
+    CHECK_EQ_INT(g_ItemPool->cancel_items[0].state, ITEM_FREE);
+    CHECK(!g_ItemPool->items[0].vm.visible);
+    CHECK(!g_ItemPool->cancel_items[0].vm.visible);
+    CHECK_EQ_INT(g_ItemPool->next_cancel, 1);
+    M_Draw();
+    CHECK_EQ_INT(GfxRecorder_QuadCount(), 0);
+    M_End();
+}
+
 TEST(falling_motion_uses_raw_game_speed_and_timer_uses_near_one_snapping)
 {
     M_Begin();

@@ -456,6 +456,7 @@ static void M_EndStage(void)
     EnemyPool_Remove();
     if (cleared) {
         LaserPool_Reset();
+        ItemPool_Reset();
     } else {
         PopupPool_Remove();
         LaserPool_Remove();

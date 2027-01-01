@@ -321,7 +321,8 @@ TEST(next_stage_keeps_the_player_and_the_pools)
     CHECK(m_InGameplay);
     CHECK_EQ_STR(
         g_FakeLog.text,
-        "gui.end ~spell ~bomb ~enemies stage.step stage.load stage gui.load "
+        "gui.end ~spell ~bomb ~enemies items.clear stage.step stage.load "
+        "stage gui.load "
         "enemies bomb spell ");
     CHECK_EQ_INT(g_FakeLog.stage, STAGE_2);
     CHECK(g_Session->run.stage_cleared);
@@ -408,8 +409,8 @@ TEST(a_cleared_stage_steps_the_primary_animations_after_its_load)
     CHECK_EQ_INT(Scene_Apply(), SCENE_APPLY_SWITCHED);
     CHECK_EQ_STR(
         g_FakeLog.text,
-        "gui.end ~spell ~bomb ~enemies stage.step stage.load stage gui.load "
-        "enemies bomb spell anm.primary ");
+        "gui.end ~spell ~bomb ~enemies items.clear stage.step stage.load "
+        "stage gui.load enemies bomb spell anm.primary ");
     M_Teardown();
 }
 

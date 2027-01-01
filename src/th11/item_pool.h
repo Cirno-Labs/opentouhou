@@ -112,6 +112,9 @@ RESULT ItemPool_Register(PLAYER_MOVEMENT *movement, const ITEM_PLAYER *player);
 // Removes both elements and the items. Does nothing when not registered.
 void ItemPool_Remove(void);
 
+// Frees every item, cancel items included.
+void ItemPool_Reset(void);
+
 // Enables or disables the update and draw elements together.
 void ItemPool_SetEnabled(bool enabled);
 
