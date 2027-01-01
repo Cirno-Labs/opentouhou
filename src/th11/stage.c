@@ -559,25 +559,21 @@ static void M_StepMesh(STAGE *const stage)
                 } else {
                     vertex->color &= 0x00ffffff;
                 }
-                phase_x =
-                    Angle_Normalize((float)(phase_x + (double)MATH_HALF_PI));
-                phase_y =
-                    Angle_Normalize((float)(phase_y - (double)M_COLUMN_STEP));
+                phase_x = Angle_Normalize(phase_x + MATH_HALF_PI);
+                phase_y = Angle_Normalize(phase_y - M_COLUMN_STEP);
             }
         }
         if (mesh->mode == 1) {
-            phase_y =
-                Angle_Normalize((float)(phase_y - (double)MATH_PI_RATIO(2, 5)));
+            phase_y = Angle_Normalize(phase_y - MATH_PI_RATIO(2, 5));
         }
     }
-    mesh->phase_x =
-        Angle_Normalize((float)(mesh->phase_x + (double)MATH_PI_RATIO(1, 64)));
-    double step = (double)MATH_PI_RATIO(1, 80);
+    mesh->phase_x = Angle_Normalize(mesh->phase_x + MATH_PI_RATIO(1, 64));
+    float step = MATH_PI_RATIO(1, 80);
     if (mesh->mode == 2) {
         const float random = Random_F32();
-        step = (float)(random * (double)MATH_PI / 40.0 + step);
+        step = random * MATH_PI / 40.0f + step;
     }
-    mesh->phase_y = Angle_Normalize((float)(step + mesh->phase_y));
+    mesh->phase_y = Angle_Normalize(step + mesh->phase_y);
 }
 
 static void M_StepObjects(STAGE *const stage)
@@ -839,15 +835,14 @@ static void M_Sway(STAGE *const stage)
     default:
         return;
     }
-    const double angle = time->elapsed * (double)MATH_PI;
-    const float phase =
-        (float)((angle * 2.0) * (1.0 / period) - (double)MATH_PI);
+    const float angle = time->elapsed * MATH_PI;
+    const float phase = angle * 2.0f * (1.0f / period) - MATH_PI;
     const float sine = X87_Sin(phase);
-    stage->camera.eye_offset.x = (float)((double)amplitude * sine);
-    stage->camera.up.x = (float)(-sine * (double)roll);
+    stage->camera.eye_offset.x = amplitude * sine;
+    stage->camera.up.x = -sine * roll;
     if (stage->sway.mode == STAGE_SWAY_FIGURE_EIGHT) {
-        const float twice = Angle_Normalize((float)(phase + phase));
-        stage->camera.eye_offset.z = (float)(X87_Sin(twice) * 200.0);
+        const float twice = Angle_Normalize(phase + phase);
+        stage->camera.eye_offset.z = X87_Sin(twice) * 200.0f;
     }
     FrameTimer_Tick(time, GameTime_GetSpeed());
     if (time->current >= period) {

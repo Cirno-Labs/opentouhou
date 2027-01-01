@@ -18,6 +18,8 @@
 #include "core/host.h"
 #include "core/host/null.h"
 #include "core/io/file.h"
+#include "core/math/common.h"
+#include "core/math/x87.h"
 #include "core/vfs.h"
 
 #include <math.h>
@@ -654,6 +656,27 @@ TEST(a_marker_seeks_past_the_match_and_unknown_markers_do_nothing)
     M_Run(1);
     CHECK(g_Stage->camera.fov == 0.75f);
     CHECK_EQ_INT(g_Stage->script.time.current, 91);
+    M_Teardown();
+}
+
+TEST(the_sway_phase_rounds_each_step_to_float)
+{
+    // clang-format off
+    const M_INSTR script[] = {
+        { 0, STAGE_OP_SWAY, 1, { { .i = STAGE_SWAY_SINE } } },
+        { 0, STAGE_OP_STOP, 0, {} },
+    };
+    // clang-format on
+    M_Setup("sway-rounding", script, 2);
+    M_Run(31);
+    // At 31 frames one rounding in double gives another phase.
+    const float elapsed = g_Stage->sway.time.elapsed;
+    CHECK(elapsed == 31.0f);
+    const float phase = elapsed * MATH_PI * 2.0f * (1.0f / 512) - MATH_PI;
+    const double pi = MATH_PI;
+    CHECK(phase != (float)(elapsed * pi * 2.0 / 512 - pi));
+    M_Run(1);
+    CHECK(g_Stage->camera.eye_offset.x == (float)(-50.0 * X87_Sin(phase)));
     M_Teardown();
 }
 
