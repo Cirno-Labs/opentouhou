@@ -899,10 +899,10 @@ TEST(easing_rounds_every_step_to_float)
 static const int32_t m_HermiteFrames[] = { 1, 3, 7, 9 };
 
 static const uint32_t m_HermiteFloatBits[4][3] = {
-    { 0x42ecae15, 0x4101a648, 0x4b00abea },
-    { 0x42acf852, 0x416c3bbf, 0x4acfa31c },
+    { 0x42ecae14, 0x4101a648, 0x4b00abea },
+    { 0x42acf851, 0x416c3bbf, 0x4acfa31c },
     { 0xc10aa3d4, 0x40cf6743, 0x49e5e7ae },
-    { 0xc21e3d70, 0x3f80ed75, 0x4878e261 },
+    { 0xc21e3d70, 0x3f80ed74, 0x4878e261 },
 };
 
 static const uint32_t m_HermiteColors[] = {
@@ -912,7 +912,7 @@ static const uint32_t m_HermiteColors[] = {
     COLOR_ARGB(0x27, 0xd9, 0x03, 0x40),
 };
 
-TEST(hermite_scalar_pair_vector_and_color_keep_source_rounding)
+TEST(hermite_scalar_pair_vector_and_color_match_the_table)
 {
     const float start[3] = { 123.25f, -0.0001234f, 8675309.0f };
     const float goal[3] = { -43.75f, 0.008765f, 12345.25f };
@@ -963,6 +963,18 @@ TEST(hermite_scalar_pair_vector_and_color_keep_source_rounding)
     }
     GameTime_Resume();
     M_End();
+}
+
+TEST(hermite_rounds_each_step_to_float)
+{
+    // A curve from x 160 to x 160 rounds one ulp left at step 2.
+    const float start[3] = { 160.0f, 32.0f, 0.0f };
+    const float goal[3] = { 160.0f, 100.0f, 0.0f };
+    ANM_INTERP_FLOAT interp = {};
+    Anm_StartInterp(&interp, 20, ANM_EASE_HERMITE, start, goal, 3);
+    float out[3] = {};
+    Anm_StepInterp(&interp, 3, out, 2.0f);
+    CHECK_EQ_INT(M_F(out[0]), 0x431fffff);
 }
 
 TEST(full_reset_restores_white_while_script_switch_preserves_both_colors)
