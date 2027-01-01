@@ -130,17 +130,6 @@ static void M_PlaceVm(const ANM_ID id, const VEC3 pos)
     }
 }
 
-static float M_AngleDifference(const float target, const float current)
-{
-    if (target - current > (double)(float)MATH_PI) {
-        return (float)(target - (current + (double)(float)MATH_TWO_PI));
-    }
-    if (current - target > (double)(float)MATH_PI) {
-        return (float)(target - (current - (double)(float)MATH_TWO_PI));
-    }
-    return target - current;
-}
-
 static bool M_TargetLost(const PLAYER_TARGET *const target)
 {
     return (*target->flags & M_TARGET_FLAGS) != 0;
@@ -188,7 +177,8 @@ static void M_UpdateHoming(
         const float dy = target->pos->y - bullet->motion.pos.y;
         const float dx = target->pos->x - bullet->motion.pos.x;
         const float direction = X87_Atan2(dy, dx);
-        float difference = M_AngleDifference(direction, bullet->motion.angle);
+        float difference =
+            Angle_WrappedDifference(direction, bullet->motion.angle);
         speed = bullet->motion.speed;
         if (bullet->timer.current >= (retaliation ? 240 : 40)) {
             bullet->motion.speed = (float)(speed + (double)0.2f);
@@ -215,8 +205,8 @@ static void M_UpdateHoming(
                 }
             }
             const float turn = retaliation ? 0.1f : 0.04f;
-            bullet->motion.angle = Angle_Normalize(
-                (float)(difference * (double)turn + bullet->motion.angle));
+            bullet->motion.angle =
+                Angle_Normalize(difference * turn + bullet->motion.angle);
         }
     } else {
         if (!retaliation && target != nullptr) {
@@ -314,9 +304,9 @@ static void M_SpawnShot(
         bullet->motion.speed = shot->speed;
         if (shot->angle >= 1000.0 && shot->option != 0) {
             const float random = Random_F32Signed();
-            bullet->motion.angle = Angle_Normalize(
-                (float)(shots->movement->options[shot->option - 1].angle
-                        + random * (double)(float)MATH_PI / 12.0));
+            const float base = shots->movement->options[shot->option - 1].angle;
+            bullet->motion.angle =
+                Angle_Normalize(base + random * MATH_PI / 12.0f);
             const float speed_random = Random_F32Signed();
             bullet->motion.speed = speed_random + speed_random + shot->speed;
         } else if (shot->angle >= 995.0 && shot->option != 0) {

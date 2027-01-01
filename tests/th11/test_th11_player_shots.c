@@ -312,8 +312,7 @@ TEST(option_sentinels_and_callbacks_preserve_gameplay_random_order)
     PLAYER_BULLET *const bullet = M_First();
     CHECK(
         bullet->motion.angle
-        == Angle_AddNormalizeWide(
-            (float)(-1.0f + angle_random * (double)(float)MATH_PI / 12.0), 0));
+        == Angle_AddNormalizeWide(-1.0f + angle_random * MATH_PI / 12.0f, 0));
     CHECK(bullet->motion.speed == speed_random + speed_random + 4.0f);
     CHECK(
         bullet->acceleration == (float)(acceleration_random * (double)0.002f));
