@@ -269,6 +269,8 @@ pc98/dc_filter
               the DC-blocking filter on the PC-98 sound output
 pc98/mdrv     MDRV data readers and the MDRV98 driver on one OPNA
 pc98/pmd      PMD 4.8 songs, EFC effects and OPN driver playback
+pc98/midi_override
+              mods' MIDI songs in place of th01-th05's FM songs
 pc98/scene_strategy
               how a scene of a PC-98 game runs
 pc98/vsync    the 24 kHz-mode VSync cadence on the host clock
@@ -337,7 +339,10 @@ music instead.
 The ROMs and the SoundFont never ship with the port.
 
 In th06-th09, a mod's `midi/<name>.mid` replaces the song whose wave
-track is `<name>`, in MIDI mode.
+track is `<name>`, in MIDI mode. th01 and th03-th05 have no MIDI songs
+of their own: with `music = midi`, a mod's `midi/<name>.mid` plays in
+place of the FM song file `<name>`, and the other songs stay on FM. In
+th02 it replaces the MMD song of the same name.
 
 ## Translations
 

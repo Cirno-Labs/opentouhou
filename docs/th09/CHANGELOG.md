@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added the original's MIDI music, played through a SoundFont, the
+  player's own SC-88 or SC-88Pro ROMs, or a system MIDI port.
 - Fixed the stage music, which stayed silent after a continue.
 - Fixed "%%" in English text, which showed both percent signs.
 - Fixed the title music, which the original asks for as each match

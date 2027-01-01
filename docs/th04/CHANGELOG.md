@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added MIDI music from mods: with `music = midi`, a mod's
+  `midi/<name>.mid` plays in place of the FM song of that name.
 - Added English through othpatch and on the web page.
 - Added the point numbers to the pictures that a translation can
   replace, as `images/pointnum.bmp.png`.

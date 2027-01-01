@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added the original's MIDI music, played through a SoundFont, the
+  player's own SC-88 or SC-88Pro ROMs, or a system MIDI port.
 - Fixed "%%" in English text, which showed both percent signs.
 
 ## 1.4.0 (2026-12-28)
