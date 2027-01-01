@@ -680,6 +680,22 @@ TEST(the_rate_hides_while_the_auxiliary_is_off)
     M_End();
 }
 
+TEST(the_rate_still_draws_while_paused)
+{
+    M_Begin();
+    M_Record(false);
+    M_Ticks(30);
+    Replay_PrepareSave(1700000000, 0);
+    Replay_Free(M_Save("paused.rpy", false));
+    M_Play("paused.rpy");
+    M_Ticks(1);
+    Replay_SetPaused(true);
+    const int32_t before = g_AsciiText->string_count;
+    Chain_RunDraw();
+    CHECK_EQ_INT(g_AsciiText->string_count, before + 1);
+    M_End();
+}
+
 TEST(a_step_takes_one_input_unless_paused)
 {
     M_Begin();
