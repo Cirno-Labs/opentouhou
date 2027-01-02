@@ -9,6 +9,7 @@
 #include "th10/enemy/ecl/file.h"
 #include "th10/enemy/ecl/vm.h"
 #include "th10/enemy/pool.h"
+#include "th10/game_time.h"
 #include "th10/gui.h"
 #include "th10/session.h"
 #include "th10/sound.h"
@@ -627,5 +628,35 @@ TEST(a_coverable_enemy_takes_its_covered_script_and_no_hits_while_a_bomb_runs)
     Chain_RunCalc();
     CHECK((enemy->flags & covered) == 0);
     CHECK_EQ_INT(enemy->facing_script, 3);
+    M_Teardown();
+}
+
+TEST(timers_tick_at_a_slowdown_that_starts_in_the_same_update)
+{
+    static TH10_ECL_INSTR main[3];
+    main[0] = (TH10_ECL_INSTR) {
+        .opcode = ECL_OP_SET_GAME_SPEED,
+        .arg_count = 1,
+        .word_count = 1,
+    };
+    main[0].words[0].f = 0.5f;
+    main[1] = m_LongWait[0];
+    main[2] = m_LongWait[1];
+    const TH10_ECL_SUB subs[] = { { "main", main, 3 } };
+    M_Register("th10/enemy/pool/timer_speed", subs, 1);
+    GameTime_Resume();
+    const ENEMY_SPAWN spawn = { .pos = { 0.0f, 100.0f, 0.0f } };
+    ENEMY *const enemy = EnemyPool_Spawn(&spawn, EnemyEcl_FindSub("main"));
+    Chain_RunCalc();
+    FrameTimer_Set(&enemy->timer, 4);
+    FrameTimer_Set(&enemy->invulnerable_timer, 10);
+    FrameTimer_Set(&enemy->contact_timer, 10);
+    // The script halves the speed in this update, before the timers tick.
+    Chain_RunCalc();
+    CHECK(GameTime_GetSpeed() == 0.5f);
+    CHECK(enemy->timer.elapsed == 4.5f);
+    CHECK(enemy->invulnerable_timer.elapsed == 9.5f);
+    CHECK(enemy->contact_timer.elapsed == 9.5f);
+    GameTime_Resume();
     M_Teardown();
 }

@@ -8,6 +8,9 @@
 - Fixed the game over music, which started a frame late.
 - Fixed quitting from the title, which did not stop the music first, as
   the original does.
+- Fixed the enemy timers in the slowdown after Kanako's defeat, which
+  ran at the speed from before the slowdown changed, not at the new one
+  as in the original.
 
 ## 1.2.0 (2026-12-28)
 
