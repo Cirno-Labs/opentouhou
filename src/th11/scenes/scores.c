@@ -773,7 +773,7 @@ static void M_DrawEntry(void)
     }
     Ascii_SetColor(COLOR_WHITE);
     Ascii_SetFont(ASCII_FONT_NORMAL);
-    Ascii_SetShadow(false);
+    // The shadow stays on: the frame rate keeps it until the replay save.
 }
 
 static void M_DrawReplayRow(

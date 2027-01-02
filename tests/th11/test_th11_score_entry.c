@@ -368,7 +368,6 @@ TEST(entry_inserts_blank_score_and_keeps_first_frame_and_counters)
     CHECK_EQ_INT(g_AsciiText->strings[1].color, 0xff404040);
     CHECK_EQ_INT(g_AsciiText->strings[9].pos.y, 322);
     CHECK_EQ_INT(Progress_GetRecord(0, 1)->high_scores[1][0].score, 1000000);
-    CHECK(!g_AsciiText->shadow);
     CHECK_EQ_INT(g_AsciiText->color, 0xffffffff);
     M_Teardown();
 }
@@ -398,6 +397,18 @@ TEST(grid_wraps_rows_and_whole_grid_and_empty_back_skips_cancel_and_sounds)
     M_Press(BUTTONS_MASK_bomb);
     CHECK_EQ_INT(g_Menu->phase, 2);
     CHECK_EQ_INT(g_SoundEvents->queue[0], -1);
+    M_Teardown();
+}
+
+TEST(the_frame_rate_after_the_entry_keeps_its_shadow)
+{
+    M_Setup();
+    M_Run(2000000, 0);
+    M_ReadyEntry();
+    CHECK(M_Tick(0));
+    Ascii_AddFormatSmall((VEC3) { 588, 470, 0 }, "%2.1ffps", 60.0);
+    const ASCII_TEXT *const text = g_AsciiText;
+    CHECK(text->strings[text->string_count - 1].shadow);
     M_Teardown();
 }
 
