@@ -39,7 +39,8 @@ typedef struct {
 void Render_Reset(void);
 
 // Sets every camera to the full screen, looking down from z 1000, and the
-// screen's camera to the origin.
+// screen's camera to the origin. Also hands ANM the background camera as
+// the stage camera, until a stage publishes its own.
 void Render_ResetCameras(void);
 
 const RENDER_CAMERA *Render_GetCamera(RENDER_STAGE stage);

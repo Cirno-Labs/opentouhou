@@ -382,6 +382,12 @@ void Render_ResetCameras(void)
             (VIEWPORT) { 0.0f, 0.0f, 640.0f, 480.0f, 0.0f, 1.0f };
     }
     m_State.cameras[RENDER_STAGE_SCREEN].position = (VEC3) {};
+    // The stage's main enemy script runs once before the stage's first
+    // update, and its effects read this camera.
+    const ANM_STAGE_VIEW view = {
+        .position = m_State.cameras[RENDER_STAGE_BACKGROUND].position,
+    };
+    Anm_SetStageView(&view);
 }
 
 void Render_Reset(void)
