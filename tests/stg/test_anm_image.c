@@ -14,6 +14,8 @@
 #define M_R5G6B5 3
 #define M_A4R4G4B4 5
 #define M_MAX_IMAGES 4
+#define M_TEST_POSITION 32 // in the header: where the image starts
+#define M_TEST_V7_POSITION 20 // in the packed header: the same, as two u16
 
 static const ANM_BUILDER_SPRITE m_Halves[] = {
     { 0.0f, 0.0f, 2.0f, 1.0f },
@@ -211,6 +213,48 @@ TEST(an_entry_of_one_sprite_is_one_sprite_of_the_whole_image)
     static const uint8_t layer[] = { 1, 2, 3, 0, 4, 5, 6, 255 };
     static const uint8_t expected[] = { 3, 2, 1, 0, 6, 5, 4, 255 };
     M_CheckLaid(&entry, 2, 1, layer, expected);
+}
+
+// Lays a 2 x 2 layer over the one-pixel image of an ANM file of version
+// that places the image at 1, 1, and checks that the image then holds the
+// layer's last pixel.
+static void M_CheckPlaced(const int32_t version)
+{
+    static const uint8_t pixels[] = { 9, 9, 9, 9 };
+    const ANM_BUILDER_ENTRY entry = {
+        nullptr, 0, "a.png", M_BGRA8, 1, 1, pixels, sizeof(pixels),
+    };
+    size_t size = 0;
+    uint8_t *const anm = AnmBuilder_BuildVersion(&entry, 1, version, &size);
+    if (version == 7) {
+        static const uint16_t position[] = { 1, 1 };
+        memcpy(anm + M_TEST_V7_POSITION, position, sizeof(position));
+    } else {
+        static const uint32_t position[] = { 1, 1 };
+        memcpy(anm + M_TEST_POSITION, position, sizeof(position));
+    }
+    M_IMAGES images = {};
+    CHECK(Result_Log(
+        AnmImage_Visit(anm, size, M_Collect, &images), LOG_LEVEL_ERROR));
+    CHECK_EQ_INT(images.count, 1);
+    // The layer is RGBA and clear but for its last pixel; the image is
+    // BGRA, so it takes that pixel with red and blue swapped.
+    static const uint8_t rgba[] = {
+        1, 1, 1, 0, 2, 2, 2, 0, 3, 3, 3, 0, 4, 5, 6, 255,
+    };
+    IMAGE layer = Image_Create(2, 2, &g_HeapAllocator);
+    memcpy(layer.pixels, rgba, sizeof(rgba));
+    CHECK(Result_Log(AnmImage_Lay(&images.images[0], &layer), LOG_LEVEL_ERROR));
+    static const uint8_t expected[] = { 6, 5, 4, 255 };
+    CHECK(memcmp(images.images[0].pixels, expected, sizeof(expected)) == 0);
+    Image_Free(&layer);
+    Mem_Free(anm);
+}
+
+TEST(an_image_starts_in_the_layer_where_its_entry_places_it)
+{
+    M_CheckPlaced(2);
+    M_CheckPlaced(7);
 }
 
 TEST(a_sprite_past_an_edge_goes_on_from_the_opposite_edge)
