@@ -101,3 +101,9 @@ void Render_StepPrimary(void);
 
 // Sets the tint of the next overlay composite pass (0xAARRGGBB).
 void Render_SetOverlayColor(uint32_t color);
+
+// Sets the overlay's tint back to white, as drawing the overlay does.
+void Render_ClearOverlayColor(void);
+
+// Returns the tint of the next overlay composite pass.
+uint32_t Render_GetOverlayColor(void);
