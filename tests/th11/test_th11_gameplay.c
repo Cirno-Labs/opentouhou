@@ -223,7 +223,7 @@ TEST(title_from_pause_leaves_the_stage)
     M_Shutdown();
 }
 
-TEST(pausing_stops_the_stage_timer_and_the_score)
+TEST(pausing_stops_the_stage_timer_but_not_the_score)
 {
     M_Setup();
     M_Start(&m_Stage1);
@@ -234,7 +234,7 @@ TEST(pausing_stops_the_stage_timer_and_the_score)
     M_Run(5);
     CHECK_EQ_INT(*m_Frames, 31);
     CHECK_EQ_INT(g_Session->timeline.stage_frames, 31);
-    CHECK_EQ_INT(fake_GuiScoreUpdates, 0);
+    CHECK_EQ_INT(fake_GuiScoreUpdates, 5);
     pause->set_paused(false);
     M_Run(1);
     CHECK_EQ_INT(*m_Frames, 32);
