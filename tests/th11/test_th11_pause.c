@@ -39,6 +39,8 @@
 #define M_CLOSE_FRAMES 12
 // Frames after the exit by which the backdrop's fade has ended.
 #define M_FADE_FRAMES 24
+// The pause rows' script, which takes every other interrupt.
+#define M_ROWS_SCRIPT 89
 
 static char *m_Directory;
 static IMAGE m_Screen;
@@ -271,6 +273,11 @@ static void M_WriteScript(
     const uint32_t interrupt = 1;
     AnmBuilder_Instr(anm, script, 64, 0, 0, &interrupt, 1);
     AnmBuilder_Instr(anm, script, 1, 20, 0, nullptr, 0);
+    if (id == M_ROWS_SCRIPT) {
+        const uint32_t any = (uint32_t)-1;
+        AnmBuilder_Instr(anm, script, 64, 0, 0, &any, 1);
+        AnmBuilder_Instr(anm, script, 63, 0, 0, nullptr, 0);
+    }
     AnmBuilder_End(anm, script);
 }
 
@@ -967,6 +974,27 @@ TEST(pause_slot_cancel_closes_to_title_and_name_cancel_waits_ten_frames)
     M_Wait(12);
     CHECK_EQ_INT(m_Result, PAUSE_RESULT_TITLE);
     CHECK(!g_Replay->saved);
+    M_Teardown();
+}
+
+static bool M_IsDrawn(const int32_t script)
+{
+    const ANM_VM *const vm = M_Find(GUI_SLOT, script);
+    return vm != nullptr && vm->shown && vm->visible;
+}
+
+TEST(pause_slot_cancel_keeps_rows_hidden_while_closing)
+{
+    M_Setup();
+    M_Record();
+    M_OpenPauseSlots();
+    CHECK(!M_IsDrawn(M_ROWS_SCRIPT));
+    M_Press(BUTTONS_MASK_cancel);
+    M_Wait(2);
+    CHECK(M_Find(GUI_SLOT, M_ROWS_SCRIPT) != nullptr);
+    CHECK(!M_IsDrawn(M_ROWS_SCRIPT));
+    M_Wait(M_CLOSE_FRAMES);
+    CHECK_EQ_INT(m_Result, PAUSE_RESULT_TITLE);
     M_Teardown();
 }
 
