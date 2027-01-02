@@ -22,9 +22,9 @@ patches_lib = static_library(
 )
 
 # The games whose web pages offer the English patch.
-mods_games = ['th01', 'th02', 'th03', 'th04', 'th05', 'th06', 'th07', 'th08', 'th09', 'th095', 'th10']
+mods_games = ['th01', 'th02', 'th03', 'th04', 'th05', 'th06', 'th07', 'th08', 'th09', 'th095', 'th10', 'th11']
 # Of those, the games whose English is the Touhou Patch Center's.
-thpatch_games = ['th06', 'th07', 'th08', 'th09', 'th095', 'th10']
+thpatch_games = ['th06', 'th07', 'th08', 'th09', 'th095', 'th10', 'th11']
 
 if build_games
   # Defines core/mods.h, the patches as the mods of a game. Every game
