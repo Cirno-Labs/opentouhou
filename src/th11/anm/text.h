@@ -25,7 +25,7 @@ typedef enum {
     ANM_TEXT_SMALL_MINCHO,
 } ANM_TEXT_FONT;
 
-// Opens the text fonts, outside ticks. family replaces the Gothic font.
+// Opens the text fonts, outside ticks. family replaces every font.
 // For a font that does not open, logs a warning and leaves its text
 // undrawn.
 RESULT Anm_InitText(const char *family);
