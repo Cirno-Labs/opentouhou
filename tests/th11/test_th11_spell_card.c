@@ -974,34 +974,44 @@ TEST(playback_replaces_elapsed_codes_and_never_writes_either_stage_buffer)
     M_End();
 }
 
+static CHAIN_STATUS M_EndCard(void *const arg)
+{
+    SpellCard_End();
+    return CHAIN_CONTINUE;
+}
+
+static void M_Tick(const uint64_t microseconds)
+{
+    Gfx_BeginTick((GFX_COLOR) {});
+    CHECK(Game_Tick(&(BUTTONS_SAMPLE) { .frame_microseconds = microseconds }));
+    Gfx_EndTick();
+}
+
 static CHAIN_STATUS M_ObserveTime(void *const arg)
 {
     m_DrawObservedFrames = g_Gui->spell.frames;
     return CHAIN_CONTINUE;
 }
 
-TEST(game_tick_forwards_the_sampled_microseconds_after_the_first_reward_draw)
+TEST(game_tick_settles_a_card_that_ended_with_the_next_ticks_clock)
 {
     M_Begin();
     M_Start(900);
-    Gfx_BeginTick((GFX_COLOR) {});
-    CHECK(Game_Tick(&(BUTTONS_SAMPLE) { .frame_microseconds = 3000000 }));
-    Gfx_EndTick();
+    M_Tick(3000000);
     CHECK(g_SpellCard->clock_started == 3.0);
     CHECK_EQ_INT(g_SpellCard->active_frames, 2);
-    SpellCard_End();
+    Chain_InitElem(&m_Before, M_EndCard, nullptr);
+    CHECK(Result_Log(Chain_AddCalc(&m_Before, 1), LOG_LEVEL_ERROR));
     Chain_InitElem(&m_After, M_ObserveTime, nullptr);
     CHECK(Result_Log(Chain_AddDraw(&m_After, 67), LOG_LEVEL_ERROR));
-    Gfx_BeginTick((GFX_COLOR) {});
-    CHECK(Game_Tick(&(BUTTONS_SAMPLE) { .frame_microseconds = 3037000 }));
-    Gfx_EndTick();
+    M_Tick(3010000);
+    Chain_Remove(&m_Before);
+    CHECK(!g_SpellCard->active);
     CHECK_EQ_INT(m_DrawObservedFrames, 0);
-    CHECK_EQ_INT(g_Gui->spell.frames, 2);
-    CHECK_EQ_INT(M_ReadCode(m_Recording, 0), SpellTime_Encode(0, 3));
-    Gfx_BeginTick((GFX_COLOR) {});
-    CHECK(Game_Tick(&(BUTTONS_SAMPLE) { .frame_microseconds = 4000000 }));
-    Gfx_EndTick();
+    CHECK_EQ_INT(g_SpellCard->record_index, 0);
+    M_Tick(3037000);
     CHECK_EQ_INT(m_DrawObservedFrames, 2);
+    CHECK_EQ_INT(M_ReadCode(m_Recording, 0), SpellTime_Encode(0, 3));
     CHECK_EQ_INT(g_SpellCard->record_index, 1);
     Chain_Remove(&m_After);
     M_End();
