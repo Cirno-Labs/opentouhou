@@ -19,6 +19,17 @@ typedef struct {
 // centres of each pixel of box the outline covers, its x shifted by slant
 // times its y. Dropout control may turn on a centre in the pixels around
 // the outline's bounds, so box should reach a pixel past them.
+//
+// Synthetic bold smears the covered centres widen pixels to the right, so
+// box should also reach widen pixels further.
 void TextCffScan_Count(
-    const TEXT_CFF_HINTS_OUTLINE *outline, double slant, TEXT_CFF_SCAN_BOX box,
-    uint8_t *counts);
+    const TEXT_CFF_HINTS_OUTLINE *outline, double slant, int32_t widen,
+    TEXT_CFF_SCAN_BOX box, uint8_t *counts);
+
+// Returns how many pixels GDI's synthetic bold widens a CFF glyph at em
+// pixels to the em.
+int32_t TextCffScan_BoldWidth(float em);
+
+// Returns how many pixels GDI's synthetic bold adds to the advance of a
+// CFF glyph at em pixels to the em, before it rounds the advance.
+double TextCffScan_BoldAdvance(float em);
