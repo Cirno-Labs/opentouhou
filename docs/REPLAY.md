@@ -87,11 +87,12 @@ that `<id>` for the game, and what a patch needs may sit in another
 folder. The
 folders are never merged file by file: the mod stack alone lays patches
 over each other. opentouhou-cases carries patches of its own in
-`patches/<game>/<id>/`, which go after the main folder, as in
-`--patches ~/patches:../opentouhou-cases/patches`.
+`patches/<game>/<id>/`. A replay or capture of a case in the repository
+adds that folder after the folders given, unless they list it; the main
+folder is always given.
 
 The case keeps the ids in `[backend]` as `patches`. Every replay loads
-the same patches and fails when `--patches` is missing;
+the same patches and fails, naming the patch, when no folder has it;
 `$OPENTOUHOU_PATCHES` stands in for it, so that `replay::check` replays
 such cases too. The native backend opens them with the port's own mod
 loader (`Mods_OpenStack` of `core/mods.h`), with every other patch of

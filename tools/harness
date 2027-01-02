@@ -300,16 +300,36 @@ def resolve_patch(installed: list[str], name: str) -> str:
             f"harness: {name} is a thcrap patch id; patches have ids such as en"
         )
     if name not in installed:
-        raise SystemExit(f"harness: the patch {name} is not installed")
+        raise SystemExit(
+            f"harness: the patch {name} is not installed;"
+            " give its folder with --patches or $OPENTOUHOU_PATCHES"
+        )
     return name
 
 
-def resolve_mods(args: argparse.Namespace, game: str, mods: str) -> str:
+def cases_patches_roots(roots: list[Path] | None, case: Path) -> list[Path]:
+    """Returns roots and, last, the patches folder of the cases repository
+    that holds case, the nearest folder above it with a patches-pin.txt,
+    unless roots list it already or it has none."""
+    roots = list(roots or [])
+    for folder in case.resolve().parents:
+        if (folder / "patches-pin.txt").is_file():
+            own = folder / "patches"
+            listed = [root.resolve() for root in roots]
+            if own.is_dir() and own.resolve() not in listed:
+                roots.append(own)
+            break
+    return roots
+
+
+def resolve_mods(roots: list[Path], game: str, mods: str) -> str:
     """Returns mods, patch ids separated by commas, checked against the
-    installed patches of game."""
-    if not args.patches:
-        raise SystemExit(f"harness: the mods {mods} need --patches")
-    installed = installed_patches(args.patches, game)
+    patches of game installed in roots."""
+    if not roots:
+        raise SystemExit(
+            f"harness: the mods {mods} need --patches or $OPENTOUHOU_PATCHES"
+        )
+    installed = installed_patches(roots, game)
     return ",".join(resolve_patch(installed, name) for name in mods.split(","))
 
 
@@ -426,22 +446,29 @@ def retail_stack(
 
 
 def mods_argv(
-    args: argparse.Namespace, game: str, mods: str | None, out: Path
+    args: argparse.Namespace,
+    roots: list[Path],
+    game: str,
+    mods: str | None,
+    out: Path,
 ) -> list[str]:
-    """Returns the options of a run of game with mods, patch ids, and
-    writes the thcrap run configuration of a retail run into out."""
+    """Returns the options of a run of game with mods, patch ids from the
+    folders roots, and writes the thcrap run configuration of a retail run
+    into out."""
     argv = []
-    if args.patches:
-        merged = merged_patches(tuple(args.patches), game)
+    if roots:
+        merged = merged_patches(tuple(roots), game)
         argv += ["--patches", program_path(args, merged)]
     if not mods or args.backend != "retail":
         return argv
-    if not args.patches:
-        raise SystemExit(f"harness: the mods {mods} need --patches")
+    if not roots:
+        raise SystemExit(
+            f"harness: the mods {mods} need --patches or $OPENTOUHOU_PATCHES"
+        )
     if args.thcrap is None:
         raise SystemExit(f"harness: the mods {mods} need --thcrap on retail")
-    order = load_order(args.patches, game, mods)
-    folders = retail_stack(args.patches, game, args.thcrap, order)
+    order = load_order(roots, game, mods)
+    folders = retail_stack(roots, game, args.thcrap, order)
     archives = [{"archive": program_path(args, folder) + "\\"} for folder in folders]
     config = {"console": False, "dat_dump": False, "patches": archives}
     out.mkdir(parents=True, exist_ok=True)
@@ -525,12 +552,13 @@ def capture(args: argparse.Namespace) -> int:
             argv += file_argv(args, spec)
         if args.note is not None:
             argv += ["--note", args.note]
+        roots = cases_patches_roots(args.patches, args.case)
         mods = args.mods
         if mods is not None:
-            mods = resolve_mods(args, args.game, mods)
+            mods = resolve_mods(roots, args.game, mods)
             argv += ["--mods", mods]
         mods = mods or script_mods(args.script)
-        argv += mods_argv(args, args.game, mods, Path(out))
+        argv += mods_argv(args, roots, args.game, mods, Path(out))
         cycles = script_backend(args.script, "cycles")
         if cycles is not None:
             argv += ["--cycles", cycles]
@@ -886,16 +914,16 @@ def shots_argv(args: argparse.Namespace) -> list[str]:
     return ["--shots", shots]
 
 
-def case_mods(args: argparse.Namespace, game: str, case: Path) -> str | None:
-    """Returns the patch ids of a case file or an input script of game."""
+def case_mods(roots: list[Path], game: str, case: Path) -> str | None:
+    """Returns the patch ids of a case file or an input script of game,
+    checked against the patches installed in roots."""
     if case.suffix == ".othtc":
         manifest = read_manifest(case)
-        if "backend" not in manifest:
-            return None
-        backend = manifest["backend"]
-        return backend.get("patches") or backend.get("mods")
-    mods = script_mods(case)
-    return resolve_mods(args, game, mods) if mods else None
+        backend = manifest["backend"] if "backend" in manifest else {}
+        mods = backend.get("patches") or backend.get("mods")
+    else:
+        mods = script_mods(case)
+    return resolve_mods(roots, game, mods) if mods else None
 
 
 def fetch_pinned_patches(args: argparse.Namespace) -> int:
@@ -927,8 +955,10 @@ def read_manifest(case: Path) -> configparser.ConfigParser:
 def replay(args: argparse.Namespace) -> int:
     manifest = read_manifest(args.case)
     game = manifest["case"]["game"]
+    roots = cases_patches_roots(args.patches, args.case)
+    mods = case_mods(roots, game, args.case)
     argv = common_argv(args, "replay", args.out)
-    argv += mods_argv(args, game, case_mods(args, game, args.case), args.out)
+    argv += mods_argv(args, roots, game, mods, args.out)
     backend = manifest["backend"] if "backend" in manifest else {}
     if "cycles" in backend:
         argv += ["--cycles", backend["cycles"]]
