@@ -128,6 +128,9 @@ endif
 games += {
   'th11': {
     'sources': th11_sources,
+    'title': '東方地霊殿',
+    'title_en': 'Touhou 11',
+    'subtitle_en': 'Subterranean Animism',
     'fonts': [
       'fonts/ipag.ttf',
       'fonts/ipagp.ttf',
