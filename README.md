@@ -62,6 +62,27 @@ src="https://opentouhou.org/icons/oth08.webp">
 Imperishable Night</a>
 </p>
 
+<p>
+<img align="middle" width="48" height="48" hspace="8" alt=""
+src="https://opentouhou.org/icons/oth09.webp">
+<b>TH09</b> <a href="https://opentouhou.org/oth09">東方花映塚 ~
+Phantasmagoria of Flower View</a>
+</p>
+
+<p>
+<img align="middle" width="48" height="48" hspace="8" alt=""
+src="https://opentouhou.org/icons/oth095.webp">
+<b>TH095</b> <a href="https://opentouhou.org/oth095">東方文花帖 ~
+Shoot the Bullet</a>
+</p>
+
+<p>
+<img align="middle" width="48" height="48" hspace="8" alt=""
+src="https://opentouhou.org/icons/oth10.webp">
+<b>TH10</b> <a href="https://opentouhou.org/oth10">東方風神録 ~
+Mountain of Faith</a>
+</p>
+
 Each game plays the same as the original, from the title screen to
 the ending. The ports are built from a faithful reconstruction of the
 original source code, and every port is checked against the original
