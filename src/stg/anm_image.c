@@ -7,9 +7,11 @@
 
 #define M_ENTRY_SIZE 64 // the header of an entry, before its sprite offsets
 #define M_NAME_OFFSET 28 // in the header: where the image's name is
+#define M_POSITION_OFFSET 32 // in the header: where the image starts
 #define M_IMAGE_OFFSET 48 // in the header: where the image is, or 0
 #define M_NEXT_OFFSET 56 // in the header: where the next entry is, or 0
 #define M_V7_NAME_OFFSET 16
+#define M_V7_POSITION_OFFSET 20 // in the packed header: the same, as two u16
 #define M_V7_IMAGE_OFFSET 28
 #define M_V7_HAS_IMAGE 32
 #define M_V7_NEXT_OFFSET 36
@@ -28,6 +30,13 @@ typedef struct {
     int32_t height;
 } M_RECT;
 
+// A picture laid over an image, and where the image starts in it.
+typedef struct {
+    const IMAGE *picture;
+    int32_t x;
+    int32_t y;
+} M_LAYER;
+
 // Distinguishes the packed header from a legacy header of seven sprites.
 // The legacy word at 8 is zero; the packed header holds its width there.
 static bool M_IsVersion7(const uint8_t *const entry)
@@ -37,6 +46,31 @@ static bool M_IsVersion7(const uint8_t *const entry)
     const uint32_t first = Reader_ReadU32(&reader);
     Reader_Seek(&reader, 10);
     return first == 7 && Reader_ReadU16(&reader) != 0;
+}
+
+// Returns picture placed where the header of entry places its image. The
+// position is clamped to M_MAX_SIDE, past any side of a picture.
+static M_LAYER M_ReadPosition(
+    const uint8_t *const entry, const IMAGE *const picture)
+{
+    READER reader;
+    Reader_OpenBuffer(&reader, entry, M_ENTRY_SIZE, nullptr);
+    uint32_t x;
+    uint32_t y;
+    if (M_IsVersion7(entry)) {
+        Reader_Seek(&reader, M_V7_POSITION_OFFSET);
+        x = Reader_ReadU16(&reader);
+        y = Reader_ReadU16(&reader);
+    } else {
+        Reader_Seek(&reader, M_POSITION_OFFSET);
+        x = Reader_ReadU32(&reader);
+        y = Reader_ReadU32(&reader);
+    }
+    return (M_LAYER) {
+        .picture = picture,
+        .x = (int32_t)MIN(x, (uint32_t)M_MAX_SIDE),
+        .y = (int32_t)MIN(y, (uint32_t)M_MAX_SIDE),
+    };
 }
 
 // Returns the bytes of a pixel of format, or 0 for a format that stays
@@ -120,22 +154,26 @@ static uint32_t M_Blend(
     return pixel;
 }
 
-// Lays layer over the pixels of image in rect, which is inside image.
+// Lays layer over the pixels of image in rect, which is inside image. Each
+// pixel comes from layer's picture, moved by layer's position.
 static void M_LayRect(
-    const ANM_IMAGE *const image, const IMAGE *const layer, const M_RECT rect)
+    const ANM_IMAGE *const image, const M_LAYER *const layer, const M_RECT rect)
 {
+    const IMAGE *const picture = layer->picture;
     const int32_t size = M_GetPixelSize(image->format);
     const int32_t bits = M_GetChannelBits(image->format);
-    const int32_t right = MIN(rect.x + rect.width, layer->width);
-    const int32_t bottom = MIN(rect.y + rect.height, layer->height);
+    const int32_t right = MIN(rect.x + rect.width, picture->width - layer->x);
+    const int32_t bottom =
+        MIN(rect.y + rect.height, picture->height - layer->y);
     bool clear = bits != 0;
     bool opaque = bits != 0;
     for (int32_t y = rect.y; y < bottom && bits != 0; y++) {
         for (int32_t x = rect.x; x < right; x++) {
-            const size_t from = (size_t)y * (size_t)layer->width + (size_t)x;
+            const size_t from = (size_t)(y + layer->y) * (size_t)picture->width
+                + (size_t)(x + layer->x);
             const size_t to = (size_t)y * (size_t)image->width + (size_t)x;
             const uint32_t above =
-                M_Convert(&layer->pixels[from * 4], image->format);
+                M_Convert(&picture->pixels[from * 4], image->format);
             const uint32_t below =
                 M_ReadPixel(&image->pixels[to * (size_t)size], size);
             clear = clear && M_GetAlpha(above, bits) == 0;
@@ -147,10 +185,12 @@ static void M_LayRect(
     }
     for (int32_t y = rect.y; y < bottom; y++) {
         for (int32_t x = rect.x; x < right; x++) {
-            const size_t from = (size_t)y * (size_t)layer->width + (size_t)x;
+            const size_t from = (size_t)(y + layer->y) * (size_t)picture->width
+                + (size_t)(x + layer->x);
             const size_t to = (size_t)y * (size_t)image->width + (size_t)x;
             uint8_t *const at = &image->pixels[to * (size_t)size];
-            uint32_t pixel = M_Convert(&layer->pixels[from * 4], image->format);
+            uint32_t pixel =
+                M_Convert(&picture->pixels[from * 4], image->format);
             if (opaque) {
                 pixel = M_Blend(M_ReadPixel(at, size), pixel, bits);
             }
@@ -159,10 +199,11 @@ static void M_LayRect(
     }
 }
 
-// Lays layer over the sprite of image at x, y of width x height pixels.
+// Lays layer over the sprite of image at x, y of width x height pixels,
+// reading layer's picture from layer's position on.
 // A sprite with a side that is negative or no number is left out.
 static void M_LaySprite(
-    const ANM_IMAGE *const image, const IMAGE *const layer, const float x,
+    const ANM_IMAGE *const image, const M_LAYER *const layer, const float x,
     const float y, const float width, const float height)
 {
     const bool valid = x >= 0.0f && x < M_MAX_SIDE && y >= 0.0f
@@ -291,11 +332,13 @@ RESULT AnmImage_Lay(const ANM_IMAGE *const image, const IMAGE *const layer)
     Reader_Seek(&reader, version7 ? 4 : 0);
     const uint32_t count =
         version7 ? Reader_ReadU16(&reader) : Reader_ReadU32(&reader);
+    const M_LAYER placed = M_ReadPosition(image->entry, layer);
     FAIL_IF(
         (uint64_t)M_ENTRY_SIZE + (uint64_t)count * 4 > image->entry_size,
         "ANM sprite table is outside the file");
     if (count <= 1) {
-        M_LayRect(image, layer, (M_RECT) { 0, 0, image->width, image->height });
+        M_LayRect(
+            image, &placed, (M_RECT) { 0, 0, image->width, image->height });
         return OK;
     }
     for (uint32_t i = 0; i < count; i++) {
@@ -310,7 +353,7 @@ RESULT AnmImage_Lay(const ANM_IMAGE *const image, const IMAGE *const layer)
         const float width = Reader_ReadF32(&reader);
         const float height = Reader_ReadF32(&reader);
         MUST(Reader_Result(&reader));
-        M_LaySprite(image, layer, x, y, width, height);
+        M_LaySprite(image, &placed, x, y, width, height);
     }
     return OK;
 }
@@ -323,8 +366,10 @@ int32_t AnmImage_GetPixelSize(const uint16_t format)
 void AnmImage_Paint(const ANM_IMAGE *const image, const IMAGE *const picture)
 {
     if (M_GetPixelSize(image->format) != 0) {
+        // A converted picture is the image's own, so it starts at 0, 0.
+        const M_LAYER layer = { .picture = picture };
         M_LayRect(
-            image, picture, (M_RECT) { 0, 0, image->width, image->height });
+            image, &layer, (M_RECT) { 0, 0, image->width, image->height });
     }
 }
 

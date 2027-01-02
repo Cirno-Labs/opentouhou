@@ -40,7 +40,7 @@ RESULT AnmImage_Visit(
 // edge, and the part of a sprite outside layer keeps its pixels. Only
 // images of 8 bits a channel with alpha, A4R4G4B4 and R5G6B5 change; the
 // last has neither clear pixels nor blending. Fails at a sprite outside
-// the file.
+// the file. The image starts in layer where its entry places it.
 RESULT AnmImage_Lay(const ANM_IMAGE *image, const IMAGE *layer);
 
 // Returns the bytes of a pixel of format, or 0 for a format that pictures
