@@ -65,6 +65,14 @@ bool Game_Tick(const BUTTONS_SAMPLE *const input)
 {
     FrameTiming_LatchClock(
         input->frame_microseconds, input->origin_microseconds);
+    // The original settles the card's time after presenting the last frame,
+    // when the frame clock has moved on to this one.
+    if (g_SpellCard->registered
+        && !Result_Log(
+            SpellCard_SettleTime((double)input->frame_microseconds / 1000000.0),
+            LOG_LEVEL_ERROR)) {
+        return false;
+    }
     Buttons_Latch(input);
     INPUT_BINDING key;
     const bool key_pressed = Host_GetKeyPress(&key);
@@ -91,12 +99,6 @@ bool Game_Tick(const BUTTONS_SAMPLE *const input)
     Chain_RunDraw();
     Result_Log(Anm_FlushScreenCopies(), LOG_LEVEL_WARNING);
     FrameTiming_Update(1);
-    if (g_SpellCard->registered
-        && !Result_Log(
-            SpellCard_SettleTime((double)input->frame_microseconds / 1000000.0),
-            LOG_LEVEL_ERROR)) {
-        return false;
-    }
     return true;
 }
 

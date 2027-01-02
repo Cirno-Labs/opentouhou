@@ -110,8 +110,8 @@ void SpellCard_FreezeBonus(bool frozen);
 // Lets the ring around boss 0 go before the card ends.
 void SpellCard_StopRing(void);
 
-// Reads the clock, in seconds, after the frame is drawn. After a card
-// ends, writes its completion time to the recorded stage record, or reads
+// Call at the start of a tick: reads that tick's clock, in seconds. After a
+// card ends, writes its completion time to the recorded stage record, or reads
 // it from the replayed one. Reports failure when the clock is not finite
 // or the record is full or missing.
 RESULT SpellCard_SettleTime(double frame_seconds);
