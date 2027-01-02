@@ -140,6 +140,27 @@ static void M_TakeLine(
     }
 }
 
+// Returns whether text is a ruby line, which starts with '|' and sits
+// over another line.
+static bool M_IsRuby(const char *const text)
+{
+    return text != nullptr && text[0] == '|';
+}
+
+// Returns how many of the box's lines before line take a place in it.
+// A ruby line takes none; a missing line keeps its place.
+static int32_t M_CountPlaces(
+    const M_EDIT_STATE *const state, const int32_t line)
+{
+    int32_t places = 0;
+    for (int32_t i = 0; i < line; i++) {
+        if (!M_IsRuby(M_GetLine(state, i))) {
+            places++;
+        }
+    }
+    return places;
+}
+
 // Adds the lines of the box that its instructions did not take, after the
 // last replaced line, as copies of it.
 static void M_EndBox(M_EDIT_STATE *const state, const int32_t line_count)
@@ -150,7 +171,8 @@ static void M_EndBox(M_EDIT_STATE *const state, const int32_t line_count)
             if (text == nullptr) {
                 continue;
             }
-            if (state->line >= line_count) {
+            if (!M_IsRuby(text)
+                && M_CountPlaces(state, state->line) >= line_count) {
                 LOG_WARNING(
                     "%s: dropped the dialogue line %d at time %d: a box has "
                     "%d lines",

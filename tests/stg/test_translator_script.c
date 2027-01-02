@@ -286,6 +286,31 @@ TEST(edit_lines_past_the_format_line_count_are_dropped)
     M_Teardown();
 }
 
+TEST(ruby_edit_lines_take_no_place_in_the_box)
+{
+    M_Line(10, 0, "a");
+    M_End(10);
+    M_EditLine("0.10.0.0", "One");
+    M_EditLine("0.10.0.1", "|\t\t,\tTwo\t,2");
+    M_EditLine("0.10.0.2", "Two");
+    M_ApplyMsg();
+    CHECK_EQ_STR(M_FindLine(10, 1)->text, "|\t\t,\tTwo\t,2");
+    CHECK_EQ_STR(M_FindLine(10, 2)->text, "Two");
+    M_Teardown();
+}
+
+TEST(a_missing_edit_line_keeps_its_place_in_the_box)
+{
+    M_Line(10, 0, "a");
+    M_End(10);
+    M_EditLine("0.10.0.0", "One");
+    M_EditLine("0.10.0.2", "Three");
+    M_ApplyMsg();
+    CHECK_EQ_STR(M_FindLine(10, 0)->text, "One");
+    CHECK(M_FindLine(10, 2) == nullptr);
+    M_Teardown();
+}
+
 TEST(an_edit_nameplate_takes_its_h1_key)
 {
     M_Nameplate(10, 0, "a");
