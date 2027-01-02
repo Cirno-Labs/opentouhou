@@ -181,11 +181,13 @@ static void M_MarkChosen(const int32_t script)
     }
 }
 
+// Shows or hides the pause rows until the next call. It sets shown, which
+// an interrupt leaves alone; taking one sets visible again.
 static void M_Show(const bool shown)
 {
     ANM_VM *const root = Anm_Find(m_Pause.root);
     for (ANM_VM *vm = root; vm != nullptr; vm = vm->next_child) {
-        vm->visible = shown;
+        vm->shown = shown;
         if (root->prev_child != nullptr) {
             break;
         }
