@@ -105,6 +105,35 @@ static int32_t M_InkHeight(const IMAGE *const image)
     return bottom >= top ? bottom - top + 1 : 0;
 }
 
+static int32_t M_InkWidth(const IMAGE *const image)
+{
+    int32_t left = image->width;
+    int32_t right = -1;
+    for (int32_t y = 0; y < image->height; y++) {
+        for (int32_t x = 0; x < image->width; x++) {
+            if (image->pixels[((size_t)y * image->width + x) * 4 + 3] != 0) {
+                left = left < x ? left : x;
+                right = right > x ? right : x;
+            }
+        }
+    }
+    return right >= left ? right - left + 1 : 0;
+}
+
+// Returns how much wider the ANM text draws "iiiiii" than "i" in font,
+// which is five advances whatever the outline adds.
+static int32_t M_AnmSpan(const ANM_TEXT_FONT font)
+{
+    const ANM_SPRITE sprite = M_Sprite();
+    ANM_VM vm = { .sprite_data = &sprite };
+    CHECK(Result_Ignore(
+        Anm_RenderText(&vm, ANM_TEXT_LEFT, 0, 0xffffff, 0, font, 0, "i")));
+    const int32_t one = M_InkWidth(M_Image());
+    CHECK(Result_Ignore(
+        Anm_RenderText(&vm, ANM_TEXT_LEFT, 0, 0xffffff, 0, font, 0, "iiiiii")));
+    return M_InkWidth(M_Image()) - one;
+}
+
 TEST(text_updates_only_the_sprite_rectangle_and_makes_it_visible)
 {
     M_Setup();
@@ -165,6 +194,18 @@ TEST(left_offsets_and_small_font_resources_change_the_pixels)
             &vm, ANM_TEXT_LEFT, 0, 0xffffff, 0, font, 0, "東方 A")));
         CHECK(M_InkHeight(M_Image()) > 0);
     }
+    M_Teardown();
+}
+
+TEST(a_family_replaces_the_mincho_faces_too)
+{
+    M_Setup();
+    const int32_t mono_span = M_AnmSpan(ANM_TEXT_MINCHO);
+    Anm_ShutdownText();
+    CHECK(Result_Ignore(Anm_InitText("IPAPGothic")));
+    const int32_t span = M_AnmSpan(ANM_TEXT_MINCHO);
+    CHECK(span > 0);
+    CHECK(span < mono_span);
     M_Teardown();
 }
 

@@ -318,6 +318,18 @@ static RESULT M_Draw(
     return result;
 }
 
+// A translation's family replaces every face, the Mincho ones too, as
+// in the fan translations. Without one, the Mincho specs ask for MS Mincho
+// and the others for the default face.
+static const char *M_Face(
+    const M_FONT_SPEC *const spec, const char *const family)
+{
+    if (family != nullptr) {
+        return family;
+    }
+    return spec->mincho ? "ＭＳ 明朝" : nullptr;
+}
+
 RESULT Anm_InitText(const char *const family)
 {
     if (m_Initialized) {
@@ -327,7 +339,7 @@ RESULT Anm_InitText(const char *const family)
     m_Initialized = true;
     for (int32_t i = 0; i < M_FONT_COUNT; i++) {
         const M_FONT_SPEC *const spec = &m_FontSpecs[i];
-        const char *const requested = spec->mincho ? "ＭＳ 明朝" : family;
+        const char *const requested = M_Face(spec, family);
         if (!Result_Ignore(TextFont_Open(
                 requested, (float)spec->height, &m_Fonts[i].font))) {
             LOG_WARNING("No font opens, so ANM text is not drawn");
