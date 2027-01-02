@@ -909,6 +909,9 @@ RESULT Replay_StartStage(PLAYER_MOVEMENT *const movement, const bool new_run)
         ? m_Runtime.stages[number].record
         : m_Runtime.file->stages[number].record;
     FAIL_IF(record == nullptr, "Replay lacks stage %d", number);
+    // A stage clear turned the auxiliary elements off; the next stage's
+    // segment turns them on again.
+    Replay_SetAuxiliaryEnabled(true);
     Replay_SetPaused(true);
     if (m_Replay.mode == REPLAY_RECORD) {
         M_RUNTIME_STAGE *const stage = &m_Runtime.stages[number];

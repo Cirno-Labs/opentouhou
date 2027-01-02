@@ -185,9 +185,10 @@ RESULT Replay_Register(
 RESULT Replay_SetGame(const REPLAY_GAME *game);
 
 // Starts the stage's inputs from frame 0, with the replay's elements
-// paused. Recording keeps the player's movement and, unless new_run is
-// set, the session's counters; playback puts the movement back. Fails
-// without an active replay, a created movement or the stage's record.
+// paused and its auxiliary elements on again. Recording keeps the player's
+// movement and, unless new_run is set, the session's counters; playback
+// puts the movement back. Fails without an active replay, a created
+// movement or the stage's record.
 RESULT Replay_StartStage(PLAYER_MOVEMENT *movement, bool new_run);
 
 // Raised as Replay_StartStage starts, before recording keeps the stage's
