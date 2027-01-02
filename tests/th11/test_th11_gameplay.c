@@ -13,6 +13,7 @@
 #include "th11/gui/state.h"
 #include "th11/player/character.h"
 #include "th11/player/shot_type.h"
+#include "th11/render.h"
 #include "th11/replay.h"
 #include "th11/scene.h"
 #include "th11/scene_strategy.h"
@@ -22,6 +23,7 @@
 #include "th11/sound.h"
 #include "th11/spell_card.h"
 
+#include "core/base/color.h"
 #include "core/base/hook.h"
 #include "core/base/memory.h"
 #include "core/io/writer.h"
@@ -278,6 +280,19 @@ TEST(retry_starts_again_from_the_saved_start)
     CHECK_EQ_INT(*m_Frames, 0);
     const uint32_t stage_flags = *g_FakeLog.pause_game->stage_flags;
     CHECK((stage_flags & PAUSE_STAGE_PRACTICE) != 0);
+    M_Teardown();
+}
+
+TEST(retry_clears_the_pause_tint)
+{
+    M_Setup();
+    M_Start(&m_Stage1);
+    M_Run(100);
+    const PAUSE_GAME *const pause = g_FakeLog.pause_game;
+    Render_SetOverlayColor(COLOR_ARGB(0xff, 0x40, 0x40, 0x40));
+    pause->exit(PAUSE_RESULT_RETRY);
+    CHECK_EQ_INT(Scene_Apply(), SCENE_APPLY_SWITCHED);
+    CHECK_EQ_INT(Render_GetOverlayColor(), COLOR_WHITE);
     M_Teardown();
 }
 

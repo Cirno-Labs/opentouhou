@@ -307,7 +307,7 @@ static CHAIN_STATUS M_DrawOverlay(void *const arg)
         m_State.draw.part = 1;
         Anm_DrawSprite(&m_State.composites[2], &m_State.draw);
         m_State.draw.part = 0;
-        m_State.composites[2].color = COLOR_WHITE;
+        Render_ClearOverlayColor();
         Gfx_Flush();
     }
     return CHAIN_CONTINUE;
@@ -537,4 +537,14 @@ void Render_StepPrimary(void)
 void Render_SetOverlayColor(const uint32_t color)
 {
     m_State.composites[2].color = color;
+}
+
+void Render_ClearOverlayColor(void)
+{
+    m_State.composites[2].color = COLOR_WHITE;
+}
+
+uint32_t Render_GetOverlayColor(void)
+{
+    return m_State.composites[2].color;
 }

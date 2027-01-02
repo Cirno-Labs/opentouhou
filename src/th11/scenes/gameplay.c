@@ -18,6 +18,7 @@
 #include "th11/player/character.h"
 #include "th11/popup_pool.h"
 #include "th11/progress.h"
+#include "th11/render.h"
 #include "th11/replay.h"
 #include "th11/scene.h"
 #include "th11/scenes/pause.h"
@@ -480,10 +481,12 @@ static void M_EndStage(void)
 // The original loads each stage in a calc of its own, in which the
 // secondary animations still run. After a clear, the replay, the player,
 // the HUD and the primary animations of the stage before run too, in
-// chain order.
+// chain order. The calc's frame is drawn too, and drawing the overlay
+// resets its tint, which a pause left on it.
 static void M_RunLoadingCalc(void)
 {
     const bool cleared = g_Session->run.stage_cleared;
+    Render_ClearOverlayColor();
     Anm_UpdateSecondary();
     if (cleared) {
         Replay_Step();
