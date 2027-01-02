@@ -354,6 +354,16 @@ TEST(a_position_sets_the_scroll_step_for_its_update)
     M_Teardown();
 }
 
+TEST(anm_reads_the_reset_camera_until_the_first_update)
+{
+    Anm_SetStageView(&(ANM_STAGE_VIEW) {});
+    M_Setup("reset_camera", m_Stop, 1);
+    CHECK(Anm_GetStageView()->position.z == 1000.0f);
+    M_Run(1);
+    CHECK(Anm_GetStageView()->position.z == -600.0f);
+    M_Teardown();
+}
+
 TEST(an_eased_move_reaches_its_goal_on_its_last_frame)
 {
     // clang-format off
