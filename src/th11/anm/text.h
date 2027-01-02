@@ -39,7 +39,8 @@ void Anm_ResetText(void);
 
 // Draws text into vm's sprite and makes vm visible. RIGHT and CENTER
 // align text by its CP932 byte count, and RIGHT_BY_WIDTH by its drawn
-// width. color and outline are COLORREF values, red in the low byte.
+// width, 4 pixels short of the right edge as translated spell card
+// names end. color and outline are COLORREF values, red in the low byte.
 // A nonzero spacing draws outlined text that advances spacing pixels per
 // two CP932 bytes, unless vm's plain_text is set. Draws nullptr text as
 // empty text. Reports failure for a VM without a sprite or a bad
