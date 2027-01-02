@@ -478,13 +478,15 @@ static bool M_Tick(ENEMY *const enemy)
     enemy->target.pos = enemy->final.pos;
     M_OfferTarget(enemy);
     M_FlashHit(enemy);
+    // The script may have changed the speed since this update began.
     if (enemy->invulnerable_timer.current > 0) {
-        FrameTimer_Advance(&enemy->invulnerable_timer, -1.0f, speed);
+        FrameTimer_Advance(
+            &enemy->invulnerable_timer, -1.0f, GameTime_GetSpeed());
     }
     if (enemy->contact_timer.current > 0) {
-        FrameTimer_Advance(&enemy->contact_timer, -1.0f, speed);
+        FrameTimer_Advance(&enemy->contact_timer, -1.0f, GameTime_GetSpeed());
     }
-    FrameTimer_Tick(&enemy->timer, speed);
+    FrameTimer_Tick(&enemy->timer, GameTime_GetSpeed());
     return true;
 }
 
