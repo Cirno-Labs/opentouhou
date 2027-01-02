@@ -20,6 +20,14 @@ static void M_AddScript(
         AnmBuilder_Instr(anm, script, 40, 0, 1, args, 2);
     }
     AnmBuilder_Instr(anm, script, 63, 0, 0, nullptr, 0);
+    if (id == 81) {
+        // The primary composite turns red on the interrupt each load sends.
+        const uint32_t interrupt = 2;
+        const uint32_t red[] = { 7, 0, 0 };
+        AnmBuilder_Instr(anm, script, 64, 0, 0, &interrupt, 1);
+        AnmBuilder_Instr(anm, script, 52, 0, 0, red, 3);
+        AnmBuilder_Instr(anm, script, 63, 0, 0, nullptr, 0);
+    }
     AnmBuilder_End(anm, script);
 }
 
