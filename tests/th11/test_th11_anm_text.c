@@ -174,6 +174,19 @@ TEST(byte_alignment_uses_cp932_counts_and_width_alignment_measures_glyphs)
     M_Teardown();
 }
 
+TEST(width_alignment_leaves_four_pixels_after_the_text)
+{
+    M_Setup();
+    const ANM_SPRITE sprite = M_Sprite();
+    ANM_VM vm = { .sprite_data = &sprite };
+    CHECK(Result_Ignore(M_Render(&vm, ANM_TEXT_RIGHT_BY_WIDTH, "ABC")));
+    const IMAGE *const image = M_Image();
+    const int32_t right = M_FirstColumn(image) + M_InkWidth(image) - 1;
+    // Aligned flush, IPAGothic's "ABC" would end at column 120.
+    CHECK_EQ_INT(right, 116);
+    M_Teardown();
+}
+
 TEST(left_offsets_and_small_font_resources_change_the_pixels)
 {
     M_Setup();

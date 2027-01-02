@@ -19,6 +19,9 @@
 #define M_LEAD 16
 #define M_FONT_COUNT 4
 #define M_NOISE_COUNT 256
+// Right-by-width text ends this many sprite pixels short of the
+// sprite's right edge, as translated spell card names do.
+#define M_RIGHT_GAP 4
 
 typedef struct {
     int32_t height;
@@ -412,7 +415,7 @@ RESULT Anm_RenderText(
         int32_t tall = 0;
         MUST(Text_MeasureMarkup(
             m_Fonts[font].font, text, &style, &m_Tabs, &width, &tall));
-        x = X87_Ftol(vm->sprite_data->width - (float)(width / 2));
+        x = X87_Ftol(vm->sprite_data->width - (float)(width / 2 + M_RIGHT_GAP));
     }
     FAIL_IF(
         x < -16384 || x > 16384 || spacing < -16384 || spacing > 16384,
