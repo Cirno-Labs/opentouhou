@@ -1,10 +1,23 @@
 #include "tests/test.h"
 #include "tests/test_engine_file.h"
+#include "tests/test_strings.h"
 #include "th11/engine_config.h"
+
+#include "core/text/translation.h"
 
 static void M_Load(const char *const text)
 {
     TestEngineFile_Load(EngineConfig_Load, text);
+}
+
+// Loads an empty engine config, then applies text as the only file of a
+// translation, at path.
+static void M_Apply(const char *const path, const char *const text)
+{
+    M_Load("{}");
+    TRANSLATION *const translation = TestStrings_ReadFile(path, text);
+    EngineConfig_ApplyTranslation(translation);
+    Translation_Free(translation);
 }
 
 TEST(text_objects_take_their_keys)
@@ -81,4 +94,22 @@ TEST(layout_values_take_their_keys)
     CHECK(g_EngineConfig->gui_layout.enemy_lines_left);
     EngineConfig_Free();
     CHECK(!g_EngineConfig->gui_layout.enemy_lines_left);
+}
+
+TEST(text_layout_values_take_their_keys)
+{
+    M_Load("{}");
+    CHECK(!g_EngineConfig->text_layout.latin_small_fonts);
+    EngineConfig_Free();
+    M_Load("{text_layout: {latin_small_fonts: true}}");
+    CHECK(g_EngineConfig->text_layout.latin_small_fonts);
+    EngineConfig_Free();
+}
+
+TEST(a_latin_layout_takes_the_latin_small_fonts)
+{
+    M_Apply("layout.toml", "latin = true\n");
+    CHECK(g_EngineConfig->gui_layout.enemy_lines_left);
+    CHECK(g_EngineConfig->text_layout.latin_small_fonts);
+    EngineConfig_Free();
 }

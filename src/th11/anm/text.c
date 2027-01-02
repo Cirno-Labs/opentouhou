@@ -1,6 +1,7 @@
 #include "th11/anm/text.h"
 
 #include "th11/anm/texture.h"
+#include "th11/engine_config.h"
 #include "th11/random.h"
 
 #include "core/base/cp932.h"
@@ -18,6 +19,8 @@
 #define M_DEFAULT_HEIGHT 17
 #define M_LEAD 16
 #define M_FONT_COUNT 4
+#define M_SMALL_HEIGHT 15
+#define M_LATIN_SMALL_HEIGHT 22
 #define M_NOISE_COUNT 256
 // Right-by-width text ends this many sprite pixels short of the
 // sprite's right edge, as translated spell card names do.
@@ -34,13 +37,15 @@ typedef struct {
 typedef struct {
     FONT *font;
     int32_t offset_y;
+    // Whether the font draws bold, after the engine config's font rule.
+    bool bold;
 } M_FONT;
 
 static const M_FONT_SPEC m_FontSpecs[M_FONT_COUNT] = {
     { 32, false, false },
     { 32, true, true },
-    { 15, false, true },
-    { 15, true, true },
+    { M_SMALL_HEIGHT, false, true },
+    { M_SMALL_HEIGHT, true, true },
 };
 
 static const int32_t m_Neighbors[4][2] = {
@@ -138,7 +143,7 @@ static TEXT_STYLE M_Style(const ANM_TEXT_FONT font)
     style.gdi_raster = true;
     style.line_width = M_SURFACE_WIDTH;
     style.lead = M_LEAD;
-    style.face = m_FontSpecs[font].bold ? TEXT_FACE_BOLD : 0;
+    style.face = m_Fonts[font].bold ? TEXT_FACE_BOLD : 0;
     return style;
 }
 
@@ -336,6 +341,19 @@ static const char *M_Face(
     return spec->mincho ? "ＭＳ 明朝" : nullptr;
 }
 
+// Returns spec i as the engine config sets the small fonts: under the
+// Latin translations' font rule, 22 px regular instead of 15 px bold.
+static M_FONT_SPEC M_Spec(const int32_t i)
+{
+    M_FONT_SPEC spec = m_FontSpecs[i];
+    if (spec.height == M_SMALL_HEIGHT
+        && g_EngineConfig->text_layout.latin_small_fonts) {
+        spec.height = M_LATIN_SMALL_HEIGHT;
+        spec.bold = false;
+    }
+    return spec;
+}
+
 RESULT Anm_InitText(const char *const family)
 {
     if (m_Initialized) {
@@ -344,15 +362,16 @@ RESULT Anm_InitText(const char *const family)
     MUST(Font_Init());
     m_Initialized = true;
     for (int32_t i = 0; i < M_FONT_COUNT; i++) {
-        const M_FONT_SPEC *const spec = &m_FontSpecs[i];
-        const char *const requested = M_Face(spec, family);
+        const M_FONT_SPEC spec = M_Spec(i);
+        const char *const requested = M_Face(&spec, family);
         if (!Result_Ignore(TextFont_Open(
-                requested, (float)spec->height, &m_Fonts[i].font))) {
+                requested, (float)spec.height, &m_Fonts[i].font))) {
             LOG_WARNING("No font opens, so ANM text is not drawn");
             continue;
         }
+        m_Fonts[i].bold = spec.bold;
         const RESULT sizing = Font_SetSizeRounded(
-            m_Fonts[i].font, (float)spec->height, &m_Fonts[i].offset_y);
+            m_Fonts[i].font, (float)spec.height, &m_Fonts[i].offset_y);
         if (!IS_OK(sizing)) {
             Anm_ShutdownText();
             return sizing;
