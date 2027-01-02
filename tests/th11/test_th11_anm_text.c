@@ -12,6 +12,7 @@
 
 #include <SDL3/SDL.h>
 #include <math.h>
+#include <stdlib.h>
 #include <string.h>
 
 #define M_TEXTURE 100
@@ -478,5 +479,57 @@ TEST(text_blends_its_doubled_drawing_at_glyph_edges)
     }
     CHECK(solid > 0);
     CHECK(blended > 0);
+    M_Teardown();
+}
+
+// Returns the last column that holds ink, or -1.
+static int32_t M_LastColumn(const IMAGE *const image)
+{
+    for (int32_t x = image->width - 1; x >= 0; x--) {
+        for (int32_t y = 0; y < image->height; y++) {
+            if (image->pixels[((size_t)y * image->width + x) * 4 + 3] > 32) {
+                return x;
+            }
+        }
+    }
+    return -1;
+}
+
+// Returns twice the column at the middle of the sprite's ink.
+static int32_t M_InkMiddle2(void)
+{
+    return M_FirstColumn(M_Image()) + M_LastColumn(M_Image());
+}
+
+TEST(ruby_centres_over_its_base)
+{
+    M_Setup();
+    const ANM_SPRITE sprite = M_Sprite();
+    ANM_VM vm = { .sprite_data = &sprite };
+    CHECK(Result_Ignore(M_Render(&vm, ANM_TEXT_LEFT, "nnnn")));
+    const int32_t base = M_InkMiddle2();
+    CHECK(Result_Ignore(Anm_RenderRuby(&vm, 0xffffff, "", "nnnn", "ii")));
+    // Shrinking to sprite pixels moves each ink edge by up to a pixel,
+    // so the doubled middles can be 2 apart.
+    CHECK(abs(M_InkMiddle2() - base) <= 2);
+    CHECK(vm.visible);
+    M_Teardown();
+}
+
+TEST(ruby_moves_right_by_the_width_of_the_text_before_it)
+{
+    M_Setup();
+    const ANM_SPRITE sprite = M_Sprite();
+    ANM_VM vm = { .sprite_data = &sprite };
+    CHECK(Result_Ignore(M_Render(&vm, ANM_TEXT_LEFT, "nnnn")));
+    const int32_t base_end = M_LastColumn(M_Image());
+    CHECK(Result_Ignore(M_Render(&vm, ANM_TEXT_LEFT, "nnnnnn")));
+    const int32_t before = M_LastColumn(M_Image()) - base_end;
+    CHECK(Result_Ignore(Anm_RenderRuby(&vm, 0xffffff, "", "nnnn", "ii")));
+    const int32_t alone = M_FirstColumn(M_Image());
+    CHECK(Result_Ignore(Anm_RenderRuby(&vm, 0xffffff, "nn", "nnnn", "ii")));
+    // Both shifts are the width of "nn", each rounded to a sprite
+    // pixel.
+    CHECK(abs(M_FirstColumn(M_Image()) - alone - before) <= 1);
     M_Teardown();
 }

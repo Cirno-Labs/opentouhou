@@ -732,6 +732,45 @@ TEST(dialogue_focus_text_ruby_narrator_offset_and_hide_operations)
     M_End();
 }
 
+// Returns the first column of id's sprite that holds ink, or -1.
+static int32_t M_FirstInk(const ANM_ID id)
+{
+    const ANM_SPRITE *const sprite = M_Vm(id)->sprite_data;
+    const IMAGE *const image =
+        GfxRecorder_TextureImage(Anm_GetTexture(sprite->texture));
+    for (int32_t x = (int32_t)sprite->x0; x < (int32_t)sprite->x1; x++) {
+        for (int32_t y = (int32_t)sprite->y0; y < (int32_t)sprite->y1; y++) {
+            if (image->pixels[((size_t)y * image->width + x) * 4 + 3] > 32) {
+                return x - (int32_t)sprite->x0;
+            }
+        }
+    }
+    return -1;
+}
+
+TEST(translated_ruby_centres_and_other_forms_draw_at_their_x)
+{
+    M_Begin();
+    M_MsgBegin();
+    M_Op(0, GUI_MSG_OP_SHOW_TEXT_BOX);
+    M_Text(0, GUI_MSG_OP_TEXT, "|\t\t,\tMMMMMM\t,ii");
+    M_Text(1, GUI_MSG_OP_TEXT, "|\tMMMMMM,0,ii");
+    M_Op(100, GUI_MSG_OP_END);
+    M_LoadScript();
+    CHECK(Result_Ignore(Gui_StartMsg(0)));
+    M_Tick(1);
+    const int32_t centred = M_FirstInk(g_Gui->msg.annotations[0]);
+    CHECK_EQ_INT(g_Gui->msg.line, 0);
+    Gui_Update();
+    // Without its tab-comma separators, the text is the original's
+    // form, whose x reads as 0.
+    const int32_t left = M_FirstInk(g_Gui->msg.annotations[0]);
+    CHECK(left >= 0);
+    CHECK(centred > left + 8);
+    CHECK_EQ_INT(g_Gui->msg.line, 0);
+    M_End();
+}
+
 static ANM_VM *M_FindChild(const ANM_ID id, const int32_t script)
 {
     for (ANM_VM *vm = Anm_Find(id); vm != nullptr; vm = vm->next_child) {

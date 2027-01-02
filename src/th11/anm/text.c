@@ -22,6 +22,8 @@
 // Right-by-width text ends this many sprite pixels short of the
 // sprite's right edge, as translated spell card names do.
 #define M_RIGHT_GAP 4
+// Bounds x and spacing, in sprite pixels.
+#define M_PLACEMENT_LIMIT 16384
 
 typedef struct {
     int32_t height;
@@ -419,12 +421,64 @@ RESULT Anm_RenderText(
         x = X87_Ftol(vm->sprite_data->width - (float)(width / 2 + M_RIGHT_GAP));
     }
     FAIL_IF(
-        x < -16384 || x > 16384 || spacing < -16384 || spacing > 16384,
+        x < -M_PLACEMENT_LIMIT || x > M_PLACEMENT_LIMIT
+            || spacing < -M_PLACEMENT_LIMIT || spacing > M_PLACEMENT_LIMIT,
         "Invalid text placement");
     RESULT result = OK;
     if (height > 8) {
         result =
             M_Draw(vm, rectangle, x * 2, color, outline, font, spacing, text);
+    }
+    vm->visible = true;
+    return result;
+}
+
+// Returns the width that font lays text out in, in surface pixels.
+static RESULT M_Measure(
+    const ANM_TEXT_FONT font, const char *const text, int32_t *const width)
+{
+    *width = 0;
+    if (m_Fonts[font].font == nullptr) {
+        return OK;
+    }
+    const TEXT_STYLE style = M_Style(font);
+    int32_t tall = 0;
+    return Text_MeasureMarkup(
+        m_Fonts[font].font, text, &style, &m_Tabs, width, &tall);
+}
+
+RESULT Anm_RenderRuby(
+    ANM_VM *const vm, const uint32_t color, const char *const before,
+    const char *const base, const char *const ruby)
+{
+    FAIL_IF(
+        vm == nullptr || vm->sprite_data == nullptr, "Text VM has no sprite");
+    FAIL_IF(
+        before == nullptr || base == nullptr || ruby == nullptr,
+        "Ruby text is missing");
+    GFX_RECT rectangle;
+    MUST(M_Rectangle(vm->sprite_data, &rectangle));
+    int32_t before_width;
+    int32_t base_width;
+    int32_t ruby_width;
+    MUST(M_Measure(ANM_TEXT_GOTHIC, before, &before_width));
+    MUST(M_Measure(ANM_TEXT_GOTHIC, base, &base_width));
+    MUST(M_Measure(ANM_TEXT_SMALL_GOTHIC, ruby, &ruby_width));
+    // Halving after adding one rounds a centre at a half pixel up,
+    // as the English translation's placement does.
+    const int64_t twice =
+        (int64_t)before_width * 2 + base_width - ruby_width + 1;
+    const int64_t left = twice / 2;
+    FAIL_IF(
+        left < -2 * M_PLACEMENT_LIMIT || left > 2 * M_PLACEMENT_LIMIT,
+        "Invalid text placement");
+    const uint32_t height =
+        vm->font_height != 0 ? vm->font_height : M_DEFAULT_HEIGHT;
+    RESULT result = OK;
+    if (height > 8) {
+        result = M_Draw(
+            vm, rectangle, (int32_t)left, color, 0, ANM_TEXT_SMALL_GOTHIC, 0,
+            ruby);
     }
     vm->visible = true;
     return result;

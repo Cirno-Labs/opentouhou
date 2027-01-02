@@ -49,6 +49,14 @@ RESULT Anm_RenderText(
     ANM_VM *vm, ANM_TEXT_ALIGN align, int32_t x, uint32_t color,
     uint32_t outline, ANM_TEXT_FONT font, int32_t spacing, const char *text);
 
+// Draws ruby in the small Gothic font, centred over base where the
+// Gothic font lays base out after before, as the English translation
+// places ruby. Draws a black outline. Reports failure as
+// Anm_RenderText does.
+RESULT Anm_RenderRuby(
+    ANM_VM *vm, uint32_t color, const char *before, const char *base,
+    const char *ruby);
+
 // Formats with Str_Format, draws with Anm_RenderText, and frees the text.
 #define Anm_RenderTextFmt(                                                     \
     vm, align, x, color, outline, font, spacing, format, ...)                  \
