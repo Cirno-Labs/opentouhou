@@ -1,8 +1,10 @@
 #include "tests/gfx_recorder.h"
 #include "tests/test.h"
+#include "tests/test_engine_file.h"
 #include "tests/test_fonts.h"
 #include "tests/th11/th11_anm_builder.h"
 #include "th11/anm.h"
+#include "th11/engine_config.h"
 #include "th11/random.h"
 #include "th11/settings.h"
 
@@ -209,6 +211,30 @@ TEST(left_offsets_and_small_font_resources_change_the_pixels)
         CHECK(M_InkHeight(M_Image()) > 0);
     }
     M_Teardown();
+}
+
+// Returns the ink height of a square in the small Gothic font.
+static int32_t M_SmallHeight(void)
+{
+    const ANM_SPRITE sprite = M_Sprite();
+    ANM_VM vm = { .sprite_data = &sprite };
+    CHECK(Result_Ignore(Anm_RenderText(
+        &vm, ANM_TEXT_LEFT, 0, 0xffffff, 0, ANM_TEXT_SMALL_GOTHIC, 0, "■")));
+    return M_InkHeight(M_Image());
+}
+
+TEST(latin_small_fonts_draw_larger)
+{
+    M_Setup();
+    const int32_t bold = M_SmallHeight();
+    Anm_ShutdownText();
+    TestEngineFile_Load(
+        EngineConfig_Load, "{text_layout: {latin_small_fonts: true}}");
+    CHECK(Result_Ignore(Anm_InitText("IPAGothic")));
+    const int32_t latin = M_SmallHeight();
+    EngineConfig_Free();
+    M_Teardown();
+    CHECK(latin > bold);
 }
 
 TEST(a_family_replaces_the_mincho_faces_too)

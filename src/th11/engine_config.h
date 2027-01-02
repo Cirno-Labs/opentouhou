@@ -20,6 +20,13 @@ typedef struct {
     bool spell_rows_left;
 } ENGINE_CONFIG_SCORES_LAYOUT;
 
+// Holds "text_layout": the fonts of the ANM text.
+typedef struct {
+    // Draws the small fonts, those of the dialogue's ruby, 22 px regular
+    // instead of 15 px bold, as the Latin translations' font rule does.
+    bool latin_small_fonts;
+} ENGINE_CONFIG_TEXT_LAYOUT;
+
 // Counts the spell cards whose text the engine config can replace: every
 // card of the saved spell records, SPELL_CARD_COUNT in saves.h.
 #define ENGINE_CONFIG_SPELL_COUNT 175
@@ -34,6 +41,7 @@ typedef ENGINE_TEXT(ENGINE_CONFIG_SPELL_COUNT, ENGINE_CONFIG_STAGE_COUNT)
 typedef struct {
     ENGINE_CONFIG_GUI_LAYOUT gui_layout;
     ENGINE_CONFIG_SCORES_LAYOUT scores_layout;
+    ENGINE_CONFIG_TEXT_LAYOUT text_layout;
     ENGINE_CONFIG_TEXT text;
 } ENGINE_CONFIG;
 

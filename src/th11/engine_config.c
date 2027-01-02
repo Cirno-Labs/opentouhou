@@ -24,6 +24,9 @@ static const CONFIG_OPTION m_Options[] = {
     CONFIG_BOOL(
         ENGINE_CONFIG, "scores_layout", "spell_rows_left",
         scores_layout.spell_rows_left, false),
+    CONFIG_BOOL(
+        ENGINE_CONFIG, "text_layout", "latin_small_fonts",
+        text_layout.latin_small_fonts, false),
 };
 
 static const CONFIG_SCHEMA m_Schema =
@@ -44,11 +47,12 @@ static ENGINE_CONFIG m_Config;
 const ENGINE_CONFIG *const g_EngineConfig = &m_Config;
 
 // Lays the text out for a script in Latin letters, as the fan
-// translations' changes to the executable do.
+// translations' changes to the executable and their font rule do.
 static void M_LayLatin(ENGINE_CONFIG *const config)
 {
     config->gui_layout.enemy_lines_left = true;
     config->scores_layout.spell_rows_left = true;
+    config->text_layout.latin_small_fonts = true;
 }
 
 // Returns the text of key in the table file table, or nullptr when the
