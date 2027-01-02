@@ -412,6 +412,32 @@ TEST(a_new_game_steps_the_primary_animations_before_its_load)
     M_Teardown();
 }
 
+TEST(a_new_game_sends_its_load_interrupt_to_the_primary_composite)
+{
+    M_Setup();
+    M_LoadAscii("gameplay_load_interrupt");
+    CHECK(Result_Ignore(Anm_Load(0, "text.anm")));
+    Render_Reset();
+    CHECK(Result_Ignore(Render_Register()));
+    Render_PrepareTargets();
+    M_Start(&m_Stage1);
+    Gfx_BeginTick((GFX_COLOR) {});
+    Chain_RunDraw();
+    Gfx_EndTick();
+    const GFX_TEXTURE *const target = Anm_GetTexture(ANM_SLOT_TEXTURE(0, 2));
+    // The primary composite draws the first quad from its target.
+    int32_t red = -1;
+    for (int32_t i = 0; i < GfxRecorder_QuadCount() && red < 0; i++) {
+        const GFX_RECORDED_QUAD *const quad = GfxRecorder_Quad(i);
+        if (quad->texture == target) {
+            red = quad->vertices[0].color.red;
+        }
+    }
+    CHECK_EQ_INT(red, 7);
+    Render_Shutdown();
+    M_Teardown();
+}
+
 TEST(a_cleared_stage_steps_the_primary_animations_after_its_load)
 {
     M_Setup();

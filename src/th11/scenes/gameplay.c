@@ -40,6 +40,8 @@
 // Names the calc on which a next stage begins, while the stage before it
 // fades.
 #define M_SWITCH_FRAME 30
+// Names the interrupt that each load sends to the primary composite.
+#define M_LOAD_INTERRUPT 2
 // Names the calc from which the stage's audio state reads as playing.
 #define M_AUDIO_FRAME 5
 // Names the audio state of a stage that plays, which the pause menu saves
@@ -274,6 +276,10 @@ static RESULT M_RegisterBomb(void)
 static RESULT M_StartStage(void)
 {
     GameTime_Resume();
+    // Each load, of a new game or of a next stage, starts by sending the
+    // primary composite its interrupt and stepping it.
+    Render_InterruptPrimary(M_LOAD_INTERRUPT);
+    Render_StepPrimary();
     const bool cleared = g_Session->run.stage_cleared;
     if (cleared) {
         Session_KeepHighScore();
