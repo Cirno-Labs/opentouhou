@@ -202,7 +202,7 @@ static char *M_DecodeChunk(const char *const bytes, const size_t size)
 
 static RESULT M_DrawSpaced(
     IMAGE *const surface, const ANM_TEXT_FONT font, const char *const text,
-    const int32_t x, const int32_t spacing, const uint32_t color,
+    const int32_t left, const int32_t spacing, const uint32_t color,
     const uint32_t outline)
 {
     char *bytes = nullptr;
@@ -210,7 +210,7 @@ static RESULT M_DrawSpaced(
         Result_Ignore(Cp932_Encode(text, strlen(text), &bytes));
     const char *cursor = encoded ? bytes : text;
     size_t remaining = strlen(cursor);
-    int64_t position = (int64_t)x * 2;
+    int64_t position = left;
     RESULT result = OK;
     while (remaining != 0) {
         char *chunk;
@@ -273,8 +273,9 @@ static RESULT M_Rectangle(
     return OK;
 }
 
+// Draws text from surface column left, which is twice the sprite's x.
 static RESULT M_Draw(
-    const ANM_VM *const vm, const GFX_RECT rectangle, const int32_t x,
+    const ANM_VM *const vm, const GFX_RECT rectangle, const int32_t left,
     const uint32_t color, const uint32_t outline, const ANM_TEXT_FONT font,
     const int32_t spacing, const char *const text)
 {
@@ -287,8 +288,8 @@ static RESULT M_Draw(
         M_Fill(&surface, color);
     }
     const RESULT drawing = spacing != 0 && !vm->plain_text
-        ? M_DrawSpaced(&surface, font, text, x, spacing, color, outline)
-        : M_Stamp(&surface, font, text, x * 2, color, outline, vm->plain_text);
+        ? M_DrawSpaced(&surface, font, text, left, spacing, color, outline)
+        : M_Stamp(&surface, font, text, left, color, outline, vm->plain_text);
     if (!IS_OK(drawing)) {
         Image_Free(&surface);
         return drawing;
@@ -422,7 +423,8 @@ RESULT Anm_RenderText(
         "Invalid text placement");
     RESULT result = OK;
     if (height > 8) {
-        result = M_Draw(vm, rectangle, x, color, outline, font, spacing, text);
+        result =
+            M_Draw(vm, rectangle, x * 2, color, outline, font, spacing, text);
     }
     vm->visible = true;
     return result;
