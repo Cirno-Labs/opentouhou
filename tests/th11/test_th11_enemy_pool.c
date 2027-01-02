@@ -8,6 +8,7 @@
 #include "th11/enemy/ecl/vars.h"
 #include "th11/enemy/pool.h"
 #include "th11/frame_timer.h"
+#include "th11/game_time.h"
 #include "th11/gui/state.h"
 #include "th11/item_pool.h"
 #include "th11/random.h"
@@ -164,6 +165,30 @@ TEST(factory_retains_an_actor_whose_immediate_script_ends)
     EnemySetup_Run(1);
     CHECK_EQ_INT(g_EnemyPool->count, 0);
     CHECK(g_EnemyPool->first == nullptr && g_EnemyPool->last == nullptr);
+    EnemySetup_End();
+}
+
+static bool M_SlowDown(ENEMY *)
+{
+    GameTime_SlowDown(0.5f);
+    return false;
+}
+
+TEST(timers_tick_at_a_slowdown_that_starts_in_the_same_update)
+{
+    EnemySetup_Begin();
+    ENEMY *const enemy = EnemySetup_Spawn();
+    FrameTimer_Set(&enemy->timer, 4);
+    FrameTimer_Set(&enemy->invulnerable_timer, 10);
+    FrameTimer_Set(&enemy->contact_timer, 10);
+    enemy->update_hook = M_SlowDown;
+    // Spawning ran the first update, so the second runs the hook, which
+    // halves the speed before the timers tick.
+    EnemySetup_Run(2);
+    CHECK_EQ_INT(enemy->timer.current, 4);
+    EnemySetup_CheckFloat(enemy->timer.elapsed, 4.5f);
+    EnemySetup_CheckFloat(enemy->invulnerable_timer.elapsed, 9.5f);
+    EnemySetup_CheckFloat(enemy->contact_timer.elapsed, 9.5f);
     EnemySetup_End();
 }
 
