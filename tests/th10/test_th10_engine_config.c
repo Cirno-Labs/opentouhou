@@ -52,6 +52,17 @@ TEST(an_unnamed_card_takes_the_name_of_its_scripts_card)
     EngineConfig_Free();
 }
 
+// A script that names 32 for all four difficulties, with the config
+// naming 32 for Easy and Normal and 34 for Hard and Lunatic.
+TEST(an_unnamed_card_takes_the_name_of_the_nearest_card_below)
+{
+    M_Load("{spell_names: {'32': 'Easy', '34': 'Hard'}}");
+    CHECK_EQ_STR(EngineConfig_GetSpellName(33, 32, nullptr), "Easy");
+    CHECK_EQ_STR(EngineConfig_GetSpellName(34, 32, nullptr), "Hard");
+    CHECK_EQ_STR(EngineConfig_GetSpellName(35, 32, nullptr), "Hard");
+    EngineConfig_Free();
+}
+
 TEST(layout_values_take_their_keys)
 {
     CHECK(!g_EngineConfig->gui_layout.enemy_lines_left);
