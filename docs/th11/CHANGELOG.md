@@ -1,6 +1,6 @@
 # th11 changelog
 
-## Unreleased
+## 1.0.0 (2027-01-02)
 
 - Added th11, compatible with original-format replays.
 - Added native packages for Windows, Linux and macOS, and the web
