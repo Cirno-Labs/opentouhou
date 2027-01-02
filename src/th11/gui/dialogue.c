@@ -10,6 +10,8 @@
 
 #include "core/base/assert.h"
 #include "core/base/hook.h"
+#include "core/base/memory.h"
+#include "core/base/string.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -136,6 +138,35 @@ static void M_Focus(GUI_MSG *const msg, const GUI_MSG_SIDE speaker)
     msg->initialized = false;
 }
 
+// Draws translated dialogue's ruby form, "|\tbefore\t,\tbase\t,ruby",
+// over the current line. Returns false for text in another form.
+static bool M_RenderRuby(GUI_MSG *const msg, const char *const text)
+{
+    if (text[0] != '|' || text[1] != '\t') {
+        return false;
+    }
+    const char *const start = text + 2;
+    const char *const before_end = strstr(start, "\t,\t");
+    if (before_end == nullptr) {
+        return false;
+    }
+    const char *const base = before_end + 3;
+    const char *const base_end = strstr(base, "\t,");
+    if (base_end == nullptr) {
+        return false;
+    }
+    char *const before = Str_Format("%.*s", (int)(before_end - start), start);
+    char *const word = Str_Format("%.*s", (int)(base_end - base), base);
+    ANM_VM *const vm = M_GetRequiredVm(&msg->annotations[msg->line]);
+    Result_Log(
+        Anm_RenderRuby(
+            vm, msg->colors[msg->speaker], before, word, base_end + 2),
+        LOG_LEVEL_WARNING);
+    Mem_Free(before);
+    Mem_Free(word);
+    return true;
+}
+
 static void M_ClearText(GUI_MSG *const msg)
 {
     Anm_Interrupt(msg->lines[0], 3);
@@ -155,7 +186,9 @@ static void M_RenderNextText(GUI_MSG *const msg, const char *text)
         msg->initialized = true;
         M_ClearText(msg);
     }
-    if (text[0] == '|') {
+    if (M_RenderRuby(msg, text)) {
+        Anm_Interrupt(msg->annotations[msg->line], 2);
+    } else if (text[0] == '|') {
         const int32_t x = atoi(text + 1);
         const char *const comma = strchr(text + 1, ',');
         ASSERT(comma != nullptr);
