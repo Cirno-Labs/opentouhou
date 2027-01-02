@@ -6,6 +6,12 @@
 #include <stdlib.h>
 
 #define M_OVERSCALE 4
+// How much GDI's synthetic bold adds to a CFF glyph's advance, as a share
+// of the em, measured from GDI on Windows.
+#define M_BOLD_SHARE 0.0225
+// Brings the bold widening a pixel wider each time the extra advance
+// passes 0.705 of a pixel past a whole one, as GDI does.
+#define M_BOLD_STEP 0.295
 // Keeps a crossing that lands on a centre with the run that starts there.
 #define M_EPSILON 1e-9
 
@@ -92,9 +98,26 @@ static void M_Scan(
     }
 }
 
+// Turns on each centre that has a covered one at most reach centres to
+// its left in its row, as GDI emboldens the subpixels before it counts
+// them.
+static void M_Smear(const M_GRID *const grid, const int32_t reach)
+{
+    for (int32_t y = 0; y < grid->rows; y++) {
+        uint8_t *const row = grid->mask + (size_t)y * (size_t)grid->columns;
+        int32_t covered = -reach - 1;
+        for (int32_t x = 0; x < grid->columns; x++) {
+            if (row[x] != 0) {
+                covered = x;
+            }
+            row[x] = x - covered <= reach;
+        }
+    }
+}
+
 void TextCffScan_Count(
     const TEXT_CFF_HINTS_OUTLINE *const outline, const double slant,
-    const TEXT_CFF_SCAN_BOX box, uint8_t *const counts)
+    const int32_t widen, const TEXT_CFF_SCAN_BOX box, uint8_t *const counts)
 {
     const M_GRID grid = {
         .mask = Mem_AllocArrZ(
@@ -125,6 +148,9 @@ void TextCffScan_Count(
         Mem_AllocArr((size_t)count + 1, sizeof(M_CROSSING));
     M_Scan(across, start, grid.rows, true, &grid, crossings);
     M_Scan(down, start, grid.columns, false, &grid, crossings);
+    if (widen > 0) {
+        M_Smear(&grid, widen * M_OVERSCALE);
+    }
     for (int32_t y = 0; y < box.height; y++) {
         for (int32_t x = 0; x < box.width; x++) {
             int32_t covered = 0;
@@ -142,4 +168,16 @@ void TextCffScan_Count(
     Mem_Free(down);
     Mem_Free(across);
     Mem_Free(grid.mask);
+}
+
+int32_t TextCffScan_BoldWidth(const float em)
+{
+    // Measured from GDI on Windows: one pixel below 32 pixels to the em,
+    // two below 76 and three below 121.
+    return 1 + (int32_t)floor(em * M_BOLD_SHARE + M_BOLD_STEP);
+}
+
+double TextCffScan_BoldAdvance(const float em)
+{
+    return em * M_BOLD_SHARE;
 }

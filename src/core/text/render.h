@@ -8,9 +8,10 @@
 // into RGBA8 images.
 
 // Selects the faces of a TEXT_STYLE, combined with '|'. Bold on a font
-// that is not bold emboldens its glyphs and adds one pixel to each
-// advance, as GDI does; bold on a bold font changes nothing. Italic on a
-// font that is not italic slants its glyphs.
+// that is not bold emboldens its glyphs and widens each advance, as GDI
+// does. It widens a TrueType advance by a pixel, and a CFF advance by a
+// share of the em. Bold on a bold font changes nothing. Italic on a font
+// that is not italic slants its glyphs.
 typedef enum {
     TEXT_FACE_BOLD = 1 << 0,
     TEXT_FACE_ITALIC = 1 << 1,

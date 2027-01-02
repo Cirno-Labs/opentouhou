@@ -458,7 +458,7 @@ static RESULT M_SampleOutline(
 
 static void M_SampleCffOutline(
     const TEXT_CFF_HINTS_OUTLINE *const outline, const bool italic,
-    const bool bold, M_LEVELS *const out)
+    const int32_t widen, M_LEVELS *const out)
 {
     *out = (M_LEVELS) {};
     if (outline->point_count == 0) {
@@ -487,12 +487,12 @@ static void M_SampleCffOutline(
     const TEXT_CFF_SCAN_BOX box = {
         x0 - 1,
         y1 + 1,
-        x1 - x0 + 2,
+        x1 - x0 + 2 + widen,
         y1 - y0 + 2,
     };
     uint8_t *const counts =
         Mem_AllocArrZ((size_t)box.width, (size_t)box.height);
-    TextCffScan_Count(outline, slant, box, counts);
+    TextCffScan_Count(outline, slant, widen, box, counts);
     for (int32_t y = 0; y < box.height; y++) {
         for (int32_t x = 0; x < box.width; x++) {
             if (counts[(size_t)y * (size_t)box.width + (size_t)x] != 0) {
@@ -504,8 +504,8 @@ static void M_SampleCffOutline(
         }
     }
     *out = (M_LEVELS) {
-        .levels = Mem_AllocArrZ((size_t)(x1 - x0 + bold), (size_t)(y1 - y0)),
-        .width = x1 - x0 + bold,
+        .levels = Mem_AllocArrZ((size_t)(x1 - x0), (size_t)(y1 - y0)),
+        .width = x1 - x0,
         .height = y1 - y0,
         .left = x0,
         .top = y1,
@@ -598,6 +598,22 @@ static RESULT M_LoadHinted(FT_Face const face, const uint32_t index)
     return OK;
 }
 
+// Whether the glyph loaded into face is a CFF outline that font fits with
+// its own hinter.
+static bool M_IsCffOutline(const FONT *const font, FT_Face const face)
+{
+    return Font_GetCffHints(font) != nullptr
+        && face->glyph->format == FT_GLYPH_FORMAT_OUTLINE;
+}
+
+// Whether font draws bold by emboldening glyphs of a face that is not
+// bold.
+static bool M_IsSyntheticBold(const FONT *const font, FT_Face const face)
+{
+    return (TTF_GetFontStyle(Font_GetTtf(font)) & TTF_STYLE_BOLD) != 0
+        && (face->style_flags & FT_STYLE_FLAG_BOLD) == 0;
+}
+
 static RESULT M_RenderGlyph(
     const FONT *const font, const uint32_t index, SDL_Surface **const out,
     int32_t *const left, int32_t *const top)
@@ -611,8 +627,7 @@ static RESULT M_RenderGlyph(
     } else {
         MUST(M_LoadHinted(face, index));
     }
-    const bool cff =
-        hints != nullptr && face->glyph->format == FT_GLYPH_FORMAT_OUTLINE;
+    const bool cff = M_IsCffOutline(font, face);
     TEXT_CFF_HINTS_OUTLINE fitted = {};
     if (cff) {
         MUST(TextCffHints_Fit(
@@ -620,14 +635,18 @@ static RESULT M_RenderGlyph(
             &fitted));
     }
     const uint32_t style = TTF_GetFontStyle(Font_GetTtf(font));
-    const bool bold = (style & TTF_STYLE_BOLD) != 0
-        && (face->style_flags & FT_STYLE_FLAG_BOLD) == 0;
+    const bool bold = M_IsSyntheticBold(font, face);
     const bool italic = (style & TTF_STYLE_ITALIC) != 0
         && (face->style_flags & FT_STYLE_FLAG_ITALIC) == 0;
     M_LEVELS levels = {};
+    // The CFF scan does the bold itself, by smearing its samples.
+    bool bold_done = false;
     if (fitted.point_count > 0) {
-        M_SampleCffOutline(&fitted, italic, bold, &levels);
+        const float em = Font_GetAdvanceEm(font);
+        const int32_t widen = bold ? TextCffScan_BoldWidth(em) : 0;
+        M_SampleCffOutline(&fitted, italic, widen, &levels);
         TextCffHints_FreeOutline(&fitted);
+        bold_done = widen > 0;
     } else if (face->glyph->format == FT_GLYPH_FORMAT_OUTLINE) {
         if (italic) {
             const double share = cff ? M_CFF_SLANT : M_TRUETYPE_SLANT;
@@ -642,7 +661,7 @@ static RESULT M_RenderGlyph(
     if (cff && levels.levels != nullptr) {
         M_BrightenCff(&levels);
     }
-    if (bold) {
+    if (bold && !bold_done) {
         M_Embolden(&levels);
     }
     *left = levels.left;
@@ -736,9 +755,7 @@ static RESULT M_Advance(
     FAIL_IF(
         FT_Load_Glyph(face, index, M_LOAD_FLAGS) != 0,
         "Cannot measure GDI glyph");
-    const bool bold =
-        (TTF_GetFontStyle(Font_GetTtf(font)) & TTF_STYLE_BOLD) != 0
-        && (face->style_flags & FT_STYLE_FLAG_BOLD) == 0;
+    const bool bold = M_IsSyntheticBold(font, face);
     if (face->glyph->format == FT_GLYPH_FORMAT_BITMAP
         && FT_IS_FIXED_WIDTH(face)) {
         // GDI fits fixed-pitch bitmap advances to whole half-width cells.
@@ -759,7 +776,10 @@ static RESULT M_Advance(
     if (em > 0.0f
         && FT_Get_Advance(face, index, FT_LOAD_NO_SCALE, &units) == 0) {
         const double scaled = (double)units * em / face->units_per_EM;
-        *advance = (int32_t)floor(scaled + 0.5) + bold;
+        // GDI rounds a CFF glyph's advance after adding the bold to it.
+        const bool cff_bold = bold && M_IsCffOutline(font, face);
+        const double extra = cff_bold ? TextCffScan_BoldAdvance(em) : 0.0;
+        *advance = (int32_t)floor(scaled + extra + 0.5) + (bold && !cff_bold);
         return OK;
     }
     *advance = (int32_t)((face->glyph->advance.x + 32) / 64) + bold;

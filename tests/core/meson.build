@@ -783,6 +783,18 @@ if build_games
   )
 
   test(
+    'core/text/cff_bold',
+    executable(
+      'test_text_cff_bold',
+      'test_text_cff_bold.c',
+      implicit_include_directories: false,
+      link_with: [core_text_lib, core_image_lib, core_io_lib, core_base_lib],
+      dependencies: [sdl3_ttf, sdl3, freetype, text_system, cc_libm],
+    ),
+    suite: 'unit',
+  )
+
+  test(
     'core/text/tt_scan',
     executable(
       'test_text_tt_scan',
