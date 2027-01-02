@@ -305,9 +305,13 @@ static RESULT M_Draw(
     if (!IS_OK(crop)) {
         return crop;
     }
-    // The original asks D3DX for a triangle filter, but the Wine D3DX of the
-    // replay captures point-samples, keeping whole pixels of the drawing.
-    Image_ResizePoint(&source, rectangle.width, rectangle.height);
+    // The original asks D3DX for a triangle filter. Wine's D3DX, which the
+    // captures run on, point-samples instead, yet the captures match this
+    // triangle resize; why is not known. A null rank table keeps the
+    // conversion free of dithering.
+    Image_ResizeTriangleDithered(
+        &source, rectangle.width, rectangle.height, IMAGE_DEPTH_A4R4G4B4,
+        Anm_GetTextureDepth(vm->sprite_data->texture), nullptr);
     const RESULT result =
         Anm_UpdateTexture(vm->sprite_data->texture, rectangle, &source);
     Image_Free(&source);
