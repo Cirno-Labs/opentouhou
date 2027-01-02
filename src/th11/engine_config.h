@@ -50,9 +50,10 @@ void EngineConfig_ApplyTranslation(const TRANSLATION *translation);
 // Releases the engine config. Call last in shutdown.
 void EngineConfig_Free(void);
 
-// Returns the name of spell card card, or else that of base, the card
-// that its script names before the difficulty: the config names the
-// cards of a script that share one name once, by the script's card.
-// Returns original when the config names neither.
+// Returns the name of spell card card, or else that of the nearest
+// card below it down to base, the card its script names before the
+// difficulty. The config names the cards of a script that share one
+// name once, by the lowest of them. Returns original when the config
+// names none.
 const char *EngineConfig_GetSpellName(
     int32_t card, int32_t base, const char *original);

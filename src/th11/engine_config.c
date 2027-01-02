@@ -126,8 +126,15 @@ void EngineConfig_Free(void)
 const char *EngineConfig_GetSpellName(
     const int32_t card, const int32_t base, const char *const original)
 {
-    const char *const base_name = EngineText_Get(
-        m_Config.text.spell_names, ENGINE_CONFIG_SPELL_COUNT, base, original);
-    return EngineText_Get(
-        m_Config.text.spell_names, ENGINE_CONFIG_SPELL_COUNT, card, base_name);
+    // A card the config leaves out takes the name of the nearest card
+    // below it, down to base, as the original does with lang_en.
+    for (int32_t below = card; below >= base; below--) {
+        const char *const name = EngineText_Get(
+            m_Config.text.spell_names, ENGINE_CONFIG_SPELL_COUNT, below,
+            nullptr);
+        if (name != nullptr) {
+            return name;
+        }
+    }
+    return original;
 }
