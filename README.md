@@ -83,6 +83,13 @@ src="https://opentouhou.org/icons/oth10.webp">
 Mountain of Faith</a>
 </p>
 
+<p>
+<img align="middle" width="48" height="48" hspace="8" alt=""
+src="https://opentouhou.org/icons/oth11.webp">
+<b>TH11</b> <a href="https://opentouhou.org/oth11">東方地霊殿 ~
+Subterranean Animism</a>
+</p>
+
 Each game plays the same as the original, from the title screen to
 the ending. The ports are built from a faithful reconstruction of the
 original source code, and every port is checked against the original
