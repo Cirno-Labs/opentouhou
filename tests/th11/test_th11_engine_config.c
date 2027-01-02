@@ -56,6 +56,24 @@ TEST(an_unnamed_card_takes_the_name_of_its_scripts_card)
     EngineConfig_Free();
 }
 
+// The stage 5 boss script names 122 for all four difficulties, and
+// lang_en names 122 for Easy and Normal and 124 for Hard and Lunatic.
+TEST(an_unnamed_card_takes_the_name_of_the_nearest_card_below)
+{
+    M_Load(
+        "{spell_names: {"
+        "'122': 'Cursed Sprite \"Zombie Fairy\"', "
+        "'124': 'Cursed Sprite \"Vengeful Spirit: Possessed Fairy\"'}}");
+    const char *const zombie = "Cursed Sprite \"Zombie Fairy\"";
+    const char *const vengeful =
+        "Cursed Sprite \"Vengeful Spirit: Possessed Fairy\"";
+    CHECK_EQ_STR(EngineConfig_GetSpellName(122, 122, nullptr), zombie);
+    CHECK_EQ_STR(EngineConfig_GetSpellName(123, 122, nullptr), zombie);
+    CHECK_EQ_STR(EngineConfig_GetSpellName(124, 122, nullptr), vengeful);
+    CHECK_EQ_STR(EngineConfig_GetSpellName(125, 122, nullptr), vengeful);
+    EngineConfig_Free();
+}
+
 TEST(layout_values_take_their_keys)
 {
     CHECK(!g_EngineConfig->gui_layout.enemy_lines_left);
