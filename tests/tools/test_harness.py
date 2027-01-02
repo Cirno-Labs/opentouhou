@@ -305,6 +305,61 @@ class HarnessTest(unittest.TestCase):
             harness.resolve_patch(installed, "thpatch/lang_en")
         self.assertIn("thcrap", str(raised.exception))
 
+    def write_case(self, path: str, patches: str = "") -> Path:
+        """Writes the case file path, of th06, with patches in [backend],
+        into a cases repository rooted at cases/."""
+        (self.dir / "cases").mkdir(exist_ok=True)
+        (self.dir / "cases/patches-pin.txt").write_text("pin\n")
+        case = self.dir / path
+        case.parent.mkdir(parents=True, exist_ok=True)
+        ini = "[case]\ngame = th06\n"
+        if patches:
+            ini += f"[backend]\npatches = {patches}\n"
+        with zipfile.ZipFile(case, "w") as archive:
+            archive.writestr("case.ini", ini)
+        return case
+
+    def test_a_case_adds_its_repositorys_patches_after_the_given(self) -> None:
+        case = self.write_case("cases/th06/run/a.othtc")
+        own = self.dir / "cases/patches"
+        own.mkdir()
+        main = self.dir / "patches"
+        roots = harness.cases_patches_roots([main], case)
+        self.assertEqual(roots, [main, own])
+
+    def test_a_case_keeps_its_repositorys_patches_where_given(self) -> None:
+        case = self.write_case("cases/th06/run/a.othtc")
+        own = self.dir / "cases/patches"
+        own.mkdir()
+        main = self.dir / "patches"
+        roots = harness.cases_patches_roots([own, main], case)
+        self.assertEqual(roots, [own, main])
+
+    def test_a_repository_without_patches_adds_no_folder(self) -> None:
+        case = self.write_case("cases/th06/run/a.othtc")
+        self.assertEqual(harness.cases_patches_roots(None, case), [])
+
+    def test_a_case_outside_a_repository_adds_no_folder(self) -> None:
+        self.write_case("cases/th06/run/a.othtc")
+        (self.dir / "cases/patches").mkdir()
+        loose = self.write_case("loose.othtc")
+        main = self.dir / "patches"
+        self.assertEqual(harness.cases_patches_roots([main], loose), [main])
+
+    def test_replay_names_a_patch_that_no_folder_has(self) -> None:
+        case = self.write_case("cases/th06/run/a_en.othtc", patches="en")
+        self.write_patch("de", [], root="cases/patches")
+        argv = ["replay", str(case), "--data", str(self.dir)]
+        argv += ["--out", str(self.dir / "out")]
+        argv += ["--patches", str(self.dir / "patches")]
+        with (
+            mock.patch.object(harness.subprocess, "run") as run,
+            self.assertRaises(SystemExit) as raised,
+        ):
+            harness.main(argv)
+        self.assertIn("the patch en is not installed", str(raised.exception))
+        run.assert_not_called()
+
     def test_patches_come_from_the_first_folder_that_has_them(self) -> None:
         self.write_patch("fix", ["base_tsa"], root="cases")
         self.write_patch("base_tsa", [], root="cases")
